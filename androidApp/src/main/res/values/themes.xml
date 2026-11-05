@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the ink background the Compose UI itself draws, so there's no flash of white
+         between the system splash screen and the first composed frame. -->
+    <style name="Theme.WanaDoLabs" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#0D1226</item>
+        <item name="android:statusBarColor">#0D1226</item>
+        <item name="android:navigationBarColor">#0D1226</item>
+    </style>
+
+    <style name="Theme.WanaDoLabs.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0D1226</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.WanaDoLabs</item>
+    </style>
+</resources>
