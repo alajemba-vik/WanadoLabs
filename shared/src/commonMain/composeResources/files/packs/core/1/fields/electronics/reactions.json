@@ -1,0 +1,13 @@
+{
+ "*.status=GOOD": "Lit and safe. The LED's limit is 20 mA.",
+ "*.status=DIM": "Safe but dim. Fewer ohms would let more current through.",
+ "*.status=FAINT": "Barely glowing. This resistance is far too large.",
+ "*.status=OVER": "It works, but that is above the LED's 20 mA limit. Use more ohms.",
+ "*.status=BURNING": "Far too much current!",
+ "event:*.burned": "{peakmA} mA is {peakTimes} times the LED's 20 mA limit, so it overheated. Fit a new one and use more ohms.",
+ "*.status=REVERSED": "The LED is in backwards, so no current flows. Its longer leg must face the + side.",
+ "circuit.status=SHORT": "That joins + straight to −. Pull that wire out before the battery gets hot.",
+ "event:fuse.blown": "The meter's fuse just blew. In mA mode the meter is almost a bare wire, so never put it straight across a battery.",
+ "meter.status=NEG": "The minus sign means your probes are the other way round. Nothing is harmed.",
+ "meter.status=BEEP": "Beep. Those two points are joined."
+}

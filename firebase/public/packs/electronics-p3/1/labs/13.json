@@ -1,0 +1,168 @@
+{
+ "id": "electronics/p3/13",
+ "field": "electronics",
+ "project": "p3",
+ "order": 13,
+ "title": "Measure current",
+ "activity": "measure",
+ "learned": "Current is measured in line with the circuit, never across the battery.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -44,
+  "w": 206,
+  "h": 146
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  },
+  {
+   "id": "meter",
+   "type": "meter",
+   "mode": "V"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "multimeter",
+  "fact": "meter.text",
+  "label": "Multimeter"
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "To measure current, the meter must become part of the loop."
+  },
+  {
+   "id": "dial",
+   "kind": "do",
+   "label": "Dial",
+   "say": "Turn the dial to mA.",
+   "doneWhen": {
+    "fact": "meter.mode",
+    "is": "mA"
+   }
+  },
+  {
+   "id": "open",
+   "kind": "do",
+   "label": "Open",
+   "say": "Pull out the yellow feed jumper to open the loop.",
+   "doneWhen": {
+    "removed": "feed"
+   },
+   "focus": {
+    "x": 4,
+    "y": 0,
+    "w": 30,
+    "h": 28
+   },
+   "pointAt": "A:7"
+  },
+  {
+   "id": "bridge",
+   "kind": "do",
+   "label": "Bridge",
+   "say": "Bridge the gap with the probes: red on the top rail, black in column 7.",
+   "doneWhen": {
+    "all": [
+     {
+      "fact": "meter.mode",
+      "is": "mA"
+     },
+     {
+      "fact": "meter.value",
+      "min": 14.7,
+      "max": 15.1
+     }
+    ]
+   },
+   "focus": {
+    "x": 4,
+    "y": 0,
+    "w": 30,
+    "h": 28
+   },
+   "pointAt": "A:7"
+  }
+ ],
+ "goal": {
+  "label": "14.9 mA"
+ },
+ "recover": [
+  {
+   "after": "fuse.blown",
+   "button": "Fit a new fuse",
+   "replace": "meter"
+  }
+ ],
+ "hints": [
+  "The current has to flow in through one probe and out through the other.",
+  "Put the probes exactly where the jumper's two ends were."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "turn": "meter",
+   "to": 2
+  },
+  {
+   "remove": "feed"
+  },
+  {
+   "pin": [
+    "meter",
+    "red",
+    "T+:3"
+   ]
+  },
+  {
+   "pin": [
+    "meter",
+    "black",
+    "A:7"
+   ]
+  }
+ ]
+}

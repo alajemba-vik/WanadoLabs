@@ -1,0 +1,213 @@
+{
+ "id": "electronics/p4/18",
+ "field": "electronics",
+ "project": "p4",
+ "order": 18,
+ "title": "Light one colour",
+ "activity": "build",
+ "learned": "An RGB LED is three LEDs in one case with a shared leg.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  }
+ ],
+ "tray": [
+  {
+   "id": "rgb1",
+   "type": "rgb"
+  },
+  {
+   "id": "rr",
+   "type": "resistor",
+   "ohms": 470
+  },
+  {
+   "id": "j1",
+   "type": "jumper",
+   "color": "black"
+  },
+  {
+   "id": "j2",
+   "type": "jumper",
+   "color": "yellow"
+  }
+ ],
+ "instrument": {
+  "type": "rgb",
+  "fact": "rgb1",
+  "label": "Channel currents"
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "This LED is three in one: red, green and blue, sharing one − leg. The longest leg is the shared one."
+  },
+  {
+   "id": "rgb",
+   "kind": "do",
+   "label": "LED",
+   "say": "Put the RGB LED in C12 to C15.",
+   "doneWhen": {
+    "placed": "rgb1",
+    "at": [
+     "C:12",
+     "C:13",
+     "C:14",
+     "C:15"
+    ]
+   },
+   "focus": {
+    "x": 22,
+    "y": 9,
+    "w": 26,
+    "h": 20
+   },
+   "pointAt": "C:12"
+  },
+  {
+   "id": "ground",
+   "kind": "do",
+   "label": "Shared leg",
+   "say": "Join its longest leg to −: a jumper from A13 to the bottom rail.",
+   "doneWhen": {
+    "joined": [
+     "A:13",
+     "B-:2"
+    ]
+   },
+   "focus": {
+    "x": 22,
+    "y": 9,
+    "w": 30,
+    "h": 46
+   },
+   "pointAt": "A:13"
+  },
+  {
+   "id": "feed",
+   "kind": "do",
+   "label": "Feed",
+   "say": "Bring + to column 7 with a jumper from the top rail.",
+   "doneWhen": {
+    "joined": [
+     "T+:2",
+     "A:7"
+    ]
+   },
+   "focus": {
+    "x": 4,
+    "y": 0,
+    "w": 30,
+    "h": 28
+   },
+   "pointAt": "A:7"
+  },
+  {
+   "id": "red",
+   "kind": "do",
+   "label": "Red",
+   "say": "Now a 470 Ω from B7 to B12, the red leg.",
+   "doneWhen": {
+    "fact": "rgb1.red.status",
+    "is": "GOOD"
+   },
+   "focus": {
+    "x": 10,
+    "y": 9,
+    "w": 36,
+    "h": 20
+   },
+   "pointAt": "B:7"
+  }
+ ],
+ "goal": {
+  "label": "Red lit",
+  "all": [
+   {
+    "fact": "rgb1.red.status",
+    "is": "GOOD"
+   }
+  ]
+ },
+ "recover": [
+  {
+   "after": "rgb1.red.burned",
+   "button": "Fit a new RGB LED",
+   "replace": "rgb1"
+  },
+  {
+   "after": "rgb1.green.burned",
+   "button": "Fit a new RGB LED",
+   "replace": "rgb1"
+  },
+  {
+   "after": "rgb1.blue.burned",
+   "button": "Fit a new RGB LED",
+   "replace": "rgb1"
+  }
+ ],
+ "hints": [
+  "The longest leg is second from the left, in column 13.",
+  "Each colour needs its own resistor, just like a single LED."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "place": "rgb1",
+   "at": "C:12"
+  },
+  {
+   "pin": [
+    "j1",
+    "a",
+    "A:13"
+   ]
+  },
+  {
+   "pin": [
+    "j1",
+    "b",
+    "B-:14"
+   ]
+  },
+  {
+   "pin": [
+    "j2",
+    "a",
+    "T+:8"
+   ]
+  },
+  {
+   "pin": [
+    "j2",
+    "b",
+    "A:7"
+   ]
+  },
+  {
+   "place": "rr",
+   "at": "B:7"
+  }
+ ]
+}

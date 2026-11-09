@@ -1,0 +1,206 @@
+{
+ "id": "electronics/p2/09",
+ "field": "electronics",
+ "project": "p2",
+ "order": 9,
+ "title": "Dimmer",
+ "activity": "tune",
+ "learned": "A potentiometer is a resistor you can change, and a fixed resistor still protects the LED.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:10"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:15"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:16",
+   "b": "B-:16"
+  }
+ ],
+ "tray": [
+  {
+   "id": "pot",
+   "type": "pot",
+   "ohms": 5000,
+   "p": 0
+  },
+  {
+   "id": "j1",
+   "type": "jumper",
+   "color": "green"
+  }
+ ],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "LED current"
+ },
+ "steps": [
+  {
+   "id": "pot",
+   "kind": "do",
+   "label": "Dial",
+   "say": "The dial goes in C7, C8 and C9.",
+   "doneWhen": {
+    "placed": "pot",
+    "at": [
+     "C:7",
+     "C:8",
+     "C:9"
+    ]
+   },
+   "focus": {
+    "x": 8,
+    "y": 9,
+    "w": 30,
+    "h": 20
+   },
+   "pointAt": "C:7"
+  },
+  {
+   "id": "link",
+   "kind": "do",
+   "label": "Link",
+   "say": "Link its middle pin to the resistor: a jumper from E8 to E10.",
+   "doneWhen": {
+    "joined": [
+     "E:8",
+     "E:10"
+    ]
+   },
+   "focus": {
+    "x": 8,
+    "y": 9,
+    "w": 30,
+    "h": 20
+   },
+   "pointAt": "E:8"
+  },
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Turning the dial up adds resistance. What happens to the LED?",
+   "options": [
+    "It gets brighter",
+    "It gets dimmer",
+    "Nothing"
+   ],
+   "answer": 1,
+   "why": "More resistance means less current, so less light."
+  },
+  {
+   "id": "tune",
+   "kind": "do",
+   "label": "Tune",
+   "say": "Turn the dial until the meter reads 5 mA.",
+   "doneWhen": {
+    "hold": {
+     "fact": "led1.mA",
+     "min": 4.5,
+     "max": 5.5
+    },
+    "ms": 1000
+   },
+   "focus": {
+    "x": 8,
+    "y": 9,
+    "w": 44,
+    "h": 20
+   }
+  }
+ ],
+ "goal": {
+  "label": "5 mA",
+  "all": [
+   {
+    "fact": "led1.mA",
+    "min": 4.5,
+    "max": 5.5
+   }
+  ]
+ },
+ "reactions": {
+  "led1.status=DIM": "",
+  "led1.status=GOOD": ""
+ },
+ "recover": [
+  {
+   "after": "led1.burned",
+   "button": "Fit a new LED",
+   "replace": "led1"
+  }
+ ],
+ "whatIf": "The 470 Ω is the LED's bodyguard. Swap it for a plain wire and turn the dial right down.",
+ "hints": [
+  "Turn slowly and watch the meter.",
+  "5 mA is a little under a quarter of the way round."
+ ],
+ "solution": [
+  {
+   "place": "pot",
+   "at": "C:7"
+  },
+  {
+   "pin": [
+    "j1",
+    "a",
+    "E:8"
+   ]
+  },
+  {
+   "pin": [
+    "j1",
+    "b",
+    "E:10"
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "turn": "pot",
+   "to": 0.186
+  },
+  {
+   "wait": 1200
+  }
+ ]
+}

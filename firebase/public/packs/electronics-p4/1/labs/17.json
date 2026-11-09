@@ -1,0 +1,152 @@
+{
+ "id": "electronics/p4/17",
+ "field": "electronics",
+ "project": "p4",
+ "order": 17,
+ "title": "Read a circuit diagram",
+ "activity": "identify",
+ "learned": "A diagram shows what is connected to what, not where it sits on the board.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:6",
+   "b": "A:6"
+  },
+  {
+   "id": "sw",
+   "type": "switch",
+   "at": "C:5",
+   "pos": 1
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  }
+ ],
+ "tray": [],
+ "card": {
+  "type": "diagram",
+  "symbols": [
+   "battery",
+   "switch",
+   "resistor",
+   "led"
+  ]
+ },
+ "steps": [
+  {
+   "id": "match",
+   "kind": "pick",
+   "label": "Match",
+   "say": "Match symbols and parts.",
+   "rounds": [
+    {
+     "say": "Which real part does this symbol stand for?",
+     "highlight": "symbol:battery",
+     "correct": [
+      "battery"
+     ]
+    },
+    {
+     "say": "And this one?",
+     "highlight": "symbol:resistor",
+     "correct": [
+      "r1"
+     ]
+    },
+    {
+     "say": "This one?",
+     "highlight": "symbol:led",
+     "correct": [
+      "led1"
+     ]
+    },
+    {
+     "say": "One more.",
+     "highlight": "symbol:switch",
+     "correct": [
+      "sw"
+     ]
+    },
+    {
+     "say": "Now the other way. Which symbol is this part?",
+     "highlight": "led1",
+     "correct": [
+      "symbol:led"
+     ]
+    },
+    {
+     "say": "And this part?",
+     "highlight": "sw",
+     "correct": [
+      "symbol:switch"
+     ]
+    }
+   ]
+  }
+ ],
+ "goal": {
+  "label": "Six matches"
+ },
+ "hints": [
+  "The zig-zag is the part that resists.",
+  "The triangle with arrows gives off light."
+ ],
+ "solution": [
+  {
+   "pick": "battery"
+  },
+  {
+   "pick": "r1"
+  },
+  {
+   "pick": "led1"
+  },
+  {
+   "pick": "sw"
+  },
+  {
+   "pick": "symbol:led"
+  },
+  {
+   "pick": "symbol:switch"
+  }
+ ]
+}

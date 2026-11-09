@@ -1,0 +1,268 @@
+{
+ "id": "electronics/p3/16",
+ "field": "electronics",
+ "project": "p3",
+ "order": 16,
+ "title": "Mystery fault",
+ "activity": "fix",
+ "learned": "Check a circuit before powering it, then test one thing at a time.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -44,
+  "w": 206,
+  "h": 146
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  },
+  {
+   "id": "meter",
+   "type": "meter",
+   "mode": "OFF"
+  }
+ ],
+ "tray": [
+  {
+   "id": "spare",
+   "type": "resistor",
+   "ohms": 470
+  }
+ ],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "LED current"
+ },
+ "variants": [
+  {
+   "name": "LED reversed",
+   "parts": [
+    {
+     "id": "led1",
+     "type": "led",
+     "color": "red",
+     "at": "C:12",
+     "flip": true
+    }
+   ]
+  },
+  {
+   "name": "Wrong resistor",
+   "parts": [
+    {
+     "id": "r1",
+     "type": "resistor",
+     "ohms": 10000,
+     "at": "D:7"
+    }
+   ]
+  },
+  {
+   "name": "Feed on the wrong rail",
+   "parts": [
+    {
+     "id": "feed",
+     "type": "jumper",
+     "color": "yellow",
+     "a": "T-:8",
+     "b": "A:7"
+    }
+   ]
+  },
+  {
+   "name": "Return one hole off",
+   "parts": [
+    {
+     "id": "ret",
+     "type": "jumper",
+     "color": "black",
+     "a": "B:14",
+     "b": "B-:14"
+    }
+   ]
+  },
+  {
+   "name": "Resistor replaced by a wire",
+   "remove": [
+    "r1"
+   ],
+   "parts": [
+    {
+     "id": "wire",
+     "type": "jumper",
+     "color": "white",
+     "a": "D:7",
+     "b": "D:12"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "One thing is wrong here. Check the circuit before you connect the battery."
+  }
+ ],
+ "goal": {
+  "label": "LED lit safely",
+  "all": [
+   {
+    "fact": "conn.at.cap",
+    "is": "BAT"
+   },
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   }
+  ]
+ },
+ "goalSay": "Find the fault, fix it, then clip the battery on.",
+ "recover": [
+  {
+   "after": "led1.burned",
+   "button": "Fit a new LED",
+   "replace": "led1"
+  }
+ ],
+ "hints": [
+  "Follow the path from + and name each part as you pass it.",
+  "Read the resistor's bands. Check which way the LED faces.",
+  "Check both ends of every jumper against the rails and columns."
+ ],
+ "solution": [
+  {
+   "variants": [
+    [
+     {
+      "next": 1
+     },
+     {
+      "flip": "led1"
+     },
+     {
+      "pin": [
+       "conn",
+       "cap",
+       "BAT"
+      ]
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "remove": "r1"
+     },
+     {
+      "place": "spare",
+      "at": "D:7"
+     },
+     {
+      "pin": [
+       "conn",
+       "cap",
+       "BAT"
+      ]
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "pin": [
+       "feed",
+       "a",
+       "T+:8"
+      ]
+     },
+     {
+      "pin": [
+       "conn",
+       "cap",
+       "BAT"
+      ]
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "pin": [
+       "ret",
+       "a",
+       "B:13"
+      ]
+     },
+     {
+      "pin": [
+       "conn",
+       "cap",
+       "BAT"
+      ]
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "remove": "wire"
+     },
+     {
+      "place": "spare",
+      "at": "D:7"
+     },
+     {
+      "pin": [
+       "conn",
+       "cap",
+       "BAT"
+      ]
+     }
+    ]
+   ]
+  }
+ ]
+}

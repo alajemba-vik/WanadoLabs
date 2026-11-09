@@ -1,0 +1,284 @@
+{
+ "id": "electronics/p4/20",
+ "field": "electronics",
+ "project": "p4",
+ "order": 20,
+ "title": "Match the colour",
+ "activity": "tune",
+ "learned": "Any colour can be mixed by setting how much current each of the three LEDs gets.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "rgb1",
+   "type": "rgb",
+   "at": "C:20"
+  },
+  {
+   "id": "gnd",
+   "type": "jumper",
+   "color": "black",
+   "a": "E:21",
+   "b": "B-:20"
+  },
+  {
+   "id": "fr",
+   "type": "jumper",
+   "color": "red",
+   "a": "T+:3",
+   "b": "A:2"
+  },
+  {
+   "id": "potr",
+   "type": "pot",
+   "at": "C:2",
+   "p": 0.5
+  },
+  {
+   "id": "rr",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "B:3"
+  },
+  {
+   "id": "wr",
+   "type": "jumper",
+   "color": "red",
+   "a": "A:8",
+   "b": "A:20"
+  },
+  {
+   "id": "fg",
+   "type": "jumper",
+   "color": "green",
+   "a": "T+:4",
+   "b": "F:2"
+  },
+  {
+   "id": "potg",
+   "type": "pot",
+   "at": "H:2",
+   "p": 0.5
+  },
+  {
+   "id": "rg",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "G:3"
+  },
+  {
+   "id": "wg",
+   "type": "jumper",
+   "color": "green",
+   "a": "J:8",
+   "b": "E:22"
+  },
+  {
+   "id": "fb",
+   "type": "jumper",
+   "color": "white",
+   "a": "T+:10",
+   "b": "A:10"
+  },
+  {
+   "id": "potb",
+   "type": "pot",
+   "at": "C:10",
+   "p": 0.5
+  },
+  {
+   "id": "rb",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "B:11"
+  },
+  {
+   "id": "wb",
+   "type": "jumper",
+   "color": "white",
+   "a": "A:16",
+   "b": "A:23"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "rgb",
+  "fact": "rgb1",
+  "label": "Channel currents"
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "Each dial sets how much current one colour gets. Left dial red, lower dial green, right dial blue."
+  },
+  {
+   "id": "match-orange",
+   "kind": "do",
+   "label": "Orange",
+   "chip": "0.8,0.35,0.18",
+   "say": "Turn the three dials until the LED matches the orange chip.",
+   "doneWhen": {
+    "hold": {
+     "all": [
+      {
+       "fact": "rgb1.red.brightness",
+       "min": 0.68,
+       "max": 0.92
+      },
+      {
+       "fact": "rgb1.green.brightness",
+       "min": 0.23,
+       "max": 0.47
+      },
+      {
+       "fact": "rgb1.blue.brightness",
+       "min": 0.06,
+       "max": 0.3
+      }
+     ]
+    },
+    "ms": 1000
+   }
+  },
+  {
+   "id": "match-purple",
+   "kind": "do",
+   "label": "Purple",
+   "chip": "0.6,0.18,0.6",
+   "say": "Turn the three dials until the LED matches the purple chip.",
+   "doneWhen": {
+    "hold": {
+     "all": [
+      {
+       "fact": "rgb1.red.brightness",
+       "min": 0.48,
+       "max": 0.72
+      },
+      {
+       "fact": "rgb1.green.brightness",
+       "min": 0.06,
+       "max": 0.3
+      },
+      {
+       "fact": "rgb1.blue.brightness",
+       "min": 0.48,
+       "max": 0.72
+      }
+     ]
+    },
+    "ms": 1000
+   }
+  },
+  {
+   "id": "match-sky-blue",
+   "kind": "do",
+   "label": "Sky blue",
+   "chip": "0.25,0.5,0.72",
+   "say": "Turn the three dials until the LED matches the sky blue chip.",
+   "doneWhen": {
+    "hold": {
+     "all": [
+      {
+       "fact": "rgb1.red.brightness",
+       "min": 0.13,
+       "max": 0.37
+      },
+      {
+       "fact": "rgb1.green.brightness",
+       "min": 0.38,
+       "max": 0.62
+      },
+      {
+       "fact": "rgb1.blue.brightness",
+       "min": 0.6,
+       "max": 0.84
+      }
+     ]
+    },
+    "ms": 1000
+   }
+  }
+ ],
+ "goal": {
+  "label": "Three colours matched"
+ },
+ "reactions": {
+  "*.status=GOOD": "",
+  "*.status=DIM": "",
+  "*.status=FAINT": ""
+ },
+ "hints": [
+  "Turning a dial up adds resistance, so that colour gets dimmer.",
+  "Get the brightest colour right first, then bring the others down."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "turn": "potr",
+   "to": 0.0075
+  },
+  {
+   "turn": "potg",
+   "to": 0.2512
+  },
+  {
+   "turn": "potb",
+   "to": 0.9516
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "turn": "potr",
+   "to": 0.07
+  },
+  {
+   "turn": "potg",
+   "to": 0.9516
+  },
+  {
+   "turn": "potb",
+   "to": 0.0466
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "turn": "potr",
+   "to": 0.6116
+  },
+  {
+   "turn": "potg",
+   "to": 0.0965
+  },
+  {
+   "turn": "potb",
+   "to": 0.0097
+  },
+  {
+   "wait": 1200
+  }
+ ]
+}

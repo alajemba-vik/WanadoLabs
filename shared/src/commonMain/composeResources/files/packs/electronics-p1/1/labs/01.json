@@ -1,0 +1,146 @@
+{
+ "id": "electronics/p1/01",
+ "field": "electronics",
+ "project": "p1",
+ "order": 1,
+ "title": "Power the board",
+ "activity": "build",
+ "learned": "A circuit is a loop from + round to −, and the rails carry power along the board.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  }
+ ],
+ "tray": [
+  {
+   "id": "conn",
+   "type": "connector"
+  }
+ ],
+ "steps": [
+  {
+   "id": "intro1",
+   "kind": "say",
+   "label": "",
+   "say": "This is a breadboard. It starts empty because you build every connection yourself.",
+   "names": true
+  },
+  {
+   "id": "intro2",
+   "kind": "say",
+   "label": "",
+   "say": "A circuit is a loop. Current leaves the battery's + side and must find its way back to −."
+  },
+  {
+   "id": "snap",
+   "kind": "do",
+   "label": "Connector",
+   "say": "Press the connector onto the battery's two terminals.",
+   "doneWhen": {
+    "fact": "conn.at.cap",
+    "is": "BAT"
+   },
+   "focus": {
+    "x": -40,
+    "y": -3,
+    "w": 34,
+    "h": 20
+   },
+   "pointAt": "BAT"
+  },
+  {
+   "id": "red",
+   "kind": "do",
+   "label": "Red lead",
+   "say": "Put the red lead into the top rail, next to the red line.",
+   "doneWhen": {
+    "fact": "conn.at.red",
+    "is": "T+"
+   },
+   "focus": {
+    "x": -40,
+    "y": -3,
+    "w": 62,
+    "h": 20
+   },
+   "pointAt": "T+:2"
+  },
+  {
+   "id": "black",
+   "kind": "do",
+   "label": "Black lead",
+   "say": "Now the black lead into the bottom rail, next to the blue line.",
+   "doneWhen": {
+    "fact": "conn.at.black",
+    "is": "B-"
+   },
+   "focus": {
+    "x": -40,
+    "y": 36,
+    "w": 62,
+    "h": 22
+   },
+   "pointAt": "B-:2"
+  }
+ ],
+ "goal": {
+  "label": "Rails powered",
+  "all": [
+   {
+    "fact": "conn.at.cap",
+    "is": "BAT"
+   },
+   {
+    "fact": "conn.at.red",
+    "is": "T+"
+   },
+   {
+    "fact": "conn.at.black",
+    "is": "B-"
+   }
+  ]
+ },
+ "hints": [
+  "The connector only fits one way round.",
+  "Red goes beside the red line at the top. Black goes beside the blue line at the bottom."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "next": 1
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "red",
+    "T+:2"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "black",
+    "B-:2"
+   ]
+  }
+ ]
+}

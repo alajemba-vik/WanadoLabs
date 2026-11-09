@@ -1,0 +1,103 @@
+{
+ "id": "electronics/p3/15",
+ "field": "electronics",
+ "project": "p3",
+ "order": 15,
+ "title": "Find the fault",
+ "activity": "fix",
+ "learned": "Most faults are a part or wire one hole away from where it should be.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -44,
+  "w": 206,
+  "h": 146
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:14",
+   "b": "B-:14"
+  },
+  {
+   "id": "meter",
+   "type": "meter",
+   "mode": "OFF"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "LED current"
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "Someone built this and it does not work. Find out why and fix it. Start at + and follow the path."
+  }
+ ],
+ "goal": {
+  "label": "LED lit",
+  "all": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   }
+  ]
+ },
+ "goalSay": "Follow the path from + round to − and fix what is wrong.",
+ "hints": [
+  "Check that each part is where the current needs it.",
+  "Is the LED's short leg connected to anything?",
+  "Look at column 13. The black jumper has missed it by one hole."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "pin": [
+    "ret",
+    "a",
+    "B:13"
+   ]
+  }
+ ]
+}

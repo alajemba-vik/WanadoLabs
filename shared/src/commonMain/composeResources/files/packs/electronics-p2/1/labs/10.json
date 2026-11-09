@@ -1,0 +1,158 @@
+{
+ "id": "electronics/p2/10",
+ "field": "electronics",
+ "project": "p2",
+ "order": 10,
+ "title": "Two LEDs in a row",
+ "activity": "predict",
+ "learned": "Parts in one line share the battery's voltage, and the same current flows through all of them.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  }
+ ],
+ "tray": [
+  {
+   "id": "led2",
+   "type": "led",
+   "color": "red"
+  }
+ ],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "LED current"
+ },
+ "steps": [
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Add a second LED in the same loop. What happens?",
+   "options": [
+    "Both are as bright as before",
+    "Both are dimmer",
+    "The second one stays dark"
+   ],
+   "answer": 1,
+   "why": "Each LED uses 2 V, so less voltage is left to push current through both."
+  },
+  {
+   "id": "move",
+   "kind": "do",
+   "label": "Move",
+   "say": "Make room: lift the black jumper out of B13 and put that end in A14.",
+   "doneWhen": {
+    "fact": "ret.at.a",
+    "is": "U14"
+   },
+   "focus": {
+    "x": 26,
+    "y": 9,
+    "w": 20,
+    "h": 20
+   },
+   "pointAt": "A:14"
+  },
+  {
+   "id": "led",
+   "kind": "do",
+   "label": "LED",
+   "say": "Put the new LED in D13 and D14, right after the first.",
+   "doneWhen": {
+    "placed": "led2",
+    "at": [
+     "D:13",
+     "D:14"
+    ]
+   },
+   "focus": {
+    "x": 26,
+    "y": 9,
+    "w": 20,
+    "h": 20
+   },
+   "pointAt": "D:13"
+  }
+ ],
+ "goal": {
+  "label": "Both lit",
+  "all": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   {
+    "fact": "led2.status",
+    "is": "GOOD"
+   }
+  ]
+ },
+ "reactions": {
+  "led2.status=GOOD": "Each LED uses 2 V, so less is left to push current: (9 V − 2 V − 2 V) ÷ 470 Ω = 10.6 mA.",
+  "led1.status=GOOD": ""
+ },
+ "hints": [
+  "The current must leave the first LED's short leg and enter the second LED's long leg.",
+  "Both LEDs face the same way: long leg toward +."
+ ],
+ "solution": [
+  {
+   "answer": 1
+  },
+  {
+   "pin": [
+    "ret",
+    "a",
+    "A:14"
+   ]
+  },
+  {
+   "place": "led2",
+   "at": "D:13"
+  }
+ ]
+}

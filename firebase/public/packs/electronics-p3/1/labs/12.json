@@ -1,0 +1,206 @@
+{
+ "id": "electronics/p3/12",
+ "field": "electronics",
+ "project": "p3",
+ "order": 12,
+ "title": "Measure voltage",
+ "activity": "measure",
+ "learned": "The voltages around a loop add up to the battery's voltage.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -44,
+  "w": 206,
+  "h": 146
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  },
+  {
+   "id": "meter",
+   "type": "meter",
+   "mode": "OFF"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "multimeter",
+  "fact": "meter.text",
+  "label": "Multimeter"
+ },
+ "steps": [
+  {
+   "id": "dial",
+   "kind": "do",
+   "label": "Dial",
+   "say": "Turn the meter's dial to V.",
+   "doneWhen": {
+    "fact": "meter.mode",
+    "is": "V"
+   }
+  },
+  {
+   "id": "battery",
+   "kind": "do",
+   "label": "Battery",
+   "say": "Red probe on the top rail, black probe on the bottom rail. Voltage is always measured across something.",
+   "doneWhen": {
+    "fact": "meter.value",
+    "min": 8.95,
+    "max": 9.05
+   },
+   "focus": {
+    "x": 0,
+    "y": -2,
+    "w": 84,
+    "h": 58
+   },
+   "pointAt": "T+:3"
+  },
+  {
+   "id": "resistor",
+   "kind": "do",
+   "label": "Resistor",
+   "say": "Now across the resistor: red probe in column 7, black probe in column 12.",
+   "doneWhen": {
+    "fact": "meter.value",
+    "min": 6.95,
+    "max": 7.05
+   },
+   "focus": {
+    "x": 10,
+    "y": 9,
+    "w": 36,
+    "h": 20
+   },
+   "pointAt": "A:7"
+  },
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "The battery gives 9 V and the resistor uses 7 V. What is across the LED?",
+   "options": [
+    "9 V",
+    "7 V",
+    "2 V",
+    "0 V"
+   ],
+   "answer": 2,
+   "why": "The voltages around a loop add up to the battery's: 7 V + 2 V = 9 V."
+  },
+  {
+   "id": "led",
+   "kind": "do",
+   "label": "LED",
+   "say": "Check it: red probe in column 12, black probe in column 13.",
+   "doneWhen": {
+    "fact": "meter.value",
+    "min": 1.95,
+    "max": 2.05
+   },
+   "focus": {
+    "x": 22,
+    "y": 9,
+    "w": 22,
+    "h": 20
+   },
+   "pointAt": "A:12"
+  }
+ ],
+ "goal": {
+  "label": "Three readings"
+ },
+ "hints": [
+  "The red probe goes on the side nearer +.",
+  "Any hole in the same column touches the same strip."
+ ],
+ "solution": [
+  {
+   "turn": "meter",
+   "to": 1
+  },
+  {
+   "pin": [
+    "meter",
+    "red",
+    "T+:3"
+   ]
+  },
+  {
+   "pin": [
+    "meter",
+    "black",
+    "B-:3"
+   ]
+  },
+  {
+   "pin": [
+    "meter",
+    "red",
+    "A:7"
+   ]
+  },
+  {
+   "pin": [
+    "meter",
+    "black",
+    "A:12"
+   ]
+  },
+  {
+   "answer": 2
+  },
+  {
+   "pin": [
+    "meter",
+    "red",
+    "E:12"
+   ]
+  },
+  {
+   "pin": [
+    "meter",
+    "black",
+    "E:13"
+   ]
+  }
+ ]
+}

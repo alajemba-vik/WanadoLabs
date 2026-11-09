@@ -1,0 +1,129 @@
+{
+ "id": "electronics/p1/02",
+ "field": "electronics",
+ "project": "p1",
+ "order": 2,
+ "title": "How the holes connect",
+ "activity": "identify",
+ "learned": "Columns join in fives, rails run lengthwise, and the centre groove separates the two halves.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  }
+ ],
+ "tray": [
+  {
+   "id": "j1",
+   "type": "jumper",
+   "color": "yellow"
+  }
+ ],
+ "showNetsOnDone": true,
+ "steps": [
+  {
+   "id": "jumper",
+   "kind": "do",
+   "label": "Jumper",
+   "say": "Run a jumper from the top rail to hole A7.",
+   "doneWhen": {
+    "joined": [
+     "T+:2",
+     "A:7"
+    ]
+   },
+   "focus": {
+    "x": 4,
+    "y": 0,
+    "w": 30,
+    "h": 28
+   },
+   "pointAt": "A:7"
+  },
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Which of these holes is now connected to +?",
+   "options": [
+    "B7",
+    "A8",
+    "F7",
+    "None of them"
+   ],
+   "answer": 0,
+   "why": "B7 is in the same column of five as A7, so it shares the same metal strip."
+  },
+  {
+   "id": "test",
+   "kind": "probe",
+   "label": "Test",
+   "say": "Tap holes in column 7 to see which are live. Find three live holes and one dead one.",
+   "need": {
+    "live": 3,
+    "dead": 1
+   },
+   "filter": "7",
+   "focus": {
+    "x": 6,
+    "y": 9,
+    "w": 26,
+    "h": 38
+   }
+  }
+ ],
+ "goal": {
+  "label": "Column 7 tested"
+ },
+ "hints": [
+  "Try the holes straight below A7.",
+  "Now try one below the groove, like G7."
+ ],
+ "solution": [
+  {
+   "pin": [
+    "j1",
+    "a",
+    "T+:8"
+   ]
+  },
+  {
+   "pin": [
+    "j1",
+    "b",
+    "A:7"
+   ]
+  },
+  {
+   "answer": 0
+  },
+  {
+   "tap": "B:7"
+  },
+  {
+   "tap": "C:7"
+  },
+  {
+   "tap": "D:7"
+  },
+  {
+   "tap": "G:7"
+  }
+ ]
+}

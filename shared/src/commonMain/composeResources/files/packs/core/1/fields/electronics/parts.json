@@ -1,0 +1,68 @@
+{
+ "battery": {
+  "name": "9 V battery",
+  "short": "The energy source. It pushes current out of its + terminal, around the circuit and back in at −.",
+  "long": "A battery stores energy as chemicals and releases it as electricity when there is a complete path between its two terminals. The 9 on the label is its voltage: how hard it pushes. Current leaves the + terminal, travels through everything in the circuit, and returns to the − terminal. If the path is broken anywhere, nothing flows. On a 9 V battery the small round terminal is + and the larger six-sided one is −. Never join the two terminals directly with a wire. With nothing to limit it, a large current flows, the battery heats up, and it can be damaged.",
+  "cutaway": ""
+ },
+ "connector": {
+  "name": "Snap connector",
+  "short": "Clips onto the battery so its power can reach the board through two leads.",
+  "long": "A 9 V battery has two studs on top that are awkward to wire to. The snap connector presses onto both at once and brings them out as two flexible leads: red for + and black for −. It only fits one way, because one stud is round and the other is six-sided. Unclipping it is the quickest way to switch everything off, which is what you should do before changing a circuit you are unsure about.",
+  "cutaway": ""
+ },
+ "breadboard": {
+  "name": "Breadboard",
+  "short": "A board for building circuits without solder. Holes are joined underneath in rows and columns.",
+  "long": "A breadboard lets you build and change a circuit by pushing parts into holes. Under the plastic are metal strips that grip whatever you insert and join certain holes together. Along the top and bottom, each long rail is one strip running the length of the board; these usually carry + (red line) and − (blue line) so power is available everywhere. In the middle, each short column of five holes is one strip. The groove down the centre separates the upper five from the lower five, so they are not joined. Two legs pushed into the same strip are connected, exactly as if you had twisted them together.",
+  "cutaway": "cutaways/breadboard.png"
+ },
+ "jumper": {
+  "name": "Jumper wire",
+  "short": "Joins two holes so current can pass between them.",
+  "long": "A jumper is a short wire with a stiff metal pin at each end. It carries current from one strip of the breadboard to another. The plastic coating is insulation: it stops the wire touching anything by accident. Its colour makes no electrical difference. People use red for + and black for − by habit, because it makes mistakes easier to spot when a circuit grows. A jumper has almost no resistance, so it does nothing to limit current. That is why joining + straight to − with one is a short circuit.",
+  "cutaway": ""
+ },
+ "resistor": {
+  "name": "Resistor",
+  "short": "Limits current. More ohms means less current. The colour bands show its value.",
+  "long": "A resistor makes it harder for current to flow, a bit like a narrow section in a pipe. Its resistance is measured in ohms, written Ω. With the same battery, doubling the resistance halves the current. That relationship is Ohm's law: current equals voltage divided by resistance. Resistors are too small to print numbers on, so the value is shown by coloured bands. The first two bands are digits, the third says how many zeros to add, and the last, usually gold, is the tolerance. Yellow, violet, brown means 4, 7 and one zero: 470 Ω. A resistor works the same either way round.",
+  "cutaway": "cutaways/resistor.png"
+ },
+ "led": {
+  "name": "LED",
+  "short": "Lights when current passes through it one way only. The longer leg is +.",
+  "long": "LED stands for light-emitting diode. Inside the clear case is a tiny chip that glows when current passes through it. A diode lets current through in one direction only, so an LED has a + leg and a − leg. The longer leg is +. Put in backwards, it simply stays dark. Once it is on, an LED does almost nothing to limit current itself, so it will take as much as the circuit allows. This red one is made for about 20 mA. Much more than that overheats the chip and destroys it in a fraction of a second, which is why it always needs a resistor in the same loop.",
+  "cutaway": "cutaways/led.png"
+ },
+ "switch": {
+  "name": "Slide switch",
+  "short": "Opens or closes the path. Open means a gap, so no current flows.",
+  "long": "A switch is a gap you can close on purpose. Inside, a small metal contact slides between positions. In one position it bridges the middle pin and one outer pin, completing the path. In the other it bridges the middle pin and the opposite outer pin. If your circuit uses the middle pin and only one outer pin, the switch is on in one position and off in the other. Because a circuit is a single loop, opening it anywhere stops the current everywhere at once. That is why one switch can turn off a whole circuit.",
+  "cutaway": "cutaways/switch.png"
+ },
+ "button": {
+  "name": "Push button",
+  "short": "Closes the path only while you hold it down.",
+  "long": "A push button is a switch with a spring. Pressing it pushes a metal dome onto two contacts and joins them; letting go lets the spring open the gap again. This small square type has four legs, but they are really two pairs: the legs within each pair are always joined inside the case. Pressing the button joins one pair to the other. On a breadboard it sits across the centre groove so that each leg lands on its own strip. Doorbells, keyboards and game controllers all use buttons like this.",
+  "cutaway": "cutaways/button.png"
+ },
+ "pot": {
+  "name": "Potentiometer",
+  "short": "A resistor you can change by turning its dial.",
+  "long": "Inside a potentiometer is a curved track of resistive material with a pin at each end, and a sliding contact, the wiper, joined to the middle pin. Turning the dial moves the wiper along the track. The resistance between the middle pin and one end rises as the wiper moves away from that end, and the resistance to the other end falls by the same amount. Use the middle pin and one end, and you have a resistor you can adjust from almost nothing up to its full value, 5 kΩ for this one. Volume knobs and light dimmers work this way.",
+  "cutaway": "cutaways/potentiometer.png"
+ },
+ "meter": {
+  "name": "Multimeter",
+  "short": "Measures voltage, current and whether two points are connected.",
+  "long": "A multimeter is several instruments in one, chosen with the dial. On V it measures voltage: touch the probes to two points and it shows the difference between them, without disturbing the circuit. On mA it measures current, but the current has to pass through the meter, so you must open the circuit and put the meter in the gap. In that mode the meter is almost a bare wire, so placing the probes straight across a battery blows its protective fuse. On the continuity setting it beeps when the two probes are joined by a conductor; use it only with the power off. Red is the + probe and black is −.",
+  "cutaway": ""
+ },
+ "rgb": {
+  "name": "RGB LED",
+  "short": "Three LEDs in one case: red, green and blue, sharing one leg.",
+  "long": "An RGB LED holds three tiny chips, one red, one green and one blue, close together under a single lens. Because they are so close, your eye blends their light into one colour. This kind is called common cathode: the three chips share one − leg, the longest of the four, and each has its own + leg. Each colour needs its own resistor, because each chip is a separate LED that can burn out. Light the red and green together and you see yellow. Add blue and you get white. Every pixel on a phone screen is three tiny lights like these.",
+  "cutaway": "cutaways/rgb_led.png"
+ }
+}

@@ -1,0 +1,209 @@
+{
+ "fields": [
+  {
+   "id": "electronics",
+   "title": "Electronics",
+   "blurb": "Build, measure and fix real circuits on a breadboard.",
+   "active": true,
+   "cover": "covers/electronics.png",
+   "projects": [
+    {
+     "id": "p1",
+     "title": "Light an LED",
+     "blurb": "Build your first working circuit, one connection at a time.",
+     "pack": "electronics-p1",
+     "labs": [
+      {
+       "id": "electronics/p1/01",
+       "order": 1,
+       "title": "Power the board",
+       "activity": "build",
+       "file": "labs/01.json"
+      },
+      {
+       "id": "electronics/p1/02",
+       "order": 2,
+       "title": "How the holes connect",
+       "activity": "identify",
+       "file": "labs/02.json"
+      },
+      {
+       "id": "electronics/p1/03",
+       "order": 3,
+       "title": "Which way round",
+       "activity": "build",
+       "file": "labs/03.json"
+      },
+      {
+       "id": "electronics/p1/04",
+       "order": 4,
+       "title": "Choose the right resistor",
+       "activity": "choose",
+       "file": "labs/04.json"
+      },
+      {
+       "id": "electronics/p1/05",
+       "order": 5,
+       "title": "Add a switch",
+       "activity": "build",
+       "file": "labs/05.json"
+      },
+      {
+       "id": "electronics/p1/06",
+       "order": 6,
+       "title": "Build it yourself",
+       "activity": "free",
+       "file": "labs/06.json"
+      }
+     ]
+    },
+    {
+     "id": "p2",
+     "title": "Read and control",
+     "blurb": "Read resistor values, then control light with a button and a dial.",
+     "pack": "electronics-p2",
+     "labs": [
+      {
+       "id": "electronics/p2/07",
+       "order": 7,
+       "title": "Read the colour bands",
+       "activity": "identify",
+       "file": "labs/07.json"
+      },
+      {
+       "id": "electronics/p2/08",
+       "order": 8,
+       "title": "Push button",
+       "activity": "build",
+       "file": "labs/08.json"
+      },
+      {
+       "id": "electronics/p2/09",
+       "order": 9,
+       "title": "Dimmer",
+       "activity": "tune",
+       "file": "labs/09.json"
+      },
+      {
+       "id": "electronics/p2/10",
+       "order": 10,
+       "title": "Two LEDs in a row",
+       "activity": "predict",
+       "file": "labs/10.json"
+      },
+      {
+       "id": "electronics/p2/11",
+       "order": 11,
+       "title": "Two LEDs side by side",
+       "activity": "build",
+       "file": "labs/11.json"
+      }
+     ]
+    },
+    {
+     "id": "p3",
+     "title": "Measure and fix",
+     "blurb": "Use a multimeter to measure a circuit and track down faults.",
+     "pack": "electronics-p3",
+     "labs": [
+      {
+       "id": "electronics/p3/12",
+       "order": 12,
+       "title": "Measure voltage",
+       "activity": "measure",
+       "file": "labs/12.json"
+      },
+      {
+       "id": "electronics/p3/13",
+       "order": 13,
+       "title": "Measure current",
+       "activity": "measure",
+       "file": "labs/13.json"
+      },
+      {
+       "id": "electronics/p3/14",
+       "order": 14,
+       "title": "Check the connections",
+       "activity": "measure",
+       "file": "labs/14.json"
+      },
+      {
+       "id": "electronics/p3/15",
+       "order": 15,
+       "title": "Find the fault",
+       "activity": "fix",
+       "file": "labs/15.json"
+      },
+      {
+       "id": "electronics/p3/16",
+       "order": 16,
+       "title": "Mystery fault",
+       "activity": "fix",
+       "file": "labs/16.json"
+      }
+     ]
+    },
+    {
+     "id": "p4",
+     "title": "Mix colours",
+     "blurb": "Read circuit diagrams and mix any colour with an RGB LED.",
+     "pack": "electronics-p4",
+     "labs": [
+      {
+       "id": "electronics/p4/17",
+       "order": 17,
+       "title": "Read a circuit diagram",
+       "activity": "identify",
+       "file": "labs/17.json"
+      },
+      {
+       "id": "electronics/p4/18",
+       "order": 18,
+       "title": "Light one colour",
+       "activity": "build",
+       "file": "labs/18.json"
+      },
+      {
+       "id": "electronics/p4/19",
+       "order": 19,
+       "title": "Mix two colours",
+       "activity": "predict",
+       "file": "labs/19.json"
+      },
+      {
+       "id": "electronics/p4/20",
+       "order": 20,
+       "title": "Match the colour",
+       "activity": "tune",
+       "file": "labs/20.json"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "plumbing",
+   "title": "Plumbing",
+   "blurb": "Joints, traps and valves.",
+   "active": false,
+   "cover": "covers/plumbing.png",
+   "projects": []
+  },
+  {
+   "id": "cooking",
+   "title": "Cooking",
+   "blurb": "Heat, timing and knife work.",
+   "active": false,
+   "cover": "covers/cooking.png",
+   "projects": []
+  },
+  {
+   "id": "construction",
+   "title": "Construction",
+   "blurb": "Bricks, mortar and levels.",
+   "active": false,
+   "cover": "covers/construction.png",
+   "projects": []
+  }
+ ]
+}

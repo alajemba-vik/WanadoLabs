@@ -1,0 +1,117 @@
+{
+ "id": "electronics/p1/03",
+ "field": "electronics",
+ "project": "p1",
+ "order": 3,
+ "title": "Which way round",
+ "activity": "build",
+ "learned": "An LED only works one way round: longer leg to +.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  }
+ ],
+ "tray": [
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red"
+  }
+ ],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "LED current"
+ },
+ "steps": [
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "An LED has a long leg and a short leg. Which one goes toward +?",
+   "options": [
+    "The long leg",
+    "The short leg",
+    "It does not matter"
+   ],
+   "answer": 0,
+   "why": "The long leg is +. The other way round, an LED simply stays dark."
+  },
+  {
+   "id": "led",
+   "kind": "do",
+   "label": "LED",
+   "say": "Put the LED in holes C12 and C13. Tap it first if you want to turn it round.",
+   "doneWhen": {
+    "placed": "led1"
+   },
+   "focus": {
+    "x": 22,
+    "y": 9,
+    "w": 22,
+    "h": 20
+   },
+   "pointAt": "C:12"
+  }
+ ],
+ "goal": {
+  "label": "LED lit",
+  "all": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   }
+  ]
+ },
+ "whatIf": "Flip it and see what happens.",
+ "hints": [
+  "The long leg belongs in column 12, where the resistor ends.",
+  "If it is dark, lift it out, tap it to turn it round, and put it back."
+ ],
+ "solution": [
+  {
+   "answer": 0
+  },
+  {
+   "place": "led1",
+   "at": "C:12"
+  }
+ ]
+}

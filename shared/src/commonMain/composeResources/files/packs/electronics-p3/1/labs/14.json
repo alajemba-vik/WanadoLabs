@@ -1,0 +1,230 @@
+{
+ "id": "electronics/p3/14",
+ "field": "electronics",
+ "project": "p3",
+ "order": 14,
+ "title": "Check the connections",
+ "activity": "measure",
+ "learned": "A continuity test shows whether two points are joined, with the power off.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -44,
+  "w": 206,
+  "h": 146
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  },
+  {
+   "id": "meter",
+   "type": "meter",
+   "mode": "OFF"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "multimeter",
+  "fact": "meter.text",
+  "label": "Multimeter"
+ },
+ "steps": [
+  {
+   "id": "dial",
+   "kind": "do",
+   "label": "Dial",
+   "say": "Turn the dial to the continuity setting.",
+   "doneWhen": {
+    "fact": "meter.mode",
+    "is": "CONT"
+   }
+  },
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "The battery is unclipped, so it is safe to test. A beep means the two points are joined."
+  },
+  {
+   "id": "g1",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Probes on the top rail and on A7. Beep or no beep?",
+   "options": [
+    "Beep",
+    "No beep"
+   ],
+   "answer": 0,
+   "why": "The yellow jumper joins the rail to column 7."
+  },
+  {
+   "id": "c1",
+   "kind": "do",
+   "label": "Check 1",
+   "say": "Try it: one probe on the top rail, the other in A7.",
+   "doneWhen": {
+    "probesOn": [
+     "T+:2",
+     "A:7"
+    ]
+   },
+   "focus": {
+    "x": 4,
+    "y": 0,
+    "w": 30,
+    "h": 28
+   },
+   "pointAt": "A:7"
+  },
+  {
+   "id": "g2",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Now A7 and E7, the two ends of one column. Beep or no beep?",
+   "options": [
+    "Beep",
+    "No beep"
+   ],
+   "answer": 0,
+   "why": "Both holes sit on the same metal strip."
+  },
+  {
+   "id": "c2",
+   "kind": "do",
+   "label": "Check 2",
+   "say": "Try it: probes in A7 and E7.",
+   "doneWhen": {
+    "probesOn": [
+     "A:7",
+     "E:7"
+    ]
+   },
+   "focus": {
+    "x": 8,
+    "y": 9,
+    "w": 26,
+    "h": 20
+   },
+   "pointAt": "E:7"
+  },
+  {
+   "id": "g3",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Last one: E7 and F7, either side of the groove.",
+   "options": [
+    "Beep",
+    "No beep"
+   ],
+   "answer": 1,
+   "why": "The groove separates the two halves, so they are not joined."
+  },
+  {
+   "id": "c3",
+   "kind": "do",
+   "label": "Check 3",
+   "say": "Try it: probes in E7 and F7.",
+   "doneWhen": {
+    "probesOn": [
+     "E:7",
+     "F:7"
+    ]
+   },
+   "focus": {
+    "x": 8,
+    "y": 14,
+    "w": 26,
+    "h": 24
+   },
+   "pointAt": "F:7"
+  }
+ ],
+ "goal": {
+  "label": "Three checks"
+ },
+ "hints": [
+  "A beep needs an unbroken metal path between the two probes."
+ ],
+ "solution": [
+  {
+   "turn": "meter",
+   "to": 3
+  },
+  {
+   "next": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "pin": [
+    "meter",
+    "red",
+    "T+:3"
+   ]
+  },
+  {
+   "pin": [
+    "meter",
+    "black",
+    "A:7"
+   ]
+  },
+  {
+   "answer": 0
+  },
+  {
+   "pin": [
+    "meter",
+    "red",
+    "E:7"
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "pin": [
+    "meter",
+    "black",
+    "F:7"
+   ]
+  }
+ ]
+}

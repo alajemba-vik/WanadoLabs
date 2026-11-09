@@ -1,0 +1,140 @@
+{
+ "id": "electronics/p1/04",
+ "field": "electronics",
+ "project": "p1",
+ "order": 4,
+ "title": "Choose the right resistor",
+ "activity": "choose",
+ "learned": "Too little resistance lets too much current through and destroys parts.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  }
+ ],
+ "tray": [
+  {
+   "id": "r100",
+   "type": "resistor",
+   "ohms": 100
+  },
+  {
+   "id": "r470",
+   "type": "resistor",
+   "ohms": 470
+  },
+  {
+   "id": "r2200",
+   "type": "resistor",
+   "ohms": 2200
+  },
+  {
+   "id": "r10000",
+   "type": "resistor",
+   "ohms": 10000
+  }
+ ],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "LED current"
+ },
+ "steps": [
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Which resistor will light the LED without burning it?",
+   "options": [
+    "100 Ω",
+    "470 Ω",
+    "2.2 kΩ",
+    "10 kΩ"
+   ],
+   "answer": 1,
+   "why": "(9 V − 2 V) ÷ 470 Ω = 14.9 mA, just under the LED's 20 mA limit."
+  },
+  {
+   "id": "place",
+   "kind": "do",
+   "label": "Resistor",
+   "say": "Bridge the gap from column 7 to column 12 with a resistor.",
+   "doneWhen": {
+    "placed": "resistor"
+   },
+   "focus": {
+    "x": 10,
+    "y": 9,
+    "w": 36,
+    "h": 20
+   },
+   "pointAt": "D:7"
+  }
+ ],
+ "goal": {
+  "label": "10–20 mA",
+  "all": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   }
+  ]
+ },
+ "recover": [
+  {
+   "after": "led1.burned",
+   "button": "Fit a new LED",
+   "replace": "led1"
+  }
+ ],
+ "whatIf": "You found the safe one. Now try the 100 Ω and watch the meter.",
+ "hints": [
+  "More ohms means less current.",
+  "(9 V − 2 V) ÷ ohms gives the current. It must land between 10 and 20 mA."
+ ],
+ "solution": [
+  {
+   "answer": 1
+  },
+  {
+   "place": "r470",
+   "at": "D:7"
+  }
+ ]
+}

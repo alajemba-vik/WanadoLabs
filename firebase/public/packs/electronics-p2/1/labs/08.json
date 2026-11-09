@@ -1,0 +1,187 @@
+{
+ "id": "electronics/p2/08",
+ "field": "electronics",
+ "project": "p2",
+ "order": 8,
+ "title": "Push button",
+ "activity": "build",
+ "learned": "A push button closes the loop only while you hold it.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  }
+ ],
+ "tray": [
+  {
+   "id": "btn",
+   "type": "button"
+  },
+  {
+   "id": "j1",
+   "type": "jumper",
+   "color": "yellow"
+  }
+ ],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "LED current"
+ },
+ "steps": [
+  {
+   "id": "button",
+   "kind": "do",
+   "label": "Button",
+   "say": "The button straddles the groove. Put it across columns 5 and 7.",
+   "doneWhen": {
+    "placed": "btn",
+    "at": [
+     "E:5",
+     "F:5",
+     "E:7",
+     "F:7"
+    ]
+   },
+   "focus": {
+    "x": 4,
+    "y": 14,
+    "w": 30,
+    "h": 24
+   },
+   "pointAt": "E:5"
+  },
+  {
+   "id": "feed",
+   "kind": "do",
+   "label": "Feed",
+   "say": "Feed power to column 5 with a jumper from the top rail.",
+   "doneWhen": {
+    "joined": [
+     "T+:2",
+     "A:5"
+    ]
+   },
+   "focus": {
+    "x": 4,
+    "y": 0,
+    "w": 30,
+    "h": 28
+   },
+   "pointAt": "A:5"
+  },
+  {
+   "id": "hold",
+   "kind": "do",
+   "label": "Hold",
+   "say": "Now hold the button down.",
+   "doneWhen": {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   "focus": {
+    "x": 4,
+    "y": 9,
+    "w": 44,
+    "h": 30
+   }
+  }
+ ],
+ "goal": {
+  "label": "Press twice",
+  "seq": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   {
+    "fact": "led1.status",
+    "is": "OFF"
+   },
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   {
+    "fact": "led1.status",
+    "is": "OFF"
+   }
+  ]
+ },
+ "goalSay": "Let go, then press it once more.",
+ "hints": [
+  "The button's four legs need two columns on each side of the groove.",
+  "Power has to reach the button's left side, column 5."
+ ],
+ "solution": [
+  {
+   "place": "btn",
+   "at": "E:5"
+  },
+  {
+   "pin": [
+    "j1",
+    "a",
+    "T+:5"
+   ]
+  },
+  {
+   "pin": [
+    "j1",
+    "b",
+    "A:5"
+   ]
+  },
+  {
+   "press": "btn",
+   "down": 1
+  },
+  {
+   "press": "btn",
+   "down": 0
+  },
+  {
+   "press": "btn",
+   "down": 1
+  },
+  {
+   "press": "btn",
+   "down": 0
+  }
+ ]
+}
