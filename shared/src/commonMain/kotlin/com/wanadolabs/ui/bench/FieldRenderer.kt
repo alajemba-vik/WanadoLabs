@@ -1,0 +1,59 @@
+package com.wanadolabs.ui.bench
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.TextMeasurer
+import com.wanadolabs.core.json.J
+import com.wanadolabs.core.scene.Part
+import com.wanadolabs.core.scene.PointMm
+import com.wanadolabs.core.scene.RectMm
+import com.wanadolabs.core.scene.Scene
+
+class RenderCtx(
+    val facts: Map<String, Any>,
+    val images: Map<String, ImageBitmap?>,
+    val timeSec: Float,
+    val measurer: TextMeasurer,
+    val hideValues: Boolean,
+    /** Pixels per dp. */
+    val density: Float
+)
+
+/** How one field draws itself on the bench. The bench view handles gestures, camera, tray and tags for every field. */
+interface FieldRenderer {
+    val workspaceName: String
+    val workspaceBounds: RectMm
+    /** Where a lab's reference card and target chip lie on the bench. */
+    val cardRect: RectMm
+    val chipPos: PointMm
+    /** Pictures to load before the bench is shown, as "packId/path". Missing ones fall back to drawn shapes. */
+    fun imageKeys(scene: Scene): List<String>
+
+    fun DrawScope.drawWorkspace(cam: Camera, scene: Scene, ctx: RenderCtx)
+    /** Highlights the sockets that are joined together (used when a lab asks to reveal them). */
+    fun DrawScope.drawConnections(cam: Camera, scene: Scene, ctx: RenderCtx)
+    /** [pins] are screen positions of each connector; [s] is pixels per millimetre. [cam] is null in the tray. */
+    fun DrawScope.drawPart(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?, ctx: RenderCtx)
+    /** Light, current and other effects drawn over the parts. */
+    fun DrawScope.drawEffects(part: Part, pins: Map<String, Offset>, s: Float, ctx: RenderCtx)
+    fun DrawScope.drawCard(card: J, rect: Rect, highlight: String, ctx: RenderCtx)
+    fun cardTargets(card: J, rect: Rect): List<Pair<String, Rect>>
+    fun DrawScope.drawChip(spec: String, center: Offset, radius: Float, ctx: RenderCtx)
+
+    /** Connector positions around the part's centre, for drawing it in the tray. */
+    fun naturalPins(part: Part): Map<String, PointMm>
+    /** Where a free connector rests when it is not in a socket. */
+    fun restPin(part: Part, pin: String, scene: Scene): PointMm
+    fun bounds(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Rect
+    fun tagName(part: Part, hideValues: Boolean): String
+    /** Where an effect such as smoke should appear for an event like "led1.burned", or null. */
+    fun eventPos(event: String, scene: Scene): PointMm?
+}
+
+object RendererRegistry {
+    private val renderers = HashMap<String, FieldRenderer>()
+    fun register(fieldId: String, renderer: FieldRenderer) { renderers[fieldId] = renderer }
+    fun get(fieldId: String): FieldRenderer? = renderers[fieldId]
+}

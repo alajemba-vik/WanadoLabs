@@ -1,0 +1,29 @@
+package com.wanadolabs.fields.electronics
+
+import com.wanadolabs.core.scene.PointMm
+import com.wanadolabs.core.scene.RectMm
+
+/** Every tunable drawing number for the electronics bench, in millimetres. Adjust by eye here, nowhere else. */
+object BenchCalibration {
+    val METER_BODY = RectMm(92.0, -38.0, 64.0, 128.0)
+    val METER_LCD = RectMm(98.0, -31.0, 52.0, 22.0)
+    val METER_DIAL = PointMm(124.0, 30.0)
+    const val METER_DIAL_R = 17.0
+    val METER_SOCKET_RED = PointMm(140.0, 80.0)
+    val METER_SOCKET_BLACK = PointMm(108.0, 80.0)
+    val PROBE_REST_RED = PointMm(146.0, 98.0)
+    val PROBE_REST_BLACK = PointMm(102.0, 98.0)
+    const val PROBE_HANDLE = 26.0
+
+    val CARD = RectMm(88.0, 3.0, 40.0, 48.0)
+    val CHIP = PointMm(70.0, 12.0)
+
+    const val RESISTOR_BODY_L = 6.3
+    const val RESISTOR_BODY_D = 2.3
+    const val LED_R = 2.9
+    const val WIRE = 1.3
+    const val LEAD = 0.55
+    const val JUMPER_LIFT = 0.22
+    const val CAP_W = 25.0
+    const val CAP_H = 9.0
+}

@@ -1,0 +1,383 @@
+package com.wanadolabs.ui.bench
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.wanadolabs.core.field.ActionKind
+import com.wanadolabs.core.scene.Part
+import com.wanadolabs.ui.screens.lab.LabViewModel
+import com.wanadolabs.ui.theme.Dim
+import com.wanadolabs.ui.theme.Fonts
+import com.wanadolabs.ui.theme.Ink
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** One part as it appears right now: where each connector is on screen, at what scale, and its outline. */
+class PartView(val part: Part, val pins: Map<String, Offset>, val s: Float, val inTray: Boolean, val bounds: Rect)
+
+private sealed interface Grab {
+    class Whole(val part: Part, val anchorPin: String, val anchorOffset: Offset, val fromTray: Boolean) : Grab
+    class Pin(val part: Part, val pin: String, val fromTray: Boolean) : Grab
+    class Turn(val part: Part, val start: Double) : Grab
+    class Press(val part: Part) : Grab
+    class Fixed(val part: Part) : Grab
+    object Pan : Grab
+}
+
+private class DragState {
+    var grab: Grab? = null
+    var pos = Offset.Zero
+    var moved = false
+    var touch = false
+    var candidate: String? = null
+    var candidatePins: Collection<String> = emptyList()
+}
+
+private const val BENCH_IMAGE = "core/bench/wood.jpg"
+
+/**
+ * The workbench: draws the scene and turns touches into lab actions. It works for any field; the field's
+ * renderer supplies the drawing and layout, and the LabViewModel carries out the actions.
+ */
+@Composable
+fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val drag = remember(vm) { DragState() }
+    val dp = density.density
+    val trayPx = with(density) { Dim.tray.toPx() }
+
+    fun views(size: Size): List<PartView> = buildViews(vm, size, trayPx, dp, drag)
+
+    Canvas(
+        // Compose does not clip a node's drawing to its bounds on its own. The bench background is a
+        // center-cropped photo (scaled to cover, so one axis overflows by design), and on a wide bench
+        // that overflow is vertical — it painted straight over the top bar above it. Clip to bounds.
+        modifier.fillMaxSize().clipToBounds()
+            .onSizeChanged { vm.setViewport(it.width.toFloat(), it.height - trayPx, 16 * dp) }
+            .pointerInput(vm) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val size = Size(this.size.width.toFloat(), this.size.height.toFloat())
+                    drag.touch = down.type == PointerType.Touch
+                    drag.pos = down.position; drag.moved = false; drag.candidate = null; drag.candidatePins = emptyList()
+                    drag.grab = hit(vm, views(size), down.position, dp)
+                    (drag.grab as? Grab.Press)?.let { vm.act(it.part.id, ActionKind.PRESS, 1.0) }
+                    var multi = false
+                    var last = down.position
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.isEmpty()) break
+                        if (pressed.size >= 2) {
+                            multi = true
+                            vm.camera.zoomBy(event.calculateZoom(), event.calculateCentroid())
+                            vm.camera.panBy(event.calculatePan())
+                        } else if (!multi) {
+                            val pos = pressed.first().position
+                            if (!drag.moved && (pos - down.position).getDistance() > 8 * dp) drag.moved = true
+                            if (drag.moved) {
+                                drag.pos = pos
+                                when (val g = drag.grab) {
+                                    is Grab.Whole -> {
+                                        val near = nearestSocket(vm, pos + g.anchorOffset, 22 * dp) { vm.runner.fit(g.part.id, it) != null }
+                                        drag.candidate = near
+                                        drag.candidatePins = near?.let { vm.runner.fit(g.part.id, it)?.values } ?: emptyList()
+                                    }
+                                    is Grab.Pin -> {
+                                        val near = nearestSocket(vm, pos, 24 * dp, extra = if (g.pin == "cap") listOf("BAT") else emptyList()) { vm.runner.canSetPin(g.part.id, g.pin, it) }
+                                        drag.candidate = near
+                                        drag.candidatePins = listOfNotNull(near)
+                                    }
+                                    is Grab.Turn -> vm.act(g.part.id, ActionKind.TURN, (g.start + (pos.x - down.position.x) / (150 * dp)).coerceIn(0.0, 1.0))
+                                    is Grab.Pan, null -> vm.camera.panBy(pos - last)
+                                    else -> {}
+                                }
+                            }
+                            last = pos
+                        }
+                        event.changes.forEach { it.consume() }
+                    }
+                    val g = drag.grab
+                    (g as? Grab.Press)?.let { vm.act(it.part.id, ActionKind.PRESS, 0.0) }
+                    if (!multi) {
+                        if (!drag.moved) tap(vm, g, views(size), down.position, size, trayPx, dp)
+                        else when (g) {
+                            is Grab.Whole -> {
+                                val c = drag.candidate
+                                if (c != null) { if (vm.place(g.part.id, c)) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                                else if (!g.fromTray) vm.toTray(g.part.id)
+                            }
+                            is Grab.Pin -> {
+                                val c = drag.candidate
+                                if (c != null) { if (vm.setPin(g.part.id, g.pin, c)) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                                else if (!g.fromTray && drag.pos.y > size.height - trayPx) vm.toTray(g.part.id)
+                            }
+                            else -> {}
+                        }
+                    }
+                    drag.grab = null; drag.candidate = null; drag.candidatePins = emptyList(); drag.moved = false
+                }
+            }
+    ) {
+        vm.frame // redraw every frame
+        val cam = vm.camera
+        val scene = vm.runner.scene
+        val ctx = RenderCtx(vm.runner.facts, vm.images, vm.time, measurer, vm.lab.hideValues, dp)
+        val all = views(size)
+        val pulse = 0.55f + 0.4f * sin(vm.time * 4f)
+
+        drawBackground(vm.images[BENCH_IMAGE])
+        fun drawBase(camera: Camera) {
+            with(vm.renderer) {
+                drawWorkspace(camera, scene, ctx)
+                if (vm.showNets) drawConnections(camera, scene, ctx)
+            }
+        }
+        drawBase(cam)
+
+        vm.lab.card?.let { card -> with(vm.renderer) { drawCard(card, cardRect(vm, cam), vm.pickHighlight, ctx) } }
+        vm.runner.currentStep?.chip?.takeIf { it.isNotEmpty() }?.let { with(vm.renderer) { drawChip(it, cam.toPx(vm.renderer.chipPos), 4f * cam.scale, ctx) } }
+
+        val held = (drag.grab as? Grab.Whole)?.part ?: (drag.grab as? Grab.Pin)?.part
+        val placed = all.filter { !it.inTray && it.part !== held }
+        with(vm.renderer) {
+            for (v in placed) drawPart(v.part, v.pins, v.s, cam, ctx)
+            for (v in placed) drawEffects(v.part, v.pins, v.s, ctx)
+        }
+
+        // Where to drop, what to touch next, what is selected.
+        for (socket in drag.candidatePins) vm.field.socketPos(scene.workspace, socket)?.let { ring(cam.toPx(it), 1.6f * cam.scale + 3 * dp, Ink.pop, 3 * dp) }
+        if (drag.grab == null || drag.grab is Grab.Pan) vm.runner.currentStep?.pointAt?.takeIf { it.isNotEmpty() && !vm.runner.completed }?.let { s ->
+            vm.field.socketPos(scene.workspace, s)?.let { ring(cam.toPx(it), 2.2f * cam.scale + 4 * dp, Ink.pop.copy(alpha = pulse), 3 * dp) }
+        }
+        for (f in vm.flashes) vm.field.socketPos(scene.workspace, f.socket)?.let {
+            val age = (vm.time - f.at) / 0.9f
+            drawCircle((if (f.live) Ink.pop else Ink.line).copy(alpha = 1f - age), (1.2f + 2.5f * age) * cam.scale, cam.toPx(it))
+        }
+        val highlight = vm.pickHighlight
+        for (v in all) if (v.part.id == vm.selected || v.part.id == highlight) outline(v.bounds, Ink.pop, 3 * dp, 8 * dp)
+        if (vm.selected == "breadboard") vm.renderer.workspaceBounds.let { b -> outline(Rect(cam.toPx(b.x, b.y), Size(b.w.toFloat() * cam.scale, b.h.toFloat() * cam.scale)), Ink.pop, 3 * dp, 8 * dp) }
+
+        // Smoke
+        for (p in vm.smoke) {
+            val at = cam.toPx(p.x.toDouble(), p.y.toDouble()); val r = (1.5f + p.life * 5f) * cam.scale; val a = 0.5f * (1f - p.life / p.max)
+            if (a > 0) drawCircle(Brush.radialGradient(listOf(Color(0xFFBEC3C8).copy(alpha = a), Color(0x00BEC3C8)), at, r), r, at)
+        }
+
+        if (vm.namesOn) for (v in placed) tag(vm.renderer.tagName(v.part, vm.lab.hideValues), v.bounds, ctx, dp)
+
+        // Tray
+        val trayTop = size.height - trayPx
+        drawRoundRect(Ink.ink, Offset(8 * dp, trayTop + 4 * dp), Size(size.width - 16 * dp, trayPx - 8 * dp), CornerRadius(Dim.radiusMd.toPx()))
+        with(vm.renderer) { for (v in all) if (v.inTray && v.part !== held) drawPart(v.part, v.pins, v.s, null, ctx) }
+        if (!vm.lab.hideValues || vm.namesOn) for (v in all) if (v.inTray && v.part !== held) {
+            val name = vm.renderer.tagName(v.part, vm.lab.hideValues).removePrefix("Resistor ").ifEmpty { "Resistor" }
+            val l = measurer.measure(name, TextStyle(color = Ink.paper, fontSize = (11 * dp).toSp(), fontWeight = FontWeight.Bold, fontFamily = Fonts.display))
+            drawText(l, topLeft = Offset(v.bounds.center.x - l.size.width / 2f, size.height - 8 * dp - l.size.height))
+        }
+
+        // The part in the hand is drawn last, lifted, with a magnifier above the finger on touch screens.
+        if (held != null) all.firstOrNull { it.part === held }?.let { v ->
+            with(vm.renderer) { drawPart(v.part, v.pins, v.s, cam, ctx) }
+            if (drag.touch && drag.moved) {
+                val focus = (drag.grab as? Grab.Pin)?.let { v.pins[it.pin] } ?: (drag.grab as? Grab.Whole)?.let { v.pins[it.anchorPin] } ?: drag.pos
+                val center = Offset(drag.pos.x.coerceIn(56 * dp, size.width - 56 * dp), max(56 * dp, drag.pos.y - 84 * dp))
+                val radius = 48 * dp
+                val lens = Camera().also { it.copyFrom(cam); it.scale = cam.scale * 2f; val mm = cam.toMm(focus); it.cx = mm.x.toFloat(); it.cy = mm.y.toFloat(); it.ox = center.x; it.oy = center.y }
+                clipPath(Path().apply { addOval(Rect(center, radius)) }) {
+                    drawRect(Color(0xFF6B4A32))
+                    drawBase(lens)
+                    with(vm.renderer) {
+                        for (o in placed) drawPart(o.part, o.pins.mapValues { lens.toPx(cam.toMm(it.value)) }, lens.scale, lens, ctx)
+                        drawPart(v.part, v.pins.mapValues { lens.toPx(cam.toMm(it.value)) }, lens.scale, lens, ctx)
+                    }
+                    for (socket in drag.candidatePins) vm.field.socketPos(scene.workspace, socket)?.let { ring(lens.toPx(it), 1.6f * lens.scale + 3 * dp, Ink.pop, 3 * dp) }
+                }
+                drawCircle(Ink.paper, radius, center, style = Stroke(3 * dp))
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawBackground(image: androidx.compose.ui.graphics.ImageBitmap?) {
+    if (image == null) drawRect(Color(0xFF6B4A32)) else {
+        val k = max(size.width / image.width, size.height / image.height)
+        val w = (image.width * k).roundToInt(); val h = (image.height * k).roundToInt()
+        drawImage(image, dstOffset = IntOffset(((size.width - w) / 2).roundToInt(), ((size.height - h) / 2).roundToInt()), dstSize = IntSize(w, h))
+    }
+    // Radius must track the canvas diagonal, not just its longer side: on a tall/narrow canvas (portrait,
+    // or any aspect ratio other than the wide one this was tuned for), max(width, height) under-covers the
+    // corners, and the gradient's default clamp-to-last-color beyond its radius then shows as a hard ring
+    // instead of a smooth vignette — the "shadow that cuts off" effect.
+    val r = hypot(size.width, size.height) * 0.65f
+    drawRect(Brush.radialGradient(listOf(Color(0x140A0806), Color(0x9E0A0806)), Offset(size.width / 2, size.height * 0.45f), r))
+}
+
+private fun DrawScope.ring(at: Offset, radius: Float, color: Color, width: Float) = drawCircle(color, radius, at, style = Stroke(width))
+
+private fun DrawScope.outline(r: Rect, color: Color, width: Float, radius: Float) =
+    drawRoundRect(color, r.topLeft - Offset(width, width), Size(r.width + 2 * width, r.height + 2 * width), CornerRadius(radius),
+        style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * width, 2.5f * width))))
+
+private fun DrawScope.tag(text: String, bounds: Rect, ctx: RenderCtx, dp: Float) {
+    if (text.isEmpty() || bounds.isEmpty) return
+    val l = ctx.measurer.measure(text, TextStyle(color = Ink.paper, fontSize = (12 * dp).toSp(), fontWeight = FontWeight.Medium, fontFamily = Fonts.mono))
+    val w = l.size.width + 14 * dp; val h = l.size.height + 6 * dp
+    val x = (bounds.center.x - w / 2).coerceIn(4 * dp, size.width - w - 4 * dp)
+    val y = max(4 * dp, bounds.top - h - 8 * dp)
+    drawLine(Ink.ink.copy(alpha = 0.85f), Offset(bounds.center.x, y + h), Offset(bounds.center.x, bounds.top), 1.5f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * dp, 3 * dp)))
+    drawRoundRect(Ink.ink.copy(alpha = 0.85f), Offset(x, y), Size(w, h), CornerRadius(h / 2))
+    drawText(l, topLeft = Offset(x + 7 * dp, y + 3 * dp))
+}
+
+private fun cardRect(vm: LabViewModel, cam: Camera): Rect {
+    val c = vm.renderer.cardRect
+    return Rect(cam.toPx(c.x, c.y), Size(c.w.toFloat() * cam.scale, c.h.toFloat() * cam.scale))
+}
+
+/** Works out where every part is on screen: in a socket, resting, in the tray, or following the pointer. */
+private fun buildViews(vm: LabViewModel, size: Size, trayPx: Float, dp: Float, drag: DragState): List<PartView> {
+    val cam = vm.camera
+    val scene = vm.runner.scene
+    val out = ArrayList<PartView>()
+    val inTray = scene.parts.filter { it.inTray && !it.fixed }
+    val slotW = if (inTray.isEmpty()) 0f else min(112 * dp, (size.width - 32 * dp) / inTray.size)
+    val trayLeft = (size.width - slotW * inTray.size) / 2
+    val grab = drag.grab
+    for (p in scene.parts) {
+        val type = vm.field.partTypes[p.type]
+        val pins = LinkedHashMap<String, Offset>()
+        var s = cam.scale
+        var tray = false
+        val heldWhole = (grab as? Grab.Whole)?.takeIf { it.part === p && drag.moved }
+        val heldPin = (grab as? Grab.Pin)?.takeIf { it.part === p && drag.moved }
+        if (heldWhole != null) {
+            val natural = vm.renderer.naturalPins(p)
+            val anchor = natural[heldWhole.anchorPin] ?: continue
+            val origin = drag.pos + heldWhole.anchorOffset
+            s = cam.scale * 1.06f
+            for ((name, mm) in natural) pins[name] = origin + Offset(((mm.x - anchor.x) * s).toFloat(), ((mm.y - anchor.y) * s).toFloat())
+        } else if (p.inTray && heldPin == null) {
+            tray = true
+            val i = inTray.indexOf(p)
+            val natural = vm.renderer.naturalPins(p)
+            val widthMm = (natural.values.maxOfOrNull { it.x } ?: 0.0) - (natural.values.minOfOrNull { it.x } ?: 0.0) + 8.0
+            s = min(4.4f * dp, ((slotW - 14 * dp) / widthMm).toFloat())
+            val c = Offset(trayLeft + slotW * (i + 0.5f), size.height - trayPx / 2 - 6 * dp)
+            for ((name, mm) in natural) pins[name] = c + Offset((mm.x * s).toFloat(), (mm.y * s).toFloat())
+        } else {
+            for (name in type?.pins ?: emptyList()) {
+                val socket = p.pins[name]
+                pins[name] = when {
+                    heldPin != null && heldPin.pin == name -> drag.pos
+                    socket != null -> vm.field.socketPos(scene.workspace, socket)?.let { cam.toPx(it) } ?: continue
+                    else -> cam.toPx(vm.renderer.restPin(p, name, scene))
+                }
+            }
+        }
+        out.add(PartView(p, pins, s, tray, vm.renderer.bounds(p, pins, s, if (tray) null else cam)))
+    }
+    return out
+}
+
+private fun nearestSocket(vm: LabViewModel, at: Offset, within: Float, extra: List<String> = emptyList(), ok: (String) -> Boolean): String? {
+    val ws = vm.runner.scene.workspace
+    var best: String? = null
+    var bestD = within
+    for (socket in vm.field.allSockets(ws) + extra) {
+        val pos = vm.field.socketPos(ws, socket) ?: continue
+        val d = (vm.camera.toPx(pos) - at).getDistance()
+        if (d < bestD && ok(socket)) { bestD = d; best = socket }
+    }
+    return best
+}
+
+/** Decides what a touch has landed on. Connectors win over bodies; bodies win over the bench. */
+private fun hit(vm: LabViewModel, views: List<PartView>, at: Offset, dp: Float): Grab {
+    val reach = 26 * dp
+    var best: Grab? = null
+    var bestD = reach
+    for (v in views.asReversed()) {
+        val type = vm.field.partTypes[v.part.type] ?: continue
+        if (v.part.fixed || v.inTray || !type.freePins) continue
+        for ((name, pos) in v.pins) { val d = (pos - at).getDistance(); if (d < bestD) { bestD = d; best = Grab.Pin(v.part, name, false) } }
+    }
+    if (best != null) return best
+    for (v in views.asReversed()) {
+        val type = vm.field.partTypes[v.part.type] ?: continue
+        val box = v.bounds.inflate(if (v.inTray) 10 * dp else 6 * dp)
+        if (v.bounds.isEmpty || !box.contains(at)) continue
+        if (v.part.fixed || v.part.type == "meter") return Grab.Fixed(v.part)
+        if (v.inTray) {
+            return if (type.freePins) Grab.Pin(v.part, type.pins.first(), true)
+            else Grab.Whole(v.part, type.pins.first(), Offset.Zero, true)
+        }
+        if (type.freePins) continue
+        if (ActionKind.TURN in type.actions) return Grab.Turn(v.part, v.part.num["p"] ?: 0.5)
+        if (ActionKind.PRESS in type.actions) return Grab.Press(v.part)
+        val first = type.pins.first()
+        return Grab.Whole(v.part, first, (v.pins[first] ?: at) - at, false)
+    }
+    return Grab.Pan
+}
+
+private fun tap(vm: LabViewModel, grab: Grab?, views: List<PartView>, at: Offset, size: Size, trayPx: Float, dp: Float) {
+    val step = vm.runner.currentStep
+    val part = when (grab) { is Grab.Whole -> grab.part; is Grab.Pin -> grab.part; is Grab.Turn -> grab.part; is Grab.Fixed -> grab.part; else -> null }
+    if (step?.kind == "pick" && !vm.runner.completed) {
+        val symbol = vm.lab.card?.let { c -> vm.renderer.cardTargets(c, cardRect(vm, vm.camera)).firstOrNull { it.second.contains(at) }?.first }
+        (symbol ?: part?.id)?.let { vm.pick(it) }
+        return
+    }
+    when {
+        part != null && part.type == "meter" -> vm.act(part.id, ActionKind.TOGGLE)
+        grab is Grab.Whole && ActionKind.TOGGLE in (vm.field.partTypes[grab.part.type]?.actions ?: emptySet()) && !grab.fromTray -> vm.act(grab.part.id, ActionKind.TOGGLE)
+        grab is Grab.Whole && grab.fromTray && ActionKind.FLIP in (vm.field.partTypes[grab.part.type]?.actions ?: emptySet()) -> vm.act(grab.part.id, ActionKind.FLIP)
+        part != null -> vm.select(part.id)
+        grab is Grab.Press -> {}
+        step?.kind == "probe" && at.y < size.height - trayPx ->
+            nearestSocket(vm, at, 18 * dp) { true }?.let { vm.tapSocket(it) }
+        else -> {
+            val b = vm.renderer.workspaceBounds
+            val board = Rect(vm.camera.toPx(b.x, b.y), Size(b.w.toFloat() * vm.camera.scale, b.h.toFloat() * vm.camera.scale))
+            if (board.contains(at)) vm.select("breadboard") else vm.select(null)
+        }
+    }
+}
