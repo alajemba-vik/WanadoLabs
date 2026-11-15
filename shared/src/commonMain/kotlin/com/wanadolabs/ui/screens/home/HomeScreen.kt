@@ -1,6 +1,13 @@
 package com.wanadolabs.ui.screens.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,27 +21,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.di.AppModule
 import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.components.CircleButton
+import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.theme.Dim
@@ -42,48 +55,78 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.raisedShadow
 
-/** Each workshop gets its own accent so the list does not read as one block of blue. */
+/** Accent identity survives even when a future workshop has no illustrated cover yet. */
 private fun accentOf(fieldId: String): Color = when (fieldId) {
-    "electronics" -> Ink.brand
-    "plumbing" -> Ink.good
-    "cooking" -> Ink.pop
-    else -> Ink.ink2
+    "electronics" -> Ink.electric
+    "plumbing" -> Ink.mint
+    "cooking" -> Color(0xFFFFB463)
+    else -> Ink.glow
 }
 
 @Composable
-fun HomeScreen(onOpenField: (String) -> Unit, onOpenLab: (String) -> Unit) {
+fun HomeScreen(onOpenField: (String) -> Unit, onOpenLab: (String) -> Unit, onOpenSettings: () -> Unit) {
     val fields = AppModule.content.catalog?.fields.orEmpty()
     val progress = AppModule.progress
     val allLabs = fields.flatMap { it.labs }.map { it.id }
-    val streak = progress.streak()
-    val started = allLabs.any { progress.completed(it) }
+    val completed = allLabs.count { progress.completed(it) }
+    val resume = fields.filter { it.active }.firstNotNullOfOrNull { field ->
+        field.labs.sortedBy { it.order }.firstOrNull { !progress.completed(it.id) }?.let { field to it }
+    }
 
-    // The one thing the person most likely opened the app to do.
-    val resume: Pair<FieldInfo, LabInfo>? = fields.filter { it.active }
-        .firstNotNullOfOrNull { f -> f.labs.sortedBy { it.order }.firstOrNull { !progress.completed(it.id) }?.let { f to it } }
-
-    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.paper)) {
-        val wide = maxWidth > maxHeight
+    var menuOpen by remember { mutableStateOf(false) }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.canvas)) {
+        WorkshopBackdrop()
+        val wide = maxWidth >= 760.dp
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = if (wide) 28.dp else 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(horizontal = if (wide) 32.dp else 18.dp, vertical = if (wide) 26.dp else 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Header(streak, progress.totalStars(allLabs), progress.xp(allLabs))
-                    resume?.let { (field, lab) ->
-                        ResumeCard(field, lab, started, progress.completed, onOpenLab)
+            // `widthIn` alone only caps a child; it does not give it a width. On desktop that let the
+            // header measure to the width of its tiniest child and the headline became a vertical word.
+            Column(Modifier.widthIn(max = 1080.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                HomeTopBar({ menuOpen = true })
+                CommandHeader(progress.streak(), progress.xp(allLabs), completed, allLabs.size)
+                resume?.let { (field, lab) -> MissionCard(field, lab, progress.completed(lab.id), onOpenLab) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Txt("YOUR WORKSHOP WORLDS", Type.label, Ink.brandDark)
+                        Txt("Choose a craft to explore", Type.displayLg, Ink.ink)
                     }
-                    SectionLabel("Workshops")
-                    fields.forEach { f ->
-                        WorkshopRow(
-                            field = f,
-                            done = f.labs.count { progress.completed(it.id) },
-                            onClick = { onOpenField(f.id) }
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
+                    Txt("$completed / ${allLabs.size} COMPLETE", Type.label, Ink.muted, maxLines = 1)
+                }
+                fields.forEach { field -> WorkshopWorld(field, field.labs.count { progress.completed(it.id) }) { onOpenField(field.id) } }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+        if (menuOpen) HomeMenu({ menuOpen = false }, onOpenSettings)
+    }
+}
+
+@Composable
+private fun HomeTopBar(onOpenMenu: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Txt("YOUR WORKSHOP", Type.label, Ink.brandDark)
+            Txt("Build. Test. Discover.", Type.caption, Ink.muted)
+        }
+        CircleButton("More", Glyph.More, onOpenMenu, fill = Ink.surfaceMuted, color = Ink.ink)
+    }
+}
+
+@Composable
+private fun HomeMenu(close: () -> Unit, onOpenSettings: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color.Transparent).clickable { close() }, contentAlignment = Alignment.TopEnd) {
+        Column(
+            Modifier.padding(top = 58.dp, end = 20.dp).width(230.dp).raisedShadow(RoundedCornerShape(Dim.radiusMd)).clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.surface).padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Txt("WORKSHOP", Type.label, Ink.muted, Modifier.padding(8.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusSm)).clickable { close(); onOpenSettings() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Txt("Settings", Type.bodyStrong, Ink.ink)
+                    Txt("Guidance, names, and touch feedback", Type.caption, Ink.muted)
                 }
             }
         }
@@ -91,168 +134,131 @@ fun HomeScreen(onOpenField: (String) -> Unit, onOpenLab: (String) -> Unit) {
 }
 
 @Composable
-private fun Header(streak: Int, stars: Int, xp: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Mascot("calm", 52.dp)
-        Column(Modifier.weight(1f)) {
-            Txt("WanaDoLabs", Type.displayLg, maxLines = 1)
-            Txt("A pocket workshop for learning real skills.", Type.caption, Ink.muted, maxLines = 2)
+private fun CommandHeader(streak: Int, xp: Int, completed: Int, total: Int) {
+    val level = xp / 100 + 1
+    val levelProgress = xp % 100
+    // This is deliberately not a generic profile card. It gives the learner one compact status read,
+    // then yields the screen to the mission and world artwork.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Txt("NEXT ON YOUR BENCH", Type.label, Ink.brandDark)
+        Txt("Make something real today.", Type.displayXl, Ink.ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HomeStat("LV $level", Ink.brandLight, Ink.brandDark)
+            HomeStat("$xp XP", Color(0xFFFFF0B8), Ink.ink)
+            if (streak > 0) HomeStat("$streak day streak", Color(0xFFFFDFEA), Ink.ink)
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ProgressMeter(levelProgress, 100, Ink.brand)
+            Txt("$completed of $total missions complete · $levelProgress XP to level ${level + 1}", Type.caption, Ink.muted)
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        StatPill(if (streak == 1) "1" else "$streak", "DAY STREAK", Modifier.weight(1f))
-        StatPill("$stars", "STARS", Modifier.weight(1f))
-        StatPill("$xp", "XP", Modifier.weight(1f))
+}
+
+@Composable
+private fun HomeStat(text: String, fill: Color, color: Color) {
+    Box(Modifier.clip(RoundedCornerShape(50)).background(fill).padding(horizontal = 10.dp, vertical = 6.dp)) {
+        Txt(text.uppercase(), Type.label, color, maxLines = 1)
     }
 }
 
+/** The first tap is intentionally a confident "continue", never a menu decision. */
 @Composable
-private fun StatPill(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier.clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.paper2).padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Txt(value, Type.title, Ink.ink, maxLines = 1)
-        Txt(label, Type.label, Ink.muted, maxLines = 1)
-    }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Txt(text.uppercase(), Type.label, Ink.muted, Modifier.padding(top = 2.dp))
-}
-
-/** The hero: picks up exactly where the last session stopped, so the first tap is never a decision. */
-@Composable
-private fun ResumeCard(field: FieldInfo, lab: LabInfo, started: Boolean, completed: (String) -> Boolean, onOpenLab: (String) -> Unit) {
+private fun MissionCard(field: FieldInfo, lab: LabInfo, started: Boolean, onOpenLab: (String) -> Unit) {
     val accent = accentOf(field.id)
-    val total = field.labs.size
-    val done = field.labs.count { completed(it.id) }
     val shape = RoundedCornerShape(Dim.radiusLg)
-    Column(
+    Box(
         Modifier.fillMaxWidth().raisedShadow(shape).clip(shape)
-            .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.82f))))
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .background(Brush.linearGradient(listOf(Color(0xFFF0EAFF), Ink.surface, Color(0xFFF8EEDD)))).padding(20.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Txt(if (started) "Pick up where you left off" else "Start here", Type.label, Ink.paper.copy(alpha = 0.8f))
-                Txt(lab.title, Type.displayLg, Ink.paper, maxLines = 2)
-                Txt("${field.title} · Lab ${lab.order} of $total", Type.caption, Ink.paper.copy(alpha = 0.85f), maxLines = 1)
+        MissionCircuit(accent)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Txt(if (started) "ACTIVE WORK ORDER" else "NEW WORK ORDER", Type.label, accent)
+                    Txt(lab.title, Type.displayLg, Ink.ink, maxLines = 2)
+                    Txt("${field.title}  ·  mission ${lab.order}", Type.caption, Ink.muted, maxLines = 1)
+                }
+                Mascot("wave", 74.dp)
             }
-            ProgressRing(
-                progress = if (total == 0) 0f else done.toFloat() / total,
-                size = 64.dp, stroke = 7.dp, color = Ink.paper, track = Ink.paper.copy(alpha = 0.28f)
-            ) { Txt("$done/$total", Type.caption, Ink.paper, maxLines = 1) }
+            Txt(lab.activity.uppercase() + " LAB", Type.label, Ink.ink2)
+            PushButton(if (started) "Continue mission" else "Start mission", { onOpenLab(lab.id) }, Modifier.fillMaxWidth(), fill = accent, edge = accent.copy(alpha = 0.64f), textColor = Ink.ink)
         }
-        PushButton(
-            if (started) "Continue" else "Start lab ${lab.order}", { onOpenLab(lab.id) },
-            Modifier.fillMaxWidth(), fill = Ink.paper, edge = Ink.paper.copy(alpha = 0.55f), textColor = accent
-        )
     }
 }
 
 @Composable
-private fun WorkshopRow(field: FieldInfo, done: Int, onClick: () -> Unit) {
+private fun WorkshopWorld(field: FieldInfo, done: Int, onClick: () -> Unit) {
     val accent = accentOf(field.id)
     val shape = RoundedCornerShape(Dim.radiusLg)
-    val total = field.labs.size
-    Row(
-        Modifier.fillMaxWidth().raisedShadow(shape).clip(shape).background(Ink.paper2)
-            .then(if (field.active) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+    var cover by remember(field.cover) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(field.cover) { cover = AppModule.content.image("core", field.cover) }
+    Box(
+        Modifier.fillMaxWidth().height(if (field.active) 184.dp else 132.dp).raisedShadow(shape).clip(shape)
+            .background(if (field.active) Ink.surface else Ink.surfaceMuted).then(if (field.active) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
-        Box(
-            Modifier.size(52.dp).clip(RoundedCornerShape(Dim.radiusMd))
-                .background(if (field.active) accent else Ink.line),
-            contentAlignment = Alignment.Center
-        ) { FieldGlyph(field.id, if (field.active) Ink.paper else Ink.muted) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Txt(field.title, Type.title, if (field.active) Ink.ink else Ink.muted, maxLines = 1)
-            Txt(
-                if (field.active) "$total labs · $done done" else "Coming soon",
-                Type.caption, Ink.muted, maxLines = 1
-            )
-            if (field.active) Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Ink.line)) {
-                Box(Modifier.fillMaxWidth(if (total == 0) 0f else done.toFloat() / total).height(6.dp).background(accent))
+        cover?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = if (field.active) 0.50f else 0.18f) }
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Ink.surface.copy(alpha = 0.96f), Ink.surface.copy(alpha = 0.34f), Ink.surface.copy(alpha = 0.80f)))))
+        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Txt(if (field.active) "OPEN WORKSHOP" else "COMING SOON", Type.label, if (field.active) accent else Ink.muted)
+                    Txt(field.title, Type.displayLg, if (field.active) Ink.ink else Ink.muted)
+                    Txt(field.blurb, Type.caption, Ink.ink2, maxLines = 2)
+                }
+                if (field.active) Box(Modifier.size(40.dp).clip(RoundedCornerShape(Dim.radiusMd)).background(accent), contentAlignment = Alignment.Center) { Txt("→", Type.title, Ink.ink) }
             }
-        }
-        if (field.active) Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { Chevron(Ink.muted) }
-    }
-}
-
-/** A ring instead of a bar: it reads as "how far through am I" at a glance, and fills the corner of a card. */
-@Composable
-private fun ProgressRing(progress: Float, size: Dp, stroke: Dp, color: Color, track: Color, center: @Composable () -> Unit) {
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = stroke.toPx()
-            val inset = w / 2
-            val arcSize = Size(this.size.width - w, this.size.height - w)
-            drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(w, cap = StrokeCap.Round))
-            if (progress > 0f) drawArc(
-                color, -90f, 360f * progress.coerceIn(0f, 1f), false,
-                Offset(inset, inset), arcSize, style = Stroke(w, cap = StrokeCap.Round)
-            )
-        }
-        center()
-    }
-}
-
-/** Small drawn marks so each workshop is recognisable before its name is read. */
-@Composable
-private fun FieldGlyph(fieldId: String, color: Color) {
-    Canvas(Modifier.size(26.dp)) {
-        val s = size.minDimension
-        when (fieldId) {
-            // A bolt.
-            "electronics" -> drawPath(
-                Path().apply {
-                    moveTo(s * 0.58f, s * 0.04f); lineTo(s * 0.2f, s * 0.56f); lineTo(s * 0.46f, s * 0.56f)
-                    lineTo(s * 0.4f, s * 0.96f); lineTo(s * 0.8f, s * 0.42f); lineTo(s * 0.53f, s * 0.42f); close()
-                }, color
-            )
-            // A droplet.
-            "plumbing" -> drawPath(
-                Path().apply {
-                    moveTo(s * 0.5f, s * 0.05f)
-                    cubicTo(s * 0.86f, s * 0.46f, s * 0.82f, s * 0.72f, s * 0.64f, s * 0.87f)
-                    cubicTo(s * 0.5f, s * 0.98f, s * 0.26f, s * 0.93f, s * 0.19f, s * 0.7f)
-                    cubicTo(s * 0.13f, s * 0.5f, s * 0.3f, s * 0.32f, s * 0.5f, s * 0.05f)
-                    close()
-                }, color
-            )
-            // A flame.
-            "cooking" -> drawPath(
-                Path().apply {
-                    moveTo(s * 0.52f, s * 0.03f)
-                    cubicTo(s * 0.78f, s * 0.3f, s * 0.88f, s * 0.55f, s * 0.72f, s * 0.78f)
-                    cubicTo(s * 0.6f, s * 0.96f, s * 0.32f, s * 0.96f, s * 0.22f, s * 0.76f)
-                    cubicTo(s * 0.12f, s * 0.55f, s * 0.3f, s * 0.44f, s * 0.36f, s * 0.26f)
-                    cubicTo(s * 0.46f, s * 0.42f, s * 0.42f, s * 0.2f, s * 0.52f, s * 0.03f)
-                    close()
-                }, color
-            )
-            // A stacked course of bricks.
-            else -> {
-                val h = s * 0.22f
-                drawRect(color, Offset(s * 0.08f, s * 0.2f), Size(s * 0.84f, h))
-                drawRect(color, Offset(s * 0.08f, s * 0.2f + h * 1.4f), Size(s * 0.5f, h))
-                drawRect(color, Offset(s * 0.08f, s * 0.2f + h * 2.8f), Size(s * 0.84f, h))
+            if (field.active) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Txt("$done of ${field.labs.size} missions complete", Type.caption, Ink.ink2, Modifier.weight(1f))
+                    Txt("ENTER", Type.label, accent)
+                }
+                ProgressMeter(done, field.labs.size, accent)
             }
         }
     }
 }
 
 @Composable
-private fun Chevron(color: Color) {
-    Canvas(Modifier.size(14.dp)) {
-        val s = size.minDimension
-        drawPath(
-            Path().apply { moveTo(s * 0.3f, s * 0.08f); lineTo(s * 0.72f, s * 0.5f); lineTo(s * 0.3f, s * 0.92f) },
-            color, style = Stroke(s * 0.16f, cap = StrokeCap.Round)
-        )
+private fun ProgressMeter(done: Int, total: Int, fill: Color = Ink.electric) {
+    Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(20.dp)).background(Ink.surfaceLine)) {
+        Box(Modifier.fillMaxWidth(if (total == 0) 0f else done.toFloat() / total).height(7.dp).background(fill))
+    }
+}
+
+/** Subtle construction lines make empty regions feel like an explorable space, without visual noise. */
+@Composable
+private fun WorkshopBackdrop() {
+    Canvas(Modifier.fillMaxSize()) {
+        val grid = 42.dp.toPx()
+        var x = 0f
+        while (x < size.width) { drawLine(Ink.surfaceLine.copy(alpha = 0.50f), Offset(x, 0f), Offset(x, size.height), 1f); x += grid }
+        var y = 0f
+        while (y < size.height) { drawLine(Ink.surfaceLine.copy(alpha = 0.50f), Offset(0f, y), Offset(size.width, y), 1f); y += grid }
+        drawCircle(Ink.brand.copy(alpha = 0.13f), size.width * 0.34f, Offset(size.width * 0.92f, size.height * 0.05f), style = Stroke(1.dp.toPx()))
+        drawCircle(Ink.electric.copy(alpha = 0.10f), size.width * 0.23f, Offset(size.width * 0.04f, size.height * 0.80f), style = Stroke(1.dp.toPx()))
+    }
+}
+
+@Composable
+private fun MissionCircuit(color: Color) {
+    val motion = rememberInfiniteTransition(label = "mission-circuit")
+    val signal by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
+        label = "mission-signal"
+    )
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width; val h = size.height; val line = color.copy(alpha = 0.22f)
+        drawLine(line, Offset(w * .62f, h * .18f), Offset(w * .92f, h * .18f), 2.dp.toPx())
+        drawLine(line, Offset(w * .82f, h * .18f), Offset(w * .82f, h * .55f), 2.dp.toPx())
+        drawLine(line, Offset(w * .72f, h * .76f), Offset(w * .94f, h * .76f), 2.dp.toPx())
+        drawCircle(color.copy(alpha = 0.40f), 5.dp.toPx(), Offset(w * .82f, h * .18f))
+        drawCircle(color.copy(alpha = 0.36f), 5.dp.toPx(), Offset(w * .72f, h * .76f))
+        // A single travelling signal gives the featured mission a living, game-like cue without
+        // making the surrounding cards compete for attention.
+        val x = w * (.62f + .30f * signal)
+        drawCircle(color.copy(alpha = 0.22f), 11.dp.toPx(), Offset(x, h * .18f))
+        drawCircle(Ink.star.copy(alpha = 0.92f), 3.dp.toPx(), Offset(x, h * .18f))
     }
 }
