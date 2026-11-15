@@ -40,4 +40,15 @@ class ProgressRepository(
     var hapticsOn: Boolean
         get() = get("settings.haptics") != "0"
         set(v) = set("settings.haptics", if (v) "1" else "0")
+
+    /** Coaching is opt-out, but never forced after the first introduction. */
+    var puffPuffOn: Boolean
+        get() = get("settings.puff-puff") != "0"
+        set(v) = set("settings.puff-puff", if (v) "1" else "0")
+    var walkthroughsOn: Boolean
+        get() = get("settings.walkthroughs") != "0"
+        set(v) = set("settings.walkthroughs", if (v) "1" else "0")
+
+    fun hasSeenCoach(key: String): Boolean = get("coach.$key") == "1"
+    fun markCoachSeen(key: String) = set("coach.$key", "1")
 }
