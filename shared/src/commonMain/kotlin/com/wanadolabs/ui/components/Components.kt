@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -84,7 +85,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     PushButton(text, onClick, modifier, fill = Ink.paper2, edge = Ink.line, textColor = Ink.ink)
 
 /** Icons drawn with strokes rather than Unicode glyphs, so they render crisp and identical on every platform. */
-enum class Glyph { Back, Close, Restart }
+enum class Glyph { Back, Close, Restart, More }
 
 @Composable
 fun CircleButton(label: String, glyph: Glyph, onClick: () -> Unit, modifier: Modifier = Modifier, fill: Color = Ink.paper, color: Color = Ink.ink, size: Dp = Dim.iconButton) {
@@ -124,6 +125,9 @@ fun CircleButton(label: String, glyph: Glyph, onClick: () -> Unit, modifier: Mod
                         },
                         color
                     )
+                }
+                Glyph.More -> {
+                    repeat(3) { i -> drawCircle(color, s * 0.1f, Offset(s * (0.25f + i * 0.25f), s * 0.5f)) }
                 }
             }
         }
@@ -169,8 +173,8 @@ fun StarRow(stars: Int, size: Dp = 20.dp, modifier: Modifier = Modifier) {
 @Composable
 fun PocketMeter(instrument: Instrument, facts: Map<String, Any>, goalMet: Boolean, modifier: Modifier = Modifier) {
     Column(
-        modifier.raisedShadow(RoundedCornerShape(Dim.radiusMd)).clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.brandDark).padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.brand).padding(10.dp)
+        modifier.raisedShadow(RoundedCornerShape(Dim.radiusMd)).clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.brandDark).padding(bottom = 4.dp)
+            .clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.brand).padding(8.dp)
     ) {
         if (instrument.label.isNotEmpty()) Txt(instrument.label.uppercase(), Type.label, Ink.paper, Modifier.padding(bottom = 6.dp))
         when (instrument.type) {
@@ -211,7 +215,9 @@ private fun modeName(mode: String) = when (mode) { "V" -> "Volts"; "mA" -> "Mill
 private fun Lcd(value: String, unit: String, status: String, fill: Color) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusSm)).background(fill).padding(horizontal = 12.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Txt(value, Type.reading, Ink.ink, maxLines = 1)
+            // The live value should read like an instrument, not dominate the workshop. 30sp remains
+            // legible at arm's length while avoiding a giant purple card on compact displays.
+            Txt(value, Type.reading.copy(fontSize = 30.sp, lineHeight = 32.sp), Ink.ink, maxLines = 1)
             if (unit.isNotEmpty()) Txt(unit, Type.bodyStrong, Ink.ink, Modifier.padding(start = 4.dp, bottom = 4.dp))
         }
         Txt(status.uppercase(), Type.label, Ink.ink, maxLines = 1)
