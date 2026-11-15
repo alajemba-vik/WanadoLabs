@@ -1,24 +1,26 @@
 package com.wanadolabs.ui.screens.pathway
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -34,23 +36,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.ProjectInfo
 import com.wanadolabs.di.AppModule
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
-import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.StarRow
 import com.wanadolabs.ui.components.Txt
@@ -62,7 +67,23 @@ import com.wanadolabs.ui.theme.floatingShadow
 import com.wanadolabs.ui.theme.raisedShadow
 import com.wanadolabs.ui.world.WorldArt
 import com.wanadolabs.utils.fixed
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlinx.coroutines.launch
+
+/** How far a stop may sit from the centre line, as a fraction of the trail's width. */
+private const val TRAIL_SWING = 0.17f
+private val STOP_SIZE = 62.dp
+private val STOP_PITCH = 96.dp
+private val LABEL_GAP = 14.dp
+
+/**
+ * Where stop [index] sits across the trail, as a 0..1 fraction. The trail is generated from this one
+ * function and the connecting ribbon is stroked through the very same points, so a stop can never drift
+ * off its path — the previous map pinned stops to hand-written coordinates over a painted background,
+ * which is what made them look scattered on top of the art rather than placed along a route.
+ */
+private fun stopFraction(index: Int): Float = 0.5f + TRAIL_SWING * sin(index * 0.9f + 0.4f)
 
 @Composable
 fun PathwayScreen(
@@ -81,7 +102,6 @@ fun PathwayScreen(
     var error by remember { mutableStateOf("") }
     val labs = field?.labs.orEmpty().sortedBy { it.order }
     val nextId = labs.firstOrNull { !progress.completed(it.id) }?.id
-    var selectedId by remember(fieldId, nextId) { mutableStateOf(nextId ?: labs.firstOrNull()?.id.orEmpty()) }
 
     fun open(lab: LabInfo) {
         if (content.isReady(lab.pack)) { onOpenLab(lab.id); return }
@@ -94,268 +114,221 @@ fun PathwayScreen(
     }
 
     val scroll = rememberScrollState(initialScroll)
-    // This callback is deliberately independent of the lab route. When this composable is rebuilt
-    // after a lab, it receives the last pixel position instead of starting from the top.
     LaunchedEffect(scroll.value) { onScrollChanged(scroll.value) }
 
     Box(Modifier.fillMaxSize().background(Ink.canvas)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 18.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            Modifier.fillMaxSize().verticalScroll(scroll),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(Modifier.widthIn(max = 880.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                PathHeader(field?.title.orEmpty(), labs.count { progress.completed(it.id) }, labs.size, onBack)
-                WorldMapBoard(labs, selectedId, nextId, { progress.stars(it) }) { selectedId = it }
-                labs.firstOrNull { it.id == selectedId }?.let { selected ->
-                    MissionDock(selected, progress.stars(selected.id), selected.id == nextId) { open(selected) }
+            Column(Modifier.widthIn(max = 560.dp).padding(horizontal = 18.dp)) {
+                TrailHeader(field?.title.orEmpty(), labs.count { progress.completed(it.id) }, labs.size, onBack)
+                // Stops are numbered across the whole workshop, but grouped under the district they belong
+                // to, so a long trail still reads as chapters rather than one undifferentiated ribbon.
+                var walked = 0
+                field?.projects?.forEachIndexed { districtIndex, project ->
+                    val ordered = project.labs.sortedBy { it.order }
+                    DistrictBanner(project, districtIndex + 1, ordered.count { progress.completed(it.id) })
+                    ordered.forEachIndexed { withinDistrict, lab ->
+                        TrailStop(
+                            lab = lab,
+                            index = walked,
+                            stars = progress.stars(lab.id),
+                            done = progress.completed(lab.id),
+                            isNext = lab.id == nextId,
+                            // The ribbon stops at a district boundary rather than running under its banner.
+                            continuesBelow = withinDistrict < ordered.lastIndex,
+                            onOpen = { open(lab) }
+                        )
+                        walked++
+                    }
                 }
+                TrailEnd(labs.isNotEmpty() && labs.all { progress.completed(it.id) })
             }
         }
         val pack = downloading
-        if (pack != null || error.isNotEmpty()) DownloadSheet(pack, error, fraction, { error = "" })
+        if (pack != null || error.isNotEmpty()) DownloadSheet(pack, error, fraction) { error = "" }
     }
 }
 
 @Composable
-private fun PathHeader(title: String, done: Int, total: Int, onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun TrailHeader(title: String, done: Int, total: Int, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         CircleButton("Back", Glyph.Back, onBack, fill = Ink.surfaceMuted, color = Ink.ink)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Txt("WORKSHOP MAP", Type.label, Ink.brandDark)
-            Txt(title, Type.displayLg, Ink.ink)
-            Txt("$done of $total missions complete · explore in any order", Type.caption, Ink.muted)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Txt(title, Type.title, Ink.ink, maxLines = 1)
+            // One progress statement, not three.
+            Txt("$done of $total missions complete", Type.caption, Ink.muted, maxLines = 1)
         }
-        Box(Modifier.size(48.dp).clip(CircleShape).background(Ink.surfaceMuted), contentAlignment = Alignment.Center) {
-            Txt("$done", Type.title, Ink.brandDark)
-        }
-    }
-    val shape = RoundedCornerShape(Dim.radiusLg)
-    Box(
-        Modifier.fillMaxWidth().height(124.dp).padding(top = 4.dp).raisedShadow(shape).clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFFF0EAFF), Color(0xFFFFF8ED))))
-    ) {
-        MapHeaderTerrain()
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Ink.surface.copy(alpha = 0.91f), Ink.surface.copy(alpha = 0.40f), Color.Transparent))))
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Txt("THE CIRCUIT TRAIL", Type.label, Ink.brandDark)
-            Txt("Pick any mission. The glowing stop is a good next challenge.", Type.bodyStrong, Ink.ink, maxLines = 2)
-            Spacer(Modifier.weight(1f))
-            ChapterMeter(done, total, Ink.brand)
-            Txt("$done / $total BUILDS COMPLETED", Type.label, Ink.muted)
-        }
-        Mascot("point", 76.dp, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp))
-    }
-}
-
-/** The generated world is navigation, not wallpaper. Every numbered stop is playable in any order. */
-@Composable
-private fun WorldMapBoard(labs: List<LabInfo>, selectedId: String, nextId: String?, stars: (String) -> Int, select: (String) -> Unit) {
-    var world by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(Unit) { world = WorldArt.load("world_map.png") }
-    val shape = RoundedCornerShape(Dim.radiusLg)
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().aspectRatio(768f / 1376f).raisedShadow(shape).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFFF4E9DB), Color(0xFFE4D8FF))))
-    ) {
-        world?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
-        if (world == null) MapHeaderTerrain()
-        // Gentle scrim only beneath stops; it preserves the artwork while making all mission numbers legible.
-        Box(Modifier.fillMaxSize().background(Color(0x140A1020)))
-        labs.forEachIndexed { index, lab ->
-            val point = MAP_STOPS.getOrElse(index) { MAP_STOPS.last() }
-            MapStop(
-                lab = lab,
-                selected = lab.id == selectedId,
-                suggested = lab.id == nextId,
-                stars = stars(lab.id),
-                onClick = { select(lab.id) },
-                modifier = Modifier.align(Alignment.TopStart).offset(
-                    x = maxWidth * point.first - 22.dp,
-                    y = maxHeight * point.second - 22.dp
-                )
-            )
-        }
-        MapDistrictTag("POWER GARDEN", .78f, .86f, maxWidth, maxHeight)
-        MapDistrictTag("SIGNAL STATION", .20f, .59f, maxWidth, maxHeight)
-        MapDistrictTag("REPAIR YARD", .75f, .41f, maxWidth, maxHeight)
-        MapDistrictTag("COLOUR OBSERVATORY", .20f, .13f, maxWidth, maxHeight)
-    }
-}
-
-private val MAP_STOPS = listOf(
-    .48f to .91f, .28f to .84f, .60f to .79f, .36f to .72f, .68f to .68f,
-    .48f to .62f, .24f to .57f, .65f to .54f, .36f to .49f, .73f to .45f,
-    .51f to .41f, .24f to .37f, .67f to .33f, .40f to .29f, .72f to .25f,
-    .52f to .21f, .28f to .18f, .61f to .15f, .43f to .11f, .64f to .08f
-)
-
-@Composable
-private fun BoxScope.MapDistrictTag(text: String, x: Float, y: Float, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp) {
-    Box(
-        Modifier.align(Alignment.TopStart).offset(x = width * x - 58.dp, y = height * y)
-            .clip(RoundedCornerShape(50)).background(Ink.ink.copy(alpha = 0.68f)).padding(horizontal = 8.dp, vertical = 5.dp)
-    ) { Txt(text, Type.label, Ink.paper, maxLines = 1) }
-}
-
-@Composable
-private fun MapStop(lab: LabInfo, selected: Boolean, suggested: Boolean, stars: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val fill = when { suggested -> Ink.star; selected -> Ink.brand; stars > 0 -> Ink.brandLight; else -> Ink.paper }
-    val edge = when { suggested -> Color(0xFFB77512); selected -> Ink.brandDark; else -> Ink.ink.copy(alpha = .46f) }
-    Box(
-        modifier.size(44.dp).raisedShadow(CircleShape).clip(CircleShape).background(edge).padding(3.dp)
-            .clip(CircleShape).background(fill).clickable(onClick = onClick), contentAlignment = Alignment.Center
-    ) {
-        Txt(lab.order.toString(), Type.label.copy(fontSize = Type.caption.fontSize), if (suggested || selected) Ink.paper else Ink.ink)
-        if (stars > 0) Box(Modifier.align(Alignment.BottomEnd).size(14.dp).clip(CircleShape).background(Ink.star), contentAlignment = Alignment.Center) {
-            Txt("★", Type.label.copy(fontSize = 8.sp), Ink.ink)
+        Box(Modifier.size(46.dp).clip(CircleShape).background(Ink.surfaceMuted), contentAlignment = Alignment.Center) {
+            Txt("$done", Type.bodyStrong, Ink.brandDark)
         }
     }
 }
 
+/** A district marks a chapter of the trail and is where the illustrated landmark art earns its place. */
 @Composable
-private fun MissionDock(lab: LabInfo, stars: Int, suggested: Boolean, open: () -> Unit) {
-    val shape = RoundedCornerShape(Dim.radiusLg)
-    Column(
-        Modifier.fillMaxWidth().raisedShadow(shape).clip(shape).background(Ink.surface).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Txt(if (suggested) "PUFF-PUFF'S SUGGESTION" else "MISSION STOP ${lab.order}", Type.label, if (suggested) Ink.brandDark else Ink.muted)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Txt(lab.title, Type.title, Ink.ink)
-                Txt(lab.activity.uppercase() + " LAB", Type.caption, Ink.muted)
-            }
-            StarRow(stars, 18.dp)
-        }
-        PushButton(if (stars > 0) "Play again" else "Start mission", open, Modifier.fillMaxWidth())
-    }
-}
-
-/** A vertical path deliberately uses the screen's spare depth rather than forcing side-scrollable dots. */
-@Composable
-private fun ProjectChapter(project: ProjectInfo, chapter: Int, nextId: String?, stars: (String) -> Int, unlocked: (LabInfo) -> Boolean, onOpen: (LabInfo) -> Unit) {
-    val done = project.labs.count { stars(it.id) > 0 }
-    val isCurrent = project.labs.any { it.id == nextId }
-    val shape = RoundedCornerShape(Dim.radiusLg)
-    val landmarkPath = when (chapter) {
+private fun DistrictBanner(project: ProjectInfo, number: Int, done: Int) {
+    val art = when (number) {
         1 -> "landmarks/battery_station.png"
         2 -> "landmarks/resistor_grove.png"
         3 -> "landmarks/repair_bay.png"
         else -> "landmarks/rgb_observatory.png"
     }
-    var landmark by remember(landmarkPath) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(landmarkPath) { landmark = WorldArt.load(landmarkPath) }
-    Box(
-        Modifier.fillMaxWidth().raisedShadow(shape).clip(shape)
-            .background(Brush.verticalGradient(if (isCurrent) listOf(Color(0xFFF0EAFF), Ink.surface) else listOf(Ink.surface, Ink.canvasWarm)))
-    ) {
-        DistrictTerrain(chapter, if (isCurrent) Ink.brand else Ink.electric)
-        landmark?.let { Image(it, null, Modifier.align(Alignment.TopEnd).size(106.dp).padding(top = 4.dp, end = 4.dp), contentScale = ContentScale.Fit, alpha = 0.90f) }
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(38.dp).clip(CircleShape).background(Ink.brand), contentAlignment = Alignment.Center) { Txt(chapter.toString(), Type.label, Ink.paper) }
-                Column(Modifier.weight(1f)) {
-                    Txt(if (isCurrent) "YOU ARE HERE" else "WORKSHOP DISTRICT ${chapter.toString().padStart(2, '0')}", Type.label, if (isCurrent) Ink.brandDark else Ink.muted)
-                    Txt(project.title, Type.title, Ink.ink)
-                    Txt(project.blurb, Type.caption, Ink.ink2, maxLines = 2)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Txt("$done/${project.labs.size}", Type.title, Ink.brandDark)
-                    Txt("COMPLETE", Type.label, Ink.muted)
-                }
-            }
-            ChapterMeter(done, project.labs.size, if (isCurrent) Ink.brand else Ink.electric)
-            project.labs.sortedBy { it.order }.forEachIndexed { index, lab ->
-                MissionNode(lab, stars(lab.id), lab.id == nextId, unlocked(lab), index != project.labs.lastIndex) { onOpen(lab) }
-            }
-        }
-    }
-}
-
-/** A lightweight illustrated map layer: responsive vector scenery rather than a copied or fixed-size game map. */
-@Composable
-private fun MapHeaderTerrain() {
-    Canvas(Modifier.fillMaxSize()) {
-        val w = size.width; val h = size.height
-        drawCircle(Ink.glow.copy(alpha = 0.18f), w * 0.46f, Offset(w * 0.95f, h * 0.06f))
-        drawCircle(Ink.star.copy(alpha = 0.12f), w * 0.24f, Offset(w * 0.13f, h * 1.04f))
-        val path = Path().apply {
-            moveTo(-w * .08f, h * .84f)
-            cubicTo(w * .20f, h * .38f, w * .48f, h * 1.12f, w * .76f, h * .48f)
-            cubicTo(w * .84f, h * .32f, w * .92f, h * .48f, w * 1.08f, h * .22f)
-        }
-        drawPath(path, Ink.brand.copy(alpha = 0.28f), style = Stroke(9.dp.toPx()))
-        drawPath(path, Ink.paper.copy(alpha = 0.72f), style = Stroke(3.dp.toPx()))
-        listOf(Offset(w * .15f, h * .60f), Offset(w * .45f, h * .72f), Offset(w * .73f, h * .48f)).forEachIndexed { i, at ->
-            drawCircle(if (i == 2) Ink.star else Ink.brandLight, 10.dp.toPx(), at)
-            drawCircle(Ink.brandDark.copy(alpha = 0.55f), 4.dp.toPx(), at)
-        }
-    }
-}
-
-@Composable
-private fun DistrictTerrain(chapter: Int, accent: Color) {
-    Canvas(Modifier.fillMaxSize()) {
-        val w = size.width; val h = size.height
-        // Soft islands, traces and component-like landmarks make each chapter read as a place while
-        // preserving contrast and space for real mission names.
-        drawCircle(accent.copy(alpha = 0.09f), w * .30f, Offset(w * .96f, h * .10f))
-        drawCircle(Ink.mint.copy(alpha = 0.13f), w * .22f, Offset(w * .03f, h * .82f))
-        val route = Path().apply {
-            moveTo(w * .10f, h * .28f)
-            cubicTo(w * .86f, h * .36f, w * .15f, h * .68f, w * .88f, h * .86f)
-        }
-        drawPath(route, accent.copy(alpha = 0.16f), style = Stroke(14.dp.toPx()))
-        drawPath(route, Ink.paper.copy(alpha = 0.72f), style = Stroke(4.dp.toPx()))
-        repeat(4) { i ->
-            val x = if (i % 2 == 0) w * .13f else w * .87f
-            val y = h * (.27f + i * .17f)
-            drawCircle(accent.copy(alpha = 0.16f), 18.dp.toPx(), Offset(x, y))
-            drawCircle(accent.copy(alpha = 0.54f), 5.dp.toPx(), Offset(x, y))
-        }
-        // A tiny different landmark in each district keeps a long map from becoming a list of clones.
-        val landmark = Offset(w * .89f, h * .13f)
-        drawCircle(if (chapter % 2 == 0) Ink.star.copy(alpha = 0.38f) else Ink.mint.copy(alpha = 0.42f), 18.dp.toPx(), landmark)
-        drawCircle(Ink.paper.copy(alpha = 0.90f), 8.dp.toPx(), landmark)
-    }
-}
-
-@Composable
-private fun ChapterMeter(done: Int, total: Int, color: androidx.compose.ui.graphics.Color) {
-    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(8.dp)).background(Ink.surfaceLine)) {
-        Box(Modifier.fillMaxWidth(if (total == 0) 0f else done.toFloat() / total).height(6.dp).background(color))
-    }
-}
-
-@Composable
-private fun MissionNode(lab: LabInfo, stars: Int, isNext: Boolean, unlocked: Boolean, hasNext: Boolean, onOpen: () -> Unit) {
-    val node = when {
-        isNext -> Ink.electric
-        unlocked -> Ink.brand
-        else -> Ink.surfaceLine
-    }
+    var landmark by remember(art) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(art) { landmark = WorldArt.load(art) }
+    val shape = RoundedCornerShape(Dim.radiusLg)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd))
-            .background(if (isNext) Ink.brandLight.copy(alpha = 0.82f) else Ink.surface.copy(alpha = 0.58f))
-            .then(if (unlocked) Modifier.clickable(onClick = onOpen) else Modifier).padding(horizontal = 7.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 4.dp).raisedShadow(shape).clip(shape)
+            .background(Brush.horizontalGradient(listOf(Ink.surface, Ink.canvasWarm)))
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(42.dp).clip(CircleShape).background(node), contentAlignment = Alignment.Center) {
-                Txt(if (unlocked) lab.order.toString().padStart(2, '0') else "•", Type.label, if (unlocked) Ink.paper else Ink.muted)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Txt("DISTRICT ${number.toString().padStart(2, '0')}", Type.label, Ink.brandDark, maxLines = 1)
+            Txt(project.title, Type.title, Ink.ink, maxLines = 2)
+            Txt("$done of ${project.labs.size} built", Type.caption, Ink.muted, maxLines = 1)
+        }
+        landmark?.let { Image(it, null, Modifier.size(84.dp), contentScale = ContentScale.Fit) }
+    }
+}
+
+/**
+ * One stop and the ribbon leaving it. The outgoing segment is drawn by *this* row rather than the next
+ * one so it is painted before the following stop's marker, which keeps the ribbon underneath every
+ * marker instead of across it. Titles sit beside the marker, not beneath it, so a long name can never
+ * collide with the stop below.
+ */
+@Composable
+private fun TrailStop(
+    lab: LabInfo,
+    index: Int,
+    stars: Int,
+    done: Boolean,
+    isNext: Boolean,
+    continuesBelow: Boolean,
+    onOpen: () -> Unit
+) {
+    val here = stopFraction(index)
+    val below = stopFraction(index + 1)
+    val pulse by rememberInfiniteTransition(label = "stop").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "stop-pulse"
+    )
+    val labelOnRight = here < 0.5f
+
+    Box(
+        Modifier.fillMaxWidth().height(STOP_PITCH).drawBehind {
+            if (continuesBelow) drawTrailSegment(here, below, done)
+        }
+    ) {
+        Box(Modifier.align(Alignment.CenterStart).placeAcross(here, STOP_SIZE), contentAlignment = Alignment.Center) {
+            if (isNext) Box(
+                Modifier.size(STOP_SIZE + 16.dp * pulse).clip(CircleShape)
+                    .background(Ink.star.copy(alpha = 0.26f * (1f - pulse * 0.55f)))
+            )
+            Box(
+                Modifier.size(STOP_SIZE).raisedShadow(CircleShape).clip(CircleShape)
+                    .background(
+                        when {
+                            isNext -> Brush.verticalGradient(listOf(Ink.star, Color(0xFFE2A32B)))
+                            done -> Brush.verticalGradient(listOf(Ink.brand, Ink.brandDark))
+                            else -> Brush.verticalGradient(listOf(Ink.surface, Ink.canvasWarm))
+                        }
+                    )
+                    // Every stop is playable in any order, so an unvisited one gets a confident ring
+                    // rather than the washed-out fill that made it look locked.
+                    .then(if (done || isNext) Modifier else Modifier.border(2.dp, Ink.surfaceLine, CircleShape))
+                    .clickable(onClick = onOpen),
+                contentAlignment = Alignment.Center
+            ) {
+                if (done) Tick(Ink.paper)
+                else Txt(lab.order.toString().padStart(2, '0'), Type.title, if (isNext) Ink.ink else Ink.ink2, maxLines = 1)
             }
-            if (hasNext) Box(Modifier.width(2.dp).height(20.dp).background(Ink.surfaceLine))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Txt(lab.title, Type.bodyStrong, if (unlocked) Ink.ink else Ink.muted, maxLines = 1)
-            Txt(lab.activity.uppercase() + " MISSION", Type.label, if (unlocked) Ink.muted else Ink.muted, maxLines = 1)
-            if (unlocked) StarRow(stars, 14.dp)
+        Column(
+            Modifier.align(Alignment.CenterStart).labelBeside(here, STOP_SIZE, LABEL_GAP, labelOnRight),
+            horizontalAlignment = if (labelOnRight) Alignment.Start else Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            if (isNext) Txt("NEXT UP", Type.label, Ink.brandDark, maxLines = 1)
+            Txt(
+                lab.title, Type.bodyStrong, if (done || isNext) Ink.ink else Ink.muted, maxLines = 2,
+                align = if (labelOnRight) TextAlign.Start else TextAlign.End
+            )
+            if (stars > 0) StarRow(stars, 13.dp)
         }
-        if (unlocked) Box(Modifier.clip(RoundedCornerShape(Dim.radiusSm)).background(if (isNext) Ink.brand else Ink.surfaceMuted).padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Txt(if (isNext) "PLAY" else "REPLAY", Type.label, if (isNext) Ink.paper else Ink.ink)
+    }
+}
+
+/** The ribbon: a soft casing with a lighter core, like a routed trace on the bench. */
+private fun DrawScope.drawTrailSegment(fromFraction: Float, toFraction: Float, done: Boolean) {
+    val x0 = size.width * fromFraction
+    val x1 = size.width * toFraction
+    val y0 = size.height / 2f
+    val y1 = y0 + size.height
+    val path = Path().apply {
+        moveTo(x0, y0)
+        cubicTo(x0, y0 + (y1 - y0) * 0.5f, x1, y1 - (y1 - y0) * 0.5f, x1, y1)
+    }
+    drawPath(path, Ink.surfaceLine.copy(alpha = 0.9f), style = Stroke(13.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(
+        path,
+        if (done) Ink.brand.copy(alpha = 0.9f) else Ink.surface,
+        style = Stroke(5.dp.toPx(), cap = StrokeCap.Round,
+            pathEffect = if (done) null else PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 11.dp.toPx())))
+    )
+}
+
+/** Places a marker so its *centre* lands on the given fraction of the row's width. */
+private fun Modifier.placeAcross(fraction: Float, stop: Dp): Modifier = this.then(
+    Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val x = constraints.maxWidth * fraction - stop.toPx() / 2f
+        layout(constraints.maxWidth, placeable.height) { placeable.place(x.toInt(), 0) }
+    }
+)
+
+/** Gives the title whatever room is left on the roomier side of the marker, and no more. */
+private fun Modifier.labelBeside(fraction: Float, stop: Dp, gap: Dp, onRight: Boolean): Modifier = this.then(
+    Modifier.layout { measurable, constraints ->
+        val full = constraints.maxWidth
+        val centre = full * fraction
+        val edge = stop.toPx() / 2f + gap.toPx()
+        val available = (if (onRight) full - (centre + edge) else centre - edge).toInt().coerceAtLeast(0)
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = available, minHeight = 0))
+        layout(full, placeable.height) {
+            placeable.place(if (onRight) (centre + edge).toInt() else 0, 0)
         }
+    }
+)
+
+@Composable
+private fun Tick(color: Color) {
+    Canvas(Modifier.size(26.dp)) {
+        val s = size.minDimension
+        drawPath(
+            Path().apply {
+                moveTo(s * 0.22f, s * 0.52f); lineTo(s * 0.43f, s * 0.72f); lineTo(s * 0.8f, s * 0.29f)
+            },
+            color, style = Stroke(s * 0.14f, cap = StrokeCap.Round)
+        )
+    }
+}
+
+@Composable
+private fun TrailEnd(allDone: Boolean) {
+    Column(
+        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Mascot(if (allDone) "cheer" else "point", 64.dp)
+        Txt(
+            if (allDone) "Every mission built. More districts are on the way." else "More missions are being built.",
+            Type.caption, Ink.muted, align = TextAlign.Center
+        )
     }
 }
 
@@ -375,7 +348,7 @@ private fun DownloadSheet(pack: String?, error: String, fraction: Float, close: 
                     Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(10.dp).background(Ink.brand))
                 }
             } else {
-                Txt("Couldn’t open this chapter", Type.title, align = TextAlign.Center)
+                Txt("Couldn't open this chapter", Type.title, align = TextAlign.Center)
                 Txt(error, Type.body, Ink.ink2, align = TextAlign.Center)
                 QuietButton("Close", close, Modifier.fillMaxWidth())
             }
