@@ -63,6 +63,19 @@ private fun accentOf(fieldId: String): Color = when (fieldId) {
     else -> Ink.glow
 }
 
+/**
+ * The fill accents are pale by design — they are backgrounds for dark text. Used *as* text on the
+ * workshop's own light surfaces they measured about 2:1 against WCAG's 4.5:1 minimum, which is what
+ * made labels like "OPEN WORKSHOP" look washed out. These are the same hues carried to a weight that
+ * can actually be read on paper.
+ */
+private fun accentInkOf(fieldId: String): Color = when (fieldId) {
+    "electronics" -> Ink.brandDark
+    "plumbing" -> Color(0xFF0F6B52)
+    "cooking" -> Color(0xFF8A4B10)
+    else -> Ink.ink2
+}
+
 @Composable
 fun HomeScreen(onOpenField: (String) -> Unit, onOpenLab: (String) -> Unit, onOpenSettings: () -> Unit) {
     val fields = AppModule.content.catalog?.fields.orEmpty()
@@ -154,6 +167,7 @@ private fun HomeStat(text: String, fill: Color, color: Color) {
 @Composable
 private fun MissionCard(field: FieldInfo, lab: LabInfo, started: Boolean, onOpenLab: (String) -> Unit) {
     val accent = accentOf(field.id)
+    val accentInk = accentInkOf(field.id)
     val shape = RoundedCornerShape(Dim.radiusLg)
     Box(
         Modifier.fillMaxWidth().raisedShadow(shape).clip(shape)
@@ -163,7 +177,7 @@ private fun MissionCard(field: FieldInfo, lab: LabInfo, started: Boolean, onOpen
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Txt(if (started) "ACTIVE WORK ORDER" else "NEW WORK ORDER", Type.label, accent)
+                    Txt(if (started) "ACTIVE WORK ORDER" else "NEW WORK ORDER", Type.label, accentInk)
                     Txt(lab.title, Type.displayLg, Ink.ink, maxLines = 2)
                     Txt("${field.title}  ·  mission ${lab.order}", Type.caption, Ink.muted, maxLines = 1)
                 }
@@ -177,6 +191,7 @@ private fun MissionCard(field: FieldInfo, lab: LabInfo, started: Boolean, onOpen
 @Composable
 private fun WorkshopWorld(field: FieldInfo, done: Int, onClick: () -> Unit) {
     val accent = accentOf(field.id)
+    val accentInk = accentInkOf(field.id)
     val shape = RoundedCornerShape(Dim.radiusLg)
     var cover by remember(field.cover) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(field.cover) { cover = AppModule.content.image("core", field.cover) }
@@ -189,7 +204,7 @@ private fun WorkshopWorld(field: FieldInfo, done: Int, onClick: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Txt(if (field.active) "OPEN WORKSHOP" else "COMING SOON", Type.label, if (field.active) accent else Ink.muted)
+                    Txt(if (field.active) "OPEN WORKSHOP" else "COMING SOON", Type.label, if (field.active) accentInk else Ink.muted)
                     Txt(field.title, Type.displayLg, if (field.active) Ink.ink else Ink.muted)
                     Txt(field.blurb, Type.caption, Ink.ink2, maxLines = 2)
                 }
@@ -198,7 +213,7 @@ private fun WorkshopWorld(field: FieldInfo, done: Int, onClick: () -> Unit) {
             if (field.active) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth()) {
                     Txt("$done of ${field.labs.size} missions complete", Type.caption, Ink.ink2, Modifier.weight(1f))
-                    Txt("ENTER", Type.label, accent)
+                    Txt("ENTER", Type.label, accentInk)
                 }
                 ProgressMeter(done, field.labs.size, accent)
             }
