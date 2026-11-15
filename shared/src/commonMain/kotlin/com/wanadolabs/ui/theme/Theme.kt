@@ -14,17 +14,34 @@ import androidx.compose.ui.unit.sp
 
 /** Colour tokens. See SPEC.md section 15. */
 object Ink {
-    val brand = Color(0xFF2D4BFF)
-    val brandLight = Color(0xFFE3E8FF)
-    val brandDark = Color(0xFF1C2FB8)
+    // The product is a workshop, not a white productivity dashboard. These dark layers create a
+    // tangible, night-time "mission control" shell while the actual workbench can stay physical.
+    // Ink-and-amethyst is the product's recognizable workshop signature. Cyan is kept out of the
+    // primary system: it made neutral surfaces read like a generic generated "future app".
+    val brand = Color(0xFF7657C8)
+    val brandLight = Color(0xFFE9E1FF)
+    val brandDark = Color(0xFF4C318F)
+    val electric = Color(0xFFB99BFF)
+    val glow = Color(0xFFD5C5FF)
     val mint = Color(0xFFC4F1E1)
-    val pop = Color(0xFFFF4F9A)
-    val ink = Color(0xFF0D1226)
-    val ink2 = Color(0xFF2A3150)
+    val pop = Color(0xFFFF6CA8)
+    val ink = Color(0xFF0A1020)
+    val ink2 = Color(0xFF202A45)
+    val night = Color(0xFF111A31)
+    val nightRaised = Color(0xFF1A2644)
+    val nightLine = Color(0xFF31415F)
+    // Daylight workshop surfaces: the navigation/product shell should feel like a well-made field
+    // notebook, not a generic dark dashboard. Ink remains reserved for text, tools and the bench tray.
+    val canvas = Color(0xFFF5F0E6)
+    val canvasWarm = Color(0xFFFFF9EF)
+    val surface = Color(0xFFFFFCF7)
+    val surfaceMuted = Color(0xFFECE4D7)
+    val surfaceLine = Color(0xFFD8CCBA)
+    val navy = Color(0xFF243651)
     val muted = Color(0xFF5B6480)
     val line = Color(0xFFC9D0E3)
     val paper2 = Color(0xFFE6EAF5)
-    val paper = Color(0xFFF5F7FC)
+    val paper = Color(0xFFF7F8FE)
     val good = Color(0xFF12A56B)
     val goodLight = Color(0xFF9EEBB5)
     val warn = Color(0xFFF08A1D)
