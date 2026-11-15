@@ -42,6 +42,7 @@ import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
 import kotlin.math.hypot
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -57,6 +58,7 @@ private sealed interface Grab {
     class Press(val part: Part) : Grab
     class Fixed(val part: Part) : Grab
     object Pan : Grab
+    object TrayPan : Grab
 }
 
 private class DragState {
@@ -66,6 +68,9 @@ private class DragState {
     var touch = false
     var candidate: String? = null
     var candidatePins: Collection<String> = emptyList()
+    var trayScroll = 0f
+    var trayScrollAtDown = 0f
+    var trayScrolling = false
 }
 
 private const val BENCH_IMAGE = "core/bench/wood.jpg"
@@ -96,8 +101,10 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier) {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val size = Size(this.size.width.toFloat(), this.size.height.toFloat())
                     drag.touch = down.type == PointerType.Touch
-                    drag.pos = down.position; drag.moved = false; drag.candidate = null; drag.candidatePins = emptyList()
+                    drag.pos = down.position; drag.moved = false; drag.candidate = null; drag.candidatePins = emptyList(); drag.trayScrolling = false
                     drag.grab = hit(vm, views(size), down.position, dp)
+                    if (drag.grab is Grab.Pan && down.position.y >= size.height - trayPx) drag.grab = Grab.TrayPan
+                    drag.trayScrollAtDown = drag.trayScroll
                     (drag.grab as? Grab.Press)?.let { vm.act(it.part.id, ActionKind.PRESS, 1.0) }
                     var multi = false
                     var last = down.position
@@ -116,17 +123,30 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier) {
                                 drag.pos = pos
                                 when (val g = drag.grab) {
                                     is Grab.Whole -> {
+                                        if (g.fromTray && pos.y >= size.height - trayPx && abs(pos.x - down.position.x) > abs(pos.y - down.position.y)) {
+                                            drag.trayScrolling = true
+                                            drag.trayScroll = (drag.trayScrollAtDown - (pos.x - down.position.x)).coerceIn(0f, trayMaxScroll(vm, size, dp))
+                                            last = pos
+                                            continue
+                                        }
                                         val near = nearestSocket(vm, pos + g.anchorOffset, 22 * dp) { vm.runner.fit(g.part.id, it) != null }
                                         drag.candidate = near
                                         drag.candidatePins = near?.let { vm.runner.fit(g.part.id, it)?.values } ?: emptyList()
                                     }
                                     is Grab.Pin -> {
+                                        if (g.fromTray && pos.y >= size.height - trayPx && abs(pos.x - down.position.x) > abs(pos.y - down.position.y)) {
+                                            drag.trayScrolling = true
+                                            drag.trayScroll = (drag.trayScrollAtDown - (pos.x - down.position.x)).coerceIn(0f, trayMaxScroll(vm, size, dp))
+                                            last = pos
+                                            continue
+                                        }
                                         val near = nearestSocket(vm, pos, 24 * dp, extra = if (g.pin == "cap") listOf("BAT") else emptyList()) { vm.runner.canSetPin(g.part.id, g.pin, it) }
                                         drag.candidate = near
                                         drag.candidatePins = listOfNotNull(near)
                                     }
                                     is Grab.Turn -> vm.act(g.part.id, ActionKind.TURN, (g.start + (pos.x - down.position.x) / (150 * dp)).coerceIn(0.0, 1.0))
                                     is Grab.Pan, null -> vm.camera.panBy(pos - last)
+                                    Grab.TrayPan -> drag.trayScroll = (drag.trayScrollAtDown - (pos.x - down.position.x)).coerceIn(0f, trayMaxScroll(vm, size, dp))
                                     else -> {}
                                 }
                             }
@@ -141,18 +161,18 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier) {
                         else when (g) {
                             is Grab.Whole -> {
                                 val c = drag.candidate
-                                if (c != null) { if (vm.place(g.part.id, c)) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                                if (c != null) { if (vm.place(g.part.id, c) && vm.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                                 else if (!g.fromTray) vm.toTray(g.part.id)
                             }
                             is Grab.Pin -> {
                                 val c = drag.candidate
-                                if (c != null) { if (vm.setPin(g.part.id, g.pin, c)) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                                if (c != null) { if (vm.setPin(g.part.id, g.pin, c) && vm.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                                 else if (!g.fromTray && drag.pos.y > size.height - trayPx) vm.toTray(g.part.id)
                             }
                             else -> {}
                         }
                     }
-                    drag.grab = null; drag.candidate = null; drag.candidatePins = emptyList(); drag.moved = false
+                    drag.grab = null; drag.candidate = null; drag.candidatePins = emptyList(); drag.moved = false; drag.trayScrolling = false
                 }
             }
     ) {
@@ -182,11 +202,6 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier) {
             for (v in placed) drawEffects(v.part, v.pins, v.s, ctx)
         }
 
-        // Where to drop, what to touch next, what is selected.
-        for (socket in drag.candidatePins) vm.field.socketPos(scene.workspace, socket)?.let { ring(cam.toPx(it), 1.6f * cam.scale + 3 * dp, Ink.pop, 3 * dp) }
-        if (drag.grab == null || drag.grab is Grab.Pan) vm.runner.currentStep?.pointAt?.takeIf { it.isNotEmpty() && !vm.runner.completed }?.let { s ->
-            vm.field.socketPos(scene.workspace, s)?.let { ring(cam.toPx(it), 2.2f * cam.scale + 4 * dp, Ink.pop.copy(alpha = pulse), 3 * dp) }
-        }
         for (f in vm.flashes) vm.field.socketPos(scene.workspace, f.socket)?.let {
             val age = (vm.time - f.at) / 0.9f
             drawCircle((if (f.live) Ink.pop else Ink.line).copy(alpha = 1f - age), (1.2f + 2.5f * age) * cam.scale, cam.toPx(it))
@@ -212,6 +227,17 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier) {
             val l = measurer.measure(name, TextStyle(color = Ink.paper, fontSize = (11 * dp).toSp(), fontWeight = FontWeight.Bold, fontFamily = Fonts.display))
             drawText(l, topLeft = Offset(v.bounds.center.x - l.size.width / 2f, size.height - 8 * dp - l.size.height))
         }
+        // A kit may contain more parts than a phone can display. Keep each slot generously sized,
+        // then advertise the horizontal inventory scroll rather than shrinking parts into a contest.
+        val maxTrayScroll = trayMaxScroll(vm, size, dp)
+        if (maxTrayScroll > 0f) {
+            val trackW = size.width - 56 * dp
+            val contentW = vm.runner.scene.parts.count { it.inTray && !it.fixed } * 112 * dp
+            val thumbW = (trackW * ((size.width - 32 * dp) / contentW)).coerceIn(36 * dp, trackW)
+            val x = 28 * dp + (trackW - thumbW) * (drag.trayScroll / maxTrayScroll)
+            drawRoundRect(Ink.paper.copy(alpha = 0.20f), Offset(28 * dp, trayTop + 9 * dp), Size(trackW, 3 * dp), CornerRadius(3 * dp))
+            drawRoundRect(Ink.brandLight.copy(alpha = 0.90f), Offset(x, trayTop + 8 * dp), Size(thumbW, 5 * dp), CornerRadius(4 * dp))
+        }
 
         // The part in the hand is drawn last, lifted, with a magnifier above the finger on touch screens.
         if (held != null) all.firstOrNull { it.part === held }?.let { v ->
@@ -233,6 +259,13 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier) {
                 drawCircle(Ink.paper, radius, center, style = Stroke(3 * dp))
             }
         }
+
+        // Draw placement guidance above the held part, not behind it. The solid ring is a live snap
+        // preview; the breathing beacon is the lesson's fixed intended destination.
+        for (socket in drag.candidatePins) vm.field.socketPos(scene.workspace, socket)?.let { ring(cam.toPx(it), 1.6f * cam.scale + 3 * dp, Ink.pop, 3 * dp) }
+        vm.runner.currentStep?.pointAt?.takeIf { it.isNotEmpty() && !vm.runner.completed }?.let { socket ->
+            vm.field.socketPos(scene.workspace, socket)?.let { targetBeacon(cam.toPx(it), 2.2f * cam.scale + 4 * dp, pulse, dp) }
+        }
     }
 }
 
@@ -251,6 +284,14 @@ private fun DrawScope.drawBackground(image: androidx.compose.ui.graphics.ImageBi
 }
 
 private fun DrawScope.ring(at: Offset, radius: Float, color: Color, width: Float) = drawCircle(color, radius, at, style = Stroke(width))
+
+/** A calm, stationary destination beacon. It intentionally survives a drag; the solid ring above is only a snap preview. */
+private fun DrawScope.targetBeacon(at: Offset, radius: Float, pulse: Float, dp: Float) {
+    val color = Ink.pop
+    drawCircle(color.copy(alpha = 0.16f + 0.14f * pulse), radius * (1.28f + 0.12f * pulse), at)
+    drawCircle(color.copy(alpha = 0.70f + 0.25f * pulse), radius, at, style = Stroke(2.5f * dp))
+    drawCircle(color, 2.2f * dp, at)
+}
 
 private fun DrawScope.outline(r: Rect, color: Color, width: Float, radius: Float) =
     drawRoundRect(color, r.topLeft - Offset(width, width), Size(r.width + 2 * width, r.height + 2 * width), CornerRadius(radius),
@@ -278,16 +319,17 @@ private fun buildViews(vm: LabViewModel, size: Size, trayPx: Float, dp: Float, d
     val scene = vm.runner.scene
     val out = ArrayList<PartView>()
     val inTray = scene.parts.filter { it.inTray && !it.fixed }
-    val slotW = if (inTray.isEmpty()) 0f else min(112 * dp, (size.width - 32 * dp) / inTray.size)
-    val trayLeft = (size.width - slotW * inTray.size) / 2
+    val slotW = if (inTray.isEmpty()) 0f else 112 * dp
+    val contentW = slotW * inTray.size
+    val trayLeft = if (contentW <= size.width - 32 * dp) (size.width - contentW) / 2 else 16 * dp - drag.trayScroll
     val grab = drag.grab
     for (p in scene.parts) {
         val type = vm.field.partTypes[p.type]
         val pins = LinkedHashMap<String, Offset>()
         var s = cam.scale
         var tray = false
-        val heldWhole = (grab as? Grab.Whole)?.takeIf { it.part === p && drag.moved }
-        val heldPin = (grab as? Grab.Pin)?.takeIf { it.part === p && drag.moved }
+        val heldWhole = (grab as? Grab.Whole)?.takeIf { it.part === p && drag.moved && !drag.trayScrolling }
+        val heldPin = (grab as? Grab.Pin)?.takeIf { it.part === p && drag.moved && !drag.trayScrolling }
         if (heldWhole != null) {
             val natural = vm.renderer.naturalPins(p)
             val anchor = natural[heldWhole.anchorPin] ?: continue
@@ -315,6 +357,12 @@ private fun buildViews(vm: LabViewModel, size: Size, trayPx: Float, dp: Float, d
         out.add(PartView(p, pins, s, tray, vm.renderer.bounds(p, pins, s, if (tray) null else cam)))
     }
     return out
+}
+
+private fun trayMaxScroll(vm: LabViewModel, size: Size, dp: Float): Float {
+    val itemCount = vm.runner.scene.parts.count { it.inTray && !it.fixed }
+    val contentWidth = itemCount * 112 * dp
+    return max(0f, contentWidth - (size.width - 32 * dp))
 }
 
 private fun nearestSocket(vm: LabViewModel, at: Offset, within: Float, extra: List<String> = emptyList(), ok: (String) -> Boolean): String? {

@@ -79,12 +79,15 @@ object ElectronicsRenderer : FieldRenderer {
         fun path() = Path().apply { moveTo(a.x, a.y); cubicTo(c1.x, c1.y, c2.x, c2.y, b.x, b.y) }
     }
 
-    /** A wire that arcs a little away from the straight line, like a real jumper lying on the board. */
+    /** A wire that bows toward the near side of the board, like a jumper resting on it rather than floating above it. */
     private fun arc(a: Offset, b: Offset, s: Float): Curve {
         val d = b - a
         val len = max(1f, d.getDistance())
         var n = Offset(-d.y / len, d.x / len)
-        if (n.y > 0 || (n.y == 0f && n.x > 0)) n = Offset(-n.x, -n.y)
+        // Screen y grows downwards. The previous rule forced every jumper to bow upwards, exposing a
+        // very obvious cut metal end at each socket. Bow them down toward the bench and cover the last
+        // fraction with the socket rim so the lead reads as inserted into the board.
+        if (n.y < 0 || (n.y == 0f && n.x < 0)) n = Offset(-n.x, -n.y)
         val lift = min(len * Cal.JUMPER_LIFT.toFloat(), 9f * s)
         return Curve(a, a + d * 0.25f + n * lift, a + d * 0.75f + n * lift, b)
     }
@@ -97,6 +100,13 @@ object ElectronicsRenderer : FieldRenderer {
     }
 
     private fun DrawScope.tip(at: Offset, s: Float) = drawCircle(METAL, 0.55f * s, at)
+    private fun DrawScope.insertedTip(at: Offset, s: Float, jacket: Color) {
+        // A jumper's insulation reaches right to the breadboard. Keep that tiny coloured collar visible
+        // (especially for red/yellow leads).  The recessed centre is only a translucent shade of that
+        // same jacket—not a black dot—so the lead never looks as though it changes colour at its end.
+        drawCircle(jacket, 0.56f * s, at)
+        drawCircle(Color.Black.copy(alpha = 0.18f), 0.22f * s, at)
+    }
 
     private fun DrawScope.box(center: Offset, w: Float, h: Float, color: Color, radius: Float, shadow: Float = 0f) {
         val tl = Offset(center.x - w / 2, center.y - h / 2)
@@ -195,14 +205,15 @@ object ElectronicsRenderer : FieldRenderer {
         when (part.type) {
             "jumper" -> {
                 val a = pins["a"] ?: return; val b = pins["b"] ?: return
-                wire(arc(a, b, s), WIRES[part.str["color"]] ?: WIRES.getValue("yellow"), Cal.WIRE.toFloat() * s, s)
-                tip(a, s); tip(b, s)
+                val color = WIRES[part.str["color"]] ?: WIRES.getValue("yellow")
+                wire(arc(a, b, s), color, Cal.WIRE.toFloat() * s, s)
+                if (cam == null) { tip(a, s); tip(b, s) } else { insertedTip(a, s, color); insertedTip(b, s, color) }
             }
             "connector" -> {
                 val cap = pins["cap"] ?: return
                 val w = Cal.CAP_W.toFloat() * s; val h = Cal.CAP_H.toFloat() * s
-                pins["red"]?.let { wire(arc(cap + Offset(w * 0.3f, -h * 0.2f), it, s), WIRES.getValue("red"), 1.5f * s, s); tip(it, s) }
-                pins["black"]?.let { wire(arc(cap + Offset(w * 0.3f, h * 0.2f), it, s), WIRES.getValue("black"), 1.5f * s, s); tip(it, s) }
+                pins["red"]?.let { wire(arc(cap + Offset(w * 0.3f, -h * 0.2f), it, s), WIRES.getValue("red"), 1.5f * s, s); if (cam == null) tip(it, s) else insertedTip(it, s, WIRES.getValue("red")) }
+                pins["black"]?.let { wire(arc(cap + Offset(w * 0.3f, h * 0.2f), it, s), WIRES.getValue("black"), 1.5f * s, s); if (cam == null) tip(it, s) else insertedTip(it, s, WIRES.getValue("black")) }
                 box(cap, w, h, BODY, 1.6f * s, 1.2f * s)
                 drawCircle(METAL_DARK, 2.4f * s, cap + Offset(-w * 0.27f, 0f)); drawCircle(METAL, 3.1f * s, cap + Offset(w * 0.25f, 0f), style = Stroke(0.7f * s))
             }

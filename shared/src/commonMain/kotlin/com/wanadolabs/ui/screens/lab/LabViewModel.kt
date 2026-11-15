@@ -38,6 +38,8 @@ data class LabUi(
     val goalMet: Boolean = false
 )
 
+data class CoachPrompt(val title: String, val text: String, val pose: String, val action: String)
+
 /** State holder for one lab. Screens send it events; it drives the LabRunner and exposes what to show. */
 class LabViewModel(
     val info: LabInfo,
@@ -62,6 +64,8 @@ class LabViewModel(
     var namesOn by mutableStateOf(false); private set
     var showNets by mutableStateOf(false); private set
     var resultDismissed by mutableStateOf(false)
+    var coachStep by mutableStateOf(0); private set
+    private var puffPuffDismissed by mutableStateOf(false)
     var time = 0f; private set
 
     private var lastSeq = 0
@@ -69,14 +73,38 @@ class LabViewModel(
     private var lastFocusKey = ""
     private var viewW = 0f; private var viewH = 0f; private var pad = 0f
     private var recorded = false
+    private var entryOverview = true
+    private var coachKey = ""
+    private var coachScript: List<CoachPrompt> = emptyList()
 
-    init { restart() }
+    init {
+        restart()
+        if (progress.puffPuffOn && progress.walkthroughsOn) {
+            when {
+                !progress.hasSeenCoach("bench-basics") -> startCoach("bench-basics", listOf(
+                    CoachPrompt("Puff-Puff says hello", "Hi! Puff-Puff is Puff-Puff, your workshop guide. Puff-Puff will help you build, test, and fix things.", "wave", "Show Puff-Puff the bench"),
+                    CoachPrompt("Your workbench", "Parts live in the dark tray. Puff-Puff sees you can drag one onto the board, then drag it back when you want to remove it.", "point", "How does the view move?"),
+                    CoachPrompt("Look closer when you need to", "Pinch to zoom and use two fingers to move around. Puff-Puff will highlight the next place to work, but you are always free to explore.", "focus", "Start this lab")
+                ))
+                lab.instrument != null && !progress.hasSeenCoach("instrument-${lab.instrument.type}") -> startCoach("instrument-${lab.instrument.type}", listOf(
+                    CoachPrompt("A new workshop tool", "Puff-Puff brought a ${lab.instrument.label.ifBlank { lab.instrument.type }}. Its live reading stays in the tool rail so your hands can stay on the bench.", "focus", "Use the tool")
+                ))
+            }
+        }
+    }
+
+    private fun startCoach(key: String, prompts: List<CoachPrompt>) {
+        coachKey = key
+        coachScript = prompts
+        coachStep = 1
+    }
 
     fun restart() {
         runner.start()
         selected = null; detailOpen = false; showNets = false; resultDismissed = false; recorded = false
         smoke.clear(); flashes.clear()
         lastSeq = runner.messageSeq; reactionAt = -100f; lastFocusKey = ""
+        entryOverview = true
         namesOn = progress.namesOn || (runner.currentStep?.namesOn ?: false)
         refresh()
     }
@@ -86,7 +114,10 @@ class LabViewModel(
         viewW = width; viewH = height; pad = padding
         camera.ox = width / 2; camera.oy = height / 2
         lastFocusKey = ""
-        refocus(snap = true)
+        if (entryOverview) {
+            camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad, snap = true)
+            lastFocusKey = "overview"
+        } else refocus(snap = true)
     }
 
     private fun focusRect(): RectMm = when {
@@ -95,13 +126,39 @@ class LabViewModel(
     } ?: renderer.workspaceBounds
 
     private fun refocus(snap: Boolean = false) {
+        if (entryOverview) return
         val key = "${runner.stepIndex}/${runner.completed}"
         if (key == lastFocusKey || viewW <= 0f) return
         lastFocusKey = key
         camera.fit(focusRect(), viewW, viewH, pad, snap)
     }
 
-    fun resetView() { lastFocusKey = ""; refocus() }
+    fun focusTask() { entryOverview = false; lastFocusKey = ""; refocus() }
+    fun showOverview() {
+        entryOverview = true
+        if (viewW > 0f) camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad)
+        lastFocusKey = "overview"
+    }
+
+    val puffPuffOn: Boolean get() = progress.puffPuffOn && !puffPuffDismissed
+    val hapticsOn: Boolean get() = progress.hapticsOn
+    val coach: CoachPrompt? get() = if (puffPuffOn && progress.walkthroughsOn) coachScript.getOrNull(coachStep - 1) else null
+
+    fun advanceCoach() {
+        if (coachStep < coachScript.size) { coachStep++; return }
+        coachStep = 0
+        progress.markCoachSeen(coachKey)
+        focusTask()
+    }
+
+    fun skipCoach() {
+        coachStep = 0
+        progress.markCoachSeen(coachKey)
+        focusTask()
+    }
+
+    /** A learner can clear the bench of coaching without changing their global preference. */
+    fun togglePuffPuffForLab() { puffPuffDismissed = !puffPuffDismissed; refresh() }
 
     fun tick(dtSec: Float) {
         time += dtSec
@@ -139,10 +196,12 @@ class LabViewModel(
             sel != null -> { title = sel.name; text = sel.short; action = if (sel.long.isNotEmpty()) "Tell me more" else ""; pose = "calm" }
             runner.completed -> { text = if (reacting) runner.message else lab.whatIf.ifEmpty { lab.learned }; pose = "cheer" }
             reacting -> {
+                title = "PUFF-PUFF NOTICES"
                 text = runner.message
                 pose = when (runner.messageKind) { "bad" -> if (runner.facts.values.any { it == "BURNED" }) "burned" else "alarm"; "good" -> "cheer"; else -> "calm" }
             }
             else -> {
+                title = "YOUR NEXT MOVE"
                 text = runner.instruction
                 pose = if (runner.stepIndex == 0 && step?.kind == "say") "focus" else if (step?.kind == "predict") "calm" else "point"
             }
