@@ -85,17 +85,13 @@ fun HomeScreen(onOpenField: (String) -> Unit, onOpenLab: (String) -> Unit, onOpe
         ) {
             // `widthIn` alone only caps a child; it does not give it a width. On desktop that let the
             // header measure to the width of its tiniest child and the headline became a vertical word.
-            Column(Modifier.widthIn(max = 1080.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                HomeTopBar({ menuOpen = true })
-                CommandHeader(progress.streak(), progress.xp(allLabs), completed, allLabs.size)
+            Column(Modifier.widthIn(max = 1080.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // The work order is the reason the app was opened, so it gets the top of the screen.
+                // It previously sat below a decorative headline and a second status block that together
+                // pushed the only real action most of the way down the first screen.
+                HomeTopBar(progress.streak(), progress.xp(allLabs)) { menuOpen = true }
                 resume?.let { (field, lab) -> MissionCard(field, lab, progress.completed(lab.id), onOpenLab) }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Txt("YOUR WORKSHOP WORLDS", Type.label, Ink.brandDark)
-                        Txt("Choose a craft to explore", Type.displayLg, Ink.ink)
-                    }
-                    Txt("$completed / ${allLabs.size} COMPLETE", Type.label, Ink.muted, maxLines = 1)
-                }
+                Txt("WORKSHOPS", Type.label, Ink.brandDark)
                 fields.forEach { field -> WorkshopWorld(field, field.labs.count { progress.completed(it.id) }) { onOpenField(field.id) } }
                 Spacer(Modifier.height(8.dp))
             }
@@ -104,14 +100,28 @@ fun HomeScreen(onOpenField: (String) -> Unit, onOpenLab: (String) -> Unit, onOpe
     }
 }
 
+/** Identity, status and the overflow menu on one line, so the first card stays above the fold. */
 @Composable
-private fun HomeTopBar(onOpenMenu: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Txt("YOUR WORKSHOP", Type.label, Ink.brandDark)
-            Txt("Build. Test. Discover.", Type.caption, Ink.muted)
+private fun HomeTopBar(streak: Int, xp: Int, onOpenMenu: () -> Unit) {
+    val level = xp / 100 + 1
+    val toNext = 100 - xp % 100
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Mascot("calm", 44.dp)
+            // No progress line here: the meter below and each workshop card already carry the counts,
+            // and stating the same number three times was most of what made this screen feel padded.
+            Txt("WanaDoLabs", Type.title, Ink.ink, Modifier.weight(1f), maxLines = 1)
+            CircleButton("More", Glyph.More, onOpenMenu, fill = Ink.surfaceMuted, color = Ink.ink)
         }
-        CircleButton("More", Glyph.More, onOpenMenu, fill = Ink.surfaceMuted, color = Ink.ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HomeStat("LV $level", Ink.brandLight, Ink.brandDark)
+            HomeStat("$xp XP", Color(0xFFFFF0B8), Ink.ink)
+            if (streak > 0) HomeStat("$streak day streak", Color(0xFFFFDFEA), Ink.ink)
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ProgressMeter(xp % 100, 100, Ink.brand)
+            Txt("$toNext XP to level ${level + 1}", Type.caption, Ink.muted, maxLines = 1)
+        }
     }
 }
 
@@ -129,27 +139,6 @@ private fun HomeMenu(close: () -> Unit, onOpenSettings: () -> Unit) {
                     Txt("Guidance, names, and touch feedback", Type.caption, Ink.muted)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun CommandHeader(streak: Int, xp: Int, completed: Int, total: Int) {
-    val level = xp / 100 + 1
-    val levelProgress = xp % 100
-    // This is deliberately not a generic profile card. It gives the learner one compact status read,
-    // then yields the screen to the mission and world artwork.
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Txt("NEXT ON YOUR BENCH", Type.label, Ink.brandDark)
-        Txt("Make something real today.", Type.displayXl, Ink.ink)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HomeStat("LV $level", Ink.brandLight, Ink.brandDark)
-            HomeStat("$xp XP", Color(0xFFFFF0B8), Ink.ink)
-            if (streak > 0) HomeStat("$streak day streak", Color(0xFFFFDFEA), Ink.ink)
-        }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ProgressMeter(levelProgress, 100, Ink.brand)
-            Txt("$completed of $total missions complete · $levelProgress XP to level ${level + 1}", Type.caption, Ink.muted)
         }
     }
 }
@@ -180,7 +169,6 @@ private fun MissionCard(field: FieldInfo, lab: LabInfo, started: Boolean, onOpen
                 }
                 Mascot("wave", 74.dp)
             }
-            Txt(lab.activity.uppercase() + " LAB", Type.label, Ink.ink2)
             PushButton(if (started) "Continue mission" else "Start mission", { onOpenLab(lab.id) }, Modifier.fillMaxWidth(), fill = accent, edge = accent.copy(alpha = 0.64f), textColor = Ink.ink)
         }
     }
