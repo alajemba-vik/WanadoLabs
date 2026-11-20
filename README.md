@@ -38,7 +38,7 @@ This project's app code is written to `SPEC.md`. Read "What has and has not been
 
 If sync or the build fails, copy the first error into the chat rather than the whole log.
 
-The app works with no server: `AppConfig.PACKS_BASE_URL` is blank, so it reads the copy of the packs bundled under `composeResources/files/packs`.
+Packs are served from `https://wanadolabs.web.app/packs` (`AppConfig.PACKS_BASE_URL`), and a copy is also bundled under `composeResources/files/packs`. A pack whose version matches the bundled copy is read from the app, so nothing is downloaded and it works offline; only new or updated packs are downloaded. Blank the URL to use only the bundled copy.
 
 ## Changing content
 
@@ -67,11 +67,13 @@ fun InstallBundledFonts() {
 
 with imports for `org.jetbrains.compose.resources.Font`, `androidx.compose.ui.text.font.FontFamily`, `androidx.compose.ui.text.font.FontWeight`, `com.wanadolabs.ui.theme.Fonts` and the generated `font` accessors.
 
-## Switching to Firebase
+## Accounts, My labs and Lab Studio
 
-1. Owner: create a Firebase project, enable Hosting, and deploy `firebase/public` (it contains `packs/`; put the web build beside it so web requests stay same-origin).
-2. Set `AppConfig.PACKS_BASE_URL` to `https://<project>.web.app/packs`.
-3. Remove `composeResources/files/packs` from the app (and the copy step in `build_packs.py`) so the binary stays small.
+Signing up is optional. An account only exists so labs a person makes in **Lab Studio** (web only) are saved and appear under **My labs** on every device. Lab Studio uses the person's own AI: Claude (default model `claude-opus-5-5`) or any OpenAI-compatible API. Their key is stored only in their browser and sent only to that provider.
+
+With the two Firebase values blank, accounts and My labs are hidden; Lab Studio still works on the web without saving.
+
+How a lab is made: `studio/LabAuthor.kt` builds the AI's instructions from what the app already knows (each field's part types, sockets, the facts its simulator reports, and every bundled lab of that field as examples), asks the AI, then runs `LabCheck` and replays the lab's solution. Problems go back to the AI to fix, up to three times, so a person only sees a lab that can be finished. Tests: `StudioTest`.
 
 ## Where this code differs from SPEC.md
 
@@ -87,6 +89,7 @@ Finish or change these; do not assume they are done.
 - **"What if" prompts** appear as Puff-Puff's line after a lab is complete; nothing tracks whether they were tried.
 - **No Android system back handling**; use the on-screen back buttons.
 - **Web keeps downloaded packs in memory** for the session (see `Platform.wasmJs.kt`).
+- **The app now writes to Firebase** (accounts and each person's own labs), against section 13's "nothing in the app writes to Firebase". It uses Firebase's REST APIs, so there is still no Firebase SDK.
 - **Accessibility:** controls have labels, but the bench does not yet expose a text summary of its state.
 - **The system font scale and reduced-motion setting are not read.**
 - Lab positions follow `tools/make_labs.py`, which differs from `LABS.md` in a few holes (noted at the top of `LABS.md`).

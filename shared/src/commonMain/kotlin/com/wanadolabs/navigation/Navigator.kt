@@ -9,6 +9,9 @@ sealed interface Screen {
     data class Pathway(val fieldId: String) : Screen
     data class Lab(val labId: String) : Screen
     object Settings : Screen
+    object Studio : Screen
+    /** The profile page; [mode] is "", "signup" or "signin". */
+    data class Account(val mode: String = "") : Screen
 
     /** A small, platform-neutral representation that Compose can put in its saved state registry. */
     fun route(): String = when (this) {
@@ -16,6 +19,8 @@ sealed interface Screen {
         is Pathway -> "pathway:$fieldId"
         is Lab -> "lab:$labId"
         Settings -> "settings"
+        Studio -> "studio"
+        is Account -> if (mode.isEmpty()) "account" else "account:$mode"
     }
 
     companion object {
@@ -23,6 +28,9 @@ sealed interface Screen {
             route.startsWith("pathway:") -> Pathway(route.removePrefix("pathway:").ifBlank { return Home })
             route.startsWith("lab:") -> Lab(route.removePrefix("lab:").ifBlank { return Home })
             route == "settings" -> Settings
+            route == "studio" -> Studio
+            route == "account" -> Account()
+            route.startsWith("account:") -> Account(route.removePrefix("account:"))
             else -> Home
         }
     }

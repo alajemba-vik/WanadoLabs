@@ -25,7 +25,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,7 +92,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     PushButton(text, onClick, modifier, fill = Ink.paper2, edge = Ink.line, textColor = Ink.ink)
 
 /** Icons drawn with strokes rather than Unicode glyphs, so they render crisp and identical on every platform. */
-enum class Glyph { Back, Close, Restart, More }
+enum class Glyph { Back, Close, Restart, More, Profile, Settings }
 
 @Composable
 fun CircleButton(label: String, glyph: Glyph, onClick: () -> Unit, modifier: Modifier = Modifier, fill: Color = Ink.paper, color: Color = Ink.ink, size: Dp = Dim.iconButton) {
@@ -128,6 +135,21 @@ fun CircleButton(label: String, glyph: Glyph, onClick: () -> Unit, modifier: Mod
                 }
                 Glyph.More -> {
                     repeat(3) { i -> drawCircle(color, s * 0.1f, Offset(s * (0.25f + i * 0.25f), s * 0.5f)) }
+                }
+                Glyph.Profile -> {
+                    // Head and shoulders, the familiar "account" mark.
+                    drawCircle(color, s * 0.2f, Offset(s * 0.5f, s * 0.3f))
+                    drawArc(color, 180f, 180f, useCenter = true, topLeft = Offset(s * 0.12f, s * 0.6f), size = androidx.compose.ui.geometry.Size(s * 0.76f, s * 0.7f))
+                }
+                Glyph.Settings -> {
+                    // A gear: eight teeth around a ring.
+                    val c = Offset(s / 2, s / 2)
+                    repeat(8) { i ->
+                        val a = i * (PI.toFloat() / 4f)
+                        drawLine(color, Offset(c.x + cos(a) * s * 0.28f, c.y + sin(a) * s * 0.28f), Offset(c.x + cos(a) * s * 0.47f, c.y + sin(a) * s * 0.47f), s * 0.16f, cap = StrokeCap.Butt)
+                    }
+                    drawCircle(color, s * 0.33f, c)
+                    drawCircle(fill, s * 0.13f, c)
                 }
             }
         }
@@ -199,6 +221,12 @@ fun PocketMeter(instrument: Instrument, facts: Map<String, Any>, goalMet: Boolea
                     }
                 }
             }
+            "pcmon" -> {
+                val (value, unit) = pcReading(instrument.fact, facts)
+                val screen = facts["pc.screen"] as? String ?: ""
+                val ok = facts["pc.status"] == "BOOTS"
+                Lcd(value, unit, screen.ifEmpty { "PC is off" }, if (ok || goalMet) Ink.goodLight else if (screen.isEmpty()) Ink.surfaceMuted else Ink.badLight)
+            }
             else -> {
                 val mA = (facts[instrument.fact] as? Double) ?: 0.0
                 val word = when { mA > 30 -> "Overload"; mA > 20 -> "Too high"; mA >= 10 -> "Good"; mA >= 2 -> "Dim"; mA > 0.05 -> "Barely on"; else -> "Open circuit" }
@@ -206,6 +234,17 @@ fun PocketMeter(instrument: Instrument, facts: Map<String, Any>, goalMet: Boolea
                 Gauge(sqrt((mA / 80.0).coerceIn(0.0, 1.0)).toFloat(), Modifier.padding(top = 10.dp))
             }
         }
+    }
+}
+
+/** The number a PC monitor instrument shows for its fact, with its unit. */
+fun pcReading(fact: String, facts: Map<String, Any>): Pair<String, String> {
+    val v = (facts[fact] as? Double) ?: 0.0
+    return when {
+        fact.endsWith("temp") -> fixed(v, 0) to "°C"
+        fact.endsWith("fps") -> fixed(v, 0) to "FPS"
+        fact.endsWith("load") -> fixed(v * 100, 0) to "%"
+        else -> fixed(v, 0) to ""
     }
 }
 
@@ -274,6 +313,30 @@ fun SpeechBubble(
         }
         if (action.isNotEmpty()) Box(Modifier.clip(RoundedCornerShape(50)).background(Ink.brand).clickable(onClick = onAction).padding(horizontal = 14.dp, vertical = 8.dp)) {
             Txt(action, Type.caption.copy(fontWeight = Type.bodyStrong.fontWeight), Ink.paper)
+        }
+    }
+}
+
+/**
+ * The one options menu used across the app: a paper card that drops from the top-right "More"
+ * button over a dimmed scrim. The lab controls and the home menu both use it, so they look and
+ * animate the same way. Tapping outside the card closes it.
+ */
+@Composable
+fun OptionsMenu(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val amount by animateFloatAsState(if (shown) 1f else 0f, tween(180))
+    Box(Modifier.fillMaxSize().background(Ink.ink.copy(alpha = 0.34f)).clickable { close() }, contentAlignment = Alignment.TopEnd) {
+        Column(
+            Modifier.padding(top = 62.dp, end = 12.dp).width(264.dp)
+                .graphicsLayer { alpha = amount; translationY = -16f * (1f - amount); scaleX = 0.96f + 0.04f * amount; scaleY = 0.96f + 0.04f * amount }
+                .floatingShadow(RoundedCornerShape(Dim.radiusLg)).clip(RoundedCornerShape(Dim.radiusLg)).background(Ink.paper)
+                .clickable(enabled = false) {}.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Txt(title, Type.label, Ink.muted)
+            content()
         }
     }
 }

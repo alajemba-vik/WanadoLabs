@@ -1,5 +1,20 @@
 package com.wanadolabs
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.animateFloatAsState
@@ -29,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.AppConfig
 import com.wanadolabs.di.AppModule
 import com.wanadolabs.navigation.Navigator
 import com.wanadolabs.navigation.Screen
@@ -41,6 +57,13 @@ import com.wanadolabs.ui.screens.home.HomeScreen
 import com.wanadolabs.ui.screens.lab.LabScreen
 import com.wanadolabs.ui.screens.pathway.PathwayScreen
 import com.wanadolabs.ui.screens.settings.SettingsScreen
+import com.wanadolabs.ui.screens.account.AccountScreen
+import com.wanadolabs.ui.screens.account.ProfileMode
+import com.wanadolabs.ui.screens.studio.StudioScreen
+import com.wanadolabs.data.prefGet
+import com.wanadolabs.data.prefSet
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Type
@@ -54,46 +77,78 @@ fun App() {
     // Route state is intentionally saveable: a device rotation is a change of canvas, not a request to
     // abandon the experiment the person is in the middle of.
     var savedRoute by rememberSaveable { mutableStateOf("home") }
-    // Map position is part of a learner's place in the product, just like the route. A trip into a
-    // lab must not strand them back at the map's starting gate.
-    var savedMapScrolls by rememberSaveable { mutableStateOf(emptyMap<String, Int>()) }
     val nav = remember { Navigator(Screen.fromRoute(savedRoute)) { savedRoute = it } }
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf("loading") }
     var confirmLeaveLab by remember { mutableStateOf(false) }
     suspend fun load() { state = "loading"; AppModule.registerFields(); state = if (AppModule.content.load()) "ready" else "offline" }
-    LaunchedEffect(Unit) { load() }
+    LaunchedEffect(Unit) {
+        load()
+        // Then, in the background, update packs the person already has so updates never block a mission.
+        if (state == "ready") AppModule.content.updateInstalled()
+    }
 
-    // The background bleeds edge-to-edge; safeDrawingPadding keeps every tappable control clear of
-    // notches, the status bar and the gesture/nav bar, which can land on any side once the device is
-    // rotated to landscape.
-    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.ink).safeDrawingPadding()) {
+    // Every screen paints its own background edge to edge, under the status bar, notch and home
+    // indicator. Home and the map keep their art full-bleed and pad only their controls; the other
+    // screens are padded as a whole by safeScreen, over their own background colour.
+    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.ink)) {
         PlatformBackHandler(nav.stack.size > 1) {
             if (nav.current is Screen.Lab) confirmLeaveLab = true else nav.back()
         }
-        when {
-            state == "loading" -> Message("focus", "Setting up the workshop…", "")
-            state == "offline" -> Message("burned", "Connect once to download your first labs", "After that they work without a connection.", "Try again") { scope.launch { load() } }
-            else -> when (val screen = nav.current) {
-                is Screen.Home -> HomeScreen({ nav.open(Screen.Pathway(it)) }, { nav.open(Screen.Lab(it)) }, { nav.open(Screen.Settings) })
-                is Screen.Pathway -> PathwayScreen(
-                    fieldId = screen.fieldId,
-                    onBack = { nav.back() },
+        // The loading screen fades into the app rather than cutting to it.
+        Crossfade(state, animationSpec = tween(320), label = "app-state") { shown -> when {
+            shown == "loading" -> Box(Modifier.safeScreen(Ink.ink)) { Message("focus", "Setting up the workshop…", "") }
+            shown == "offline" -> Box(Modifier.safeScreen(Ink.ink)) { Message("burned", "Connect once to download your first labs", "After that they work without a connection.", "Try again") { scope.launch { load() } } }
+            // Screens push in from the right and slide back out when you go back, like the platforms
+            // people already know. The covered screen stays opaque, so there is no flash between them.
+            else -> AnimatedContent(
+                targetState = nav.stack,
+                contentKey = { it.size to it.last() },
+                transitionSpec = {
+                    // Every screen is opaque and nothing fades over anything (fading textured screens
+                    // through each other reads as ghosting). Pages push sideways; a lab rises like a
+                    // bench sliding up into view, and drops away when you leave it.
+                    val forward = targetState.size > initialState.size
+                    val back = targetState.size < initialState.size
+                    val move = tween<IntOffset>(360, easing = FastOutSlowInEasing)
+                    val lab = (if (back) initialState.last() else targetState.last()) is Screen.Lab
+                    when {
+                        com.wanadolabs.ui.theme.Motion.reduced -> EnterTransition.None togetherWith ExitTransition.None
+                        forward && lab -> slideInVertically(move) { it } togetherWith slideOutVertically(move) { -it / 10 }
+                        back && lab -> slideInVertically(move) { -it / 10 } togetherWith slideOutVertically(move) { it }
+                        forward -> slideInHorizontally(move) { it } togetherWith slideOutHorizontally(move) { -it / 4 }
+                        back -> slideInHorizontally(move) { -it / 4 } togetherWith slideOutHorizontally(move) { it }
+                        else -> fadeIn(tween(200)) togetherWith fadeOut(tween(200))   // replace: lab to next lab, same kind of screen
+                    }.apply { targetContentZIndex = if (back) -1f else 1f }
+                },
+                label = "screens"
+            ) { stack -> when (val screen = stack.last()) {
+                is Screen.Home -> HomeScreen(
+                    onOpenField = { nav.open(Screen.Pathway(it)) },
                     onOpenLab = { nav.open(Screen.Lab(it)) },
-                    initialScroll = savedMapScrolls[screen.fieldId] ?: 0,
-                    onScrollChanged = { position ->
-                        if (savedMapScrolls[screen.fieldId] != position) {
-                            savedMapScrolls = savedMapScrolls + (screen.fieldId to position)
-                        }
-                    }
+                    onOpenSettings = { nav.open(Screen.Settings) },
+                    onOpenProfile = { nav.open(Screen.Account(it)) },
+                    onOpenStudio = { nav.open(Screen.Studio) }
                 )
-                is Screen.Lab -> LabScreen(screen.labId, { nav.back() }, { nav.replace(Screen.Lab(it)) })
-                is Screen.Settings -> SettingsScreen { nav.back() }
-            }
-        }
+                is Screen.Pathway -> PathwayScreen(screen.fieldId, { nav.back() }, { nav.open(Screen.Lab(it)) })
+                is Screen.Lab -> Box(Modifier.safeScreen(Ink.ink)) { LabScreen(screen.labId, { nav.back() }, { nav.replace(Screen.Lab(it)) }) }
+                is Screen.Settings -> Box(Modifier.safeScreen(Ink.canvas)) { SettingsScreen { nav.back() } }
+                is Screen.Studio -> Box(Modifier.safeScreen(Ink.canvas)) { StudioScreen({ nav.back() }, { nav.open(Screen.Lab(it)) }, { nav.open(Screen.Account("signin")) }) }
+                is Screen.Account -> Box(Modifier.safeScreen(Ink.canvas)) { AccountScreen(
+                    onBack = { nav.back() },
+                    onOpenSettings = { nav.open(Screen.Settings) },
+                    mode = when (screen.mode) { "signup" -> ProfileMode.SIGN_UP; "signin" -> ProfileMode.SIGN_IN; else -> ProfileMode.OVERVIEW }
+                ) }
+            } }
+        } }
         if (confirmLeaveLab) LeaveLabDialog({ confirmLeaveLab = false }, { confirmLeaveLab = false; nav.back() })
     }
 }
+
+/** A screen whose background fills the display while its content stays clear of the notch and system bars. */
+private fun Modifier.safeScreen(background: androidx.compose.ui.graphics.Color): Modifier = fillMaxSize().background(background).safeDrawingPadding()
+
+
 
 @Composable
 private fun LeaveLabDialog(stay: () -> Unit, leave: () -> Unit) {

@@ -1,5 +1,19 @@
 package com.wanadolabs.ui.screens.lab
 
+import androidx.compose.ui.graphics.Brush
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+
+import androidx.compose.animation.core.spring
+
+import androidx.compose.animation.core.animateIntAsState
+
+import com.wanadolabs.core.lab.parseLab
+
+import com.wanadolabs.core.lab.LabSpec
+
+import com.wanadolabs.data.model.LabInfo
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.animateFloatAsState
@@ -51,6 +65,8 @@ import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.Pips
 import com.wanadolabs.ui.components.PocketMeter
+import com.wanadolabs.ui.components.pcReading
+import com.wanadolabs.ui.components.OptionsMenu
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SpeechBubble
@@ -63,16 +79,41 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.floatingShadow
 import com.wanadolabs.utils.fixed
+import com.wanadolabs.utils.megabytes
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Fetches everything one lab needs and checks the lab file before it is opened. */
-suspend fun loadLab(labId: String): LabViewModel {
+/** Lab ids that start with this are the person's own labs (see UserLabsRepository), not catalog labs. */
+const val USER_LAB_PREFIX = "user:"
+
+/**
+ * Fetches everything one lab needs and checks the lab file before it is opened. [onDownload] hears
+ * (bytes done, bytes total) while packs that are not on the device yet are downloaded.
+ */
+suspend fun loadLab(labId: String, onDownload: (Long, Long) -> Unit = { _, _ -> }): LabViewModel {
     val content = AppModule.content
-    val info = content.catalog?.lab(labId) ?: throw PackException("This lab is not in the catalog.")
-    content.ensure(info.pack) {}
-    val spec = content.lab(info)
+    val info: LabInfo
+    val spec: LabSpec
+    if (labId.startsWith(USER_LAB_PREFIX)) {
+        // A lab the person made in Lab Studio (or a Studio draft being tried out). It uses the same
+        // field, parts and pictures as the bundled labs, so the field's packs must be ready.
+        val mine = AppModule.userLabs.get(labId.removePrefix(USER_LAB_PREFIX)) ?: throw PackException("This lab isn't on this device. Open My labs to sync it.")
+        spec = parseLab(mine.json)
+        info = LabInfo(labId, 0, mine.title, mine.activity, "core", "")
+        val packs = content.catalog?.field(spec.field)?.projects.orEmpty().map { it.pack }.distinct()
+        val total = packs.flatMap { content.missing(it) }.distinctBy { it.id }.sumOf { it.bytes }
+        var base = 0L
+        for (pack in packs) {
+            var last = 0L
+            content.ensure(pack) { done, t -> last = t; onDownload(base + done, total) }
+            base += last
+        }
+    } else {
+        info = content.catalog?.lab(labId) ?: throw PackException("This lab is not in the catalog.")
+        content.ensure(info.pack, onDownload)
+        spec = content.lab(info)
+    }
     val field = FieldRegistry.get(spec.field) ?: throw PackException("This app version does not include the '${spec.field}' field.")
     val renderer = RendererRegistry.get(field.id) ?: throw PackException("No renderer for '${field.id}'.")
     val problems = LabCheck.validate(spec, field)
@@ -87,16 +128,20 @@ suspend fun loadLab(labId: String): LabViewModel {
 fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
     var vm by remember(labId) { mutableStateOf<LabViewModel?>(null) }
     var error by remember(labId) { mutableStateOf("") }
-    LaunchedEffect(labId) {
-        try { vm = loadLab(labId) } catch (e: Exception) { error = e.message ?: "The lab could not be opened." }
+    var attempt by remember(labId) { mutableStateOf(0) }
+    var done by remember(labId) { mutableStateOf(0L) }
+    var total by remember(labId) { mutableStateOf(0L) }
+    // Leaving the screen cancels this effect, which stops the download; files already saved are kept,
+    // so the next attempt resumes where this one stopped.
+    LaunchedEffect(labId, attempt) {
+        error = ""
+        try { vm = loadLab(labId) { d, t -> done = d; total = t } }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { error = e.message ?: "The lab could not be opened." }
     }
     val model = vm
     if (model == null) {
-        Column(Modifier.fillMaxSize().background(Ink.ink), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Mascot(if (error.isEmpty()) "focus" else "burned", 96.dp)
-            Txt(error.ifEmpty { "Getting the lab ready…" }, Type.body, Ink.paper, Modifier.padding(16.dp).widthIn(max = 420.dp), align = TextAlign.Center)
-            if (error.isNotEmpty()) QuietButton("Back", onBack, Modifier.width(160.dp))
-        }
+        PreparingLab(error, done, total, onCancel = onBack, onRetry = { attempt++ })
         return
     }
     LaunchedEffect(model) {
@@ -104,7 +149,9 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
         while (true) withFrameNanos { t -> if (last != 0L) model.tick(((t - last) / 1_000_000_000f).coerceAtMost(0.05f)); last = t }
     }
     val ui = model.ui
-    val labs = AppModule.content.catalog?.fields?.flatMap { it.labs }?.sortedBy { it.order }.orEmpty()
+    // Lab numbers restart in every field, so "next" and "N of M" only make sense within this lab's own field.
+    val isUserLab = model.info.id.startsWith(USER_LAB_PREFIX)
+    val labs = if (isUserLab) emptyList() else AppModule.content.catalog?.field(model.lab.field)?.labs?.sortedBy { it.order }.orEmpty()
     val next = labs.firstOrNull { it.order > model.info.order }
     var controlsOpen by remember(model) { mutableStateOf(false) }
     var focusWorkshop by remember(model) { mutableStateOf(false) }
@@ -133,9 +180,11 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                         Rail(model, ui, portrait = true) { meterOpen = true }
                     }
                 } else {
-                    Row(Modifier.weight(1f).fillMaxWidth()) {
-                        Box(Modifier.weight(1f).fillMaxHeight()) { BenchArea(model, ui) }
-                        Rail(model, ui, portrait = false) { meterOpen = true }
+                    // Landscape: the bench takes the whole width. A fixed side column held only the meter
+                    // chip and left a wide empty strip, so its controls now float over the bench's corners.
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        BenchArea(model, ui)
+                        Rail(model, ui, portrait = false, Modifier.align(Alignment.TopEnd)) { meterOpen = true }
                     }
                 }
             }
@@ -143,7 +192,12 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
         if (controlsOpen) LabControlsPanel(model, { controlsOpen = false }, onBack, focusWorkshop) { focusWorkshop = !focusWorkshop; controlsOpen = false }
         model.lab.instrument?.let { instrument -> if (meterOpen) MeterOverlay(instrument, ui.facts, ui.goalMet) { meterOpen = false } }
     }
-    if (ui.completed && !model.resultDismissed) ResultSheet(model, ui, next?.let { { onOpenLab(it.id) } }, onBack)
+    // Success is a moment, not a popup: the finished circuit gets a beat on its own, with a warm bloom
+    // over the bench, before the result card rises with its stars and XP.
+    var celebrate by remember(ui.completed) { mutableStateOf(false) }
+    LaunchedEffect(ui.completed) { if (ui.completed) { kotlinx.coroutines.delay(SUCCESS_BEAT_MS); celebrate = true } }
+    if (ui.completed && !model.resultDismissed && !celebrate) SuccessBloom()
+    if (ui.completed && !model.resultDismissed && celebrate) ResultSheet(model, ui, next?.let { { onOpenLab(it.id) } }, onBack)
     model.coach?.let { CoachOverlay(it, model::advanceCoach, model::skipCoach) }
 }
 
@@ -167,7 +221,8 @@ private fun TopBar(vm: LabViewModel, ui: LabUi, total: Int, onBack: () -> Unit, 
         Row(Modifier.fillMaxWidth().height(Dim.topBar).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CircleButton("Back", Glyph.Back, onBack, fill = Ink.nightRaised, color = Ink.paper)
             Column(if (portrait) Modifier.weight(1f) else Modifier.widthIn(max = 260.dp)) {
-                Txt("${vm.field.id.uppercase()} · LAB ${vm.info.order} OF $total", Type.label, Ink.brandLight, maxLines = 1)
+                val fieldTitle = (AppModule.content.catalog?.field(vm.field.id)?.title ?: vm.field.id).uppercase()
+                Txt(if (vm.info.id.startsWith(USER_LAB_PREFIX)) "$fieldTitle · MY LAB" else "$fieldTitle · LAB ${vm.info.order} OF $total", Type.label, Ink.brandLight, maxLines = 1)
                 Txt(vm.lab.title, Type.title.copy(fontSize = Type.bodyStrong.fontSize), Ink.paper, maxLines = 1)
             }
             // Portrait has no room for a progress strip between the title and the buttons; it gets its
@@ -180,7 +235,7 @@ private fun TopBar(vm: LabViewModel, ui: LabUi, total: Int, onBack: () -> Unit, 
 }
 
 @Composable
-private fun Rail(vm: LabViewModel, ui: LabUi, portrait: Boolean, onOpenMeter: () -> Unit) {
+private fun Rail(vm: LabViewModel, ui: LabUi, portrait: Boolean, modifier: Modifier = Modifier, onOpenMeter: () -> Unit) {
     if (portrait) {
         // A vertical phone has room below the bench. Put real, full-width controls there instead of
         // hiding essential actions in a tiny side-scrolling strip.
@@ -193,8 +248,8 @@ private fun Rail(vm: LabViewModel, ui: LabUi, portrait: Boolean, onOpenMeter: ()
             if (ui.completed && vm.resultDismissed) PushButton("See results", { vm.resultDismissed = false }, Modifier.fillMaxWidth())
         }
     } else {
-        Column(Modifier.width(Dim.rail).fillMaxHeight().padding(start = 4.dp, end = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            vm.lab.instrument?.let { MeterDock(it, ui.facts, Modifier.fillMaxWidth(), onOpenMeter) }
+        Column(modifier.width(Dim.rail).fillMaxHeight().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
+            vm.lab.instrument?.let { MeterDock(it, ui.facts, onOpen = onOpenMeter) }
             Spacer(Modifier.weight(1f))
             ui.recover.forEachIndexed { i, label -> PushButton(label, { vm.recover(i) }, Modifier.fillMaxWidth()) }
             if (ui.completed && vm.resultDismissed) PushButton("See results", { vm.resultDismissed = false }, Modifier.fillMaxWidth())
@@ -205,16 +260,7 @@ private fun Rail(vm: LabViewModel, ui: LabUi, portrait: Boolean, onOpenMeter: ()
 @Composable
 private fun LabControlsPanel(vm: LabViewModel, close: () -> Unit, onBack: () -> Unit, focusWorkshop: Boolean, toggleFocusWorkshop: () -> Unit) {
     var confirmRestart by remember { mutableStateOf(false) }
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
-    val amount by animateFloatAsState(if (shown) 1f else 0f, tween(180))
-    Box(Modifier.fillMaxSize().background(Ink.ink.copy(alpha = 0.34f)).clickable { close() }, contentAlignment = Alignment.TopEnd) {
-        Column(
-            Modifier.padding(top = 62.dp, end = 12.dp).width(264.dp).graphicsLayer { alpha = amount; translationY = -16f * (1f - amount); scaleX = 0.96f + 0.04f * amount; scaleY = 0.96f + 0.04f * amount }
-                .floatingShadow(RoundedCornerShape(Dim.radiusLg)).clip(RoundedCornerShape(Dim.radiusLg)).background(Ink.paper).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Txt("LAB OPTIONS", Type.label, Ink.muted)
+    OptionsMenu("LAB OPTIONS", close) {
             QuietButton(if (focusWorkshop) "Exit focus workshop" else "Focus on workshop", toggleFocusWorkshop, Modifier.fillMaxWidth())
             QuietButton(if (vm.puffPuffOn) "Hide Puff-Puff for now" else "Bring Puff-Puff back", { vm.togglePuffPuffForLab() }, Modifier.fillMaxWidth())
             QuietButton(if (vm.namesOn) "Hide part names" else "Show part names", { vm.toggleNames() }, Modifier.fillMaxWidth())
@@ -224,7 +270,6 @@ private fun LabControlsPanel(vm: LabViewModel, close: () -> Unit, onBack: () -> 
                 if (confirmRestart) { vm.restart(); close() } else confirmRestart = true
             }, Modifier.fillMaxWidth(), fill = Ink.bad, edge = Ink.bad.copy(alpha = 0.65f))
             QuietButton("Leave lab", onBack, Modifier.fillMaxWidth())
-        }
     }
 }
 
@@ -255,6 +300,7 @@ private fun MeterOverlay(instrument: Instrument, facts: Map<String, Any>, goalMe
 private fun meterSummary(instrument: Instrument, facts: Map<String, Any>): String = when (instrument.type) {
     "multimeter" -> (facts["meter.text"] as? String)?.ifBlank { "OFF" } ?: "OFF"
     "rgb" -> "RGB monitor"
+    "pcmon" -> pcReading(instrument.fact, facts).let { (v, u) -> "$v $u · " + ((facts["pc.screen"] as? String)?.ifEmpty { null } ?: "PC off") }
     else -> "${fixed((facts[instrument.fact] as? Double) ?: 0.0, 1)} mA"
 }
 
@@ -265,17 +311,36 @@ private fun CoachOverlay(prompt: CoachPrompt, advance: () -> Unit, skip: () -> U
     var shown by remember(prompt.title) { mutableStateOf(false) }
     LaunchedEffect(prompt.title) { shown = true }
     val amount by animateFloatAsState(if (shown) 1f else 0f, tween(240))
-    Box(Modifier.fillMaxSize().background(Ink.ink.copy(alpha = 0.48f)).clickable { }, contentAlignment = Alignment.Center) {
+    // A dialog keeps a dialog's width (~440dp, as on Android and iOS) instead of stretching across a
+    // landscape screen. Order matters: widthIn must come before fillMaxWidth or the cap is ignored.
+    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.ink.copy(alpha = 0.48f)).clickable { }, contentAlignment = Alignment.Center) {
+        val short = maxHeight < 520.dp
         Column(
-            Modifier.fillMaxWidth().widthIn(max = 460.dp).padding(18.dp).graphicsLayer { alpha = amount; scaleX = 0.93f + 0.07f * amount; scaleY = 0.93f + 0.07f * amount }
-                .floatingShadow(RoundedCornerShape(Dim.radiusLg)).clip(RoundedCornerShape(Dim.radiusLg)).background(Ink.paper).padding(20.dp),
+            Modifier.padding(18.dp).widthIn(max = if (short) 520.dp else 440.dp).fillMaxWidth()
+                .graphicsLayer { alpha = amount; scaleX = 0.93f + 0.07f * amount; scaleY = 0.93f + 0.07f * amount }
+                .floatingShadow(RoundedCornerShape(Dim.radiusLg)).clip(RoundedCornerShape(Dim.radiusLg)).background(Ink.paper)
+                .verticalScroll(rememberScrollState()).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Mascot(prompt.pose, 96.dp)
-            Txt(prompt.title, Type.displayLg, align = TextAlign.Center)
-            Txt(prompt.text, Type.body, Ink.ink2, align = TextAlign.Center)
-            PushButton(prompt.action, advance, Modifier.fillMaxWidth())
-            QuietButton("Skip walkthrough", skip, Modifier.fillMaxWidth())
+            if (short) {
+                // Landscape phones are short: Puff-Puff stands beside the words so the buttons stay on screen.
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Mascot(prompt.pose, 76.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Txt(prompt.title, Type.title)
+                        Txt(prompt.text, Type.body, Ink.ink2)
+                    }
+                }
+                // Button labels can be long ("Show Puff-Puff the bench"), so they stack rather than squeeze side by side.
+                PushButton(prompt.action, advance, Modifier.fillMaxWidth())
+                QuietButton("Skip walkthrough", skip, Modifier.fillMaxWidth())
+            } else {
+                Mascot(prompt.pose, 96.dp)
+                Txt(prompt.title, Type.displayLg, align = TextAlign.Center)
+                Txt(prompt.text, Type.body, Ink.ink2, align = TextAlign.Center)
+                PushButton(prompt.action, advance, Modifier.fillMaxWidth())
+                QuietButton("Skip walkthrough", skip, Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -309,7 +374,7 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
         Column(
             // Dialogs are designed from the narrowest phone upward. `widthIn` without `fillMaxWidth`
             // measured the old Row at its tiny intrinsic width, leaving the text a one-character column.
-            Modifier.fillMaxWidth().widthIn(max = 620.dp).padding(16.dp).graphicsLayer { alpha = amount; scaleX = 0.93f + 0.07f * amount; scaleY = 0.93f + 0.07f * amount }
+            Modifier.padding(16.dp).widthIn(max = 560.dp).fillMaxWidth().graphicsLayer { alpha = amount; scaleX = 0.93f + 0.07f * amount; scaleY = 0.93f + 0.07f * amount }
                 .floatingShadow(RoundedCornerShape(Dim.radiusLg)).clip(RoundedCornerShape(Dim.radiusLg)).background(Ink.paper).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -318,9 +383,11 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
                 Mascot("cheer", 88.dp)
             }
             Txt(if (ui.stars == 3) "Brilliant build!" else "Mission complete", Type.displayLg, align = TextAlign.Center)
-            StarRow(ui.stars, 30.dp)
+            RevealStars(ui.stars)
+            // XP counts up as the stars land, so the reward is something you watch arrive.
+            val xp by animateIntAsState(if (shown) ui.stars * 10 else 0, tween(900, delayMillis = 350))
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.brandLight).padding(horizontal = 10.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
-                Txt("+${ui.stars * 10} BUILD XP  ·  WORKSHOP PROGRESS SAVED", Type.label, Ink.brandDark, align = TextAlign.Center)
+                Txt("+$xp BUILD XP  ·  WORKSHOP PROGRESS SAVED", Type.label, Ink.brandDark, align = TextAlign.Center)
             }
             Txt(vm.lab.learned, Type.body, Ink.ink2, align = TextAlign.Center)
             Txt(
@@ -334,6 +401,35 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
                 QuietButton("Do it again", { vm.restart() }, Modifier.fillMaxWidth())
                 QuietButton("Explore bench", { vm.resultDismissed = true }, Modifier.fillMaxWidth())
             }
+        }
+    }
+}
+
+private const val SUCCESS_BEAT_MS = 1100L
+
+/** A warm glow that swells over the bench and settles, while the finished circuit has the stage. */
+@Composable
+private fun SuccessBloom() {
+    var on by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { on = true }
+    val still = com.wanadolabs.ui.theme.Motion.reduced
+    val a by animateFloatAsState(if (on) 1f else 0f, tween(if (still) 0 else 700, easing = FastOutSlowInEasing))
+    Canvas(Modifier.fillMaxSize()) {
+        val r = size.maxDimension * (0.35f + 0.4f * a)
+        drawCircle(Brush.radialGradient(listOf(Ink.star.copy(alpha = 0.38f * a), Ink.star.copy(alpha = 0.10f * a), Color.Transparent), center, r), r, center)
+    }
+}
+
+/** Stars land one after another with a little overshoot; the empty ones stay quiet. */
+@Composable
+private fun RevealStars(stars: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(3) { i ->
+            var landed by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { kotlinx.coroutines.delay(250L + i * 220L); landed = true }
+            val k by animateFloatAsState(if (landed) 1f else 0f, spring(dampingRatio = 0.45f, stiffness = 380f))
+            Txt("★", Type.displayLg.copy(fontSize = Type.displayLg.fontSize * 1.25f), if (i < stars) Ink.star else Ink.line,
+                Modifier.graphicsLayer { scaleX = 0.4f + 0.6f * k; scaleY = 0.4f + 0.6f * k; alpha = if (i < stars) k.coerceIn(0f, 1f) else 1f })
         }
     }
 }
@@ -354,5 +450,41 @@ private fun RewardBurst(modifier: Modifier = Modifier, stars: Int) {
         }
         drawCircle(Ink.brand, radius, center)
         drawCircle(Ink.star, radius * .66f, center)
+    }
+}
+
+/**
+ * What a mission shows before it opens. Usually a moment; when its pack is not on the device yet, a
+ * download with its size and progress, which can be cancelled, and retried (resuming) if it fails.
+ */
+@Composable
+private fun PreparingLab(error: String, done: Long, total: Long, onCancel: () -> Unit, onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Ink.ink).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Mascot(if (error.isEmpty()) "focus" else "burned", 96.dp)
+        val w = Modifier.widthIn(max = 360.dp).fillMaxWidth()
+        when {
+            error.isNotEmpty() -> {
+                Txt("Couldn't open this mission", Type.title, Ink.paper, w, align = TextAlign.Center)
+                Txt(error, Type.body, Ink.paper.copy(alpha = 0.8f), w, align = TextAlign.Center)
+                Column(w, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PushButton("Try again", onRetry, Modifier.fillMaxWidth())
+                    QuietButton("Back", onCancel, Modifier.fillMaxWidth())
+                }
+            }
+            total > 0 -> {
+                Txt("Downloading this district", Type.title, Ink.paper, w, align = TextAlign.Center)
+                Txt("Once it's here, it plays without a connection.", Type.body, Ink.paper.copy(alpha = 0.8f), w, align = TextAlign.Center)
+                val f = (done.toFloat() / total).coerceIn(0f, 1f)
+                Box(w.height(10.dp).clip(RoundedCornerShape(8.dp)).background(Ink.paper.copy(alpha = 0.15f))) {
+                    Box(Modifier.fillMaxWidth(f).height(10.dp).clip(RoundedCornerShape(8.dp)).background(Ink.brand))
+                }
+                Txt("${megabytes(done)} of ${megabytes(total)}", Type.caption, Ink.paper.copy(alpha = 0.7f), w, align = TextAlign.Center)
+                QuietButton("Cancel", onCancel, Modifier.width(160.dp))
+            }
+            else -> Txt("Getting the lab ready…", Type.body, Ink.paper, w, align = TextAlign.Center)
+        }
     }
 }

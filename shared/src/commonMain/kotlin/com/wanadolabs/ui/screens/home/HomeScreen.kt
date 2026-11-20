@@ -1,12 +1,5 @@
 package com.wanadolabs.ui.screens.home
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,35 +12,52 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.di.AppModule
-import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.CircleButton
+import com.wanadolabs.ui.components.StarRow
+import com.wanadolabs.ui.screens.account.Avatar
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.wanadolabs.ui.screens.lab.USER_LAB_PREFIX
+import com.wanadolabs.AppConfig
+import com.wanadolabs.data.isWeb
 import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.OptionsMenu
+import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.theme.Dim
@@ -55,213 +65,321 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.raisedShadow
 
-/** Accent identity survives even when a future workshop has no illustrated cover yet. */
 private fun accentOf(fieldId: String): Color = when (fieldId) {
     "electronics" -> Ink.electric
-    "plumbing" -> Ink.mint
-    "cooking" -> Color(0xFFFFB463)
+    "hardware" -> Ink.brand
     else -> Ink.glow
 }
 
 /**
- * The fill accents are pale by design — they are backgrounds for dark text. Used *as* text on the
- * workshop's own light surfaces they measured about 2:1 against WCAG's 4.5:1 minimum, which is what
- * made labels like "OPEN WORKSHOP" look washed out. These are the same hues carried to a weight that
- * can actually be read on paper.
+ * Home is deliberately a scene, not a dashboard. A learner arrives to one visible next move; the
+ * rest of their world lives just below it. This is the compositional change that makes room for the
+ * illustration, the mascot, and the actual build rather than asking a child to parse a wall of cards.
  */
-private fun accentInkOf(fieldId: String): Color = when (fieldId) {
-    "electronics" -> Ink.brandDark
-    "plumbing" -> Color(0xFF0F6B52)
-    "cooking" -> Color(0xFF8A4B10)
-    else -> Ink.ink2
-}
-
 @Composable
-fun HomeScreen(onOpenField: (String) -> Unit, onOpenLab: (String) -> Unit, onOpenSettings: () -> Unit) {
+fun HomeScreen(
+    onOpenField: (String) -> Unit,
+    onOpenLab: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    /** Opens the profile page: "" for the overview, "signin" or "signup" for a form. */
+    onOpenProfile: (String) -> Unit,
+    onOpenStudio: () -> Unit
+) {
     val fields = AppModule.content.catalog?.fields.orEmpty()
     val progress = AppModule.progress
     val allLabs = fields.flatMap { it.labs }.map { it.id }
-    val completed = allLabs.count { progress.completed(it) }
     val resume = fields.filter { it.active }.firstNotNullOfOrNull { field ->
         field.labs.sortedBy { it.order }.firstOrNull { !progress.completed(it.id) }?.let { field to it }
     }
+    // Pull the person's own labs from their account each time Home appears (shows the device copy first).
+    LaunchedEffect(AppModule.auth.account?.uid) { if (AppModule.auth.signedIn) AppModule.userLabs.refresh() }
 
-    var menuOpen by remember { mutableStateOf(false) }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.canvas)) {
-        WorkshopBackdrop()
-        val wide = maxWidth >= 760.dp
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = if (wide) 32.dp else 18.dp, vertical = if (wide) 26.dp else 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            // `widthIn` alone only caps a child; it does not give it a width. On desktop that let the
-            // header measure to the width of its tiniest child and the headline became a vertical word.
-            Column(Modifier.widthIn(max = 1080.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // The work order is the reason the app was opened, so it gets the top of the screen.
-                // It previously sat below a decorative headline and a second status block that together
-                // pushed the only real action most of the way down the first screen.
-                HomeTopBar(progress.streak(), progress.xp(allLabs)) { menuOpen = true }
-                resume?.let { (field, lab) -> MissionCard(field, lab, progress.completed(lab.id), onOpenLab) }
-                Txt("WORKSHOPS", Type.label, Ink.brandDark)
-                fields.forEach { field -> WorkshopWorld(field, field.labs.count { progress.completed(it.id) }) { onOpenField(field.id) } }
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-        if (menuOpen) HomeMenu({ menuOpen = false }, onOpenSettings)
-    }
-}
+    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.canvasWarm)) {
+        // Wide means landscape phones, tablets and the web. They get their own composition instead of
+        // the phone column centred in a strip: a full-width hero and the world doors side by side.
+        val wide = maxWidth >= 700.dp
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            resume?.let { (field, lab) ->
+                ImmersiveMissionHero(
+                    field = field,
+                    lab = lab,
+                    builds = allLabs.count { progress.completed(it) },
+                    xp = progress.xp(allLabs),
+                    streak = progress.streak(),
+                    wide = wide,
+                    onOpenLab = onOpenLab,
+                    onOpenProfile = { onOpenProfile("") }
+                )
+            } ?: EmptyWorkshopHero(onOpenSettings)
 
-/** Identity, status and the overflow menu on one line, so the first card stays above the fold. */
-@Composable
-private fun HomeTopBar(streak: Int, xp: Int, onOpenMenu: () -> Unit) {
-    val level = xp / 100 + 1
-    val toNext = 100 - xp % 100
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Mascot("calm", 44.dp)
-            // No progress line here: the meter below and each workshop card already carry the counts,
-            // and stating the same number three times was most of what made this screen feel padded.
-            Txt("WanaDoLabs", Type.title, Ink.ink, Modifier.weight(1f), maxLines = 1)
-            CircleButton("More", Glyph.More, onOpenMenu, fill = Ink.surfaceMuted, color = Ink.ink)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HomeStat("LV $level", Ink.brandLight, Ink.brandDark)
-            HomeStat("$xp XP", Color(0xFFFFF0B8), Ink.ink)
-            if (streak > 0) HomeStat("$streak day streak", Color(0xFFFFDFEA), Ink.ink)
-        }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ProgressMeter(xp % 100, 100, Ink.brand)
-            Txt("$toNext XP to level ${level + 1}", Type.caption, Ink.muted, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun HomeMenu(close: () -> Unit, onOpenSettings: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Transparent).clickable { close() }, contentAlignment = Alignment.TopEnd) {
-        Column(
-            Modifier.padding(top = 58.dp, end = 20.dp).width(230.dp).raisedShadow(RoundedCornerShape(Dim.radiusMd)).clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.surface).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Txt("WORKSHOP", Type.label, Ink.muted, Modifier.padding(8.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusSm)).clickable { close(); onOpenSettings() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Txt("Settings", Type.bodyStrong, Ink.ink)
-                    Txt("Guidance, names, and touch feedback", Type.caption, Ink.muted)
+            Column(
+                Modifier.widthIn(max = CONTENT_MAX).fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    .padding(horizontal = if (wide) 32.dp else 20.dp, vertical = if (wide) 32.dp else 26.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                // Every active field gets its own door; there is no longer a single "current" world.
+                val doors = fields.filter { it.active }
+                if (wide) {
+                    Txt("YOUR WORLDS", Type.label, Ink.muted)
+                    doors.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                            pair.forEach { field -> Box(Modifier.weight(1f)) { WorldDoor(field, field.labs.count { progress.completed(it.id) }) { onOpenField(field.id) } } }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                } else doors.forEach { field ->
+                    WorldDoor(field, field.labs.count { progress.completed(it.id) }) { onOpenField(field.id) }
                 }
+                if (AppConfig.accountsEnabled || isWeb) MyLabs(onOpenLab, { onOpenProfile("signin") }, onOpenStudio)
+                val comingSoon = fields.filterNot { it.active }
+                if (comingSoon.isNotEmpty()) FutureWorlds(comingSoon)
+                Spacer(Modifier.height(20.dp))
             }
         }
     }
 }
 
-@Composable
-private fun HomeStat(text: String, fill: Color, color: Color) {
-    Box(Modifier.clip(RoundedCornerShape(50)).background(fill).padding(horizontal = 10.dp, vertical = 6.dp)) {
-        Txt(text.uppercase(), Type.label, color, maxLines = 1)
-    }
-}
+private val CONTENT_MAX = 1120.dp
+private val HEADER_H = 80.dp
 
-/** The first tap is intentionally a confident "continue", never a menu decision. */
+/**
+ * Top of Home: the avatar opens the profile. Beside it, who this is and what they've done so far,
+ * in terms that hold however the missions are taken (builds finished, not a level that implies an order).
+ */
 @Composable
-private fun MissionCard(field: FieldInfo, lab: LabInfo, started: Boolean, onOpenLab: (String) -> Unit) {
-    val accent = accentOf(field.id)
-    val accentInk = accentInkOf(field.id)
-    val shape = RoundedCornerShape(Dim.radiusLg)
-    Box(
-        Modifier.fillMaxWidth().raisedShadow(shape).clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFFF0EAFF), Ink.surface, Color(0xFFF8EEDD)))).padding(20.dp)
+private fun HeroHeader(builds: Int, streak: Int, wide: Boolean, onOpenProfile: () -> Unit) {
+    val account = AppModule.auth.account
+    Row(
+        Modifier.fillMaxWidth().height(HEADER_H).padding(horizontal = if (wide) 32.dp else 20.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        MissionCircuit(accent)
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Txt(if (started) "ACTIVE WORK ORDER" else "NEW WORK ORDER", Type.label, accentInk)
-                    Txt(lab.title, Type.displayLg, Ink.ink, maxLines = 2)
-                    Txt("${field.title}  ·  mission ${lab.order}", Type.caption, Ink.muted, maxLines = 1)
+        Box(Modifier.weight(1f)) {
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onOpenProfile).semantics { contentDescription = "Profile" }.padding(end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Avatar(account?.name?.ifBlank { account.email }, 44.dp, Modifier.border(2.dp, Ink.paper.copy(alpha = 0.85f), CircleShape), seed = account?.uid)
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Txt(account?.name?.ifBlank { null }?.let { "Hi, ${it.substringBefore(' ')}" } ?: "Your workshop", Type.bodyStrong, Ink.paper, maxLines = 1)
+                    Txt(when (builds) { 0 -> "No builds yet"; 1 -> "1 build done"; else -> "$builds builds done" }, Type.caption, Ink.paper.copy(alpha = 0.85f), maxLines = 1)
                 }
-                Mascot("wave", 74.dp)
             }
-            PushButton(if (started) "Continue mission" else "Start mission", { onOpenLab(lab.id) }, Modifier.fillMaxWidth(), fill = accent, edge = accent.copy(alpha = 0.64f), textColor = Ink.ink)
+        }
+        if (streak > 0) {
+            Box(Modifier.clip(RoundedCornerShape(50)).background(Ink.paper.copy(alpha = 0.18f)).padding(horizontal = 11.dp, vertical = 7.dp)) {
+                Txt("$streak day spark", Type.caption, Ink.paper, maxLines = 1)
+            }
         }
     }
 }
 
 @Composable
-private fun WorkshopWorld(field: FieldInfo, done: Int, onClick: () -> Unit) {
-    val accent = accentOf(field.id)
-    val accentInk = accentInkOf(field.id)
-    val shape = RoundedCornerShape(Dim.radiusLg)
+private fun ImmersiveMissionHero(
+    field: FieldInfo,
+    lab: LabInfo,
+    builds: Int,
+    xp: Int,
+    streak: Int,
+    wide: Boolean,
+    onOpenLab: (String) -> Unit,
+    onOpenProfile: () -> Unit
+) {
     var cover by remember(field.cover) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(field.cover) { cover = AppModule.content.image("core", field.cover) }
+    val accent = accentOf(field.id)
+
+    // The hero runs up under the status bar and notch; only its content is pushed clear of them.
     Box(
-        Modifier.fillMaxWidth().height(if (field.active) 184.dp else 132.dp).raisedShadow(shape).clip(shape)
-            .background(if (field.active) Ink.surface else Ink.surfaceMuted).then(if (field.active) Modifier.clickable(onClick = onClick) else Modifier)
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
+            .background(Ink.electricDark),
+        contentAlignment = Alignment.TopCenter
     ) {
-        cover?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = if (field.active) 0.50f else 0.18f) }
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Ink.surface.copy(alpha = 0.96f), Ink.surface.copy(alpha = 0.34f), Ink.surface.copy(alpha = 0.80f)))))
-        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Txt(if (field.active) "OPEN WORKSHOP" else "COMING SOON", Type.label, if (field.active) accentInk else Ink.muted)
-                    Txt(field.title, Type.displayLg, if (field.active) Ink.ink else Ink.muted)
-                    Txt(field.blurb, Type.caption, Ink.ink2, maxLines = 2)
+        cover?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alpha = 0.95f) }
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(listOf(Ink.night.copy(alpha = 0.45f), Color.Transparent, Ink.ink.copy(alpha = 0.48f)))
+            )
+        )
+        Box(
+            Modifier.matchParentSize().background(
+                // The cover art is busy; the title side gets a deep shade so the words always read clearly.
+                Brush.horizontalGradient(0f to Ink.night.copy(alpha = 0.90f), (if (wide) 0.45f else 0.55f) to Ink.night.copy(alpha = 0.62f), 1f to Ink.night.copy(alpha = 0.12f))
+            )
+        )
+        Column(
+            Modifier.widthIn(max = CONTENT_MAX).fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+        ) {
+            HeroHeader(builds, streak, wide, onOpenProfile)
+
+            if (wide) {
+                // Words on the left, the next build as a card under them, Puff-Puff in the open art on the right.
+                // The text is never cut short: the hero grows if a title or summary runs long.
+                Box(Modifier.fillMaxWidth().heightIn(min = 440.dp - HEADER_H).padding(bottom = 24.dp), contentAlignment = Alignment.CenterStart) {
+                    Column(Modifier.padding(start = 32.dp, end = 240.dp).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Txt("YOUR NEXT BUILD", Type.label, accent)
+                        Txt(lab.title, Type.displayXl, Ink.paper)
+                        Txt(field.blurb, Type.body, Ink.paper.copy(alpha = 0.9f))
+                        Spacer(Modifier.height(6.dp))
+                        MissionSheet(field, lab, xp, onOpenLab, Modifier.widthIn(max = 420.dp), floating = true)
+                    }
+                    Mascot("wave", 150.dp, Modifier.align(Alignment.CenterEnd).padding(end = 56.dp))
                 }
-                if (field.active) Box(Modifier.size(40.dp).clip(RoundedCornerShape(Dim.radiusMd)).background(accent), contentAlignment = Alignment.Center) { Txt("→", Type.title, Ink.ink) }
-            }
-            if (field.active) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth()) {
-                    Txt("$done of ${field.labs.size} missions complete", Type.caption, Ink.ink2, Modifier.weight(1f))
-                    Txt("ENTER", Type.label, accentInk)
+            } else {
+                // Words at the top, the next-build card at the bottom; the hero grows rather than cut the words.
+                Box(Modifier.fillMaxWidth()) {
+                    // Puff-Puff belongs to the world, not beside a paragraph inside a narrow dialogue card.
+                    Mascot("wave", 122.dp, Modifier.align(Alignment.CenterEnd).padding(end = 18.dp, bottom = 60.dp))
+                    Column(Modifier.fillMaxWidth().heightIn(min = 508.dp - HEADER_H), verticalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.padding(start = 22.dp, top = 12.dp, end = 130.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Txt("YOUR NEXT BUILD", Type.label, accent)
+                            Txt(lab.title, Type.displayXl, Ink.paper)
+                            Txt(field.blurb, Type.body, Ink.paper.copy(alpha = 0.9f))
+                        }
+                        MissionSheet(field, lab, xp, onOpenLab)
+                    }
                 }
-                ProgressMeter(done, field.labs.size, accent)
             }
         }
     }
 }
 
 @Composable
-private fun ProgressMeter(done: Int, total: Int, fill: Color = Ink.electric) {
-    Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(20.dp)).background(Ink.surfaceLine)) {
-        Box(Modifier.fillMaxWidth(if (total == 0) 0f else done.toFloat() / total).height(7.dp).background(fill))
-    }
-}
-
-/** Subtle construction lines make empty regions feel like an explorable space, without visual noise. */
-@Composable
-private fun WorkshopBackdrop() {
-    Canvas(Modifier.fillMaxSize()) {
-        val grid = 42.dp.toPx()
-        var x = 0f
-        while (x < size.width) { drawLine(Ink.surfaceLine.copy(alpha = 0.50f), Offset(x, 0f), Offset(x, size.height), 1f); x += grid }
-        var y = 0f
-        while (y < size.height) { drawLine(Ink.surfaceLine.copy(alpha = 0.50f), Offset(0f, y), Offset(size.width, y), 1f); y += grid }
-        drawCircle(Ink.brand.copy(alpha = 0.13f), size.width * 0.34f, Offset(size.width * 0.92f, size.height * 0.05f), style = Stroke(1.dp.toPx()))
-        drawCircle(Ink.electric.copy(alpha = 0.10f), size.width * 0.23f, Offset(size.width * 0.04f, size.height * 0.80f), style = Stroke(1.dp.toPx()))
+private fun MissionSheet(field: FieldInfo, lab: LabInfo, xp: Int, onOpenLab: (String) -> Unit, modifier: Modifier = Modifier, floating: Boolean = false) {
+    val accent = accentOf(field.id)
+    Column(
+        modifier.fillMaxWidth().clip(if (floating) RoundedCornerShape(Dim.radiusLg) else RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(Ink.surface)
+            .padding(horizontal = 22.dp, vertical = 19.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Txt(field.title.uppercase(), Type.label, Ink.electricDark)
+                Txt("Ready when you are", Type.title, Ink.ink)
+            }
+            Txt("$xp XP", Type.caption, Ink.muted, maxLines = 1)
+        }
+        PushButton("Open this build", { onOpenLab(lab.id) }, Modifier.fillMaxWidth(), fill = accent, edge = Ink.electricDark, textColor = Ink.ink)
     }
 }
 
 @Composable
-private fun MissionCircuit(color: Color) {
-    val motion = rememberInfiniteTransition(label = "mission-circuit")
-    val signal by motion.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
-        label = "mission-signal"
-    )
-    Canvas(Modifier.fillMaxSize()) {
-        val w = size.width; val h = size.height; val line = color.copy(alpha = 0.22f)
-        drawLine(line, Offset(w * .62f, h * .18f), Offset(w * .92f, h * .18f), 2.dp.toPx())
-        drawLine(line, Offset(w * .82f, h * .18f), Offset(w * .82f, h * .55f), 2.dp.toPx())
-        drawLine(line, Offset(w * .72f, h * .76f), Offset(w * .94f, h * .76f), 2.dp.toPx())
-        drawCircle(color.copy(alpha = 0.40f), 5.dp.toPx(), Offset(w * .82f, h * .18f))
-        drawCircle(color.copy(alpha = 0.36f), 5.dp.toPx(), Offset(w * .72f, h * .76f))
-        // A single travelling signal gives the featured mission a living, game-like cue without
-        // making the surrounding cards compete for attention.
-        val x = w * (.62f + .30f * signal)
-        drawCircle(color.copy(alpha = 0.22f), 11.dp.toPx(), Offset(x, h * .18f))
-        drawCircle(Ink.star.copy(alpha = 0.92f), 3.dp.toPx(), Offset(x, h * .18f))
+private fun WorldDoor(field: FieldInfo, completed: Int, onClick: () -> Unit) {
+    val accent = accentOf(field.id)
+    val shape = RoundedCornerShape(Dim.radiusLg)
+    Box(Modifier.fillMaxWidth().raisedShadow(shape).clip(shape).background(Ink.paper).clickable(onClick = onClick).padding(18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(accent), contentAlignment = Alignment.Center) {
+                Txt("↗", Type.displayLg, Ink.ink)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Txt("EXPLORE THE WORLD", Type.label, Ink.electricDark)
+                Txt("${field.title} map", Type.title, Ink.ink)
+                Txt("$completed of ${field.labs.size} builds complete", Type.caption, Ink.muted)
+            }
+            Txt("→", Type.title, Ink.ink)
+        }
+    }
+}
+
+@Composable
+private fun FutureWorlds(fields: List<FieldInfo>) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Txt("MORE WORLDS AHEAD", Type.label, Ink.muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            fields.take(3).forEach { field ->
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.surfaceMuted).padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(Modifier.size(10.dp).clip(RoundedCornerShape(6.dp)).background(accentOf(field.id)))
+                    Txt(field.title, Type.bodyStrong, Ink.ink2, maxLines = 2)
+                    Txt("Soon", Type.caption, Ink.muted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyWorkshopHero(onOpenSettings: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().height(440.dp).background(Ink.electricDark).padding(28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+        Mascot("thinking", 126.dp)
+        Txt("Your workshop is getting ready", Type.displayLg, Ink.paper, align = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Txt("Choose what you want Puff-Puff to help with next.", Type.body, Ink.paper.copy(alpha = 0.82f), align = TextAlign.Center)
+        Spacer(Modifier.height(18.dp))
+        PushButton("Workshop settings", onOpenSettings, Modifier.fillMaxWidth(), fill = Ink.glow, edge = Ink.glowDark, textColor = Ink.ink)
+    }
+}
+
+/**
+ * The labs a person made in Lab Studio. Creating happens on the web; every device can play them once
+ * the person is signed in.
+ */
+@Composable
+private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStudio: () -> Unit) {
+    val repo = AppModule.userLabs
+    val signedIn = AppModule.auth.signedIn
+    val shape = RoundedCornerShape(Dim.radiusLg)
+    Column(
+        Modifier.fillMaxWidth().raisedShadow(shape).clip(shape).background(Ink.paper).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Txt("MADE BY YOU", Type.label, Ink.electricDark)
+                Txt("My labs", Type.title, Ink.ink)
+            }
+            if (isWeb) Txt("Lab Studio →", Type.caption, Ink.brandDark, Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenStudio).padding(6.dp))
+        }
+        when {
+            !signedIn && AppConfig.accountsEnabled -> {
+                Txt(
+                    if (isWeb) "Describe a lab and your own AI builds it. Sign in to save your labs and play them on your phone."
+                    else "Make your own labs with AI on the web${if (AppConfig.WEB_APP_URL.isNotBlank()) " at ${AppConfig.WEB_APP_URL}" else ""}. Sign in here to play them.",
+                    Type.caption, Ink.ink2
+                )
+                PushButton("Sign in or create an account", onSignIn, Modifier.fillMaxWidth(), fill = Ink.electric, edge = Ink.electricDark, textColor = Ink.ink)
+                if (isWeb) QuietButton("Try Lab Studio first", onOpenStudio, Modifier.fillMaxWidth())
+            }
+            !signedIn -> {
+                Txt("Describe a lab and your own AI builds it.", Type.caption, Ink.ink2)
+                PushButton("Open Lab Studio", onOpenStudio, Modifier.fillMaxWidth(), fill = Ink.electric, edge = Ink.electricDark, textColor = Ink.ink)
+            }
+            repo.labs.isEmpty() -> {
+                Txt(
+                    if (repo.syncing) "Looking for your labs…"
+                    else if (isWeb) "You haven't saved a lab yet. Open Lab Studio to make one."
+                    else "You haven't made a lab yet. Create one on the web${if (AppConfig.WEB_APP_URL.isNotBlank()) " at ${AppConfig.WEB_APP_URL}" else ""} and it will appear here.",
+                    Type.caption, Ink.ink2
+                )
+                if (repo.error.isNotEmpty()) Txt(repo.error, Type.caption, Ink.bad)
+            }
+            else -> {
+                if (repo.error.isNotEmpty()) Txt("Showing the labs saved on this device. ${repo.error}", Type.caption, Ink.muted)
+                repo.labs.forEach { lab ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.canvasWarm)
+                            .clickable { onOpenLab(USER_LAB_PREFIX + lab.id) }.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(Modifier.size(10.dp).clip(RoundedCornerShape(6.dp)).background(accentOf(lab.field)))
+                        Column(Modifier.weight(1f)) {
+                            Txt(lab.title, Type.bodyStrong, Ink.ink, maxLines = 1)
+                            Txt((AppModule.content.catalog?.field(lab.field)?.title ?: lab.field).uppercase() + " · " + lab.activity.uppercase(), Type.label, Ink.muted, maxLines = 1)
+                        }
+                        StarRow(AppModule.progress.stars(USER_LAB_PREFIX + lab.id), 14.dp)
+                    }
+                }
+            }
+        }
     }
 }
