@@ -22,6 +22,19 @@ import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.writeToFile
 import platform.posix.memcpy
+import platform.Foundation.NSHTTPURLResponse
+import platform.Foundation.NSMutableURLRequest
+import platform.Foundation.NSURLSession
+import platform.Foundation.dataTaskWithRequest
+import platform.Foundation.setHTTPBody
+import platform.Foundation.setHTTPMethod
+import platform.Foundation.setValue
+import platform.Foundation.NSString
+import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.dataUsingEncoding
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 // Written for iOS but never compiled or run. Build it from Xcode on a Mac and fix what the compiler reports.
 
@@ -65,3 +78,24 @@ actual suspend fun httpGet(url: String): ByteArray = withContext(Dispatchers.Def
     val u = NSURL.URLWithString(url) ?: throw IllegalArgumentException("Bad address: $url")
     NSData.dataWithContentsOfURL(u)?.toBytes() ?: throw IllegalStateException("Could not download $url")
 }
+
+@OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
+actual suspend fun httpRequest(method: String, url: String, headers: Map<String, String>, body: String?): HttpResult =
+    suspendCancellableCoroutine { cont ->
+        val u = NSURL.URLWithString(url)
+        if (u == null) { cont.resumeWithException(IllegalArgumentException("Bad address: $url")); return@suspendCancellableCoroutine }
+        val request = NSMutableURLRequest.requestWithURL(u)
+        request.setHTTPMethod(method)
+        request.setTimeoutInterval(180.0)
+        for ((k, v) in headers) request.setValue(v, forHTTPHeaderField = k)
+        if (body != null) request.setHTTPBody(body.encodeToByteArray().toNSData())
+        val task = NSURLSession.sharedSession.dataTaskWithRequest(request) { data, response, error ->
+            if (error != null) cont.resumeWithException(IllegalStateException(error.localizedDescription))
+            else cont.resume(HttpResult((response as? NSHTTPURLResponse)?.statusCode?.toInt() ?: 0, data?.toBytes()?.decodeToString() ?: ""))
+        }
+        cont.invokeOnCancellation { task.cancel() }
+        task.resume()
+    }
+
+actual fun nowMillis(): Long = (NSDate().timeIntervalSince1970 * 1000.0).toLong()
+actual val isWeb: Boolean = false
