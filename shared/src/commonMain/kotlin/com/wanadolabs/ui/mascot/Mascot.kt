@@ -50,11 +50,14 @@ object MascotImages {
     }
 }
 
-/** The mascot: bobs gently, and grows a little when alarmed. Falls back to a drawn shape if a pose is missing. */
+/** The mascot: bobs gently, and grows a little when alarmed. Falls back to a drawn shape only if a pose file is missing. */
 @Composable
 fun Mascot(pose: String, size: Dp, modifier: Modifier = Modifier) {
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(pose) { image = MascotImages.load(pose) ?: MascotImages.load("calm") }
+    // The stand-in drawing is only for a pose that truly failed to load. Drawing it while the PNG is
+    // still decoding made a brief green-and-coral blob flash on the loading screen.
+    var missing by remember { mutableStateOf(false) }
+    LaunchedEffect(pose) { image = MascotImages.load(pose) ?: MascotImages.load("calm"); missing = image == null }
     val motion = rememberInfiniteTransition(label = "puff-puff-motion")
     val bob by motion.animateFloat(-3f, 3f, infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "puff-puff-bob")
     // A tiny, unhurried tilt makes Puff-Puff feel present between interactions without competing with
@@ -62,10 +65,11 @@ fun Mascot(pose: String, size: Dp, modifier: Modifier = Modifier) {
     val curiosity by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(6200, easing = LinearEasing), RepeatMode.Restart), label = "puff-puff-curiosity")
     val tilt = sin(curiosity * (2f * PI.toFloat())) * 1.25f
     val scale by animateFloatAsState(if (pose == "alarm") 1.18f else 1f)
-    Box(modifier.size(size).offset(y = bob.dp).graphicsLayer { scaleX = scale; scaleY = scale; rotationZ = tilt }) {
+    val still = com.wanadolabs.ui.theme.Motion.reduced
+    Box(modifier.size(size).offset(y = if (still) 0.dp else bob.dp).graphicsLayer { scaleX = scale; scaleY = scale; rotationZ = if (still) 0f else tilt }) {
         val img = image
         if (img != null) Image(bitmap = img, contentDescription = AppConfig.MASCOT_NAME, modifier = Modifier.fillMaxSize())
-        else Canvas(Modifier.fillMaxSize()) {
+        else if (missing) Canvas(Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2
             drawCircle(Ink.brand, r * 0.9f)
             drawCircle(Ink.mint, r * 0.55f, center + Offset(0f, r * 0.35f))

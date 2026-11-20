@@ -1,7 +1,14 @@
 package com.wanadolabs.ui.screens.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,8 +48,9 @@ fun SettingsScreen(onBack: () -> Unit) {
     var walkthroughsOn by remember { mutableStateOf(progress.walkthroughsOn) }
     var hapticsOn by remember { mutableStateOf(progress.hapticsOn) }
     var namesOn by remember { mutableStateOf(progress.namesOn) }
+    val reduceMotion = com.wanadolabs.ui.theme.Motion.reduced
     Column(
-        Modifier.fillMaxSize().background(Ink.canvas).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().background(Ink.canvas).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Row(Modifier.widthIn(max = 680.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -62,11 +70,15 @@ fun SettingsScreen(onBack: () -> Unit) {
                 walkthroughsOn = !walkthroughsOn; progress.walkthroughsOn = walkthroughsOn
             }
             Txt("WORKBENCH", Type.label, Ink.muted, Modifier.padding(top = 8.dp))
-            SettingRow("Remember part names", "Start labs with component labels visible when useful.", namesOn) {
+            SettingRow("Show part names", "Each part on the bench shows its name, like \"LED\" or \"Resistor\".", namesOn) {
                 namesOn = !namesOn; progress.namesOn = namesOn
             }
             SettingRow("Touch feedback", "Use a subtle tap response when a part snaps into place.", hapticsOn) {
                 hapticsOn = !hapticsOn; progress.hapticsOn = hapticsOn
+            }
+            Txt("COMFORT", Type.label, Ink.muted, Modifier.padding(top = 8.dp))
+            SettingRow("Reduce motion", "Screens change without sliding, the map's sparks stop, and Puff-Puff holds still.", reduceMotion) {
+                com.wanadolabs.ui.theme.Motion.reduce(!reduceMotion)
             }
         }
     }
@@ -77,15 +89,21 @@ private fun SettingRow(title: String, detail: String, checked: Boolean, enabled:
     val shape = RoundedCornerShape(Dim.radiusMd)
     Row(
         Modifier.fillMaxWidth().raisedShadow(shape).clip(shape).background(if (enabled) Ink.surface else Ink.surfaceMuted)
-            .clickable(enabled = enabled, onClick = onClick).padding(16.dp),
+            // A real switch to screen readers: its role and on/off state are announced, not just its text.
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onClick() }).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Txt(title, Type.bodyStrong, if (enabled) Ink.ink else Ink.muted)
-            Txt(detail, Type.caption, Ink.muted, maxLines = 2)
+            // Never cut a description short; the card grows to fit it.
+            Txt(detail, Type.caption, Ink.muted)
         }
-        Box(Modifier.size(46.dp, 28.dp).clip(RoundedCornerShape(18.dp)).background(if (checked && enabled) Ink.brand else Ink.surfaceLine), contentAlignment = if (checked && enabled) Alignment.CenterEnd else Alignment.CenterStart) {
-            Box(Modifier.padding(4.dp).size(20.dp).clip(RoundedCornerShape(50)).background(if (checked && enabled) Ink.paper else Color.White))
+        // The switch slides and recolours rather than jumping.
+        val on = checked && enabled
+        val thumb by animateDpAsState(if (on) 18.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = 500f))
+        val track by animateColorAsState(if (on) Ink.brand else Ink.surfaceLine)
+        Box(Modifier.size(46.dp, 28.dp).clip(RoundedCornerShape(18.dp)).background(track), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.offset(x = thumb).padding(4.dp).size(20.dp).clip(RoundedCornerShape(50)).background(if (on) Ink.paper else Color.White))
         }
     }
 }
