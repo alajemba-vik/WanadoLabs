@@ -24,3 +24,5 @@ tools
 LABS.md
 PROMPTS.md
 SPEC.md
+# Firebase CLI deploy cache
+firebase/.firebase/

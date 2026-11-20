@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Each person's labs live at users/{uid}/labs/{labId}. Only that signed-in person can read or write
+// them; nothing else in the database is readable or writable from the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/labs/{labId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['title', 'field', 'activity', 'json', 'updatedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.field is string && request.resource.data.field.size() <= 40
+        && request.resource.data.activity is string && request.resource.data.activity.size() <= 40
+        && request.resource.data.json is string && request.resource.data.json.size() <= 300000
+        && request.resource.data.updatedAt is int;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
