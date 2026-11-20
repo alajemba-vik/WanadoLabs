@@ -197,9 +197,16 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier) {
 
         val held = (drag.grab as? Grab.Whole)?.part ?: (drag.grab as? Grab.Pin)?.part
         val placed = all.filter { !it.inTray && it.part !== held }
+        // Scene order records when a part was added; it is not a physical z-index. Rendering by a
+        // field-defined layer keeps leads behind the things plugged into the same board holes.
+        val renderLayers = placed.map { vm.renderer.partRenderLayer(it.part) }.distinct().sorted()
         with(vm.renderer) {
-            for (v in placed) drawPart(v.part, v.pins, v.s, cam, ctx)
-            for (v in placed) drawEffects(v.part, v.pins, v.s, ctx)
+            for (layer in renderLayers) {
+                for (v in placed) if (partRenderLayer(v.part) == layer) drawPart(v.part, v.pins, v.s, cam, ctx)
+                // Current dots travel with the lead, so they follow the same physical depth instead
+                // of sparkling visibly across the face of an LED.
+                for (v in placed) if (partRenderLayer(v.part) == layer) drawEffects(v.part, v.pins, v.s, ctx)
+            }
         }
 
         for (f in vm.flashes) vm.field.socketPos(scene.workspace, f.socket)?.let {
@@ -251,7 +258,9 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier) {
                     drawRect(Color(0xFF6B4A32))
                     drawBase(lens)
                     with(vm.renderer) {
-                        for (o in placed) drawPart(o.part, o.pins.mapValues { lens.toPx(cam.toMm(it.value)) }, lens.scale, lens, ctx)
+                        for (layer in renderLayers) for (o in placed) if (partRenderLayer(o.part) == layer) {
+                            drawPart(o.part, o.pins.mapValues { lens.toPx(cam.toMm(it.value)) }, lens.scale, lens, ctx)
+                        }
                         drawPart(v.part, v.pins.mapValues { lens.toPx(cam.toMm(it.value)) }, lens.scale, lens, ctx)
                     }
                     for (socket in drag.candidatePins) vm.field.socketPos(scene.workspace, socket)?.let { ring(lens.toPx(it), 1.6f * lens.scale + 3 * dp, Ink.pop, 3 * dp) }

@@ -34,6 +34,12 @@ interface FieldRenderer {
     fun DrawScope.drawWorkspace(cam: Camera, scene: Scene, ctx: RenderCtx)
     /** Highlights the sockets that are joined together (used when a lab asks to reveal them). */
     fun DrawScope.drawConnections(cam: Camera, scene: Scene, ctx: RenderCtx)
+    /**
+     * Controls physical depth on the bench. Connection paths belong below components regardless of
+     * the order in which a learner happened to add them to the scene. Renderers that do not need
+     * depth can use the default single layer.
+     */
+    fun partRenderLayer(part: Part): Int = 1
     /** [pins] are screen positions of each connector; [s] is pixels per millimetre. [cam] is null in the tray. */
     fun DrawScope.drawPart(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?, ctx: RenderCtx)
     /** Light, current and other effects drawn over the parts. */

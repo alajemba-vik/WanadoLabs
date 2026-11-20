@@ -69,6 +69,14 @@ object ElectronicsRenderer : FieldRenderer {
 
     override fun imageKeys(scene: Scene): List<String> = listOf(BATTERY_IMAGE)
 
+    // A jumper is a lead resting on the board. Its insulated curve must pass behind LEDs, resistors
+    // and controls even when it was added to the scene after them. The connector also contains its
+    // two trailing battery leads, so it shares that under-component layer.
+    override fun partRenderLayer(part: Part): Int = when (part.type) {
+        "jumper", "connector" -> 0
+        else -> 1
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private class Curve(val a: Offset, val c1: Offset, val c2: Offset, val b: Offset) {
