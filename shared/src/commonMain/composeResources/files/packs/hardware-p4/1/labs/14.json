@@ -1,0 +1,261 @@
+{
+ "id": "hardware/p4/14",
+ "field": "hardware",
+ "project": "p4",
+ "order": 14,
+ "title": "Build it yourself",
+ "activity": "free",
+ "learned": "You can build a working PC from a bare board: CPU, cooling, memory, storage, graphics, power, and the screen.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -48,
+  "y": -8,
+  "w": 154,
+  "h": 166
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": false
+  }
+ ],
+ "tray": [
+  {
+   "id": "cpu",
+   "type": "cpu"
+  },
+  {
+   "id": "paste",
+   "type": "paste"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8
+  },
+  {
+   "id": "ssd",
+   "type": "ssd"
+  },
+  {
+   "id": "gpu",
+   "type": "gpu",
+   "name": "RX-320",
+   "watts": 320,
+   "fps": 160
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": true
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8"
+  },
+  {
+   "id": "cpcie",
+   "type": "cable",
+   "kind": "pcie8"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi"
+  }
+ ],
+ "instrument": {
+  "type": "pcmon",
+  "fact": "pc.fps",
+  "label": "Game benchmark"
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "No steps this time. Build the whole PC and get it to 140 FPS. Tap me if you get stuck."
+  }
+ ],
+ "goal": {
+  "label": "Full build at 140 FPS",
+  "all": [
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   },
+   {
+    "fact": "pc.fps",
+    "min": 140
+   },
+   {
+    "fact": "cpu.temp",
+    "max": 60
+   }
+  ]
+ },
+ "goalSay": "Build the PC, then press the power button.",
+ "hints": [
+  "Start on the board: CPU, paste, cooler and its fan cable.",
+  "Memory in A2 and B2, the SSD below the CPU, the card in the top slot.",
+  "Power: PSU in the bay, then the 24-pin, 8-pin and PCIe cables. Turn the PSU on.",
+  "Front-panel cable to F_PANEL, screen cable to the card, then press the button."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "place": "cpu",
+   "at": "CPU"
+  },
+  {
+   "place": "paste",
+   "at": "PASTE"
+  },
+  {
+   "place": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "pin": [
+    "cfan",
+    "a",
+    "COOLER_FAN"
+   ]
+  },
+  {
+   "pin": [
+    "cfan",
+    "b",
+    "CPU_FAN"
+   ]
+  },
+  {
+   "place": "ram1",
+   "at": "DIMM_A2"
+  },
+  {
+   "place": "ram2",
+   "at": "DIMM_B2"
+  },
+  {
+   "place": "ssd",
+   "at": "M2_1"
+  },
+  {
+   "place": "gpu",
+   "at": "PCIE1"
+  },
+  {
+   "place": "psu",
+   "at": "PSU_BAY"
+  },
+  {
+   "pin": [
+    "c24",
+    "a",
+    "PSU_24"
+   ]
+  },
+  {
+   "pin": [
+    "c24",
+    "b",
+    "MB_24"
+   ]
+  },
+  {
+   "pin": [
+    "c8",
+    "a",
+    "PSU_EPS"
+   ]
+  },
+  {
+   "pin": [
+    "c8",
+    "b",
+    "MB_EPS"
+   ]
+  },
+  {
+   "pin": [
+    "cpcie",
+    "a",
+    "PSU_PCIE"
+   ]
+  },
+  {
+   "pin": [
+    "cpcie",
+    "b",
+    "GPU1_PWR"
+   ]
+  },
+  {
+   "pin": [
+    "fp",
+    "a",
+    "CASE_FP"
+   ]
+  },
+  {
+   "pin": [
+    "fp",
+    "b",
+    "F_PANEL"
+   ]
+  },
+  {
+   "pin": [
+    "hdmi",
+    "a",
+    "MON_HDMI"
+   ]
+  },
+  {
+   "pin": [
+    "hdmi",
+    "b",
+    "GPU1_HDMI"
+   ]
+  },
+  {
+   "press": "pwr"
+  }
+ ]
+}

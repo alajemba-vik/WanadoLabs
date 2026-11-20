@@ -1,0 +1,196 @@
+{
+ "id": "hardware/p3/13",
+ "field": "hardware",
+ "project": "p3",
+ "order": 13,
+ "title": "Benchmark it",
+ "activity": "tune",
+ "learned": "Same parts, different slots: 16 lanes for the GPU and dual-channel memory make the same PC much faster.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -48,
+  "y": -8,
+  "w": 154,
+  "h": 166
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": true
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": true,
+   "at": "PSU_BAY"
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24",
+   "a": "PSU_24",
+   "b": "MB_24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8",
+   "a": "PSU_EPS",
+   "b": "MB_EPS"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "GPU2_HDMI"
+  },
+  {
+   "id": "cpcie",
+   "type": "cable",
+   "kind": "pcie8",
+   "a": "PSU_PCIE",
+   "b": "GPU2_PWR"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "paste",
+   "type": "paste",
+   "at": "PASTE"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan",
+   "a": "COOLER_FAN",
+   "b": "CPU_FAN"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A1"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ssd",
+   "type": "ssd",
+   "at": "M2_1"
+  },
+  {
+   "id": "gpu",
+   "type": "gpu",
+   "name": "RX-320",
+   "watts": 320,
+   "fps": 160,
+   "at": "PCIE2"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "pcmon",
+  "fact": "pc.fps",
+  "label": "Game benchmark"
+ },
+ "reactions": {
+  "pc.status=NO_DISPLAY": "The card moved, so its cables need to follow it."
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "This PC works, but the game benchmark is slow. Get it to 140 frames per second without buying anything."
+  },
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "What could be slowing it down?",
+   "options": [
+    "The card is in the 4-lane slot",
+    "The memory is in one channel",
+    "Both of those"
+   ],
+   "answer": 2,
+   "why": "Both. The lower slot only has 4 lanes, and both sticks are in channel A."
+  }
+ ],
+ "goal": {
+  "label": "140 FPS",
+  "all": [
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   },
+   {
+    "fact": "pc.fps",
+    "min": 140
+   }
+  ]
+ },
+ "goalSay": "Rearrange the parts until the benchmark reads 140 FPS or more.",
+ "hints": [
+  "Move the card to the top slot, then move its power and screen cables with it.",
+  "Move one stick so there is one in A2 and one in B2."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "answer": 2
+  },
+  {
+   "place": "gpu",
+   "at": "PCIE1"
+  },
+  {
+   "pin": [
+    "cpcie",
+    "b",
+    "GPU1_PWR"
+   ]
+  },
+  {
+   "pin": [
+    "hdmi",
+    "b",
+    "GPU1_HDMI"
+   ]
+  },
+  {
+   "place": "ram1",
+   "at": "DIMM_B2"
+  }
+ ]
+}

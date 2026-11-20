@@ -182,28 +182,157 @@
    ]
   },
   {
-   "id": "plumbing",
-   "title": "Plumbing",
-   "blurb": "Joints, traps and valves.",
-   "active": false,
-   "cover": "covers/plumbing.png",
-   "projects": []
-  },
-  {
-   "id": "cooking",
-   "title": "Cooking",
-   "blurb": "Heat, timing and knife work.",
-   "active": false,
-   "cover": "covers/cooking.png",
-   "projects": []
-  },
-  {
-   "id": "construction",
-   "title": "Construction",
-   "blurb": "Bricks, mortar and levels.",
-   "active": false,
-   "cover": "covers/construction.png",
-   "projects": []
+   "id": "hardware",
+   "title": "PC Hardware",
+   "blurb": "Build a real PC part by part: CPU, memory, power and a graphics card.",
+   "active": true,
+   "cover": "covers/hardware.png",
+   "projects": [
+    {
+     "id": "p1",
+     "title": "The brain and memory",
+     "blurb": "Meet the parts, seat the CPU, keep it cool and fit memory in pairs.",
+     "pack": "hardware-p1",
+     "labs": [
+      {
+       "id": "hardware/p1/01",
+       "order": 1,
+       "title": "Meet the parts",
+       "activity": "identify",
+       "file": "labs/01.json"
+      },
+      {
+       "id": "hardware/p1/02",
+       "order": 2,
+       "title": "Seat the CPU",
+       "activity": "build",
+       "file": "labs/02.json"
+      },
+      {
+       "id": "hardware/p1/03",
+       "order": 3,
+       "title": "Keep it cool",
+       "activity": "measure",
+       "file": "labs/03.json"
+      },
+      {
+       "id": "hardware/p1/04",
+       "order": 4,
+       "title": "Memory in pairs",
+       "activity": "choose",
+       "file": "labs/04.json"
+      }
+     ]
+    },
+    {
+     "id": "p2",
+     "title": "Power and first boot",
+     "blurb": "Wire the power supply, press the button and read the debug lights.",
+     "pack": "hardware-p2",
+     "labs": [
+      {
+       "id": "hardware/p2/05",
+       "order": 5,
+       "title": "Fit the power supply",
+       "activity": "build",
+       "file": "labs/05.json"
+      },
+      {
+       "id": "hardware/p2/06",
+       "order": 6,
+       "title": "First power-on",
+       "activity": "predict",
+       "file": "labs/06.json"
+      },
+      {
+       "id": "hardware/p2/07",
+       "order": 7,
+       "title": "Give it storage",
+       "activity": "build",
+       "file": "labs/07.json"
+      },
+      {
+       "id": "hardware/p2/08",
+       "order": 8,
+       "title": "Read the debug lights",
+       "activity": "fix",
+       "file": "labs/08.json"
+      }
+     ]
+    },
+    {
+     "id": "p3",
+     "title": "The graphics card",
+     "blurb": "Fit, power and connect a GPU, size the PSU and benchmark it.",
+     "pack": "hardware-p3",
+     "labs": [
+      {
+       "id": "hardware/p3/09",
+       "order": 9,
+       "title": "Seat the graphics card",
+       "activity": "build",
+       "file": "labs/09.json"
+      },
+      {
+       "id": "hardware/p3/10",
+       "order": 10,
+       "title": "Feed the GPU",
+       "activity": "predict",
+       "file": "labs/10.json"
+      },
+      {
+       "id": "hardware/p3/11",
+       "order": 11,
+       "title": "No signal",
+       "activity": "fix",
+       "file": "labs/11.json"
+      },
+      {
+       "id": "hardware/p3/12",
+       "order": 12,
+       "title": "Pick the power supply",
+       "activity": "choose",
+       "file": "labs/12.json"
+      },
+      {
+       "id": "hardware/p3/13",
+       "order": 13,
+       "title": "Benchmark it",
+       "activity": "tune",
+       "file": "labs/13.json"
+      }
+     ]
+    },
+    {
+     "id": "p4",
+     "title": "Build your own PC",
+     "blurb": "Build a whole PC yourself, find a mystery fault and pick an upgrade.",
+     "pack": "hardware-p4",
+     "labs": [
+      {
+       "id": "hardware/p4/14",
+       "order": 14,
+       "title": "Build it yourself",
+       "activity": "free",
+       "file": "labs/14.json"
+      },
+      {
+       "id": "hardware/p4/15",
+       "order": 15,
+       "title": "Mystery no-boot",
+       "activity": "fix",
+       "file": "labs/15.json"
+      },
+      {
+       "id": "hardware/p4/16",
+       "order": 16,
+       "title": "Upgrade the graphics card",
+       "activity": "choose",
+       "file": "labs/16.json"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

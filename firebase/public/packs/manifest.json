@@ -5,7 +5,7 @@
    "id": "core",
    "version": 1,
    "requires": [],
-   "bytes": 216272,
+   "bytes": 797160,
    "files": [
     {
      "path": "bench/wood.jpg",
@@ -14,8 +14,18 @@
     },
     {
      "path": "catalog.json",
-     "bytes": 4822,
-     "sha256": "c9a5c50e1d0cedbddad01c9af12caefb6748c34caae2334ed2c074be069fc138"
+     "bytes": 7904,
+     "sha256": "8028208a835ebf2c0c43b3d9bc8bbe3e66aa318d20afc65ae23cba7c7ac568a0"
+    },
+    {
+     "path": "covers/electronics.png",
+     "bytes": 485773,
+     "sha256": "b141bed4dd2a271ee824f89e1cc2a484491c0924b0f2c64c20d6dd1cd421540a"
+    },
+    {
+     "path": "covers/hardware.png",
+     "bytes": 83916,
+     "sha256": "b508195940ddd987da911ccffe236414214cc5b564125642a9b32ee4f6698837"
     },
     {
      "path": "fields/electronics/parts.json",
@@ -26,6 +36,16 @@
      "path": "fields/electronics/reactions.json",
      "bytes": 989,
      "sha256": "bfc573ca6979dee20afa0f940d20afd7b389fb1033a51719428396172dea02f0"
+    },
+    {
+     "path": "fields/hardware/parts.json",
+     "bytes": 6383,
+     "sha256": "6bf929d834c8096420520b8bb65e46acc8daf48620d3a48605c3811260cce5bf"
+    },
+    {
+     "path": "fields/hardware/reactions.json",
+     "bytes": 1734,
+     "sha256": "f6f6c32f264deabcc2998993312b31ea9591c47d2aa1473806ddb4ffc3df0ba8"
     }
    ]
   },
@@ -171,6 +191,126 @@
      "path": "labs/20.json",
      "bytes": 4403,
      "sha256": "b5da51a282ec32d53905d07e3509610a34c702ecdbc29ce4fe4835085bbbb268"
+    }
+   ]
+  },
+  {
+   "id": "hardware-p1",
+   "version": 1,
+   "requires": [
+    "core"
+   ],
+   "bytes": 12483,
+   "files": [
+    {
+     "path": "labs/01.json",
+     "bytes": 2380,
+     "sha256": "c104b4a7c577f9069b74e9a68a8e14f9774b8a90c931db4d96c5aa00aa8a6431"
+    },
+    {
+     "path": "labs/02.json",
+     "bytes": 2556,
+     "sha256": "b2e6ce6f6e220589bbcae3e33777e7c66ebb53d023991dd9d56b4e43e29f18ef"
+    },
+    {
+     "path": "labs/03.json",
+     "bytes": 4280,
+     "sha256": "dff60acf36c9d05d8806c5405f20a24e0d9a242b67664f641fb426af82f6ceb3"
+    },
+    {
+     "path": "labs/04.json",
+     "bytes": 3267,
+     "sha256": "3216b361b4594a483aeb949706970ad09bbdeb413a6045eab23c90f9ae4150b8"
+    }
+   ]
+  },
+  {
+   "id": "hardware-p2",
+   "version": 1,
+   "requires": [
+    "core"
+   ],
+   "bytes": 12827,
+   "files": [
+    {
+     "path": "labs/05.json",
+     "bytes": 3322,
+     "sha256": "20db3b516855deb59542bb58819e1ebe26c30710a64d0558c86b926a6f0cae90"
+    },
+    {
+     "path": "labs/06.json",
+     "bytes": 3524,
+     "sha256": "cd27a94c85eb823a44cc84787cce8dd08b861726cf44281bee62a34ace650df3"
+    },
+    {
+     "path": "labs/07.json",
+     "bytes": 2282,
+     "sha256": "12c349c03de04736ddee93ba6bd0aee7a01368f6dde627fb66bc87636a95a1b7"
+    },
+    {
+     "path": "labs/08.json",
+     "bytes": 3699,
+     "sha256": "04877eea59a8f106f47f7efc41e23729a61cc8cda282ec5e06a841d65764af7d"
+    }
+   ]
+  },
+  {
+   "id": "hardware-p3",
+   "version": 1,
+   "requires": [
+    "core"
+   ],
+   "bytes": 15190,
+   "files": [
+    {
+     "path": "labs/09.json",
+     "bytes": 2877,
+     "sha256": "5ebc7a29452a2f26e35b032014ec9b966e87ce2d7d2303617d58744f9f9b8f6e"
+    },
+    {
+     "path": "labs/10.json",
+     "bytes": 2979,
+     "sha256": "d5e4b6c296ba5f687164bd20898bf503f1c2d1333118bc84f51513e8e6e4648f"
+    },
+    {
+     "path": "labs/11.json",
+     "bytes": 2775,
+     "sha256": "5f7a528e94084cb79362b942e1072f252cfb7847aab15f5b9294956b6a43646a"
+    },
+    {
+     "path": "labs/12.json",
+     "bytes": 3473,
+     "sha256": "a0fa881194bfe03c6f665af4a45af8889d48e8959b721d9d67642aba7916c2d6"
+    },
+    {
+     "path": "labs/13.json",
+     "bytes": 3086,
+     "sha256": "22a52e8b7e59e76c15a5599ac49b70493a0369fa701a0c5879222688b4531226"
+    }
+   ]
+  },
+  {
+   "id": "hardware-p4",
+   "version": 1,
+   "requires": [
+    "core"
+   ],
+   "bytes": 11058,
+   "files": [
+    {
+     "path": "labs/14.json",
+     "bytes": 3367,
+     "sha256": "d0119d8d840ac8c11e948013b3afefcbe24dede5ae022dba7d30b773aceb64a3"
+    },
+    {
+     "path": "labs/15.json",
+     "bytes": 4238,
+     "sha256": "06ade576098234d6d663e7911b6ddc9a203c617afa18817a71330e0efa79526c"
+    },
+    {
+     "path": "labs/16.json",
+     "bytes": 3453,
+     "sha256": "5525ca440c4994f66a50a7bb845282a338cc6bfc93bb9497ebfda16ef3406535"
     }
    ]
   }

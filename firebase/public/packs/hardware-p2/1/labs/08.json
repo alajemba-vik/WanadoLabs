@@ -1,0 +1,262 @@
+{
+ "id": "hardware/p2/08",
+ "field": "hardware",
+ "project": "p2",
+ "order": 8,
+ "title": "Read the debug lights",
+ "activity": "fix",
+ "learned": "When a PC will not start, the debug lights show which check failed: CPU, DRAM, VGA or BOOT.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -48,
+  "y": -8,
+  "w": 154,
+  "h": 166
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": true
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": true,
+   "at": "PSU_BAY"
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24",
+   "a": "PSU_24",
+   "b": "MB_24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8",
+   "a": "PSU_EPS",
+   "b": "MB_EPS"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "MB_HDMI"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "paste",
+   "type": "paste",
+   "at": "PASTE"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan",
+   "a": "COOLER_FAN",
+   "b": "CPU_FAN"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_B2"
+  },
+  {
+   "id": "ssd",
+   "type": "ssd",
+   "at": "M2_1"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "pcmon",
+  "fact": "cpu.temp",
+  "label": "CPU temperature"
+ },
+ "variants": [
+  {
+   "name": "no-memory",
+   "remove": [
+    "ram1",
+    "ram2"
+   ],
+   "parts": [
+    {
+     "id": "ram1",
+     "type": "ram",
+     "gb": 8,
+     "tray": true
+    },
+    {
+     "id": "ram2",
+     "type": "ram",
+     "gb": 8,
+     "tray": true
+    }
+   ]
+  },
+  {
+   "name": "no-cpu-power",
+   "remove": [
+    "c8"
+   ],
+   "parts": [
+    {
+     "id": "c8",
+     "type": "cable",
+     "kind": "eps8",
+     "tray": true
+    }
+   ]
+  },
+  {
+   "name": "no-drive",
+   "remove": [
+    "ssd"
+   ],
+   "parts": [
+    {
+     "id": "ssd",
+     "type": "ssd",
+     "tray": true
+    }
+   ]
+  },
+  {
+   "name": "fan-unplugged",
+   "remove": [
+    "cfan"
+   ],
+   "parts": [
+    {
+     "id": "cfan",
+     "type": "cable",
+     "kind": "fan",
+     "tray": true
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "This PC will not start properly. Find the lit debug light beside the 24-pin plug, or read the screen, and fix what it points to."
+  }
+ ],
+ "goal": {
+  "label": "Desktop ready",
+  "all": [
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   }
+  ]
+ },
+ "goalSay": "Find the fault and get it to the desktop.",
+ "hints": [
+  "CPU light: the CPU or its 8-pin power. DRAM: memory. VGA: the screen. BOOT: the drive.",
+  "If the screen shows a message, it is telling you exactly what is missing.",
+  "The part you need is waiting in the tray."
+ ],
+ "solution": [
+  {
+   "variants": [
+    [
+     {
+      "next": 1
+     },
+     {
+      "place": "ram1",
+      "at": "DIMM_A2"
+     },
+     {
+      "place": "ram2",
+      "at": "DIMM_B2"
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "pin": [
+       "c8",
+       "a",
+       "PSU_EPS"
+      ]
+     },
+     {
+      "pin": [
+       "c8",
+       "b",
+       "MB_EPS"
+      ]
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "place": "ssd",
+      "at": "M2_1"
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "pin": [
+       "cfan",
+       "a",
+       "COOLER_FAN"
+      ]
+     },
+     {
+      "pin": [
+       "cfan",
+       "b",
+       "CPU_FAN"
+      ]
+     }
+    ]
+   ]
+  }
+ ]
+}

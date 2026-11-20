@@ -1,0 +1,68 @@
+{
+ "breadboard": {
+  "name": "Motherboard",
+  "short": "The main board. Every part plugs into it, and it carries power and data between them.",
+  "long": "The motherboard is a large printed circuit board with copper tracks connecting a socket for the CPU, slots for memory and expansion cards, a slot for an M.2 drive, and headers for power, fans and the case's buttons. It also holds the firmware that runs the power-on checks, called POST, before the operating system starts. This board has four debug lights, CPU, DRAM, VGA and BOOT: if it gets stuck, the light for the check that failed stays on.",
+  "cutaway": ""
+ },
+ "cpu": {
+  "name": "CPU",
+  "short": "The processor: the computer's brain. It runs every instruction.",
+  "long": "The central processing unit carries out the instructions of every program, billions of times a second. Under its metal lid is a silicon chip with billions of transistors. Underneath are hundreds of tiny contacts that must line up with the socket exactly, which is why there is a gold triangle in one corner: it goes over the matching mark on the socket. A CPU turns almost all of the power it uses into heat, so it always needs a cooler.",
+  "cutaway": ""
+ },
+ "paste": {
+  "name": "Thermal paste",
+  "short": "Fills the tiny air gaps between the CPU and the cooler so heat can flow.",
+  "long": "Two metal surfaces that look flat still touch only at their tiny high points, and the air trapped between them is a poor conductor of heat. Thermal paste fills those gaps. A dot about the size of a pea in the middle of the CPU is enough: the cooler's pressure spreads it. Too little leaves gaps, and too much can squeeze out over the edges. It does not conduct electricity, and it is not glue.",
+  "cutaway": ""
+ },
+ "cooler": {
+  "name": "CPU cooler",
+  "short": "Carries heat away from the CPU and blows it into the air.",
+  "long": "A cooler has a metal base that presses on the CPU, a block of thin fins with a large surface, and a fan that pushes air through the fins. Heat flows from the CPU into the base and fins, and the moving air carries it away. Its fan plugs into the CPU_FAN header so the board can control the fan and check it is turning. Without a working cooler a modern CPU reaches 100 °C in seconds and switches itself off to avoid damage.",
+  "cutaway": ""
+ },
+ "ram": {
+  "name": "RAM stick",
+  "short": "Fast short-term memory. It holds what the CPU is working on and forgets when the power goes off.",
+  "long": "Random-access memory holds the programs and data the CPU is using right now, because reading from it is far faster than reading from a drive. Its contents vanish when the power goes off. The CPU talks to memory over two channels, A and B. One stick in each channel lets it use both at once, which is called dual channel. The board's manual says which slots to fill first, usually A2 and B2, because they are wired for the best signal.",
+  "cutaway": ""
+ },
+ "gpu": {
+  "name": "Graphics card",
+  "short": "The GPU: thousands of small cores that draw every frame on screen at once.",
+  "long": "A graphics processing unit has thousands of simple cores that work in parallel, which suits jobs that do the same maths on lots of data at once: drawing the millions of pixels in each game frame, editing video, or training AI. It sits in the top PCIe slot, which has 16 lanes, the data paths straight to the CPU. The lower slot is the same size but only has 4 lanes. A powerful card draws far more than the slot's 75 W, so it has its own power socket for a cable from the PSU. Once a card is fitted, the screen must plug into the card's port, not the motherboard's.",
+  "cutaway": ""
+ },
+ "ssd": {
+  "name": "M.2 SSD",
+  "short": "Long-term storage. It keeps the operating system and your files when the power is off.",
+  "long": "A solid-state drive stores data on flash memory chips, with no moving parts. The M.2 type is a small card that plugs straight into a slot on the motherboard and is held down by one screw, so it needs no cables. The PC needs a drive with an operating system on it to start: without one, it passes its checks and then stops with a message saying no boot drive was found.",
+  "cutaway": ""
+ },
+ "psu": {
+  "name": "Power supply",
+  "short": "Turns mains power into the steady low voltages the parts need.",
+  "long": "The power supply unit takes mains electricity from the wall and turns it into steady 12 V, 5 V and 3.3 V supplies. Its rating, in watts, is the most it can deliver. Add up what the parts draw and choose one that will run at roughly 60 to 85 percent of its rating. Too small and the PC shuts off under load; much too big and you pay for power you never use. The switch on the back must be on (I) before the PC can start.",
+  "cutaway": ""
+ },
+ "cable": {
+  "name": "Cable",
+  "short": "Carries power or signal between two connectors. Each kind only fits its own plug.",
+  "long": "A PC uses several kinds of cable. The wide 24-pin cable powers the motherboard, the 8-pin cable powers the CPU, and a PCIe cable powers the graphics card: all three come from the power supply. A small fan cable lets the board run and check the CPU cooler's fan. The front-panel cable joins the case's power button to the board, and the display cable carries the picture to the screen. Their plugs are shaped so each one only fits the right socket, and only one way round.",
+  "cutaway": ""
+ },
+ "monitor": {
+  "name": "Monitor",
+  "short": "Shows the picture. It only gets one if its cable goes to the right port.",
+  "long": "The monitor shows whatever arrives through its display cable. If nothing arrives it says No signal, which can mean the PC is off, it failed its checks before the graphics started, or the cable is plugged into the wrong port. Before the operating system loads, the screen also shows messages from the motherboard, such as a missing boot drive or a fan error.",
+  "cutaway": ""
+ },
+ "power": {
+  "name": "Power button",
+  "short": "A switch on the front of the case. It tells the board to start.",
+  "long": "The power button does not carry the PC's power itself. It is a small switch whose thin cable plugs into the F_PANEL header on the motherboard. Pressing it briefly joins two pins, which tells the board to start the power supply and begin its checks. If the front-panel cable is not plugged in, pressing the button does nothing at all.",
+  "cutaway": ""
+ }
+}

@@ -8,7 +8,9 @@ import com.wanadolabs.data.model.parseCatalog
 import com.wanadolabs.data.model.parseManifest
 import com.wanadolabs.data.model.parsePartTexts
 import com.wanadolabs.utils.Sha256
+import com.wanadolabs.core.field.Field
 import com.wanadolabs.fields.electronics.ElectronicsField
+import com.wanadolabs.fields.hardware.HardwareField
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,29 +23,36 @@ class LabFilesTest {
         return candidates.map { File(it) }.firstOrNull { it.isDirectory } ?: error("Content packs folder not found. Set WANADO_PACKS.")
     }
 
-    private fun reactions(): Map<String, String> =
-        parseJson(File(packs(), "core/1/fields/electronics/reactions.json").readText()).entries.mapValues { it.value.str() }
+    private val fields: Map<String, Field> = listOf(ElectronicsField, HardwareField).associateBy { it.id }
+    private val expected = mapOf("electronics" to 20, "hardware" to 16)
+
+    private fun reactions(field: String): Map<String, String> =
+        parseJson(File(packs(), "core/1/fields/$field/reactions.json").readText()).entries.mapValues { it.value.str() }
 
     private fun labFiles(): List<File> = packs().walkTopDown().filter { it.isFile && it.parentFile.name == "labs" && it.extension == "json" }.sortedBy { it.path }.toList()
 
-    @Test fun thereAreTwentyLabs() = assertEquals(20, labFiles().size)
+    private fun labsOf(field: String) = labFiles().filter { parseLab(it.readText()).field == field }
+
+    @Test fun everyFieldHasItsLabs() { for ((field, n) in expected) assertEquals(n, labsOf(field).size, field) }
 
     @Test fun everyLabIsValid() {
         val problems = ArrayList<String>()
         for (f in labFiles()) {
             val lab = parseLab(f.readText())
-            for (e in LabCheck.validate(lab, ElectronicsField)) problems.add("${lab.id}: $e")
+            val field = fields[lab.field] ?: run { problems.add("${lab.id}: unknown field ${lab.field}"); continue }
+            for (e in LabCheck.validate(lab, field)) problems.add("${lab.id}: $e")
         }
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 
     @Test fun everyLabCanBeCompleted() {
         val problems = ArrayList<String>()
-        val r = reactions()
         for (f in labFiles()) {
             val lab = parseLab(f.readText())
+            val field = fields.getValue(lab.field)
+            val r = reactions(lab.field)
             val variants = if (lab.variants.isEmpty()) listOf(-1) else lab.variants.indices.toList()
-            for (v in variants) LabCheck.runSolution(lab, ElectronicsField, r, v)?.let { problems.add("${lab.id} variant $v: $it") }
+            for (v in variants) LabCheck.runSolution(lab, field, r, v)?.let { problems.add("${lab.id} variant $v: $it") }
         }
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
@@ -59,12 +68,17 @@ class LabFilesTest {
 
     @Test fun catalogListsEveryLabAndEveryPartHasText() {
         val catalog = parseCatalog(File(packs(), "core/1/catalog.json").readText())
-        val listed = catalog.field("electronics")!!.labs
-        assertEquals(20, listed.size)
-        for (l in listed) assertEquals(l.id, parseLab(File(packs(), "${l.pack}/1/${l.file}").readText()).id)
-        val texts = parsePartTexts(File(packs(), "core/1/fields/electronics/parts.json").readText())
-        for (type in ElectronicsField.partTypes.keys + "breadboard") assertTrue(texts[type]?.long?.isNotEmpty() == true, "no text for $type")
+        assertEquals(expected.keys, catalog.fields.map { it.id }.toSet())
+        for ((id, n) in expected) {
+            val listed = catalog.field(id)!!.labs
+            assertEquals(n, listed.size, id)
+            for (l in listed) assertEquals(l.id, parseLab(File(packs(), "${l.pack}/1/${l.file}").readText()).id)
+            val texts = parsePartTexts(File(packs(), "core/1/fields/$id/parts.json").readText())
+            for (type in fields.getValue(id).partTypes.keys + "breadboard") assertTrue(texts[type]?.long?.isNotEmpty() == true, "no text for $id/$type")
+        }
     }
 
-    @Test fun labOrderIsUniqueAndComplete() = assertEquals((1..20).toList(), labFiles().map { parseLab(it.readText()).order }.sorted())
+    @Test fun labOrderIsUniqueAndComplete() {
+        for ((field, n) in expected) assertEquals((1..n).toList(), labsOf(field).map { parseLab(it.readText()).order }.sorted(), field)
+    }
 }

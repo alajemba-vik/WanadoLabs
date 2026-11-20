@@ -1,0 +1,222 @@
+{
+ "id": "hardware/p3/12",
+ "field": "hardware",
+ "project": "p3",
+ "order": 12,
+ "title": "Pick the power supply",
+ "activity": "choose",
+ "learned": "Add up what the parts draw and pick a PSU with some headroom, but not far more than you need.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -48,
+  "y": -8,
+  "w": 154,
+  "h": 166
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": true
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24",
+   "a": "PSU_24",
+   "b": "MB_24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8",
+   "a": "PSU_EPS",
+   "b": "MB_EPS"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "GPU1_HDMI"
+  },
+  {
+   "id": "cpcie",
+   "type": "cable",
+   "kind": "pcie8",
+   "a": "PSU_PCIE",
+   "b": "GPU1_PWR"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "paste",
+   "type": "paste",
+   "at": "PASTE"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan",
+   "a": "COOLER_FAN",
+   "b": "CPU_FAN"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_B2"
+  },
+  {
+   "id": "ssd",
+   "type": "ssd",
+   "at": "M2_1"
+  },
+  {
+   "id": "gpu",
+   "type": "gpu",
+   "name": "RX-320",
+   "watts": 320,
+   "fps": 160,
+   "at": "PCIE1"
+  }
+ ],
+ "tray": [
+  {
+   "id": "psu450",
+   "type": "psu",
+   "watts": 450,
+   "on": true
+  },
+  {
+   "id": "psu650",
+   "type": "psu",
+   "watts": 650,
+   "on": true
+  },
+  {
+   "id": "psu850",
+   "type": "psu",
+   "watts": 850,
+   "on": true
+  }
+ ],
+ "instrument": {
+  "type": "pcmon",
+  "fact": "psu.load",
+  "label": "Power supply load"
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "Add up the parts: CPU 125 W, graphics card 320 W, everything else about 50 W."
+  },
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "That is about 495 W. Which power supply should you pick?",
+   "options": [
+    "450 W",
+    "650 W",
+    "850 W"
+   ],
+   "answer": 1,
+   "why": "450 W is too small and shuts off. 650 W runs at about three quarters of its rating, with room to spare. 850 W works but costs more for power you never use."
+  },
+  {
+   "id": "fit",
+   "kind": "do",
+   "label": "PSU",
+   "say": "Fit the power supply you chose.",
+   "doneWhen": {
+    "placed": "psu"
+   },
+   "focus": {
+    "x": 10,
+    "y": 112,
+    "w": 96,
+    "h": 46
+   },
+   "pointAt": "PSU_BAY"
+  },
+  {
+   "id": "on",
+   "kind": "do",
+   "label": "Power",
+   "say": "Press the power button.",
+   "doneWhen": {
+    "fact": "pwr.presses",
+    "min": 1
+   },
+   "focus": {
+    "x": -40,
+    "y": 40,
+    "w": 70,
+    "h": 90
+   }
+  }
+ ],
+ "goal": {
+  "label": "Right-sized PSU",
+  "all": [
+   {
+    "fact": "psu.status",
+    "is": "GOOD"
+   },
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   }
+  ]
+ },
+ "goalSay": "Swap the power supply until it is the right size, then press the button.",
+ "hints": [
+  "The load meter should end up between 60% and 85%.",
+  "495 W out of 650 W is about 76%."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "answer": 1
+  },
+  {
+   "place": "psu650",
+   "at": "PSU_BAY"
+  },
+  {
+   "press": "pwr"
+  }
+ ]
+}

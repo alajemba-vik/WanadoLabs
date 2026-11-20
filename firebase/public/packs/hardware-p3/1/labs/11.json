@@ -1,0 +1,174 @@
+{
+ "id": "hardware/p3/11",
+ "field": "hardware",
+ "project": "p3",
+ "order": 11,
+ "title": "No signal",
+ "activity": "fix",
+ "learned": "With a graphics card fitted, the screen must plug into the card, not the motherboard.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -48,
+  "y": -8,
+  "w": 154,
+  "h": 166
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": true
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": true,
+   "at": "PSU_BAY"
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24",
+   "a": "PSU_24",
+   "b": "MB_24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8",
+   "a": "PSU_EPS",
+   "b": "MB_EPS"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "cpcie",
+   "type": "cable",
+   "kind": "pcie8",
+   "a": "PSU_PCIE",
+   "b": "GPU1_PWR"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "paste",
+   "type": "paste",
+   "at": "PASTE"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan",
+   "a": "COOLER_FAN",
+   "b": "CPU_FAN"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_B2"
+  },
+  {
+   "id": "ssd",
+   "type": "ssd",
+   "at": "M2_1"
+  },
+  {
+   "id": "gpu",
+   "type": "gpu",
+   "name": "RX-320",
+   "watts": 320,
+   "fps": 160,
+   "at": "PCIE1"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "MB_HDMI"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "pcmon",
+  "fact": "pc.fps",
+  "label": "Game benchmark"
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "Everything spins and the lights are on, but the screen says No signal. The VGA light is lit."
+  },
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Where should the screen cable go now that there is a graphics card?",
+   "options": [
+    "Into the graphics card's port",
+    "The motherboard's port is fine",
+    "Either one works"
+   ],
+   "answer": 0,
+   "why": "With a card fitted, the picture comes from the card. The board's own port goes dark."
+  }
+ ],
+ "goal": {
+  "label": "Picture on screen",
+  "all": [
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   }
+  ]
+ },
+ "goalSay": "Move the screen cable to the right port.",
+ "hints": [
+  "Follow the screen cable to where it ends on the board.",
+  "The card's port is on its metal bracket, at the left edge."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "pin": [
+    "hdmi",
+    "b",
+    "GPU1_HDMI"
+   ]
+  }
+ ]
+}
