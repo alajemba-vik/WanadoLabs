@@ -81,11 +81,9 @@ class LabViewModel(
         restart()
         if (progress.puffPuffOn && progress.walkthroughsOn) {
             when {
-                !progress.hasSeenCoach("bench-basics") -> startCoach("bench-basics", listOf(
-                    CoachPrompt("Puff-Puff says hello", "Hi! Puff-Puff is Puff-Puff, your workshop guide. Puff-Puff will help you build, test, and fix things.", "wave", "Show Puff-Puff the bench"),
-                    CoachPrompt("Your workbench", "Parts live in the dark tray. Puff-Puff sees you can drag one onto the board, then drag it back when you want to remove it.", "point", "How does the view move?"),
-                    CoachPrompt("Look closer when you need to", "Pinch to zoom and use two fingers to move around. Puff-Puff will highlight the next place to work, but you are always free to explore.", "focus", "Start this lab")
-                ))
+                // No welcome tour before the first lab: the step card already says what to do, so a
+                // newcomer's first touch is a part, within seconds. Puff-Puff only steps in for
+                // something genuinely new, like a measuring tool.
                 lab.instrument != null && !progress.hasSeenCoach("instrument-${lab.instrument.type}") -> startCoach("instrument-${lab.instrument.type}", listOf(
                     CoachPrompt("A new workshop tool", "Puff-Puff brought a ${lab.instrument.label.ifBlank { lab.instrument.type }}. Its live reading stays in the tool rail so your hands can stay on the bench.", "focus", "Use the tool")
                 ))
