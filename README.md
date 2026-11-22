@@ -42,7 +42,8 @@ Packs are served from `https://wanadolabs.web.app/packs` (`AppConfig.PACKS_BASE_
 
 ## Changing content
 
-- Labs are defined in `tools/make_labs.py`. Run `python3 tools/make_labs.py`, then `python3 tools/build_packs.py`. The second script rebuilds `manifest.json` and refreshes the bundled copy.
+- Electronics labs are defined in `tools/make_labs.py` and PC Hardware labs in `tools/make_hardware_labs.py`. Run all three, in this order: `python3 tools/make_labs.py && python3 tools/make_hardware_labs.py && python3 tools/build_packs.py`. `make_labs.py` rewrites the catalog with electronics only, so skipping the hardware script drops that field from the app. `build_packs.py` rebuilds `manifest.json` and refreshes the bundled copy.
+- Never edit the JSON under `firebase/public/packs` or `composeResources/files/packs` by hand; the next rebuild overwrites it.
 - New pictures and sounds go under `firebase/public/packs/<pack>/<version>/` at the paths in `PROMPTS.md`, followed by `build_packs.py`.
 - Run the tests after any content change. A lab whose solution no longer reaches its goal fails `LabFilesTest`.
 

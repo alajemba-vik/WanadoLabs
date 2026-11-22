@@ -32,14 +32,8 @@
    "id": "intro1",
    "kind": "say",
    "label": "",
-   "say": "This is a breadboard. It starts empty because you build every connection yourself.",
+   "say": "This is a breadboard: the place your circuit lives. You will connect the battery, then send power around a complete loop.",
    "names": true
-  },
-  {
-   "id": "intro2",
-   "kind": "say",
-   "label": "",
-   "say": "A circuit is a loop. Current leaves the battery's + side and must find its way back to −."
   },
   {
    "id": "snap",
@@ -115,9 +109,6 @@
   "Red goes beside the red line at the top. Black goes beside the blue line at the bottom."
  ],
  "solution": [
-  {
-   "next": 1
-  },
   {
    "next": 1
   },
