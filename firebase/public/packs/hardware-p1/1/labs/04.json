@@ -103,7 +103,7 @@
  "instrument": {
   "type": "pcmon",
   "fact": "pc.fps",
-  "label": "Game benchmark"
+  "label": "Simulated game benchmark"
  },
  "reactions": {
   "pc.status=NO_RAM": "",

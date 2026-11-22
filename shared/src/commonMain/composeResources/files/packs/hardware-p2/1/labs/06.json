@@ -98,7 +98,7 @@
  "instrument": {
   "type": "pcmon",
   "fact": "cpu.temp",
-  "label": "CPU temperature"
+  "label": "Simulated CPU temperature"
  },
  "reactions": {
   "pc.status=NO_BOOT": "It started and passed its checks! Now it is looking for a drive to start from."

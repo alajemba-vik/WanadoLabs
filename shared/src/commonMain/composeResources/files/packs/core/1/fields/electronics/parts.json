@@ -56,7 +56,7 @@
  "meter": {
   "name": "Multimeter",
   "short": "Measures voltage, current and whether two points are connected.",
-  "long": "A multimeter is several instruments in one, chosen with the dial. On V it measures voltage: touch the probes to two points and it shows the difference between them, without disturbing the circuit. On mA it measures current, but the current has to pass through the meter, so you must open the circuit and put the meter in the gap. In that mode the meter is almost a bare wire, so placing the probes straight across a battery blows its protective fuse. On the continuity setting it beeps when the two probes are joined by a conductor; use it only with the power off. Red is the + probe and black is −.",
+  "long": "The dial picks a measurement. Use COM for the black lead and check the meter markings for the correct red input. In V DC, measure across two points. The red probe reads relative to the black one. For DC current, disconnect power, open the loop, connect the fused current input in series, then power the circuit to read it. A current input across a battery can cause a short and blow the meter fuse. In continuity mode, disconnect power first. A low-resistance path triggers the continuity indicator. The threshold varies by meter. This bench models a shared red input and low-voltage DC only.",
   "cutaway": ""
  },
  "rgb": {

@@ -58,7 +58,7 @@
  "instrument": {
   "type": "ammeter",
   "fact": "led1.mA",
-  "label": "LED current"
+  "label": "Estimated LED current"
  },
  "steps": [
   {
@@ -72,7 +72,7 @@
     "It does not matter"
    ],
    "answer": 0,
-   "why": "The long leg is +. The other way round, an LED simply stays dark."
+   "why": "The long leg is usually the anode. Check the part if the legs have been trimmed. This model stays dark in reverse. A real LED can be damaged by too much reverse voltage."
   },
   {
    "id": "led",
@@ -89,6 +89,12 @@
     "h": 20
    },
    "pointAt": "C:12"
+  },
+  {
+   "id": "measure",
+   "kind": "say",
+   "label": "",
+   "say": "The lit LED tells you current is flowing through it. To measure how much on a real bench, disconnect power, open the loop and insert a meter in series. The LED current above is calculated for this simulation."
   }
  ],
  "goal": {
@@ -112,6 +118,9 @@
   {
    "place": "led1",
    "at": "C:12"
+  },
+  {
+   "next": 1
   }
  ]
 }

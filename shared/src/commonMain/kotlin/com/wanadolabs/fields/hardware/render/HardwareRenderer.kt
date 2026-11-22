@@ -333,6 +333,7 @@ object HardwareRenderer : FieldRenderer {
     private fun cableStyle(kind: String?): Triple<Color, Float, Pair<Float, Float>> = when (kind) {
         "atx24" -> Triple(Color(0xFF1B1D1F), 3.2f, 5f to 9f)
         "eps8", "pcie8" -> Triple(Color(0xFF1B1D1F), 2.2f, 4f to 4.5f)
+        "gpu16" -> Triple(Color(0xFF1B1D1F), 2.7f, 4.3f to 6.4f)
         "fan" -> Triple(Color(0xFF2B2B2E), 0.8f, 2.4f to 1.8f)
         "hdmi" -> Triple(Color(0xFF151618), 1.7f, 3f to 2.4f)
         "fp" -> Triple(Color(0xFF6C7A75), 1.0f, 2.4f to 2f)
@@ -352,12 +353,13 @@ object HardwareRenderer : FieldRenderer {
         }
         translate(0.3f * s, 0.7f * s) { drawPath(path, Color.Black.copy(alpha = 0.28f), style = Stroke(width * s, cap = StrokeCap.Round)) }
         drawPath(path, color, style = Stroke(width * s, cap = StrokeCap.Round))
-        if (part.str["kind"] == "fp") {
-            drawPath(path, Color(0xFFF27E68), style = Stroke(width * 0.35f * s, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * s, 2 * s))))
-        } else drawPath(path, Color.White.copy(alpha = 0.14f), style = Stroke(width * 0.3f * s, cap = StrokeCap.Round))
+        translate(-0.12f * s, -0.18f * s) {
+            drawPath(path, Color.White.copy(alpha = 0.16f), style = Stroke(width * 0.3f * s, cap = StrokeCap.Round))
+        }
         for (end in listOf(a, b)) {
             rect(end, plug.first * s, plug.second * s, PLUG, 0.6f * s)
             rect(end, plug.first * s - 0.8f * s, plug.second * s - 0.8f * s, Color(0xFF3A3F44), 0.4f * s)
+            if (part.str["kind"] == "gpu16") rect(end, 1.1f * s, 2.5f * s, PLUG, 0.3f * s)
         }
     }
 

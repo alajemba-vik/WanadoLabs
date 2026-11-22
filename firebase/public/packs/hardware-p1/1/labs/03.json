@@ -101,7 +101,7 @@
  "instrument": {
   "type": "pcmon",
   "fact": "cpu.temp",
-  "label": "CPU temperature"
+  "label": "Simulated CPU temperature"
  },
  "reactions": {
   "pc.status=OVERHEAT": "It hit {cpu.temp} °C and switched itself off to save the CPU. It needs a cooler."

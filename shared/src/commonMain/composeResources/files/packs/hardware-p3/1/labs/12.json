@@ -56,7 +56,7 @@
   {
    "id": "cpcie",
    "type": "cable",
-   "kind": "pcie8",
+   "kind": "gpu16",
    "a": "PSU_PCIE",
    "b": "GPU1_PWR"
   },
@@ -131,7 +131,7 @@
  "instrument": {
   "type": "pcmon",
   "fact": "psu.load",
-  "label": "Power supply load"
+  "label": "Estimated full-load power"
  },
  "steps": [
   {
@@ -151,7 +151,7 @@
     "850 W"
    ],
    "answer": 1,
-   "why": "450 W is too small and shuts off. 650 W runs at about three quarters of its rating, with room to spare. 850 W works but costs more for power you never use."
+   "why": "450 W is below the estimated load. 650 W leaves headroom in this example. A larger PSU can also work. For a real build, check the GPU maker's recommendation, connectors, and short power spikes."
   },
   {
    "id": "fit",
@@ -201,7 +201,7 @@
  },
  "goalSay": "Swap the power supply until it is the right size, then press the button.",
  "hints": [
-  "The load meter should end up between 60% and 85%.",
+  "This example targets 60–85% under estimated full load.",
   "495 W out of 650 W is about 76%."
  ],
  "solution": [

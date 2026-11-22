@@ -63,7 +63,7 @@
   {
    "id": "cpcie",
    "type": "cable",
-   "kind": "pcie8",
+   "kind": "gpu16",
    "a": "PSU_PCIE",
    "b": "GPU1_PWR"
   },
@@ -133,7 +133,7 @@
  "instrument": {
   "type": "pcmon",
   "fact": "pc.fps",
-  "label": "Game benchmark"
+  "label": "Simulated game benchmark"
  },
  "reactions": {
   "psu.status=TIGHT": "It runs, but {psu.draw} W is close to the 650 W limit. Under a long game it could shut off."
@@ -194,8 +194,8 @@
  },
  "goalSay": "Try the cards until you hit 140 FPS with the PSU load in the green.",
  "hints": [
-  "Check the FPS on the screen and the PSU load together.",
-  "Between 60% and 85% load is the safe zone."
+  "Check the simulated FPS and the estimated load together.",
+  "This exercise targets 60–85% load for headroom. Check the real card’s PSU recommendation when shopping."
  ],
  "solution": [
   {

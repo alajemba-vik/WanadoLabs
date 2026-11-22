@@ -84,7 +84,7 @@
   {
    "id": "cpcie",
    "type": "cable",
-   "kind": "pcie8"
+   "kind": "gpu16"
   },
   {
    "id": "fp",
@@ -100,7 +100,7 @@
  "instrument": {
   "type": "pcmon",
   "fact": "pc.fps",
-  "label": "Game benchmark"
+  "label": "Simulated game benchmark"
  },
  "steps": [
   {

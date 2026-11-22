@@ -5,7 +5,7 @@
  "order": 11,
  "title": "No signal",
  "activity": "fix",
- "learned": "With a graphics card fitted, the screen must plug into the card, not the motherboard.",
+ "learned": "Use the graphics card's output to see the picture it renders.",
  "workspace": {
   "type": "pc-case"
  },
@@ -56,7 +56,7 @@
   {
    "id": "cpcie",
    "type": "cable",
-   "kind": "pcie8",
+   "kind": "gpu16",
    "a": "PSU_PCIE",
    "b": "GPU1_PWR"
   },
@@ -119,7 +119,7 @@
  "instrument": {
   "type": "pcmon",
   "fact": "pc.fps",
-  "label": "Game benchmark"
+  "label": "Simulated game benchmark"
  },
  "steps": [
   {
@@ -139,7 +139,7 @@
     "Either one works"
    ],
    "answer": 0,
-   "why": "With a card fitted, the picture comes from the card. The board's own port goes dark."
+   "why": "This bench gives the card display priority. On some PCs, the motherboard can also output video if the CPU has integrated graphics and the firmware enables it."
   }
  ],
  "goal": {

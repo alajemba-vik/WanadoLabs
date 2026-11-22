@@ -61,7 +61,7 @@
  "instrument": {
   "type": "ammeter",
   "fact": "led1.mA",
-  "label": "LED current"
+  "label": "Estimated LED current"
  },
  "steps": [
   {

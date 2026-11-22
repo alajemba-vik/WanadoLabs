@@ -14,13 +14,13 @@
  "paste": {
   "name": "Thermal paste",
   "short": "Fills the tiny air gaps between the CPU and the cooler so heat can flow.",
-  "long": "Two metal surfaces that look flat still touch only at their tiny high points, and the air trapped between them is a poor conductor of heat. Thermal paste fills those gaps. A dot about the size of a pea in the middle of the CPU is enough: the cooler's pressure spreads it. Too little leaves gaps, and too much can squeeze out over the edges. It does not conduct electricity, and it is not glue.",
+  "long": "Thermal compound fills small gaps between the processor and the cooler. Follow the cooler or compound maker's directions, including for pre-applied paste. The amount depends on the processor and cooler. Some materials, including liquid metal, conduct electricity and need special handling.",
   "cutaway": ""
  },
  "cooler": {
   "name": "CPU cooler",
   "short": "Carries heat away from the CPU and blows it into the air.",
-  "long": "A cooler has a metal base that presses on the CPU, a block of thin fins with a large surface, and a fan that pushes air through the fins. Heat flows from the CPU into the base and fins, and the moving air carries it away. Its fan plugs into the CPU_FAN header so the board can control the fan and check it is turning. Without a working cooler a modern CPU reaches 100 °C in seconds and switches itself off to avoid damage.",
+  "long": "Heat flows from the CPU into the cooler's base and fins. A fan moves air past the fins. On this bench the fan plugs into CPU_FAN so the board can monitor it. Real processors may throttle or shut down at model-specific limits. Install the cooler before applying power.",
   "cutaway": ""
  },
  "ram": {
@@ -32,7 +32,7 @@
  "gpu": {
   "name": "Graphics card",
   "short": "The GPU: thousands of small cores that draw every frame on screen at once.",
-  "long": "A graphics processing unit has thousands of simple cores that work in parallel, which suits jobs that do the same maths on lots of data at once: drawing the millions of pixels in each game frame, editing video, or training AI. It sits in the top PCIe slot, which has 16 lanes, the data paths straight to the CPU. The lower slot is the same size but only has 4 lanes. A powerful card draws far more than the slot's 75 W, so it has its own power socket for a cable from the PSU. Once a card is fitted, the screen must plug into the card's port, not the motherboard's.",
+  "long": "The GPU processes many operations in parallel. This board has a top slot wired for 16 PCIe lanes and a lower slot wired for four. Check the manual because slot length does not tell you the lane count. A high-power card needs the auxiliary connectors specified by its maker. Connect the monitor to the card to use its output.",
   "cutaway": ""
  },
  "ssd": {
@@ -44,13 +44,13 @@
  "psu": {
   "name": "Power supply",
   "short": "Turns mains power into the steady low voltages the parts need.",
-  "long": "The power supply unit takes mains electricity from the wall and turns it into steady 12 V, 5 V and 3.3 V supplies. Its rating, in watts, is the most it can deliver. Add up what the parts draw and choose one that will run at roughly 60 to 85 percent of its rating. Too small and the PC shuts off under load; much too big and you pay for power you never use. The switch on the back must be on (I) before the PC can start.",
+  "long": "The power supply converts mains electricity to regulated DC. Its wattage rating is output capacity. The PC draws the power it needs. Check the GPU maker's recommendation, the PSU's connectors and rail ratings, and allow headroom for power spikes. Use the cables approved by the PSU maker for that exact model.",
   "cutaway": ""
  },
  "cable": {
   "name": "Cable",
   "short": "Carries power or signal between two connectors. Each kind only fits its own plug.",
-  "long": "A PC uses several kinds of cable. The wide 24-pin cable powers the motherboard, the 8-pin cable powers the CPU, and a PCIe cable powers the graphics card: all three come from the power supply. A small fan cable lets the board run and check the CPU cooler's fan. The front-panel cable joins the case's power button to the board, and the display cable carries the picture to the screen. Their plugs are shaped so each one only fits the right socket, and only one way round.",
+  "long": "On this board the 24-pin ATX cable supplies motherboard power and the 8-pin EPS cable supplies CPU power. EPS and PCIe cables have different wiring. Check the markings and the manual. Never force a connector or mix modular PSU cables between models. Shut down and unplug power before working on internal power connections.",
   "cutaway": ""
  },
  "monitor": {

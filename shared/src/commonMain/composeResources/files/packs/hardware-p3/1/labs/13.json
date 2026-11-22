@@ -63,7 +63,7 @@
   {
    "id": "cpcie",
    "type": "cable",
-   "kind": "pcie8",
+   "kind": "gpu16",
    "a": "PSU_PCIE",
    "b": "GPU2_PWR"
   },
@@ -119,7 +119,7 @@
  "instrument": {
   "type": "pcmon",
   "fact": "pc.fps",
-  "label": "Game benchmark"
+  "label": "Simulated game benchmark"
  },
  "reactions": {
   "pc.status=NO_DISPLAY": "The card moved, so its cables need to follow it."

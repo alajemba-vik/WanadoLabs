@@ -61,16 +61,16 @@
  ],
  "tray": [],
  "instrument": {
-  "type": "ammeter",
-  "fact": "led1.mA",
-  "label": "LED current"
+  "type": "multimeter",
+  "fact": "meter.text",
+  "label": "Multimeter"
  },
  "steps": [
   {
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "Someone built this and it does not work. Find out why and fix it. Start at + and follow the path."
+   "say": "The LED is dark. Check the return path. Use V DC for checks while the board is powered. Unclip the battery before moving a lead on a real circuit."
   }
  ],
  "goal": {

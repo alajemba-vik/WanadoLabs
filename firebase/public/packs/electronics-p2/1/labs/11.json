@@ -79,7 +79,7 @@
  "instrument": {
   "type": "ammeter",
   "fact": "battery.mA",
-  "label": "Battery current"
+  "label": "Estimated battery current"
  },
  "steps": [
   {

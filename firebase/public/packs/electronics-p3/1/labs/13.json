@@ -5,7 +5,7 @@
  "order": 13,
  "title": "Measure current",
  "activity": "measure",
- "learned": "Current is measured in line with the circuit, never across the battery.",
+ "learned": "With power disconnected, open the loop and put the meter in series before restoring power.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -23,7 +23,6 @@
   {
    "id": "conn",
    "type": "connector",
-   "on": true,
    "red": "T+:2",
    "black": "B-:2"
   },
@@ -70,13 +69,13 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "To measure current, the meter must become part of the loop."
+   "say": "The battery is disconnected. Set up the meter in series before you restore power. A current input can short a battery if you connect it across the rails."
   },
   {
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Turn the dial to mA.",
+   "say": "Choose mA DC. On a real meter, check the current rating and use the correct fused input for the red lead.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "mA"
@@ -86,9 +85,37 @@
    "id": "open",
    "kind": "do",
    "label": "Open",
-   "say": "Pull out the yellow feed jumper to open the loop.",
+   "say": "Remove the yellow feed jumper to open the loop.",
    "doneWhen": {
     "removed": "feed"
+   },
+   "focus": {
+    "x": 4,
+    "y": 0,
+    "w": 30,
+    "h": 28
+   }
+  },
+  {
+   "id": "bridge",
+   "kind": "do",
+   "label": "Bridge",
+   "say": "Put the red probe on the positive rail and the black probe in the upper half of column 7.",
+   "doneWhen": {
+    "all": [
+     {
+      "fact": "conn.at.cap",
+      "is": ""
+     },
+     {
+      "fact": "meter.at.red",
+      "is": "T+"
+     },
+     {
+      "fact": "meter.at.black",
+      "is": "U7"
+     }
+    ]
    },
    "focus": {
     "x": 4,
@@ -99,10 +126,10 @@
    "pointAt": "A:7"
   },
   {
-   "id": "bridge",
+   "id": "measure",
    "kind": "do",
-   "label": "Bridge",
-   "say": "Bridge the gap with the probes: red on the top rail, black in column 7.",
+   "label": "Measure",
+   "say": "Clip the battery back on. Read the DC current, then disconnect power before moving a probe.",
    "doneWhen": {
     "all": [
      {
@@ -116,13 +143,7 @@
      }
     ]
    },
-   "focus": {
-    "x": 4,
-    "y": 0,
-    "w": 30,
-    "h": 28
-   },
-   "pointAt": "A:7"
+   "pointAt": "BAT"
   }
  ],
  "goal": {
@@ -162,6 +183,13 @@
     "meter",
     "black",
     "A:7"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
    ]
   }
  ]

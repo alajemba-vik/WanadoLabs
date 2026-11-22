@@ -104,7 +104,7 @@
  "instrument": {
   "type": "pcmon",
   "fact": "cpu.temp",
-  "label": "CPU temperature"
+  "label": "Simulated CPU temperature"
  },
  "variants": [
   {

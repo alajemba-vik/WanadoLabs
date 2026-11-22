@@ -79,7 +79,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "The battery is unclipped, so it is safe to test. A beep means the two points are joined."
+   "say": "The battery is disconnected. A real meter beeps when it finds a low-resistance path. In this lab, a low reading indicates continuity and OL indicates an open or high-resistance path."
   },
   {
    "id": "g1",
@@ -179,7 +179,7 @@
   "label": "Three checks"
  },
  "hints": [
-  "A beep needs an unbroken metal path between the two probes."
+  "Look for a low-resistance path between the two probes. Disconnect power before testing."
  ],
  "solution": [
   {

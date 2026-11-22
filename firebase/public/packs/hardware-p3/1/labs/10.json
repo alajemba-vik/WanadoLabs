@@ -112,13 +112,13 @@
   {
    "id": "cpcie",
    "type": "cable",
-   "kind": "pcie8"
+   "kind": "gpu16"
   }
  ],
  "instrument": {
   "type": "pcmon",
   "fact": "pc.fps",
-  "label": "Game benchmark"
+  "label": "Simulated game benchmark"
  },
  "steps": [
   {
@@ -132,13 +132,13 @@
     "Only at low settings"
    ],
    "answer": 0,
-   "why": "The slot can give 75 W. This card wants about 320 W, so it has its own socket for a cable from the PSU."
+   "why": "The slot can supply up to 75 W. One standard 8-pin plug adds up to 150 W. This 320 W card uses a compatible 16-pin connector."
   },
   {
    "id": "cable",
    "kind": "do",
-   "label": "PCIe power",
-   "say": "Connect the PCIe power cable from the PSU to the socket on the card's top edge.",
+   "label": "GPU power",
+   "say": "Connect the supplied 16-pin GPU power cable. On a real PC, unplug power first and fully seat the connector.",
    "doneWhen": {
     "joined": [
      "PSU_PCIE",

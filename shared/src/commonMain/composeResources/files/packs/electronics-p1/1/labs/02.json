@@ -74,7 +74,7 @@
    "id": "test",
    "kind": "probe",
    "label": "Test",
-   "say": "Tap holes in column 7 to see which are live. Find three live holes and one dead one.",
+   "say": "Use the simulator’s connection check. Tap three holes connected to battery + and one that isn’t. On a real board, check voltage against the negative rail with a meter.",
    "need": {
     "live": 3,
     "dead": 1

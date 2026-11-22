@@ -66,9 +66,9 @@
   }
  ],
  "instrument": {
-  "type": "ammeter",
-  "fact": "led1.mA",
-  "label": "LED current"
+  "type": "multimeter",
+  "fact": "meter.text",
+  "label": "Multimeter"
  },
  "variants": [
   {

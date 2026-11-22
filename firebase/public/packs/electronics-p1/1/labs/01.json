@@ -32,7 +32,7 @@
    "id": "intro1",
    "kind": "say",
    "label": "",
-   "say": "This is a breadboard: the place your circuit lives. You will connect the battery, then send power around a complete loop.",
+   "say": "A breadboard lets you connect parts without solder. First, give its rails a voltage. Current will flow when a load, like an LED and resistor, completes the loop.",
    "names": true
   },
   {

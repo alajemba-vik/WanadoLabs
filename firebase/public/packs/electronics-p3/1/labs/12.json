@@ -70,7 +70,7 @@
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Turn the meter's dial to V.",
+   "say": "Choose V DC. Black goes in COM and red uses the voltage input. Check the labels on your meter.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "V"
@@ -80,7 +80,7 @@
    "id": "battery",
    "kind": "do",
    "label": "Battery",
-   "say": "Red probe on the top rail, black probe on the bottom rail. Voltage is always measured across something.",
+   "say": "Measure across the powered rails. Put the red probe on the top positive rail and the black probe on the bottom negative rail.",
    "doneWhen": {
     "fact": "meter.value",
     "min": 8.95,

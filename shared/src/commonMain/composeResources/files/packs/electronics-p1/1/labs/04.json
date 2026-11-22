@@ -73,14 +73,14 @@
  "instrument": {
   "type": "ammeter",
   "fact": "led1.mA",
-  "label": "LED current"
+  "label": "Estimated LED current"
  },
  "steps": [
   {
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Which resistor will light the LED without burning it?",
+   "ask": "Which resistor puts this LED in the lab’s target range of 10–20 mA?",
    "options": [
     "100 Ω",
     "470 Ω",
@@ -88,7 +88,7 @@
     "10 kΩ"
    ],
    "answer": 1,
-   "why": "(9 V − 2 V) ÷ 470 Ω = 14.9 mA, just under the LED's 20 mA limit."
+   "why": "With this lab’s 9 V source and 2 V LED model, (9 V − 2 V) ÷ 470 Ω ≈ 14.9 mA. Larger resistors are safe here and give a dimmer light."
   },
   {
    "id": "place",

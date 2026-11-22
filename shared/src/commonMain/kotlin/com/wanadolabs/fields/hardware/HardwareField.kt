@@ -87,9 +87,12 @@ object HardwareField : Field {
         return if (Case.kindOf(anchor) == part.type) mapOf(pin to anchor) else null
     }
 
-    /** A cable end only fits a connector of its own kind, either way round. */
+    /** The lab's GPU power position supports either legacy 8-pin or high-power 16-pin lab setups. */
     override fun pinAllowed(part: Part, pin: String, socket: String): Boolean =
-        part.type == "cable" && Case.kindOf(socket) == part.str["kind"]
+        part.type == "cable" && Case.kindOf(socket) == when (part.str["kind"]) {
+            "gpu16" -> "pcie8"
+            else -> part.str["kind"]
+        }
 
     override fun newPart(id: String, type: String, spec: J): Part {
         val t = partTypes.getValue(type)
@@ -165,6 +168,7 @@ object HardwareField : Field {
             "atx24" -> "24-pin power cable"
             "eps8" -> "8-pin CPU power cable"
             "pcie8" -> "PCIe power cable"
+            "gpu16" -> "16-pin GPU power cable"
             "fan" -> "fan cable"
             "hdmi" -> "display cable"
             "fp" -> "front-panel cable"
@@ -182,6 +186,8 @@ object HardwareField : Field {
 object PcSim {
     const val BASE_WATTS = 50.0
     const val SLOT_WATTS = 75.0
+    private const val PCIE_8_PIN_WATTS = 150.0
+    private const val GPU_16_PIN_WATTS = 450.0
     const val COOL_C = 42.0
 
     fun solve(scene: Scene): SimResult {
@@ -219,14 +225,19 @@ object PcSim {
         val gpu = scene.parts.firstOrNull { it.type == "gpu" && !it.inTray && it.pins["slot"] != null }
         val slot = Case.gpuSlot(gpu?.pins?.get("slot"))
         val gpuWatts = gpu?.num?.get("watts") ?: 0.0
-        // A card that needs more than the slot's 75 W must have its own cable from the PSU.
-        val gpuPowered = gpu != null && (gpuWatts <= SLOT_WATTS || (psu != null && cable("pcie8", "PSU_PCIE", "GPU${slot}_PWR")))
+        val gpuCableBudget = when {
+            psu == null -> 0.0
+            cable("gpu16", "PSU_PCIE", "GPU${slot}_PWR") -> GPU_16_PIN_WATTS
+            cable("pcie8", "PSU_PCIE", "GPU${slot}_PWR") -> PCIE_8_PIN_WATTS
+            else -> 0.0
+        }
+        val gpuPowered = gpu != null && gpuWatts <= SLOT_WATTS + gpuCableBudget
         val lanes = when (slot) { 1 -> 16; 2 -> 4; else -> 0 }
         val gpuStatus = when { gpu == null -> "NONE"; !gpuPowered -> "NO_POWER"; lanes < 16 -> "SLOW"; else -> "GOOD" }
 
         val hdmiTo = scene.parts.firstOrNull { it.type == "cable" && it.str["kind"] == "hdmi" && !it.inTray && "MON_HDMI" in it.pins.values }
             ?.pins?.values?.filterNotNull()?.firstOrNull { it != "MON_HDMI" }
-        // Once a graphics card is fitted the board hands the display to it, so the board's own port goes dark.
+        // This lab motherboard's firmware gives the discrete card display priority.
         val display = when {
             hdmiTo == null -> false
             hdmiTo == "MB_HDMI" -> gpu == null
