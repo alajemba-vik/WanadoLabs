@@ -125,7 +125,7 @@
    "id": "red",
    "kind": "do",
    "label": "Red",
-   "say": "Now a 470 Ω from B7 to B12, the red leg.",
+   "say": "Now a 470 Ω resistor from B7 to B12. That feeds the red leg.",
    "doneWhen": {
     "fact": "rgb1.red.status",
     "is": "GOOD"

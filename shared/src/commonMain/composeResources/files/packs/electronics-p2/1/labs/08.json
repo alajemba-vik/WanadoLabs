@@ -68,7 +68,7 @@
    "id": "button",
    "kind": "do",
    "label": "Button",
-   "say": "The button straddles the groove. Put it across columns 5 and 7.",
+   "say": "The button sits across the gap in the middle of the board. Put it in columns 5 and 7.",
    "doneWhen": {
     "placed": "btn",
     "at": [
@@ -90,7 +90,7 @@
    "id": "feed",
    "kind": "do",
    "label": "Feed",
-   "say": "Feed power to column 5 with a jumper from the top rail.",
+   "say": "Connect a jumper from the top rail to column 5, so the button gets power.",
    "doneWhen": {
     "joined": [
      "T+:2",

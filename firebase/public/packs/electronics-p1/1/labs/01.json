@@ -5,7 +5,7 @@
  "order": 1,
  "title": "Power the board",
  "activity": "build",
- "learned": "A circuit is a loop from + round to −, and the rails carry power along the board.",
+ "learned": "Electricity only flows around a complete loop, out of the battery's + and back into its −. The long rows along the edges, called rails, spread that power along the board.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -32,14 +32,14 @@
    "id": "intro1",
    "kind": "say",
    "label": "",
-   "say": "A breadboard lets you connect parts without solder. First, give its rails a voltage. Current will flow when a load, like an LED and resistor, completes the loop.",
+   "say": "Welcome to your first circuit! This is a breadboard. You push parts into its holes, and metal strips hidden inside join them up. Let's start by giving the board some power.",
    "names": true
   },
   {
    "id": "snap",
    "kind": "do",
    "label": "Connector",
-   "say": "Press the connector onto the battery's two terminals.",
+   "say": "Your turn! Drag the battery clip from the parts tray and press it onto the two bumps on top of the battery.",
    "doneWhen": {
     "fact": "conn.at.cap",
     "is": "BAT"
@@ -56,7 +56,7 @@
    "id": "red",
    "kind": "do",
    "label": "Red lead",
-   "say": "Put the red lead into the top rail, next to the red line.",
+   "say": "Now plug the red wire into the top row of holes, next to the red line. That whole row is now connected to +.",
    "doneWhen": {
     "fact": "conn.at.red",
     "is": "T+"
@@ -73,7 +73,7 @@
    "id": "black",
    "kind": "do",
    "label": "Black lead",
-   "say": "Now the black lead into the bottom rail, next to the blue line.",
+   "say": "Last one: the black wire goes in the bottom row, next to the blue line. That row is connected to −.",
    "doneWhen": {
     "fact": "conn.at.black",
     "is": "B-"
@@ -105,7 +105,7 @@
   ]
  },
  "hints": [
-  "The connector only fits one way round.",
+  "The clip only fits one way round: one bump is round and the other has six sides.",
   "Red goes beside the red line at the top. Black goes beside the blue line at the bottom."
  ],
  "solution": [

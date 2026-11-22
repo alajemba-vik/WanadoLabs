@@ -5,7 +5,7 @@
  "order": 11,
  "title": "No signal",
  "activity": "fix",
- "learned": "Use the graphics card's output to see the picture it renders.",
+ "learned": "Once a PC has a graphics card, the screen plugs into the card, not the motherboard.",
  "workspace": {
   "type": "pc-case"
  },

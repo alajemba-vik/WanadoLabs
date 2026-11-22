@@ -201,7 +201,7 @@
  },
  "goalSay": "Swap the power supply until it is the right size, then press the button.",
  "hints": [
-  "This example targets 60–85% under estimated full load.",
+  "Aim for a power supply that's about two-thirds to most of the way used at full power.",
   "495 W out of 650 W is about 76%."
  ],
  "solution": [

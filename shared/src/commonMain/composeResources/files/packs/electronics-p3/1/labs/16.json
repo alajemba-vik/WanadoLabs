@@ -139,7 +139,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "One thing is wrong here. Check the circuit before you connect the battery."
+   "say": "Something's wrong with this circuit. Look it over carefully before you clip the battery on."
   }
  ],
  "goal": {

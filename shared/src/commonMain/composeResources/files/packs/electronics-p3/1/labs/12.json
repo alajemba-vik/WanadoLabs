@@ -70,7 +70,7 @@
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Choose V DC. Black goes in COM and red uses the voltage input. Check the labels on your meter.",
+   "say": "Turn the meter's dial to V, for volts. Volts tell you how hard the battery is pushing.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "V"
@@ -80,7 +80,7 @@
    "id": "battery",
    "kind": "do",
    "label": "Battery",
-   "say": "Measure across the powered rails. Put the red probe on the top positive rail and the black probe on the bottom negative rail.",
+   "say": "Touch the red probe to the top rail (+) and the black probe to the bottom rail (−). That measures the whole battery.",
    "doneWhen": {
     "fact": "meter.value",
     "min": 8.95,

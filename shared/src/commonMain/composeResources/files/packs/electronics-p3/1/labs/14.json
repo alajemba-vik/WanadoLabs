@@ -69,7 +69,7 @@
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Turn the dial to the continuity setting.",
+   "say": "Turn the dial to the beep setting, called continuity. The meter beeps when two points are connected.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "CONT"
@@ -79,7 +79,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "The battery is disconnected. A real meter beeps when it finds a low-resistance path. In this lab, a low reading indicates continuity and OL indicates an open or high-resistance path."
+   "say": "The battery is unclipped, because the beep test only works with the power off. Beep means the two points are connected. OL on the screen means they aren't."
   },
   {
    "id": "g1",
@@ -179,7 +179,7 @@
   "label": "Three checks"
  },
  "hints": [
-  "Look for a low-resistance path between the two probes. Disconnect power before testing."
+  "It only beeps if a wire or a metal strip joins the two probes."
  ],
  "solution": [
   {

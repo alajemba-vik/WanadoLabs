@@ -5,7 +5,7 @@
  "order": 13,
  "title": "Measure current",
  "activity": "measure",
- "learned": "With power disconnected, open the loop and put the meter in series before restoring power.",
+ "learned": "To measure current, you open the loop and let the electricity flow through the meter itself.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -69,13 +69,13 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "The battery is disconnected. Set up the meter in series before you restore power. A current input can short a battery if you connect it across the rails."
+   "say": "To measure how much electricity flows, it has to flow through the meter. So we'll open a gap in the loop and let the meter fill it. The battery is unclipped while you set up, to keep things safe."
   },
   {
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Choose mA DC. On a real meter, check the current rating and use the correct fused input for the red lead.",
+   "say": "Turn the dial to mA, for milliamps. That measures how much electricity is flowing.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "mA"
@@ -85,7 +85,7 @@
    "id": "open",
    "kind": "do",
    "label": "Open",
-   "say": "Remove the yellow feed jumper to open the loop.",
+   "say": "Pull out the yellow jumper. Now there's a gap in the loop.",
    "doneWhen": {
     "removed": "feed"
    },
@@ -100,7 +100,7 @@
    "id": "bridge",
    "kind": "do",
    "label": "Bridge",
-   "say": "Put the red probe on the positive rail and the black probe in the upper half of column 7.",
+   "say": "Fill the gap with the meter: red probe on the top rail, black probe in column 7, right where the jumper was.",
    "doneWhen": {
     "all": [
      {
@@ -129,7 +129,7 @@
    "id": "measure",
    "kind": "do",
    "label": "Measure",
-   "say": "Clip the battery back on. Read the DC current, then disconnect power before moving a probe.",
+   "say": "Clip the battery back on and read the meter.",
    "doneWhen": {
     "all": [
      {

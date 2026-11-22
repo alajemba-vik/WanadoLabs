@@ -138,7 +138,7 @@
    "id": "cable",
    "kind": "do",
    "label": "GPU power",
-   "say": "Connect the supplied 16-pin GPU power cable. On a real PC, unplug power first and fully seat the connector.",
+   "say": "Plug the power cable into the top edge of the graphics card. Push it all the way in.",
    "doneWhen": {
     "joined": [
      "PSU_PCIE",

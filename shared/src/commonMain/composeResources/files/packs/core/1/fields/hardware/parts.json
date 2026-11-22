@@ -14,13 +14,13 @@
  "paste": {
   "name": "Thermal paste",
   "short": "Fills the tiny air gaps between the CPU and the cooler so heat can flow.",
-  "long": "Thermal compound fills small gaps between the processor and the cooler. Follow the cooler or compound maker's directions, including for pre-applied paste. The amount depends on the processor and cooler. Some materials, including liquid metal, conduct electricity and need special handling.",
+  "long": "Two metal surfaces that look flat still have tiny gaps between them, and trapped air is bad at moving heat. Thermal paste fills those gaps so heat can flow from the CPU into the cooler. Some coolers come with paste already on, so check the instructions before adding more.",
   "cutaway": ""
  },
  "cooler": {
   "name": "CPU cooler",
   "short": "Carries heat away from the CPU and blows it into the air.",
-  "long": "Heat flows from the CPU into the cooler's base and fins. A fan moves air past the fins. On this bench the fan plugs into CPU_FAN so the board can monitor it. Real processors may throttle or shut down at model-specific limits. Install the cooler before applying power.",
+  "long": "The CPU gets hot fast. The cooler's metal base soaks up that heat, its thin fins spread it out, and the fan blows it away. The fan plugs into CPU_FAN so the motherboard can check it's spinning. Without a cooler, a CPU slows itself down or switches off to protect itself.",
   "cutaway": ""
  },
  "ram": {
@@ -32,7 +32,7 @@
  "gpu": {
   "name": "Graphics card",
   "short": "The GPU: thousands of small cores that draw every frame on screen at once.",
-  "long": "The GPU processes many operations in parallel. This board has a top slot wired for 16 PCIe lanes and a lower slot wired for four. Check the manual because slot length does not tell you the lane count. A high-power card needs the auxiliary connectors specified by its maker. Connect the monitor to the card to use its output.",
+  "long": "A graphics card has thousands of small cores working at the same time, perfect for drawing every frame of a game. On this board the top slot has 16 lanes, the fast lanes to the CPU, and the lower one only has 4, even though they look the same. Powerful cards need their own power cable, and the screen plugs into the card.",
   "cutaway": ""
  },
  "ssd": {
@@ -44,13 +44,13 @@
  "psu": {
   "name": "Power supply",
   "short": "Turns mains power into the steady low voltages the parts need.",
-  "long": "The power supply converts mains electricity to regulated DC. Its wattage rating is output capacity. The PC draws the power it needs. Check the GPU maker's recommendation, the PSU's connectors and rail ratings, and allow headroom for power spikes. Use the cables approved by the PSU maker for that exact model.",
+  "long": "The power supply turns electricity from the wall into the steady, low voltages the parts need. Its watts tell you the most it can give. The PC only takes what it needs, but parts can briefly spike, so pick one with room to spare. Only use the cables that came with your power supply.",
   "cutaway": ""
  },
  "cable": {
   "name": "Cable",
   "short": "Carries power or signal between two connectors. Each kind only fits its own plug.",
-  "long": "On this board the 24-pin ATX cable supplies motherboard power and the 8-pin EPS cable supplies CPU power. EPS and PCIe cables have different wiring. Check the markings and the manual. Never force a connector or mix modular PSU cables between models. Shut down and unplug power before working on internal power connections.",
+  "long": "The wide 24-pin cable powers the motherboard, and the 8-pin cable powers the CPU. Some cables look alike but are wired differently, so read the labels. A plug that's the right one slides in easily, so never force it. Always switch off and unplug the PC before touching the cables inside.",
   "cutaway": ""
  },
  "monitor": {

@@ -80,7 +80,7 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Which resistor puts this LED in the lab’s target range of 10–20 mA?",
+   "ask": "A resistor holds back the flow of electricity. Which one lets just enough through to light the LED safely, between 10 and 20 mA?",
    "options": [
     "100 Ω",
     "470 Ω",
@@ -88,13 +88,13 @@
     "10 kΩ"
    ],
    "answer": 1,
-   "why": "With this lab’s 9 V source and 2 V LED model, (9 V − 2 V) ÷ 470 Ω ≈ 14.9 mA. Larger resistors are safe here and give a dimmer light."
+   "why": "470 Ω gives about 15 mA: nice and bright, and safe. 100 Ω lets far too much through and burns the LED out. The bigger ones are safe but make it dimmer."
   },
   {
    "id": "place",
    "kind": "do",
    "label": "Resistor",
-   "say": "Bridge the gap from column 7 to column 12 with a resistor.",
+   "say": "Now put a resistor across the gap, from column 7 to column 12.",
    "doneWhen": {
     "placed": "resistor"
    },
@@ -125,8 +125,8 @@
  ],
  "whatIf": "You found the safe one. Now try the 100 Ω and watch the meter.",
  "hints": [
-  "More ohms means less current.",
-  "(9 V − 2 V) ÷ ohms gives the current. It must land between 10 and 20 mA."
+  "The more ohms, the less electricity gets through.",
+  "Quick maths: (9 V − 2 V) ÷ ohms gives the current. You want it between 10 and 20 mA."
  ],
  "solution": [
   {

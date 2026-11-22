@@ -5,7 +5,7 @@
  "order": 3,
  "title": "Which way round",
  "activity": "build",
- "learned": "An LED only works one way round: longer leg to +.",
+ "learned": "An LED only lights up one way round: the longer leg goes towards +.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -72,13 +72,13 @@
     "It does not matter"
    ],
    "answer": 0,
-   "why": "The long leg is usually the anode. Check the part if the legs have been trimmed. This model stays dark in reverse. A real LED can be damaged by too much reverse voltage."
+   "why": "The long leg goes towards +. If an LED is in the wrong way round, it just stays dark."
   },
   {
    "id": "led",
    "kind": "do",
    "label": "LED",
-   "say": "Put the LED in holes C12 and C13. Tap it first if you want to turn it round.",
+   "say": "Put the LED in holes C12 and C13. Tap it first if you need to turn it round.",
    "doneWhen": {
     "placed": "led1"
    },
@@ -94,7 +94,7 @@
    "id": "measure",
    "kind": "say",
    "label": "",
-   "say": "The lit LED tells you current is flowing through it. To measure how much on a real bench, disconnect power, open the loop and insert a meter in series. The LED current above is calculated for this simulation."
+   "say": "It's glowing! That means electricity is flowing all the way round the loop. The number at the top shows how much is flowing, in milliamps (mA)."
   }
  ],
  "goal": {

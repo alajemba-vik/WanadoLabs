@@ -70,7 +70,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "The LED is dark. Check the return path. Use V DC for checks while the board is powered. Unclip the battery before moving a lead on a real circuit."
+   "say": "Oh no, the LED is dark! Something on the way back to the battery isn't right. Can you spot it?"
   }
  ],
  "goal": {

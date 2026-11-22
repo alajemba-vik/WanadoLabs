@@ -98,7 +98,7 @@
    "id": "link",
    "kind": "do",
    "label": "Link",
-   "say": "Link its middle pin to the resistor: a jumper from E8 to E10.",
+   "say": "Connect the dial's middle leg to the resistor with a jumper from E8 to E10.",
    "doneWhen": {
     "joined": [
      "E:8",

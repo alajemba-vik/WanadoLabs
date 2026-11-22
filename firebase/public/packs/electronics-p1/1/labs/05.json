@@ -89,7 +89,7 @@
    "id": "feed",
    "kind": "do",
    "label": "Feed",
-   "say": "Feed power to the middle pin: a jumper from the top rail to A6.",
+   "say": "Give the switch power: connect a jumper from the top rail to A6. That's the column with the switch's middle leg.",
    "doneWhen": {
     "joined": [
      "T+:2",
@@ -140,7 +140,7 @@
  },
  "goalSay": "Slide it off and on again.",
  "hints": [
-  "The middle pin is the one that is always in use.",
+  "The switch's middle leg is the one that's always connected.",
   "The jumper must end in column 6."
  ],
  "solution": [

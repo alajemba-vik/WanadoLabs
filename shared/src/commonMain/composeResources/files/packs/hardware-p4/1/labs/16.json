@@ -194,8 +194,8 @@
  },
  "goalSay": "Try the cards until you hit 140 FPS with the PSU load in the green.",
  "hints": [
-  "Check the simulated FPS and the estimated load together.",
-  "This exercise targets 60–85% load for headroom. Check the real card’s PSU recommendation when shopping."
+  "Watch two things: the FPS number and how hard the power supply is working.",
+  "Leave the power supply some breathing room. When you shop for real, check the card's recommended power supply too."
  ],
  "solution": [
   {

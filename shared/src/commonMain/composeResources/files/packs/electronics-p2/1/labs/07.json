@@ -94,7 +94,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "The first two bands are digits. The third says how many zeros to add."
+   "say": "Resistors are too small to print numbers on, so they wear coloured stripes instead. The first two stripes are digits, and the third tells you how many zeros to add."
   },
   {
    "id": "find",

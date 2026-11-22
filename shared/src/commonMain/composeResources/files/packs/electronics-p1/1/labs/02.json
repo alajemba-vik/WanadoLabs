@@ -5,7 +5,7 @@
  "order": 2,
  "title": "How the holes connect",
  "activity": "identify",
- "learned": "Columns join in fives, rails run lengthwise, and the centre groove separates the two halves.",
+ "learned": "Inside the board, each little column of five holes is joined together. The rails run along the edges, and the gap in the middle keeps the top and bottom halves apart.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -41,7 +41,7 @@
    "id": "jumper",
    "kind": "do",
    "label": "Jumper",
-   "say": "Run a jumper from the top rail to hole A7.",
+   "say": "Grab the yellow wire (it's called a jumper) and connect the top rail to hole A7. Rows have letters and columns have numbers, like squares on a map.",
    "doneWhen": {
     "joined": [
      "T+:2",
@@ -74,7 +74,7 @@
    "id": "test",
    "kind": "probe",
    "label": "Test",
-   "say": "Use the simulator’s connection check. Tap three holes connected to battery + and one that isn’t. On a real board, check voltage against the negative rail with a meter.",
+   "say": "Let's test your guess. Tap holes to check them: find three holes that are connected to + and one that isn't.",
    "need": {
     "live": 3,
     "dead": 1

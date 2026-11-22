@@ -92,7 +92,7 @@
    "id": "cross",
    "kind": "do",
    "label": "Cross",
-   "say": "Carry + across the groove: a jumper from E7 to F7.",
+   "say": "The gap splits the board in two. Use a jumper from E7 to F7 to carry power across it.",
    "doneWhen": {
     "joined": [
      "A:7",
