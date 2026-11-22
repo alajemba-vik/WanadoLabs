@@ -1,105 +1,155 @@
 package com.wanadolabs.ui.mascot
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.AppConfig
 import com.wanadolabs.bundledBytes
 import com.wanadolabs.data.decodeImage
-import com.wanadolabs.ui.theme.Ink
-import kotlinx.coroutines.delay
+import com.wanadolabs.ui.theme.Motion
+import kotlinx.coroutines.CancellationException
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 
-/** Puff-Puff's poses, loaded once from the files bundled with the app. */
-object MascotImages {
-    private val cache = HashMap<String, ImageBitmap?>()
-    suspend fun load(pose: String): ImageBitmap? {
-        if (pose in cache) return cache[pose]
-        val img = try { decodeImage(bundledBytes("files/mascot/$pose.png")) } catch (e: Exception) { null }
-        cache[pose] = img
-        return img
-    }
-}
+private enum class PuffPose(val slot: Int) { Calm(0), Focus(1), Cheer(2), Concern(3) }
 
-/** The mascot: bobs gently, and grows a little when alarmed. Falls back to a drawn shape only if a pose file is missing. */
-@Composable
-fun Mascot(pose: String, size: Dp, modifier: Modifier = Modifier) {
-    var image by remember { mutableStateOf<ImageBitmap?>(null) }
-    // The stand-in drawing is only for a pose that truly failed to load. Drawing it while the PNG is
-    // still decoding made a brief green-and-coral blob flash on the loading screen.
-    var missing by remember { mutableStateOf(false) }
-    LaunchedEffect(pose) { image = MascotImages.load(pose) ?: MascotImages.load("calm"); missing = image == null }
-    val motion = rememberInfiniteTransition(label = "puff-puff-motion")
-    val bob by motion.animateFloat(-3f, 3f, infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "puff-puff-bob")
-    // A tiny, unhurried tilt makes Puff-Puff feel present between interactions without competing with
-    // the build task. Taps still trigger the more obvious sparkle response in TappableMascot.
-    val curiosity by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(6200, easing = LinearEasing), RepeatMode.Restart), label = "puff-puff-curiosity")
-    val tilt = sin(curiosity * (2f * PI.toFloat())) * 1.25f
-    val scale by animateFloatAsState(if (pose == "alarm") 1.18f else 1f)
-    val still = com.wanadolabs.ui.theme.Motion.reduced
-    Box(modifier.size(size).offset(y = if (still) 0.dp else bob.dp).graphicsLayer { scaleX = scale; scaleY = scale; rotationZ = if (still) 0f else tilt }) {
-        val img = image
-        if (img != null) Image(bitmap = img, contentDescription = AppConfig.MASCOT_NAME, modifier = Modifier.fillMaxSize())
-        else if (missing) Canvas(Modifier.fillMaxSize()) {
-            val r = this.size.minDimension / 2
-            drawCircle(Ink.brand, r * 0.9f)
-            drawCircle(Ink.mint, r * 0.55f, center + Offset(0f, r * 0.35f))
-            drawCircle(Ink.ink, r * 0.1f, center + Offset(-r * 0.3f, -r * 0.15f)); drawCircle(Ink.ink, r * 0.1f, center + Offset(r * 0.3f, -r * 0.15f))
-        }
-    }
-}
+private var cachedAtlas: ImageBitmap? = null
 
-/** A mascot tap earns a tiny friendly sparkle, never the rectangular ripple of a generic button. */
 @Composable
-fun TappableMascot(pose: String, size: Dp, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    var twinkle by remember { mutableStateOf(false) }
-    val glow by animateFloatAsState(if (twinkle) 1f else 0f)
-    LaunchedEffect(twinkle) { if (twinkle) { delay(440); twinkle = false } }
-    Box(
-        modifier.size(size).clip(CircleShape).clickable(
-            interactionSource = remember { MutableInteractionSource() }, indication = null
-        ) { twinkle = true; onClick() }
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val c = center
-            val r = this.size.minDimension
-            if (glow > 0f) {
-                drawCircle(Ink.electric.copy(alpha = 0.22f * glow), r * (0.52f + 0.32f * glow), c)
-                repeat(4) { i ->
-                    val angle = i * (PI.toFloat() / 2f) + 0.35f
-                    drawCircle(Ink.star.copy(alpha = glow), r * 0.055f, Offset(c.x + cos(angle) * r * 0.42f, c.y + sin(angle) * r * 0.42f))
-                }
+private fun PuffSprite(pose: PuffPose, modifier: Modifier, tint: ColorFilter? = null) {
+    var image by remember { mutableStateOf(cachedAtlas) }
+    LaunchedEffect(Unit) {
+        if (image == null) {
+            try {
+                image = decodeImage(bundledBytes("files/illustrations/puff-poses.png"))
+                cachedAtlas = image
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Puff's speech and actions are provided separately from the sprite.
             }
         }
-        Mascot(pose, size)
+    }
+    image?.let { atlas ->
+        val painter = remember(atlas, pose) {
+            val cell = IntSize(atlas.width / 2, atlas.height / 2)
+            BitmapPainter(atlas, IntOffset(cell.width * (pose.slot % 2), cell.height * (pose.slot / 2)), cell)
+        }
+        Image(painter, contentDescription = null, modifier = modifier, colorFilter = tint)
+    }
+}
+
+@Composable
+fun PuffPortrait(modifier: Modifier, tint: ColorFilter? = null) {
+    PuffSprite(PuffPose.Calm, modifier, tint)
+}
+
+private fun poseFor(key: String): PuffPose = when (key) {
+    "cheer" -> PuffPose.Cheer
+    "thinking", "focus", "point" -> PuffPose.Focus
+    "alarm", "burned" -> PuffPose.Concern
+    else -> PuffPose.Calm
+}
+
+@Composable
+fun Mascot(pose: String, size: Dp, modifier: Modifier = Modifier, celebrate: Boolean = false) {
+    if (Motion.reduced) {
+        PuffSprite(poseFor(pose), modifier.size(size))
+        return
+    }
+    val timeline = remember { Animatable(0f) }
+    if (celebrate) {
+        LaunchedEffect(Unit) {
+            timeline.snapTo(0f)
+            timeline.animateTo(1f, tween(980, easing = LinearEasing))
+        }
+        Box(modifier.size(size).graphicsLayer {
+            val t = timeline.value
+            val lift = sin((t * PI).toFloat()).coerceAtLeast(0f)
+            val turn = ((t - .18f) / .64f).coerceIn(0f, 1f)
+            val squash = (1f - kotlin.math.abs(t - .13f) * 9f).coerceAtLeast(0f)
+            translationY = -(24.dp.toPx() * lift) + 3.dp.toPx() * squash
+            rotationY = 360f * turn * turn * (3f - 2f * turn)
+            rotationZ = 12f * sin((t * 2 * PI).toFloat())
+            scaleX = 1f + .13f * squash
+            scaleY = 1f - .16f * squash
+            cameraDistance = 15.dp.toPx()
+            transformOrigin = TransformOrigin(.5f, .83f)
+        }) {
+            PuffSprite(PuffPose.Cheer, Modifier.fillMaxSize())
+        }
+    } else {
+        val idle = rememberInfiniteTransition(label = "Puff breathing")
+        val breath = idle.animateFloat(0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "Breath")
+        Box(modifier.size(size).graphicsLayer {
+            translationY = -1.8.dp.toPx() * breath.value
+            scaleY = 1f + .025f * breath.value
+            transformOrigin = TransformOrigin(.5f, .82f)
+        }) {
+            PuffSprite(poseFor(pose), Modifier.fillMaxSize())
+        }
+    }
+}
+
+/** A short lean and settle gives the hint tap a visible response at the point of interaction. */
+@Composable
+fun TappableMascot(pose: String, size: Dp, onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "Get a hint") {
+    val motion = remember { Animatable(1f) }
+    var taps by remember { mutableIntStateOf(0) }
+    val reduced = Motion.reduced
+    LaunchedEffect(taps, reduced) {
+        if (taps > 0 && !reduced) {
+            motion.snapTo(0f)
+            motion.animateTo(1f, tween(580, easing = LinearEasing))
+        } else {
+            motion.snapTo(1f)
+        }
+    }
+    Box(
+        modifier.size(size).clickable(role = Role.Button, onClickLabel = label) {
+            taps++
+            onClick()
+        }.semantics { contentDescription = "Puff-Puff, $label" }
+    ) {
+        val reaction = motion.value
+        val expression = if (!reduced && reaction in 0.12f..0.68f) "thinking" else pose
+        Mascot(expression, size, Modifier.graphicsLayer {
+            if (!reduced) {
+                val t = motion.value
+                val bounce = sin((t * PI).toFloat())
+                rotationZ = -13f * sin((t * 2 * PI).toFloat()) * (1f - t)
+                translationY = -9.dp.toPx() * bounce
+                scaleX = 1f + .08f * bounce
+                scaleY = 1f - .07f * bounce
+            }
+        })
     }
 }
