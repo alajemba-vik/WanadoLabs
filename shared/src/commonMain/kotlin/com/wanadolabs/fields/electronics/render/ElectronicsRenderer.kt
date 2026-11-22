@@ -294,24 +294,29 @@ object ElectronicsRenderer : FieldRenderer {
     private fun DrawScope.drawMeter(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera, ctx: RenderCtx) {
         val b = Cal.METER_BODY
         val tl = cam.toPx(b.x, b.y); val size = Size(b.w.toFloat() * s, b.h.toFloat() * s)
-        drawRoundRect(Color.Black.copy(alpha = 0.3f), tl + Offset(1.5f * s, 2.5f * s), size, CornerRadius(6f * s))
-        drawRoundRect(Ink.brand, tl, size, CornerRadius(6f * s))
-        drawRoundRect(Color(0xFF2A2E36), tl + Offset(3f * s, 3f * s), Size(size.width - 6f * s, size.height - 6f * s), CornerRadius(4f * s))
+        drawRoundRect(Color.Black.copy(alpha = 0.24f), tl + Offset(1.5f * s, 2.5f * s), size, CornerRadius(6f * s))
+        drawRoundRect(Ink.forestEdge, tl + Offset(0f, .9f * s), size, CornerRadius(6f * s))
+        drawRoundRect(Color(0xFFF2E3C8), tl, size, CornerRadius(6f * s))
+        drawRoundRect(Ink.forest, tl + Offset(3f * s, 3f * s), Size(size.width - 6f * s, size.height - 6f * s), CornerRadius(4f * s))
         val lcd = Cal.METER_LCD
         val lcdTl = cam.toPx(lcd.x, lcd.y)
-        val text = ctx.facts[part.id + ".text"] as? String ?: ""
-        drawRoundRect(if (text == "FUSE" || text == "OVER") Ink.badLight else Ink.mint, lcdTl, Size(lcd.w.toFloat() * s, lcd.h.toFloat() * s), CornerRadius(1.5f * s))
-        label(ctx, text, cam.toPx(lcd.x + lcd.w / 2, lcd.y + lcd.h / 2), 12f * s, Ink.ink, mono = true)
+        val mode = part.str["mode"] ?: "OFF"
+        val text = (ctx.facts[part.id + ".text"] as? String).orEmpty().ifBlank { if (mode == "OFF") "OFF" else "—" }
+        val face = if (text == "FUSE" || text == "OVER") Color(0xFFF6D9CB) else Color(0xFFE5EDCF)
+        drawRoundRect(face, lcdTl, Size(lcd.w.toFloat() * s, lcd.h.toFloat() * s), CornerRadius(1.5f * s))
+        label(ctx, text, cam.toPx(lcd.x + lcd.w / 2, lcd.y + lcd.h / 2), 12f * s, Ink.forestEdge, mono = true)
         val dc = cam.toPx(Cal.METER_DIAL); val dr = Cal.METER_DIAL_R.toFloat() * s
-        drawCircle(Color(0xFF14171C), dr, dc)
+        drawCircle(Ink.forestEdge, dr, dc + Offset(0f, .65f * s))
+        drawCircle(Color(0xFF44675A), dr * .92f, dc)
+        drawCircle(Color(0xFF52796A), dr * .68f, dc - Offset(0f, .35f * s))
         val modes = listOf("OFF", "V", "mA", "♪")
-        val index = listOf("OFF", "V", "mA", "CONT").indexOf(part.str["mode"] ?: "OFF").coerceAtLeast(0)
+        val index = listOf("OFF", "V", "mA", "CONT").indexOf(mode).coerceAtLeast(0)
         modes.forEachIndexed { i, m ->
             val a = ((-225.0 + i * 90.0) * PI / 180.0).toFloat()
-            label(ctx, m, dc + Offset(cos(a), sin(a)) * (dr + 5.5f * s), 5f * s, if (i == index) Ink.paper else Ink.paper.copy(alpha = 0.5f))
+            label(ctx, m, dc + Offset(cos(a), sin(a)) * (dr + 5.5f * s), 5f * s, if (i == index) Ink.glow else Ink.paper.copy(alpha = 0.75f))
         }
         val a = ((-225.0 + index * 90.0) * PI / 180.0).toFloat()
-        drawLine(Ink.paper, dc, dc + Offset(cos(a), sin(a)) * (dr * 0.85f), 1.6f * s, StrokeCap.Round)
+        drawLine(Ink.glow, dc, dc + Offset(cos(a), sin(a)) * (dr * 0.77f), 1.45f * s, StrokeCap.Round)
         for ((pin, socketMm, color) in listOf(Triple("red", Cal.METER_SOCKET_RED, WIRES.getValue("red")), Triple("black", Cal.METER_SOCKET_BLACK, Color(0xFF0E1014)))) {
             val socket = cam.toPx(socketMm)
             drawCircle(color, 3.2f * s, socket); drawCircle(Color(0xFF14171C), 1.6f * s, socket)

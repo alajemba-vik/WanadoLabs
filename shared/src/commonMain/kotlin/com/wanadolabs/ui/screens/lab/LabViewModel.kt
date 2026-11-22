@@ -15,6 +15,7 @@ import com.wanadolabs.data.model.PartText
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
+import com.wanadolabs.ui.theme.Motion
 import kotlin.random.Random
 
 class Puff(var x: Float, var y: Float, val vx: Float, val vy: Float, var life: Float, val max: Float)
@@ -71,6 +72,7 @@ class LabViewModel(
     private var lastSeq = 0
     private var reactionAt = -100f
     private var lastFocusKey = ""
+    private var lastLabelStep = -1
     private var viewW = 0f; private var viewH = 0f; private var pad = 0f
     private var recorded = false
     private var entryOverview = true
@@ -85,7 +87,7 @@ class LabViewModel(
                 // newcomer's first touch is a part, within seconds. Puff-Puff only steps in for
                 // something genuinely new, like a measuring tool.
                 lab.instrument != null && !progress.hasSeenCoach("instrument-${lab.instrument.type}") -> startCoach("instrument-${lab.instrument.type}", listOf(
-                    CoachPrompt("A new workshop tool", "Puff-Puff brought a ${lab.instrument.label.ifBlank { lab.instrument.type }}. Its live reading stays in the tool rail so your hands can stay on the bench.", "focus", "Use the tool")
+                    CoachPrompt("Check your readings", "The live readout sits above the bench. Tap it to open the instrument.", "focus", "Back to the bench")
                 ))
             }
         }
@@ -102,6 +104,7 @@ class LabViewModel(
         selected = null; detailOpen = false; showNets = false; resultDismissed = false; recorded = false
         smoke.clear(); flashes.clear()
         lastSeq = runner.messageSeq; reactionAt = -100f; lastFocusKey = ""
+        lastLabelStep = -1
         entryOverview = true
         namesOn = progress.namesOn || (runner.currentStep?.namesOn ?: false)
         refresh()
@@ -128,13 +131,13 @@ class LabViewModel(
         val key = "${runner.stepIndex}/${runner.completed}"
         if (key == lastFocusKey || viewW <= 0f) return
         lastFocusKey = key
-        camera.fit(focusRect(), viewW, viewH, pad, snap)
+        camera.fit(focusRect(), viewW, viewH, pad, snap || Motion.reduced)
     }
 
     fun focusTask() { entryOverview = false; lastFocusKey = ""; refocus() }
     fun showOverview() {
         entryOverview = true
-        if (viewW > 0f) camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad)
+        if (viewW > 0f) camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad, snap = Motion.reduced)
         lastFocusKey = "overview"
     }
 
@@ -179,7 +182,10 @@ class LabViewModel(
         }
         runner.pendingEvents.clear()
         if (runner.messageSeq != lastSeq) { lastSeq = runner.messageSeq; reactionAt = time }
-        if (runner.currentStep?.namesOn == true) namesOn = true
+        if (runner.stepIndex != lastLabelStep) {
+            lastLabelStep = runner.stepIndex
+            if (runner.currentStep?.namesOn == true) namesOn = true
+        }
         refocus()
         ui = snapshot()
         frame++
