@@ -22,6 +22,8 @@ object Ink {
     val brandDark = Color(0xFFAA4E40)
     val electric = Color(0xFF35BDB9)    // aqua: tools, signals, interactive technical moments
     val electricDark = Color(0xFF117773)
+    val forest = Color(0xFF234B40)
+    val forestEdge = Color(0xFF16332B)
     val glow = Color(0xFFF6C94C)        // marigold: progress and celebration
     val glowDark = Color(0xFFB77A17)
     val mint = Color(0xFF78C79B)        // garden green: healthy / completed
@@ -34,8 +36,8 @@ object Ink {
     val nightRaised = Color(0xFF535D54)
     val nightLine = Color(0xFF768173)
     val canvas = Color(0xFFFFF0C8)
-    val canvasWarm = Color(0xFFFFF8DF)
-    val surface = Color(0xFFFFFDF2)
+    val canvasWarm = Color(0xFFF8F1E3)
+    val surface = Color(0xFFFFFDF8)
     val surfaceMuted = Color(0xFFF6E3B7)
     val surfaceLine = Color(0xFFE3C887)
     val navy = Color(0xFF3C514C)
@@ -77,9 +79,7 @@ object Dim {
     val radiusSm = 10.dp
     val radiusMd = 18.dp
     val radiusLg = 28.dp
-    val topBar = 52.dp
-    val rail = 220.dp
-    val tray = 72.dp
+    val tray = 88.dp
     val touch = 44.dp
     /** Minimum hit target for a standalone icon button (Material: 48dp, Apple HIG: 44pt) — bigger than SPEC.md's 42dp. */
     val iconButton = 48.dp
