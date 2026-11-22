@@ -132,7 +132,7 @@
     "Only at low settings"
    ],
    "answer": 0,
-   "why": "The slot can supply up to 75 W. One standard 8-pin plug adds up to 150 W. This 320 W card uses a compatible 16-pin connector."
+   "why": "The slot only gives 75 W, and this card needs 320 W. The rest comes through its own power cable from the power supply."
   },
   {
    "id": "cable",

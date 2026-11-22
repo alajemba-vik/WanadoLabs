@@ -151,7 +151,7 @@
     "850 W"
    ],
    "answer": 1,
-   "why": "450 W is below the estimated load. 650 W leaves headroom in this example. A larger PSU can also work. For a real build, check the GPU maker's recommendation, connectors, and short power spikes."
+   "why": "450 W is less than the parts need, so the PC would switch off. 650 W gives them what they need with some room to spare. 850 W works too, but it's more than you need."
   },
   {
    "id": "fit",

@@ -11,7 +11,7 @@
  "pc.status=SHUTDOWN": "It switched off under load. The parts draw {psu.draw} W, more than this {psu.watts} W supply can give.",
  "pc.status=NO_BOOT": "It started, but found nothing to boot from. It needs a drive with an operating system.",
  "pc.status=BOOTS": "It boots! Desktop ready.",
- "psu.status=OVERSIZED": "This supply works. It has more headroom than this exercise calls for.",
+ "psu.status=OVERSIZED": "That works, but it's much bigger than this PC needs. The 650 W one would do the job.",
  "psu.status=TIGHT": "It runs, but the supply is close to its limit. A little more headroom is safer.",
  "ram.status=SINGLE": "Both sticks are in one channel, so memory only has one path. Put one in A2 and one in B2.",
  "ram.status=DUAL_OK": "That is dual channel, but the manual says A2 and B2 first. They are wired for the best signal."

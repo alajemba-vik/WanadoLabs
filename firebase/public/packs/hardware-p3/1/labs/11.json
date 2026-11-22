@@ -139,7 +139,7 @@
     "Either one works"
    ],
    "answer": 0,
-   "why": "This bench gives the card display priority. On some PCs, the motherboard can also output video if the CPU has integrated graphics and the firmware enables it."
+   "why": "Once a graphics card is in, it's the one making the picture, so the screen plugs into the card."
   }
  ],
  "goal": {
