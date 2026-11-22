@@ -4,6 +4,7 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import com.wanadolabs.core.sim.Simulator
+import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.utils.fixed
 import kotlin.math.abs
 import kotlin.math.min
@@ -145,23 +146,29 @@ class CircuitSolver : Simulator {
             val text: String
             when {
                 mode == "OFF" -> text = ""
+                mode == "mA" && m.flag("deadFuse") -> text = "FUSE"
                 !ready -> text = if (mode == "CONT") "OL" else "0.00"
                 mode == "V" -> { value = if (shorted) 0.0 else clean(volt(root(m, "red")) - volt(root(m, "black"))); text = fixed(value, 2) }
                 mode == "mA" -> {
-                    if (m.flag("deadFuse")) text = "FUSE"
-                    else {
-                        raw = if (shorted) 0.0 else (volt(root(m, "red")) - volt(root(m, "black"))) / 0.1 * 1000
-                        value = clean(raw); text = if (abs(value) > 400) "OVER" else fixed(value, 1)
-                    }
+                    raw = if (shorted) 0.0 else (volt(root(m, "red")) - volt(root(m, "black"))) / 0.1 * 1000
+                    value = clean(raw); text = if (abs(value) > ElectronicsField.FUSE_MA) "OVER" else fixed(value, 1)
                 }
                 else -> {
-                    beep = !Nets.connectorOn(scene) && root(m, "red") == root(m, "black")
-                    text = if (Nets.connectorOn(scene)) "PWR" else if (beep) "0.0" else "OL"
+                    val powered = Nets.connectorOn(scene)
+                    val resistance = if (powered) null else resistanceBetween(root(m, "red"), root(m, "black"), resistors)
+                    text = when {
+                        powered -> "PWR"
+                        resistance != null && resistance < CONTINUITY_OHMS -> {
+                            beep = true
+                            fixed(resistance, 1)
+                        }
+                        else -> "OL"
+                    }
                 }
             }
             facts[m.id + ".status"] = when {
                 mode == "OFF" -> "OFF"
-                m.flag("deadFuse") -> "FUSE"
+                text == "FUSE" || text == "PWR" -> text
                 mode == "V" && value < -0.05 -> "NEG"
                 beep -> "BEEP"
                 else -> "OK"
@@ -180,6 +187,36 @@ class CircuitSolver : Simulator {
     }
 
     private fun clean(x: Double): Double = if (abs(x) < 1e-6) 0.0 else x
+
+    /** Inject a unit test current through the unpowered resistive network and read the equivalent resistance. */
+    private fun resistanceBetween(a: String, b: String, resistors: List<Res>): Double? {
+        if (a == b) return 0.0
+        val connected = linkedSetOf(a)
+        do {
+            val before = connected.size
+            for (r in resistors) if (r.a in connected || r.b in connected) {
+                connected.add(r.a)
+                connected.add(r.b)
+            }
+        } while (connected.size > before)
+        if (b !in connected) return null
+
+        val index = (connected - b).withIndex().associate { it.value to it.index }
+        val g = Array(index.size) { DoubleArray(index.size) }
+        for (r in resistors) {
+            if (r.a == r.b || r.a !in connected) continue
+            val i = index[r.a]
+            val j = index[r.b]
+            val conductance = 1.0 / r.ohms
+            if (i != null) g[i][i] += conductance
+            if (j != null) g[j][j] += conductance
+            if (i != null && j != null) { g[i][j] -= conductance; g[j][i] -= conductance }
+        }
+        val terminal = index.getValue(a)
+        val current = DoubleArray(index.size)
+        current[terminal] = 1.0
+        return gauss(g, current)[terminal]
+    }
 
     private fun gauss(a: Array<DoubleArray>, b: DoubleArray): DoubleArray {
         val n = b.size
@@ -213,6 +250,7 @@ class CircuitSolver : Simulator {
         /** 0.01 ohm in series with every source. A numerical guard, not a teaching value. */
         const val SOURCE_G = 100.0
         const val LEAK = 1.0e-12
+        const val CONTINUITY_OHMS = 100.0
         val CHANNELS = listOf("red", "green", "blue")
         val VF = mapOf("red" to 2.0, "yellow" to 2.1, "green" to 2.1, "blue" to 3.0, "white" to 3.0)
         val RGB_VF = mapOf("red" to 2.0, "green" to 3.0, "blue" to 3.0)

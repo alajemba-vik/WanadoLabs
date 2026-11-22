@@ -12,6 +12,8 @@ expect fun prefSet(key: String, value: String)
 /** Whole days since 1 January 1970, used for the daily streak. */
 expect fun epochDay(): Long
 expect fun decodeImage(bytes: ByteArray): ImageBitmap
+/** Sounds once when the bench multimeter first detects continuity. */
+internal expect suspend fun playContinuityTone()
 /** Downloads a file. Throws if the request fails or the server does not answer 200. */
 expect suspend fun httpGet(url: String): ByteArray
 

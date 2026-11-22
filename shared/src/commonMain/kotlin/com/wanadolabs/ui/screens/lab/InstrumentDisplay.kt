@@ -2,7 +2,6 @@ package com.wanadolabs.ui.screens.lab
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,9 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +36,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.lab.Instrument
+import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -51,9 +50,9 @@ import com.wanadolabs.ui.theme.Border
 
 private enum class Signal(val face: Color, val indicator: Color) {
     Idle(Ink.canvasWarm, Ink.muted),
-    Reading(Color(0xFFE5EDCF), Ink.electricDark),
-    Ready(Color(0xFFDBE9C4), Ink.forest),
-    Warning(Color(0xFFF6D9CB), Ink.brandDark)
+    Reading(Ink.lcd, Ink.electricDark),
+    Ready(Ink.goodLight, Ink.forest),
+    Warning(Ink.brandLight, Ink.brandDark)
 }
 
 private data class Readout(val value: String, val unit: String, val status: String, val signal: Signal) {
@@ -62,10 +61,9 @@ private data class Readout(val value: String, val unit: String, val status: Stri
 
 private fun Instrument.nameForDisplay(): String = label.ifBlank {
     when (type) {
-        "multimeter" -> "Multimeter"
         "pcmon" -> "PC monitor"
         "rgb" -> "RGB currents"
-        else -> "Current"
+        else -> "Simulated current"
     }
 }
 
@@ -73,21 +71,6 @@ private fun Instrument.current(facts: Map<String, Any>) = (facts[fact] as? Numbe
 
 private fun reading(instrument: Instrument, facts: Map<String, Any>, goalMet: Boolean): Readout =
     when (instrument.type) {
-        "multimeter" -> {
-            val mode = facts["meter.mode"] as? String ?: "OFF"
-            val value = (facts[instrument.fact] as? String ?: facts["meter.text"] as? String).orEmpty()
-            when {
-                mode == "OFF" -> Readout("Off", "", "Choose a mode on the bench", Signal.Idle)
-                value == "FUSE" -> Readout(value, "", "Fuse blown", Signal.Warning)
-                value == "OVER" -> Readout(value, "", "Reading out of range", Signal.Warning)
-                mode == "CONT" -> {
-                    val connected = facts["meter.beep"] == true
-                    Readout(value.ifBlank { "—" }, "", if (connected) "Connection detected" else "Continuity", if (connected) Signal.Ready else Signal.Reading)
-                }
-                mode == "mA" -> Readout(value.ifBlank { "—" }, "mA", "Current", Signal.Reading)
-                else -> Readout(value.ifBlank { "—" }, if (mode == "V") "V" else "", if (mode == "V") "Voltage" else mode, Signal.Reading)
-            }
-        }
         "pcmon" -> {
             val value = instrument.current(facts)
             val (number, unit) = when {
@@ -108,13 +91,16 @@ private fun reading(instrument: Instrument, facts: Map<String, Any>, goalMet: Bo
         else -> {
             val current = instrument.current(facts)
             val (status, signal) = when {
+                facts["circuit.status"] == "SHORT" -> "Short circuit" to Signal.Warning
+                instrument.fact == "battery.mA" && current > .05 -> "Total supply current" to Signal.Reading
                 current > 30 -> "Overload" to Signal.Warning
                 current > 20 -> "Current is high" to Signal.Warning
                 current >= 10 -> "In range" to Signal.Ready
                 current > .05 -> "Low current" to Signal.Reading
                 else -> "No current" to Signal.Idle
             }
-            Readout(fixed(current, 1), "mA", status, signal)
+            if (facts["circuit.status"] == "SHORT") Readout("—", "", status, signal)
+            else Readout(fixed(current, 1), "mA", status, signal)
         }
     }
 
@@ -132,13 +118,7 @@ internal fun InstrumentChip(instrument: Instrument, facts: Map<String, Any>, goa
         Box(Modifier.size(7.dp).clip(CircleShape).background(reading.signal.indicator))
         Txt(instrument.nameForDisplay(), Type.caption, Ink.ink)
         Txt(reading.compact, Type.formula, Ink.forest, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).background(reading.signal.face).padding(horizontal = Space.sm, vertical = Space.xs))
-        Canvas(Modifier.size(12.dp)) {
-            val edge = size.height * if (expanded) .62f else .38f
-            val tip = size.height - edge
-            val middle = Offset(size.width / 2, tip)
-            drawLine(Ink.forest, Offset(size.width * .16f, edge), middle, 1.5.dp.toPx(), cap = StrokeCap.Round)
-            drawLine(Ink.forest, middle, Offset(size.width * .84f, edge), 1.5.dp.toPx(), cap = StrokeCap.Round)
-        }
+        GlyphIcon(Glyph.ChevronDown, size = 14.dp, rotation = if (expanded) 180f else 0f)
     }
 }
 
@@ -161,13 +141,12 @@ internal fun InstrumentDetails(instrument: Instrument, facts: Map<String, Any>, 
         when (instrument.type) {
             "rgb" -> RgbChannels(instrument, facts, Modifier.fillMaxWidth())
             "pcmon" -> Txt(reading.status, Type.caption, Ink.ink2)
-            "multimeter" -> {
-                Txt(reading.status, Type.caption, if (reading.signal == Signal.Warning) Ink.brandDark else Ink.forest)
-                if (reading.signal != Signal.Idle) Txt("Turn the dial to change modes.", Type.caption, Ink.ink2)
-            }
             else -> {
+                Txt("Calculated by the simulator", Type.caption, Ink.ink2)
                 Txt(reading.status, Type.caption, if (reading.signal == Signal.Warning) Ink.brandDark else Ink.forest)
-                CurrentRange(instrument.current(facts), Modifier.fillMaxWidth())
+                if (instrument.fact != "battery.mA" && facts["circuit.status"] != "SHORT") {
+                    CurrentRange(instrument.current(facts), Modifier.fillMaxWidth())
+                }
             }
         }
     }

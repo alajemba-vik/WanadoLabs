@@ -2,12 +2,14 @@ package com.wanadolabs.data
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import com.wanadolabs.bundledBytes
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
+import platform.AVFAudio.AVAudioPlayer
 import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
@@ -73,6 +75,17 @@ actual fun prefSet(key: String, value: String) = NSUserDefaults.standardUserDefa
 actual fun epochDay(): Long = (NSDate().timeIntervalSince1970 / 86_400.0).toLong()
 
 actual fun decodeImage(bytes: ByteArray): ImageBitmap = Image.makeFromEncoded(bytes).toComposeImageBitmap()
+
+private var continuityPlayer: AVAudioPlayer? = null
+
+@OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
+internal actual suspend fun playContinuityTone() {
+    val player = continuityPlayer ?: AVAudioPlayer(
+        data = bundledBytes("files/audio/continuity.wav").toNSData(), error = null
+    ).also { continuityPlayer = it }
+    player.currentTime = 0.0
+    player.play()
+}
 
 actual suspend fun httpGet(url: String): ByteArray = withContext(Dispatchers.Default) {
     val u = NSURL.URLWithString(url) ?: throw IllegalArgumentException("Bad address: $url")

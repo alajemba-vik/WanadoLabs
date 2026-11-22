@@ -29,6 +29,7 @@ object Ink {
     val electricDark = Color(0xFF117773)
     val forest = Color(0xFF234B40)
     val forestEdge = Color(0xFF16332B)
+    val lcd = Color(0xFFE5EDCF)        // backlit instrument display
     val glow = Color(0xFFF6C94C)        // marigold: progress and celebration
     val glowDark = Color(0xFFB77A17)
     val mint = Color(0xFF78C79B)        // garden green: healthy / completed

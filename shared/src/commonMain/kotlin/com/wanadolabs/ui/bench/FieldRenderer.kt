@@ -42,7 +42,7 @@ interface FieldRenderer {
     fun partRenderLayer(part: Part): Int = 1
     /** [pins] are screen positions of each connector; [s] is pixels per millimetre. [cam] is null in the tray. */
     fun DrawScope.drawPart(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?, ctx: RenderCtx)
-    /** Light, current and other effects drawn over the parts. */
+    /** Physical effects such as LED light drawn over the parts. */
     fun DrawScope.drawEffects(part: Part, pins: Map<String, Offset>, s: Float, ctx: RenderCtx)
     fun DrawScope.drawCard(card: J, rect: Rect, highlight: String, ctx: RenderCtx)
     fun cardTargets(card: J, rect: Rect): List<Pair<String, Rect>>
@@ -53,6 +53,7 @@ interface FieldRenderer {
     /** Where a free connector rests when it is not in a socket. */
     fun restPin(part: Part, pin: String, scene: Scene): PointMm
     fun bounds(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Rect
+    fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false
     fun tagName(part: Part, hideValues: Boolean): String
     /** Where an effect such as smoke should appear for an event like "led1.burned", or null. */
     fun eventPos(event: String, scene: Scene): PointMm?

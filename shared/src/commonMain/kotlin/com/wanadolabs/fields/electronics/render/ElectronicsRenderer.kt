@@ -71,19 +71,15 @@ object ElectronicsRenderer : FieldRenderer {
 
     // A jumper is a lead resting on the board. Its insulated curve must pass behind LEDs, resistors
     // and controls even when it was added to the scene after them. The connector also contains its
-    // two trailing battery leads, so it shares that under-component layer.
+    // two trailing battery leads. The multimeter sits beside the board and its probes share that layer.
     override fun partRenderLayer(part: Part): Int = when (part.type) {
-        "jumper", "connector" -> 0
+        "jumper", "connector", "meter" -> 0
         else -> 1
     }
 
     // ---------------------------------------------------------------- helpers
 
     private class Curve(val a: Offset, val c1: Offset, val c2: Offset, val b: Offset) {
-        fun at(t: Float): Offset {
-            val u = 1 - t
-            return a * (u * u * u) + c1 * (3 * u * u * t) + c2 * (3 * u * t * t) + b * (t * t * t)
-        }
         fun path() = Path().apply { moveTo(a.x, a.y); cubicTo(c1.x, c1.y, c2.x, c2.y, b.x, b.y) }
     }
 
@@ -104,16 +100,22 @@ object ElectronicsRenderer : FieldRenderer {
         val p = c.path()
         translate(0.25f * s, 0.45f * s) { drawPath(p, Color.Black.copy(alpha = 0.28f), style = Stroke(width, cap = StrokeCap.Round)) }
         drawPath(p, color, style = Stroke(width, cap = StrokeCap.Round))
-        drawPath(p, Color.White.copy(alpha = 0.22f), style = Stroke(width * 0.28f, cap = StrokeCap.Round))
+        translate(-0.12f * s, -0.18f * s) {
+            drawPath(p, Color.White.copy(alpha = 0.19f), style = Stroke(width * 0.24f, cap = StrokeCap.Round))
+        }
     }
 
-    private fun DrawScope.tip(at: Offset, s: Float) = drawCircle(METAL, 0.55f * s, at)
-    private fun DrawScope.insertedTip(at: Offset, s: Float, jacket: Color) {
-        // A jumper's insulation reaches right to the breadboard. Keep that tiny coloured collar visible
-        // (especially for red/yellow leads).  The recessed centre is only a translucent shade of that
-        // same jacket—not a black dot—so the lead never looks as though it changes colour at its end.
-        drawCircle(jacket, 0.56f * s, at)
-        drawCircle(Color.Black.copy(alpha = 0.18f), 0.22f * s, at)
+    private fun DrawScope.leadEnd(at: Offset, along: Offset, s: Float, jacket: Color, seated: Boolean) {
+        val delta = along - at
+        val axis = delta / delta.getDistance().coerceAtLeast(1f)
+        val shoulder = at + axis * (if (seated) .30f else 1.65f) * s
+        drawLine(jacket, shoulder, shoulder + axis * (1.65f * s), 1.75f * s, StrokeCap.Round)
+        if (seated) {
+            drawCircle(jacket, .55f * s, at)
+        } else {
+            drawLine(METAL_DARK, at, shoulder, .70f * s, StrokeCap.Round)
+            drawLine(METAL, at, at + axis * (1.1f * s), .53f * s, StrokeCap.Round)
+        }
     }
 
     private fun DrawScope.box(center: Offset, w: Float, h: Float, color: Color, radius: Float, shadow: Float = 0f) {
@@ -214,14 +216,21 @@ object ElectronicsRenderer : FieldRenderer {
             "jumper" -> {
                 val a = pins["a"] ?: return; val b = pins["b"] ?: return
                 val color = WIRES[part.str["color"]] ?: WIRES.getValue("yellow")
-                wire(arc(a, b, s), color, Cal.WIRE.toFloat() * s, s)
-                if (cam == null) { tip(a, s); tip(b, s) } else { insertedTip(a, s, color); insertedTip(b, s, color) }
+                val cable = arc(a, b, s)
+                wire(cable, color, Cal.WIRE.toFloat() * s, s)
+                leadEnd(a, cable.c1, s, color, cam != null && part.pins["a"] != null)
+                leadEnd(b, cable.c2, s, color, cam != null && part.pins["b"] != null)
             }
             "connector" -> {
                 val cap = pins["cap"] ?: return
                 val w = Cal.CAP_W.toFloat() * s; val h = Cal.CAP_H.toFloat() * s
-                pins["red"]?.let { wire(arc(cap + Offset(w * 0.3f, -h * 0.2f), it, s), WIRES.getValue("red"), 1.5f * s, s); if (cam == null) tip(it, s) else insertedTip(it, s, WIRES.getValue("red")) }
-                pins["black"]?.let { wire(arc(cap + Offset(w * 0.3f, h * 0.2f), it, s), WIRES.getValue("black"), 1.5f * s, s); if (cam == null) tip(it, s) else insertedTip(it, s, WIRES.getValue("black")) }
+                for ((pin, y) in listOf("red" to -.2f, "black" to .2f)) {
+                    val end = pins[pin] ?: continue
+                    val color = WIRES.getValue(pin)
+                    val cable = arc(cap + Offset(w * .3f, h * y), end, s)
+                    wire(cable, color, 1.5f * s, s)
+                    leadEnd(end, cable.c2, s, color, cam != null && part.pins[pin] != null)
+                }
                 box(cap, w, h, BODY, 1.6f * s, 1.2f * s)
                 drawCircle(METAL_DARK, 2.4f * s, cap + Offset(-w * 0.27f, 0f)); drawCircle(METAL, 3.1f * s, cap + Offset(w * 0.25f, 0f), style = Stroke(0.7f * s))
             }
@@ -293,41 +302,104 @@ object ElectronicsRenderer : FieldRenderer {
 
     private fun DrawScope.drawMeter(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera, ctx: RenderCtx) {
         val b = Cal.METER_BODY
-        val tl = cam.toPx(b.x, b.y); val size = Size(b.w.toFloat() * s, b.h.toFloat() * s)
-        drawRoundRect(Color.Black.copy(alpha = 0.24f), tl + Offset(1.5f * s, 2.5f * s), size, CornerRadius(6f * s))
-        drawRoundRect(Ink.forestEdge, tl + Offset(0f, .9f * s), size, CornerRadius(6f * s))
-        drawRoundRect(Color(0xFFF2E3C8), tl, size, CornerRadius(6f * s))
-        drawRoundRect(Ink.forest, tl + Offset(3f * s, 3f * s), Size(size.width - 6f * s, size.height - 6f * s), CornerRadius(4f * s))
+        val tl = cam.toPx(b.x, b.y)
+        val size = Size(b.w.toFloat() * s, b.h.toFloat() * s)
+        val bumper = CornerRadius(8f * s)
+        drawRoundRect(Color.Black.copy(alpha = 0.24f), tl + Offset(1.9f * s, 2.7f * s), size, bumper)
+        drawRoundRect(Ink.forestEdge, tl + Offset(0f, 1.2f * s), size, bumper)
+        drawRoundRect(
+            Brush.linearGradient(listOf(Color(0xFF61917E), Ink.forest, Ink.forestEdge), tl, tl + Offset(size.width, size.height)),
+            tl, size, bumper
+        )
+        val panel = tl + Offset(4f * s, 4f * s)
+        drawRoundRect(Color(0xFF222925), panel, Size(size.width - 8f * s, size.height - 8f * s), CornerRadius(5f * s))
+        for (side in listOf(2.0, b.w - 2.0)) for (i in 0 until 5) {
+            val grip = cam.toPx(b.x + side, b.y + 42.0 + i * 3.0)
+            drawLine(Ink.forestEdge, grip - Offset(1.05f * s, 0f), grip + Offset(1.05f * s, 0f), .75f * s, StrokeCap.Round)
+        }
         val lcd = Cal.METER_LCD
         val lcdTl = cam.toPx(lcd.x, lcd.y)
+        val lcdSize = Size(lcd.w.toFloat() * s, lcd.h.toFloat() * s)
         val mode = part.str["mode"] ?: "OFF"
-        val text = (ctx.facts[part.id + ".text"] as? String).orEmpty().ifBlank { if (mode == "OFF") "OFF" else "—" }
-        val face = if (text == "FUSE" || text == "OVER") Color(0xFFF6D9CB) else Color(0xFFE5EDCF)
-        drawRoundRect(face, lcdTl, Size(lcd.w.toFloat() * s, lcd.h.toFloat() * s), CornerRadius(1.5f * s))
-        label(ctx, text, cam.toPx(lcd.x + lcd.w / 2, lcd.y + lcd.h / 2), 12f * s, Ink.forestEdge, mono = true)
+        val reading = (ctx.facts[part.id + ".text"] as? String).orEmpty()
+        val face = when {
+            mode == "OFF" -> Color(0xFF87947A)
+            reading in listOf("FUSE", "OVER", "PWR") -> Ink.brandLight
+            else -> Ink.lcd
+        }
+        drawRoundRect(Color(0xFF111815), lcdTl - Offset(s, s), Size(lcdSize.width + 2 * s, lcdSize.height + 2 * s), CornerRadius(2.5f * s))
+        drawRoundRect(Brush.verticalGradient(listOf(face, face.copy(alpha = .82f)), lcdTl.y, lcdTl.y + lcdSize.height), lcdTl, lcdSize, CornerRadius(1.5f * s))
+        if (mode != "OFF") {
+            if (reading.isNotEmpty() && reading.all { it in '0'..'9' || it == '.' || it == '-' }) {
+                meterDigits(reading, lcdTl, lcdSize, s)
+                val unit = when (mode) { "V" -> "V"; "mA" -> "mA"; else -> "Ω" }
+                label(ctx, unit, cam.toPx(lcd.x + lcd.w - 6.0, lcd.y + 16.0), 4.4f * s, Ink.forestEdge, FontWeight.SemiBold)
+            } else label(ctx, reading, cam.toPx(lcd.x + lcd.w / 2, lcd.y + lcd.h / 2), 9f * s, Ink.forestEdge, mono = true)
+        }
+        label(ctx, "DIGITAL MULTIMETER", cam.toPx(b.x + b.w / 2, lcd.y + lcd.h + 6.0), 3.6f * s, Ink.paper, FontWeight.SemiBold)
         val dc = cam.toPx(Cal.METER_DIAL); val dr = Cal.METER_DIAL_R.toFloat() * s
-        drawCircle(Ink.forestEdge, dr, dc + Offset(0f, .65f * s))
-        drawCircle(Color(0xFF44675A), dr * .92f, dc)
-        drawCircle(Color(0xFF52796A), dr * .68f, dc - Offset(0f, .35f * s))
-        val modes = listOf("OFF", "V", "mA", "♪")
+        drawCircle(Color(0xFF101613), dr * 1.04f, dc + Offset(0f, .8f * s))
+        drawCircle(Brush.verticalGradient(listOf(Color(0xFF4E5C54), Color(0xFF303934)), dc.y - dr, dc.y + dr), dr * .94f, dc)
+        val modes = listOf("OFF", "V DC", "mA DC", "♪")
         val index = listOf("OFF", "V", "mA", "CONT").indexOf(mode).coerceAtLeast(0)
         modes.forEachIndexed { i, m ->
             val a = ((-225.0 + i * 90.0) * PI / 180.0).toFloat()
-            label(ctx, m, dc + Offset(cos(a), sin(a)) * (dr + 5.5f * s), 5f * s, if (i == index) Ink.glow else Ink.paper.copy(alpha = 0.75f))
+            label(ctx, m, dc + Offset(cos(a), sin(a)) * (dr + 6.2f * s), 4.3f * s, if (i == index) Ink.glow else Ink.paper.copy(alpha = 0.82f))
         }
         val a = ((-225.0 + index * 90.0) * PI / 180.0).toFloat()
-        drawLine(Ink.glow, dc, dc + Offset(cos(a), sin(a)) * (dr * 0.77f), 1.45f * s, StrokeCap.Round)
+        val direction = Offset(cos(a), sin(a))
+        drawLine(Color(0xFF202824), dc - direction * (dr * .55f), dc + direction * (dr * .72f), 7f * s, StrokeCap.Round)
+        drawLine(Color(0xFF65736A), dc - direction * (dr * .50f), dc + direction * (dr * .67f), 4.8f * s, StrokeCap.Round)
+        drawLine(Ink.glow, dc + direction * (dr * .26f), dc + direction * (dr * .72f), 1.4f * s, StrokeCap.Round)
         for ((pin, socketMm, color) in listOf(Triple("red", Cal.METER_SOCKET_RED, WIRES.getValue("red")), Triple("black", Cal.METER_SOCKET_BLACK, Color(0xFF0E1014)))) {
             val socket = cam.toPx(socketMm)
-            drawCircle(color, 3.2f * s, socket); drawCircle(Color(0xFF14171C), 1.6f * s, socket)
+            label(ctx, if (pin == "black") "COM" else "V / mA", cam.toPx(socketMm.x, socketMm.y - 8.5), 4f * s, Ink.paper, FontWeight.SemiBold)
+            drawCircle(Ink.nightLine, 4.1f * s, socket)
+            drawCircle(color, 3.3f * s, socket)
             val tipAt = pins[pin] ?: continue
             val d = socket - tipAt
             val len = max(1f, d.getDistance())
             val u = d / len
-            val handleEnd = tipAt + u * min(len * 0.8f, Cal.PROBE_HANDLE.toFloat() * s)
+            val handleEnd = tipAt + u * min(len * 0.7f, Cal.PROBE_HANDLE.toFloat() * s)
             wire(arc(handleEnd, socket, s), color, 1.6f * s, s)
-            drawLine(METAL, tipAt, tipAt + u * (3.5f * s), 0.8f * s, StrokeCap.Round)
-            drawLine(color, tipAt + u * (3.5f * s), handleEnd, 3.4f * s, StrokeCap.Round)
+            drawLine(Color(0xFF101613), socket, socket - u * (3.5f * s), 3.1f * s, StrokeCap.Round)
+            val fingerGuard = tipAt + u * min(5f * s, len * .35f)
+            drawLine(METAL, tipAt, fingerGuard, 0.84f * s, StrokeCap.Round)
+            drawLine(color, fingerGuard, handleEnd, 3.8f * s, StrokeCap.Round)
+            drawCircle(color, 2.7f * s, fingerGuard)
+            drawLine(Color.White.copy(alpha = .24f), fingerGuard, handleEnd, .75f * s, StrokeCap.Round)
+        }
+    }
+
+    private val DIGIT_SEGMENTS = intArrayOf(63, 6, 91, 79, 102, 109, 125, 7, 127, 111)
+
+    private fun DrawScope.meterDigits(reading: String, origin: Offset, lcd: Size, s: Float) {
+        val slots = reading.sumOf { if (it == '.') 0.36 else 1.0 }.toFloat()
+        val step = min(7.5f * s, (lcd.width - 15f * s) / slots)
+        val y = origin.y + 5f * s
+        val height = 12f * s
+        var x = origin.x + (lcd.width - 8f * s - step * slots) / 2
+        for (char in reading) {
+            if (char == '.') {
+                drawCircle(Ink.forestEdge, .82f * s, Offset(x, y + height))
+                x += step * .36f
+                continue
+            }
+            val w = step * .66f
+            val middle = y + height / 2
+            val bottom = y + height
+            val bits = if (char == '-') 64 else DIGIT_SEGMENTS[char - '0']
+            fun segment(bit: Int, a: Offset, b: Offset) {
+                if ((bits and (1 shl bit)) != 0) drawLine(Ink.forestEdge, a, b, 1.35f * s, StrokeCap.Round)
+            }
+            segment(0, Offset(x, y), Offset(x + w, y))
+            segment(1, Offset(x + w, y), Offset(x + w, middle))
+            segment(2, Offset(x + w, middle), Offset(x + w, bottom))
+            segment(3, Offset(x, bottom), Offset(x + w, bottom))
+            segment(4, Offset(x, middle), Offset(x, bottom))
+            segment(5, Offset(x, y), Offset(x, middle))
+            segment(6, Offset(x, middle), Offset(x + w, middle))
+            x += step
         }
     }
 
@@ -343,22 +415,6 @@ object ElectronicsRenderer : FieldRenderer {
             "rgb" -> {
                 val r = fact(ctx, part.id + ".red.brightness"); val g = fact(ctx, part.id + ".green.brightness"); val bl = fact(ctx, part.id + ".blue.brightness")
                 glow(center(pins), max(r, max(g, bl)), mix(r, g * 0.9f, bl), s)
-            }
-            "jumper", "connector" -> {
-                val mA = fact(ctx, "battery.mA")
-                if (mA <= 0.05f) return
-                val curves = ArrayList<Curve>()
-                if (part.type == "jumper") { val a = pins["a"] ?: return; val b = pins["b"] ?: return; curves.add(arc(a, b, s)) } else {
-                    val cap = pins["cap"] ?: return
-                    val w = Cal.CAP_W.toFloat() * s; val h = Cal.CAP_H.toFloat() * s
-                    pins["red"]?.let { curves.add(arc(cap + Offset(w * 0.3f, -h * 0.2f), it, s)) }
-                    pins["black"]?.let { curves.add(arc(it, cap + Offset(w * 0.3f, h * 0.2f), s)) }
-                }
-                val speed = min(2.2f, mA / 14f)
-                for (c in curves) for (i in 0 until 3) {
-                    val t = ((ctx.timeSec * speed * 0.6f + i / 3f) % 1f + 1f) % 1f
-                    drawCircle(Color(0xFFFFEC96), 0.4f * s, c.at(t))
-                }
             }
         }
     }
@@ -456,7 +512,8 @@ object ElectronicsRenderer : FieldRenderer {
         "meter" -> if (pin == "red") Cal.PROBE_REST_RED else Cal.PROBE_REST_BLACK
         else -> {
             val other = part.pins.entries.firstOrNull { it.key != pin && it.value != null }?.value?.let { Breadboard.pos(it) }
-            if (other != null) PointMm(other.x + 5.0, other.y + 6.0) else PointMm(Breadboard.WIDTH / 2, Breadboard.HEIGHT + 6.0)
+            if (other != null) PointMm(other.x + if (other.x < Breadboard.WIDTH * .67) 13.0 else -13.0, other.y + 10.0)
+            else PointMm(Breadboard.WIDTH / 2 + if (pin == "a") -9.0 else 9.0, Breadboard.HEIGHT + 6.0)
         }
     }
 
@@ -470,6 +527,9 @@ object ElectronicsRenderer : FieldRenderer {
         val up = if (part.type == "pot") 6.5f * s else 0f
         return Rect(l - pad, t - pad - up, r + pad, b + pad)
     }
+
+    override fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean =
+        part.type == "meter" && (at - camera.toPx(Cal.METER_DIAL)).getDistance() <= (Cal.METER_DIAL_R + 5).toFloat() * camera.scale
 
     override fun tagName(part: Part, hideValues: Boolean): String = when (part.type) {
         "resistor" -> if (hideValues) "Resistor" else "Resistor " + ohmsLabel(part.num["ohms"] ?: 0.0)

@@ -2,6 +2,8 @@ package com.wanadolabs.data
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +36,12 @@ actual fun prefSet(key: String, value: String) { prefs().edit().putString(key, v
 actual fun epochDay(): Long = System.currentTimeMillis() / 86_400_000L
 
 actual fun decodeImage(bytes: ByteArray): ImageBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap()
+
+private val continuityTone by lazy { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 24) }.getOrNull() }
+
+internal actual suspend fun playContinuityTone() {
+    continuityTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
+}
 
 actual suspend fun httpGet(url: String): ByteArray = withContext(Dispatchers.IO) {
     val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection

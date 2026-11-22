@@ -125,6 +125,9 @@ class CircuitSolverTest {
         val events = f.tick(s, f.simulator.solve(s), 0.0)
         assertEquals(listOf("fuse.blown"), events)
         assertEquals("FUSE", facts(s)["meter.text"])
+        f.act(s.part("meter")!!, ActionKind.TURN, 1.0)
+        assertEquals("OK", facts(s)["meter.status"])
+        near(9.0, facts(s)["meter.value"])
     }
 
     @Test fun continuityNeedsPowerOff() {
@@ -132,6 +135,17 @@ class CircuitSolverTest {
         fun beep(a: String, b: String) = facts(scene(off, feed, """{"id":"meter","type":"meter","mode":"CONT","red":"$a","black":"$b"}"""))["meter.beep"]
         assertEquals(true, beep("T+:2", "A:7")); assertEquals(true, beep("A:7", "E:7")); assertEquals(false, beep("E:7", "F:7"))
         assertEquals(false, facts(scene(power, feed, """{"id":"meter","type":"meter","mode":"CONT","red":"T+:2","black":"A:7"}"""))["meter.beep"])
+    }
+
+    @Test fun continuityMeasuresTheResistanceOfTheWholePath() {
+        val meter = """{"id":"meter","type":"meter","mode":"CONT","red":"A:7","black":"A:12"}"""
+        val low = facts(scene(res(47), meter))
+        assertEquals(true, low["meter.beep"])
+        assertEquals("47.0", low["meter.text"])
+
+        val high = facts(scene(res(470), meter))
+        assertEquals(false, high["meter.beep"])
+        assertEquals("OL", high["meter.text"])
     }
 
     @Test fun shortCircuit() {
