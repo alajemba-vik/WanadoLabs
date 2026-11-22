@@ -124,7 +124,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 /** Icons drawn with strokes rather than Unicode glyphs, so they render crisp and identical on every platform. */
-enum class Glyph { Back, Close, Restart, More, Profile, Settings, ChevronDown, ChevronRight }
+enum class Glyph { Back, Close, Restart, More, Profile, Settings, ChevronDown, ChevronRight, Home, Pencil }
 
 /** A [Glyph] on its own, for rows and accordions. [rotation] turns it, e.g. 180 for an open accordion. */
 @Composable
@@ -144,6 +144,21 @@ private fun DrawScope.drawGlyph(glyph: Glyph, color: Color, fill: Color) {
             Path().apply { moveTo(s * 0.36f, s * 0.18f); lineTo(s * 0.68f, s * 0.5f); lineTo(s * 0.36f, s * 0.82f) },
             color, style = stroke
         )
+        Glyph.Home -> {
+            // A house: roof and walls in one outline, with a door.
+            drawPath(Path().apply {
+                moveTo(s * 0.12f, s * 0.48f); lineTo(s * 0.5f, s * 0.14f); lineTo(s * 0.88f, s * 0.48f)
+            }, color, style = stroke)
+            drawPath(Path().apply {
+                moveTo(s * 0.24f, s * 0.42f); lineTo(s * 0.24f, s * 0.86f); lineTo(s * 0.76f, s * 0.86f); lineTo(s * 0.76f, s * 0.42f)
+            }, color, style = stroke)
+            drawLine(color, Offset(s * 0.5f, s * 0.86f), Offset(s * 0.5f, s * 0.64f), stroke.width, cap = StrokeCap.Round)
+        }
+        Glyph.Pencil -> {
+            drawLine(color, Offset(s * 0.2f, s * 0.8f), Offset(s * 0.72f, s * 0.28f), s * 0.2f, cap = StrokeCap.Round)
+            drawLine(color, Offset(s * 0.16f, s * 0.84f), Offset(s * 0.26f, s * 0.74f), s * 0.1f, cap = StrokeCap.Round)
+            drawLine(color, Offset(s * 0.76f, s * 0.24f), Offset(s * 0.84f, s * 0.16f), s * 0.2f, cap = StrokeCap.Round)
+        }
         Glyph.Back -> drawPath(
             Path().apply {
                 moveTo(s * 0.64f, s * 0.08f)

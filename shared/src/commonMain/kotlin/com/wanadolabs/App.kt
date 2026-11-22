@@ -79,7 +79,11 @@ fun App() {
 
     // Each destination paints edge to edge and insets its own controls.
     BoxWithConstraints(Modifier.fillMaxSize().background(Ink.ink)) {
-      androidx.compose.runtime.CompositionLocalProvider(com.wanadolabs.ui.components.LocalCompact provides (maxWidth < com.wanadolabs.ui.components.COMPACT_WIDTH)) {
+      val expanded = maxWidth >= com.wanadolabs.ui.components.EXPANDED_WIDTH
+      androidx.compose.runtime.CompositionLocalProvider(
+          com.wanadolabs.ui.components.LocalCompact provides (maxWidth < com.wanadolabs.ui.components.COMPACT_WIDTH),
+          com.wanadolabs.ui.components.LocalExpanded provides expanded
+      ) {
         PlatformBackHandler(nav.stack.size > 1 && nav.current !is Screen.Lab) { nav.back() }
         // The loading screen fades into the app rather than cutting to it.
         Crossfade(state, animationSpec = tween(320), label = "app-state") { shown -> when {
@@ -115,6 +119,8 @@ fun App() {
                     val lab = (if (back) initialState.last() else targetState.last()) is Screen.Lab
                     when {
                         com.wanadolabs.ui.theme.Motion.reduced -> EnterTransition.None togetherWith ExitTransition.None
+                        // On a desktop the sidebar stays put and only the page changes, as in a web app.
+                        expanded && !lab -> fadeIn(tween(140)) togetherWith fadeOut(tween(140))
                         forward && lab -> slideInVertically(move) { it } togetherWith slideOutVertically(move) { -it / 10 }
                         back && lab -> slideInVertically(move) { -it / 10 } togetherWith slideOutVertically(move) { it }
                         forward -> slideInHorizontally(move) { it } togetherWith slideOutHorizontally(move) { -it / 4 }
@@ -123,7 +129,22 @@ fun App() {
                     }.apply { targetContentZIndex = if (back) -1f else 1f }
                 },
                 label = "screens"
-            ) { stack -> when (val screen = stack.last()) {
+            ) { stack -> val screen = stack.last()
+              // Desktop: every screen but a lab sits beside the sidebar.
+              if (expanded && screen !is Screen.Lab) androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                  com.wanadolabs.ui.components.WorkshopSidebar(screen, { nav.goTo(it) })
+                  com.wanadolabs.ui.components.SidebarDivider()
+                  Box(Modifier.weight(1f).fillMaxSize()) { ScreenFor(screen, nav) }
+              } else ScreenFor(screen, nav)
+            }
+        } }
+      }
+    }
+}
+
+@Composable
+private fun ScreenFor(screen: Screen, nav: Navigator) {
+                when (screen) {
                 is Screen.Home -> HomeScreen(
                     onOpenField = { nav.open(Screen.Pathway(it)) },
                     onOpenLab = { nav.open(Screen.Lab(it)) },
@@ -140,10 +161,7 @@ fun App() {
                     onOpenSettings = { nav.open(Screen.Settings) },
                     mode = when (screen.mode) { "signup" -> ProfileMode.SIGN_UP; "signin" -> ProfileMode.SIGN_IN; else -> ProfileMode.OVERVIEW }
                 )
-            } }
-        } }
-      }
-    }
+                }
 }
 
 /** A screen whose background fills the display while its content stays clear of the notch and system bars. */

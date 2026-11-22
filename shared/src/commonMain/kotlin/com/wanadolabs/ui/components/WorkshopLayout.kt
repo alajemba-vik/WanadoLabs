@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.progressSemantics
@@ -52,22 +54,68 @@ val LocalCompact = compositionLocalOf { false }
 val COMPACT_WIDTH = 600.dp
 
 /**
+ * True on a desktop browser, tablet in landscape or any screen at least [EXPANDED_WIDTH] wide. There the
+ * app shows its sidebar ([WorkshopSidebar]) and pages may add a right-hand rail. Provided once in App.
+ */
+val LocalExpanded = compositionLocalOf { false }
+
+/** Width from which the app uses its desktop layout: sidebar, centre column and right rail. */
+val EXPANDED_WIDTH = 1024.dp
+
+/** Width of the right-hand rail on wide pages. */
+private val ASIDE_WIDTH = 340.dp
+
+/**
  * Every full screen outside a lab is a WorkshopPage: paper background edge to edge, content clear of the
  * notch and system bars, [Space.screen] side margins and [Space.section] between sections.
+ *
+ * [header] (usually a [WorkshopHeader]) spans the full width above everything else.
+ * [aside] is the page's right-hand rail (progress, next lab, account). When there is room it sits beside
+ * the main column, as on a desktop; on narrower screens it follows the main content in one column.
  */
 @Composable
-fun WorkshopPage(maxWidth: Dp = 1040.dp, content: @Composable ColumnScope.() -> Unit) {
+fun WorkshopPage(
+    maxWidth: Dp = 1040.dp,
+    header: (@Composable () -> Unit)? = null,
+    aside: (@Composable ColumnScope.() -> Unit)? = null,
+    asideFirstWhenStacked: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    // Inside BoxWithConstraints `maxWidth` means the space available, so keep the page's cap under its own name.
+    val cap = maxWidth
     Box(Modifier.fillMaxSize().background(Ink.paper)) {
-        Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState()).padding(horizontal = Space.screen, vertical = Space.screenTop),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            val wide = LocalExpanded.current
+            val side = aside != null && maxWidth >= 880.dp
+            // On a wide screen the page breathes: bigger margins, and the content column caps at a readable width.
+            val margin = if (wide) Space.xxxl else Space.screen
             Column(
-                Modifier.widthIn(max = maxWidth).fillMaxWidth().padding(bottom = Space.xl),
-                verticalArrangement = Arrangement.spacedBy(Space.section),
-                content = content
-            )
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = margin, vertical = if (wide) Space.xxl else Space.screenTop),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val pageWidth = if (side) cap + ASIDE_WIDTH else cap
+                // The header spans the page above both columns, so a title never ends up below the rail.
+                if (header != null) Box(Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.section)) { header() }
+                if (side) {
+                    Row(
+                        Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.xl),
+                        horizontalArrangement = Arrangement.spacedBy(Space.xxxl)
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.section), content = content)
+                        Column(Modifier.width(ASIDE_WIDTH), verticalArrangement = Arrangement.spacedBy(Space.lg), content = aside!!)
+                    }
+                } else {
+                    Column(
+                        Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.xl),
+                        verticalArrangement = Arrangement.spacedBy(Space.section)
+                    ) {
+                        if (aside != null && asideFirstWhenStacked) aside()
+                        content()
+                        if (aside != null && !asideFirstWhenStacked) aside()
+                    }
+                }
+            }
         }
     }
 }
@@ -78,8 +126,11 @@ fun WorkshopHeader(title: String, onBack: () -> Unit, trailing: @Composable () -
         Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.inline)
     ) {
-        CircleButton("Back", Glyph.Back, onBack, fill = Ink.paper2)
-        Txt(title, Type.title, modifier = Modifier.weight(1f))
+        // With the sidebar on screen, every destination is one click away, so pages skip the back button
+        // and show their title large, like a desktop app.
+        val wide = LocalExpanded.current
+        if (!wide) CircleButton("Back", Glyph.Back, onBack, fill = Ink.paper2)
+        Txt(title, if (wide) Type.displayLg else Type.title, modifier = Modifier.weight(1f))
         trailing()
     }
 }

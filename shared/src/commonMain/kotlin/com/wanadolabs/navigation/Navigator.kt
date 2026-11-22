@@ -46,6 +46,8 @@ class Navigator(initial: Screen = Screen.Home, private val onRouteChanged: (Stri
     private fun publish() = onRouteChanged(current.route())
     fun open(screen: Screen) { stack = stack + screen; publish() }
     fun replace(screen: Screen) { stack = stack.dropLast(1) + screen; publish() }
+    /** Jumps to a top-level destination from the desktop sidebar: Home alone, or Home with that one screen on top. */
+    fun goTo(screen: Screen) { stack = if (screen is Screen.Home) listOf(Screen.Home) else listOf(Screen.Home, screen); publish() }
     fun back(): Boolean {
         if (stack.size <= 1) return false
         stack = stack.dropLast(1)
