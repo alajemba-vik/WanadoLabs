@@ -119,14 +119,17 @@ fun App() {
                     val lab = (if (back) initialState.last() else targetState.last()) is Screen.Lab
                     when {
                         com.wanadolabs.ui.theme.Motion.reduced -> EnterTransition.None togetherWith ExitTransition.None
-                        // On a desktop the sidebar stays put and only the page changes, as in a web app.
-                        expanded && !lab -> fadeIn(tween(140)) togetherWith fadeOut(tween(140))
+                        // Desktop: the new page fades in on top while the old one stays fully opaque beneath it,
+                        // and the old one only goes once the new one is solid. A plain cross-fade let the dark app
+                        // background show through halfway, like the lights dipping. The sidebar is identical
+                        // on both pages, so it doesn't move at all.
+                        expanded && !lab -> fadeIn(tween(160)) togetherWith fadeOut(tween(1, delayMillis = 160))
                         forward && lab -> slideInVertically(move) { it } togetherWith slideOutVertically(move) { -it / 10 }
                         back && lab -> slideInVertically(move) { -it / 10 } togetherWith slideOutVertically(move) { it }
                         forward -> slideInHorizontally(move) { it } togetherWith slideOutHorizontally(move) { -it / 4 }
                         back -> slideInHorizontally(move) { -it / 4 } togetherWith slideOutHorizontally(move) { it }
                         else -> fadeIn(tween(180)) togetherWith fadeOut(tween(180))   // replace: lab to next lab, same kind of screen
-                    }.apply { targetContentZIndex = if (back) -1f else 1f }
+                    }.apply { targetContentZIndex = if (back && !(expanded && !lab)) -1f else 1f }
                 },
                 label = "screens"
             ) { stack -> val screen = stack.last()
