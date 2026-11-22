@@ -80,6 +80,11 @@ import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.floatingShadow
 import com.wanadolabs.utils.megabytes
+import com.wanadolabs.ui.components.LocalCompact
+import com.wanadolabs.ui.components.GlyphIcon
+import com.wanadolabs.data.prefGet
+import com.wanadolabs.data.prefSet
+import androidx.compose.ui.semantics.Role
 
 /** Lab ids that start with this are the person's own labs (see UserLabsRepository), not catalog labs. */
 const val USER_LAB_PREFIX = "user:"
@@ -193,19 +198,29 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                 if (model.lab.instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed) {
                     LabTools(model, ui, meterExpanded, onToggleMeter = { meterExpanded = !meterExpanded })
                 }
-                Box(Modifier.fillMaxWidth().weight(1f)) {
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                    // A phone held sideways moves the parts rack to the right, so the guide sits at the bottom
+                    // left and leaves the rack clear.
+                    val side = com.wanadolabs.ui.bench.trayOnSide(maxWidth, maxHeight)
+                    val rackEnd = if (side) com.wanadolabs.ui.bench.TRAY_SIDE_WIDTH else 0.dp
                     val showGuide = !model.detailOpen && ui.text.isNotBlank() && !(ui.completed && !model.resultDismissed)
                     BenchView(model, reserveGuideSpace = narrow && !focusWorkshop)
+                    RotateHint(
+                        show = LocalCompact.current && maxHeight > maxWidth && model.coach == null && !ui.completed,
+                        rotated = side,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = Space.sm)
+                    )
                     if (showGuide) {
                         LabGuide(
                             model, ui, modifier = Modifier.align(Alignment.BottomStart)
-                                .padding(start = Space.md, end = Space.md, bottom = Dim.tray + Space.sm)
+                                .padding(start = Space.md, end = Space.md + rackEnd, bottom = if (side) Space.md else Dim.tray + Space.sm)
                                 .widthIn(max = if (narrow) 440.dp else 322.dp)
                                 .fillMaxWidth()
-                                .heightIn(max = guideHeight)
+                                // Sideways the bench is short but has no rack below it, so the card may use its full height.
+                                .heightIn(max = if (side) (maxHeight - Space.xxl).coerceAtLeast(120.dp) else guideHeight)
                         )
                     }
-                    if (model.detailOpen) DetailPanel(model, Modifier.align(Alignment.CenterEnd))
+                    if (model.detailOpen) DetailPanel(model, Modifier.align(Alignment.CenterEnd).padding(end = rackEnd))
                     model.lab.instrument?.let { instrument ->
                         val duration = if (Motion.reduced) 0 else 150
                         androidx.compose.animation.AnimatedVisibility(
@@ -250,6 +265,38 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
         model.coach?.let { CoachOverlay(it, model::advanceCoach, model::skipCoach) }
     }
 }
+
+/**
+ * A one-time nudge on a phone held upright: the bench has more room sideways. It goes after a few seconds,
+ * when tapped, or as soon as the phone is turned, and never comes back. Portrait still works fully.
+ */
+@Composable
+private fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
+    var pending by remember { mutableStateOf(prefGet(ROTATE_HINT_KEY) != "seen") }
+    fun done() { pending = false; prefSet(ROTATE_HINT_KEY, "seen") }
+    // Turning the phone is the hint working: no need to show it again.
+    LaunchedEffect(rotated) { if (rotated && pending) done() }
+    val visible = pending && show
+    LaunchedEffect(visible) { if (visible) { kotlinx.coroutines.delay(6000); done() } }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible, modifier = modifier,
+        enter = fadeIn(tween(if (Motion.reduced) 0 else 200)), exit = fadeOut(tween(if (Motion.reduced) 0 else 200))
+    ) {
+        val shape = RoundedCornerShape(50)
+        Row(
+            Modifier.clip(shape).background(Ink.surface).border(Border.hairline, Ink.line, shape)
+                .clickable(role = Role.Button, onClickLabel = "Dismiss") { done() }
+                .padding(horizontal = Space.lg, vertical = Space.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.sm)
+        ) {
+            GlyphIcon(Glyph.Rotate, 22.dp, Ink.forest)
+            Txt("Turn your phone sideways for a bigger bench", Type.caption, Ink.forest)
+        }
+    }
+}
+
+private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
 
 @Composable
 private fun LabGuide(model: LabViewModel, ui: LabUi, modifier: Modifier) {

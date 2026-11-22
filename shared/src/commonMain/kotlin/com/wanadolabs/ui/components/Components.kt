@@ -124,7 +124,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 /** Icons drawn with strokes rather than Unicode glyphs, so they render crisp and identical on every platform. */
-enum class Glyph { Back, Close, Restart, More, Profile, Settings, ChevronDown, ChevronRight, Home, Pencil }
+enum class Glyph { Back, Close, Restart, More, Profile, Settings, ChevronDown, ChevronRight, Home, Pencil, Rotate }
 
 /** A [Glyph] on its own, for rows and accordions. [rotation] turns it, e.g. 180 for an open accordion. */
 @Composable
@@ -153,6 +153,13 @@ private fun DrawScope.drawGlyph(glyph: Glyph, color: Color, fill: Color) {
                 moveTo(s * 0.24f, s * 0.42f); lineTo(s * 0.24f, s * 0.86f); lineTo(s * 0.76f, s * 0.86f); lineTo(s * 0.76f, s * 0.42f)
             }, color, style = stroke)
             drawLine(color, Offset(s * 0.5f, s * 0.86f), Offset(s * 0.5f, s * 0.64f), stroke.width, cap = StrokeCap.Round)
+        }
+        Glyph.Rotate -> {
+            // A phone on its side with an arrow curling round it: "turn your phone".
+            drawRoundRect(color, Offset(s * 0.14f, s * 0.36f), androidx.compose.ui.geometry.Size(s * 0.6f, s * 0.38f),
+                androidx.compose.ui.geometry.CornerRadius(s * 0.07f), style = Stroke(s * 0.1f))
+            drawArc(color, 200f, 120f, false, Offset(s * 0.28f, s * 0.06f), androidx.compose.ui.geometry.Size(s * 0.62f, s * 0.5f), style = Stroke(s * 0.1f, cap = StrokeCap.Round))
+            drawPath(Path().apply { moveTo(s * 0.78f, s * 0.08f); lineTo(s * 0.9f, s * 0.24f); lineTo(s * 0.7f, s * 0.26f); close() }, color)
         }
         Glyph.Pencil -> {
             drawLine(color, Offset(s * 0.2f, s * 0.8f), Offset(s * 0.72f, s * 0.28f), s * 0.2f, cap = StrokeCap.Round)
