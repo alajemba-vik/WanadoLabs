@@ -105,7 +105,8 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     val shape = RoundedCornerShape(Dim.radiusMd)
     Box(modifier.width(IntrinsicSize.Max).height(BUTTON_FACE + Border.buttonEdge + 1.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(BUTTON_FACE).clip(shape)
+            // As tall as a PushButton's face plus its lower edge, so the two look the same height side by side.
+            Modifier.fillMaxWidth().height(BUTTON_FACE + Border.buttonEdge).clip(shape)
                 .background(if (pressed && enabled) Ink.canvasWarm else Ink.surface)
                 .border(Border.outline, if (enabled) Ink.forest.copy(alpha = .55f) else Ink.line, shape)
                 .clickable(source, null, enabled = enabled, role = Role.Button, onClick = onClick),

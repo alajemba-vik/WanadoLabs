@@ -99,9 +99,10 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
             AppConfig.accountsEnabled && form == ProfileMode.OVERVIEW -> Card {
                 Txt("WanadoLabs account", Type.title)
                 Txt("An account keeps the labs you make in Lab Studio and shows them on every device. Your progress is saved on this device either way.", Type.body, Ink.ink2)
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    WorkshopAction("Create account", { form = ProfileMode.SIGN_UP })
-                    QuietButton("Sign in", { form = ProfileMode.SIGN_IN })
+                // Equal halves of the card, so a short label like "Sign in" doesn't make a stubby button.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    WorkshopAction("Create account", { form = ProfileMode.SIGN_UP }, Modifier.weight(1f))
+                    QuietButton("Sign in", { form = ProfileMode.SIGN_IN }, Modifier.weight(1f))
                 }
             }
             AppConfig.accountsEnabled -> SignInForm(form == ProfileMode.SIGN_UP, onSwitch = { form = it }, onDone = {})
