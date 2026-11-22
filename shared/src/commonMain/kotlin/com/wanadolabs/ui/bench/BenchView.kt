@@ -75,6 +75,9 @@ private class DragState {
     var placement: Grab? = null
     var placementStep: Int = -1
     var snap: PlacementSnap? = null
+    /** Where each loose lead end is drawn, keyed "partId.pin". They chase their target so wires swing and settle. */
+    val trail = HashMap<String, Offset>()
+    var trailTime = -1f
 }
 
 private data class PlacementSnap(val part: Part, val sockets: List<String>, val at: Float)
@@ -553,6 +556,10 @@ private fun buildViews(vm: LabViewModel, t: Tray, dp: Float, drag: DragState): L
     val fitW = if (t.side) t.thickness - 30 * dp else t.slot - 14 * dp
     val fitH = if (t.side) t.slot - 40 * dp else 40 * dp
     val grab = drag.grab
+    // Loose lead ends move like real wire: they lag behind and settle rather than teleporting.
+    val dt = if (drag.trailTime < 0f) 0f else (vm.time - drag.trailTime).coerceIn(0f, .1f)
+    drag.trailTime = vm.time
+    val follow = if (Motion.reduced) 1f else 1f - kotlin.math.exp(-dt * 9f)
     for (p in scene.parts) {
         val type = vm.field.partTypes[p.type]
         val pins = LinkedHashMap<String, Offset>()
@@ -568,6 +575,7 @@ private fun buildViews(vm: LabViewModel, t: Tray, dp: Float, drag: DragState): L
             for ((name, mm) in natural) pins[name] = origin + Offset(((mm.x - anchor.x) * s).toFloat(), ((mm.y - anchor.y) * s).toFloat())
         } else if (p.inTray && heldPin == null) {
             tray = true
+            drag.trail.keys.removeAll { it.startsWith(p.id + ".") }
             val i = inTray.indexOf(p)
             val natural = vm.renderer.naturalPins(p)
             val unitPins = natural.mapValues { (_, mm) -> Offset(mm.x.toFloat(), mm.y.toFloat()) }
@@ -580,8 +588,21 @@ private fun buildViews(vm: LabViewModel, t: Tray, dp: Float, drag: DragState): L
                 val socket = p.pins[name]
                 pins[name] = when {
                     heldPin != null && heldPin.pin == name -> drag.pos
-                    socket != null -> vm.field.socketPos(scene.workspace, socket)?.let { cam.toPx(it) } ?: continue
-                    else -> cam.toPx(vm.renderer.restPin(p, name, scene))
+                    // Remember plugged-in ends too, so a lead pulled out starts swinging from its hole.
+                    socket != null -> vm.field.socketPos(scene.workspace, socket)?.let { cam.toPx(it) }?.also { drag.trail[p.id + "." + name] = it } ?: continue
+                    else -> {
+                        // A loose end. While another end of this part is in your hand it hangs below that end,
+                        // the way a lead dangles from a clip you're holding; otherwise it rests on the table.
+                        val natural = vm.renderer.naturalPins(p)
+                        val held = (grab as? Grab.Pin)?.takeIf { it.part === p && drag.moved && !drag.trayScrolling }
+                        val target = if (held != null && natural[name] != null && natural[held.pin] != null) {
+                            val a = natural.getValue(held.pin); val b = natural.getValue(name)
+                            drag.pos + Offset(((b.x - a.x) * cam.scale * .6).toFloat(), ((b.y - a.y) * cam.scale * .4).toFloat() + 10f * cam.scale)
+                        } else cam.toPx(vm.renderer.restPin(p, name, scene))
+                        val key = p.id + "." + name
+                        val was = drag.trail[key] ?: if (held != null) drag.pos else target
+                        (was + (target - was) * follow).also { drag.trail[key] = it }
+                    }
                 }
             }
         }
