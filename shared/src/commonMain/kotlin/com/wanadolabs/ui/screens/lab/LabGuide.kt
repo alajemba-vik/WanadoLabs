@@ -2,7 +2,7 @@ package com.wanadolabs.ui.screens.lab
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -51,6 +51,15 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.raisedShadow
 import kotlin.math.roundToInt
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.contentDescription
+import com.wanadolabs.ui.components.GlyphIcon
+import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.theme.Motion
 
 @Composable
 internal fun BoxWithConstraintsScope.LabGuideOverlay(
@@ -96,7 +105,9 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     val surface = RoundedCornerShape(Dim.radiusCard)
 
     WorkshopCard(placement.width(width).heightIn(max = maxCardHeight).onSizeChanged { cardHeight = it.height }.raisedShadow(surface)) {
-        Column(Modifier.padding(horizontal = Space.md, vertical = Space.xs)) {
+        // New text grows or shrinks the card smoothly, with a soft settle, instead of snapping.
+        Column(Modifier.animateContentSize(if (Motion.reduced) snap() else spring(dampingRatio = .85f, stiffness = 380f))
+            .padding(horizontal = Space.md, vertical = Space.xs)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 if (model.puffPuffOn) {
                     if (canHint) TappableMascot(ui.pose, 36.dp, model::toggleHint, milestone = ui.step)
@@ -110,15 +121,17 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                     },
                     Type.bodyStrong, Ink.forest, Modifier.weight(1f), maxLines = 1
                 )
-                CircleButton(
-                    if (docked) "Move guide to top" else "Dock guide below",
-                    Glyph.Grip,
-                    { location = if (docked) Offset(margin, margin) else null },
-                    modifier = Modifier.pointerInput(Unit) {
-                        detectDragGesturesAfterLongPress { change, delta -> change.consume(); onDrag(delta) }
-                    },
-                    fill = Ink.canvasWarm, size = Dim.touch
-                )
+                // A plain grip: drag it to move the card anywhere on the bench. Tapping (or a screen
+                // reader's activate) still swaps between docked at the bottom and the top.
+                Box(
+                    Modifier.size(Dim.touch).clip(RoundedCornerShape(Dim.radiusSm))
+                        .pointerInput(Unit) { detectDragGestures { change, delta -> change.consume(); onDrag(delta) } }
+                        .clickable(role = Role.Button, onClickLabel = if (docked) "Move guide to top" else "Dock guide below") {
+                            location = if (docked) Offset(margin, margin) else null
+                        }
+                        .semantics { contentDescription = "Move the guide" },
+                    contentAlignment = Alignment.Center
+                ) { GlyphIcon(Glyph.Grip, 20.dp, Ink.muted) }
             }
 
             Column(
@@ -151,7 +164,8 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                         GuideAction("Current step", { review = null })
                     } else if (!ui.completed) {
                         if (canHint) GuideAction(if (model.hintOpen) "Hide hint" else "Hint", model::toggleHint)
-                        if (ui.canContinue) GuideAction("Continue", { model.continueStep(ui.step) })
+                        // The one main action gets a real button; everything else stays a quiet text button.
+                        if (ui.canContinue) PushButton("Continue", { model.continueStep(ui.step) }, fillOnCompact = false)
                     }
                 }
             }
@@ -159,10 +173,12 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     }
 }
 
+/** A quiet text button in the guide: forest text, with room around it so the press highlight has a shape. */
 @Composable
 private fun GuideAction(label: String, click: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.heightIn(min = Dim.touch).clickable(role = Role.Button, onClick = click),
+        modifier.heightIn(min = Dim.touch).clip(RoundedCornerShape(Dim.radiusSm))
+            .clickable(role = Role.Button, onClick = click).padding(horizontal = Space.sm),
         verticalAlignment = Alignment.CenterVertically
-    ) { Txt(label, Type.caption, Ink.electricDark) }
+    ) { Txt(label, Type.bodyStrong.copy(fontSize = Type.caption.fontSize), Ink.forest) }
 }
