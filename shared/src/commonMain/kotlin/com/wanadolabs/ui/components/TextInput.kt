@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
+import com.wanadolabs.ui.theme.Space
 
 /** A labelled text box in the app's paper style. The label sits above, so it never hides what was typed. */
 @Composable
@@ -57,7 +58,7 @@ fun TextInput(
     var focused by remember { mutableStateOf(false) }
     var reveal by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(Dim.radiusSm)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         if (label.isNotEmpty()) Txt(label.uppercase(), Type.label, Ink.muted)
         BasicTextField(
             value = value,
@@ -74,10 +75,10 @@ fun TextInput(
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = Dim.touch + 4.dp).clip(shape).background(Ink.paper)
                         .border(if (focused) 2.dp else 1.5.dp, if (focused) Ink.brand else Ink.line, shape)
-                        .padding(start = 14.dp, end = if (password) 4.dp else 14.dp),
+                        .padding(start = Space.md, end = if (password) Space.xs else Space.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                    Box(Modifier.weight(1f).padding(vertical = Space.md)) {
                         if (value.isEmpty() && placeholder.isNotEmpty()) Txt(placeholder, Type.body, Ink.muted.copy(alpha = 0.7f))
                         inner()
                     }

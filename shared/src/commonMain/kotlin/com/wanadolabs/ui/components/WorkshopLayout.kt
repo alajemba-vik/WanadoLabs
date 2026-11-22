@@ -34,21 +34,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.theme.Border
+import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
+import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
 
+/**
+ * Every full screen outside a lab is a WorkshopPage: paper background edge to edge, content clear of the
+ * notch and system bars, [Space.screen] side margins and [Space.section] between sections.
+ */
 @Composable
 fun WorkshopPage(maxWidth: Dp = 1040.dp, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Ink.paper)) {
         Column(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+                .verticalScroll(rememberScrollState()).padding(horizontal = Space.screen, vertical = Space.screenTop),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
-                Modifier.widthIn(max = maxWidth).fillMaxWidth().padding(bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                Modifier.widthIn(max = maxWidth).fillMaxWidth().padding(bottom = Space.xl),
+                verticalArrangement = Arrangement.spacedBy(Space.section),
                 content = content
             )
         }
@@ -59,7 +66,7 @@ fun WorkshopPage(maxWidth: Dp = 1040.dp, content: @Composable ColumnScope.() -> 
 fun WorkshopHeader(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(Space.inline)
     ) {
         CircleButton("Back", Glyph.Back, onBack, fill = Ink.paper2)
         Txt(title, Type.title, modifier = Modifier.weight(1f))
@@ -67,15 +74,16 @@ fun WorkshopHeader(title: String, onBack: () -> Unit, trailing: @Composable () -
     }
 }
 
+/** The one card style: surface fill, [Dim.radiusCard] corners, hairline border, no shadow. Never nest one in another. */
 @Composable
 fun WorkshopCard(
     modifier: Modifier = Modifier,
     tint: Color = Ink.surface,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(Dim.radiusCard)
     Column(
-        modifier.clip(shape).background(tint).border(1.dp, Ink.line.copy(alpha = .72f), shape),
+        modifier.clip(shape).background(tint).border(Border.hairline, Ink.line.copy(alpha = .72f), shape),
         content = content
     )
 }
@@ -83,7 +91,7 @@ fun WorkshopCard(
 @Composable
 fun BenchProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
     val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Txt("$done of $total labs complete", Type.caption, Ink.ink2)
         val shape = RoundedCornerShape(50)
         Box(Modifier.fillMaxWidth().height(6.dp).clip(shape).background(Ink.ink.copy(alpha = .13f)).progressSemantics(fraction)) {
@@ -104,6 +112,6 @@ fun WorkshopSwitch(checked: Boolean) {
     val thumb by animateDpAsState(if (checked) 18.dp else 0.dp, tween(duration))
     val track by animateColorAsState(if (checked) Ink.forest else Ink.line, tween(duration))
     Box(Modifier.size(46.dp, 28.dp).clip(CircleShape).background(track), contentAlignment = Alignment.CenterStart) {
-        Box(Modifier.offset(x = thumb).padding(4.dp).size(20.dp).clip(CircleShape).background(Ink.surface))
+        Box(Modifier.offset(x = thumb).padding(Space.xs).size(20.dp).clip(CircleShape).background(Ink.surface))
     }
 }
