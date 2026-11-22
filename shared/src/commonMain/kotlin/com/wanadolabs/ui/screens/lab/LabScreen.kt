@@ -73,6 +73,8 @@ import com.wanadolabs.ui.components.WorkshopObject
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.TappableMascot
 import com.wanadolabs.ui.theme.Dim
+import com.wanadolabs.ui.theme.Space
+import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
@@ -182,10 +184,10 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                     LabToolbar(model, ui, labs.size, requestLeave, onMore = { controlsOpen = true })
                 } else {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud),
                         horizontalArrangement = Arrangement.End
                     ) {
-                        CircleButton("Workbench controls", Glyph.More, { controlsOpen = true })
+                        CircleButton("Lab options", Glyph.More, { controlsOpen = true })
                     }
                 }
                 if (model.lab.instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed) {
@@ -197,7 +199,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                     if (showGuide) {
                         LabGuide(
                             model, ui, modifier = Modifier.align(Alignment.BottomStart)
-                                .padding(start = 12.dp, end = 12.dp, bottom = Dim.tray + 7.dp)
+                                .padding(start = Space.md, end = Space.md, bottom = Dim.tray + Space.sm)
                                 .widthIn(max = if (narrow) 440.dp else 322.dp)
                                 .fillMaxWidth()
                                 .heightIn(max = guideHeight)
@@ -208,7 +210,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                         val duration = if (Motion.reduced) 0 else 150
                         androidx.compose.animation.AnimatedVisibility(
                             visible = meterExpanded,
-                            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 14.dp),
+                            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = Space.md),
                             enter = fadeIn(tween(duration)), exit = fadeOut(tween(duration))
                         ) {
                             InstrumentDetails(instrument, ui.facts, ui.goalMet)
@@ -273,18 +275,19 @@ private fun LabGuide(model: LabViewModel, ui: LabUi, modifier: Modifier) {
 @Composable
 private fun LabToolbar(vm: LabViewModel, ui: LabUi, total: Int, onBack: () -> Unit, onMore: () -> Unit) {
     val done = if (ui.completed) ui.pips.size else ui.step
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(Dim.radiusCard)
     val field = AppModule.content.catalog?.field(vm.field.id)?.title ?: vm.field.id
-    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+    // Space.hud below the safe area keeps the bar clear of the Dynamic Island / notch rather than touching it.
+    Box(Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud, bottom = Space.xs), contentAlignment = Alignment.Center) {
         Row(
             Modifier.widthIn(max = 660.dp).fillMaxWidth()
-                .clip(shape).background(Ink.surface).border(1.dp, Ink.line.copy(alpha = .65f), shape)
-                .padding(horizontal = 6.dp, vertical = 5.dp),
+                .clip(shape).background(Ink.surface).border(Border.hairline, Ink.line.copy(alpha = .65f), shape)
+                .padding(horizontal = Space.sm, vertical = Space.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
+            horizontalArrangement = Arrangement.spacedBy(Space.sm)
         ) {
             CircleButton("Back", Glyph.Back, onBack, fill = Ink.canvasWarm, size = Dim.touch)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 val index = if (vm.info.id.startsWith(USER_LAB_PREFIX)) "My lab" else "Lab ${vm.info.order} of $total"
                 Txt("$field · $index", Type.caption, Ink.forest, maxLines = 1)
                 Txt(vm.lab.title, Type.title, Ink.ink, maxLines = 1)
@@ -299,9 +302,9 @@ private fun LabToolbar(vm: LabViewModel, ui: LabUi, total: Int, onBack: () -> Un
 @Composable
 private fun LabTools(vm: LabViewModel, ui: LabUi, meterExpanded: Boolean, onToggleMeter: () -> Unit) {
     FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         vm.lab.instrument?.let { InstrumentChip(it, ui.facts, ui.goalMet, meterExpanded, onToggleMeter) }
         ui.recover.forEachIndexed { i, label -> QuietButton(label, { vm.recover(i) }) }
@@ -314,7 +317,7 @@ private fun CoachOverlay(prompt: CoachPrompt, advance: () -> Unit, skip: () -> U
     LabPanel(prompt.title, close = skip) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Space.md)
         ) {
             Mascot(prompt.pose, 64.dp)
             Txt(prompt.text, Type.body, Ink.ink2, Modifier.weight(1f))
@@ -332,8 +335,8 @@ private fun DetailPanel(vm: LabViewModel, modifier: Modifier = Modifier) {
     val panelShape = RoundedCornerShape(topStart = Dim.radiusLg, bottomStart = Dim.radiusLg)
     Column(
         modifier.fillMaxHeight().widthIn(max = 420.dp).fillMaxWidth(.92f).floatingShadow(panelShape).clip(panelShape).background(Ink.paper)
-            .verticalScroll(rememberScrollState()).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .verticalScroll(rememberScrollState()).padding(Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Txt(text.name, Type.displayLg, modifier = Modifier.weight(1f))
@@ -353,11 +356,11 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().background(Ink.ink.copy(alpha = 0.60f)).pointerInput(Unit) { detectTapGestures { } })
         Column(
-            Modifier.safeDrawingPadding().padding(16.dp).widthIn(max = 470.dp).fillMaxWidth()
+            Modifier.safeDrawingPadding().padding(Space.lg).widthIn(max = 470.dp).fillMaxWidth()
                 .graphicsLayer { alpha = amount; translationY = (1f - amount) * 10.dp.toPx() }
                 .floatingShadow(RoundedCornerShape(Dim.radiusLg)).clip(RoundedCornerShape(Dim.radiusLg)).background(Ink.paper)
-                .verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally
+                .verticalScroll(rememberScrollState()).padding(Space.xl),
+            verticalArrangement = Arrangement.spacedBy(Space.md), horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(Modifier.size(width = 180.dp, height = 114.dp), contentAlignment = Alignment.Center) {
                 WorkshopArt(WorkshopObject.Badge, Modifier.size(106.dp).align(if (vm.puffPuffOn) Alignment.CenterStart else Alignment.Center))
@@ -375,7 +378,7 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
                 Type.caption, Ink.muted, align = TextAlign.Center
             )
             WorkshopAction(if (onNext != null) "Next lab" else "Back to workshop", onNext ?: onBack)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 QuietButton("Replay", { vm.restart() }, Modifier.width(105.dp))
                 QuietButton("Inspect build", { vm.resultDismissed = true }, Modifier.width(142.dp))
             }
@@ -387,7 +390,7 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
 @Composable
 private fun RevealStars(stars: Int) {
     val still = Motion.reduced
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         repeat(3) { i ->
             var landed by remember { mutableStateOf(still) }
             LaunchedEffect(still) {
@@ -408,8 +411,8 @@ private fun RevealStars(stars: Int) {
 @Composable
 private fun PreparingLab(error: String, done: Long, total: Long, onCancel: () -> Unit, onRetry: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally
+        Modifier.fillMaxSize().safeDrawingPadding().padding(Space.xxl),
+        verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Mascot(if (error.isEmpty()) "focus" else "burned", 96.dp)
         val w = Modifier.widthIn(max = 360.dp).fillMaxWidth()
@@ -417,7 +420,7 @@ private fun PreparingLab(error: String, done: Long, total: Long, onCancel: () ->
             error.isNotEmpty() -> {
                 Txt("Couldn't open this lab", Type.title, Ink.ink, w, align = TextAlign.Center)
                 Txt(error, Type.body, Ink.ink2, w, align = TextAlign.Center)
-                Column(w, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(w, verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     PushButton("Try again", onRetry, Modifier.fillMaxWidth())
                     QuietButton("Back", onCancel, Modifier.fillMaxWidth())
                 }
@@ -426,8 +429,8 @@ private fun PreparingLab(error: String, done: Long, total: Long, onCancel: () ->
                 Txt("Downloading lab materials", Type.title, Ink.ink, w, align = TextAlign.Center)
                 Txt("This lab will be available offline after the download.", Type.body, Ink.ink2, w, align = TextAlign.Center)
                 val f = (done.toFloat() / total).coerceIn(0f, 1f)
-                Box(w.height(8.dp).clip(RoundedCornerShape(8.dp)).background(Ink.paper)) {
-                    Box(Modifier.fillMaxWidth(f).height(8.dp).clip(RoundedCornerShape(8.dp)).background(Ink.forest))
+                Box(w.height(8.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.paper)) {
+                    Box(Modifier.fillMaxWidth(f).height(8.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.forest))
                 }
                 Txt("${megabytes(done)} of ${megabytes(total)}", Type.caption, Ink.ink2, w, align = TextAlign.Center)
                 QuietButton("Cancel", onCancel, Modifier.width(160.dp))

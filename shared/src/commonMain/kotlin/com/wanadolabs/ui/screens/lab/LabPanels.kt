@@ -37,10 +37,14 @@ import androidx.compose.ui.window.DialogProperties
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.PushButton
+import androidx.compose.foundation.border
+import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopSwitch
+import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
+import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
@@ -54,20 +58,22 @@ internal fun LabPanel(title: String, subtitle: String = "", close: () -> Unit, c
         var entered by remember { mutableStateOf(still) }
         LaunchedEffect(Unit) { entered = true }
         val amount = animateFloatAsState(if (entered || still) 1f else 0f, tween(if (still) 0 else 180))
+        // A warm sheet holding white grouped lists, like a grouped table: the groups read as cards on it.
         WorkshopCard(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp).widthIn(max = 416.dp).fillMaxWidth()
-                .graphicsLayer { alpha = amount.value; translationY = (1f - amount.value) * 10.dp.toPx() }
+            Modifier.padding(horizontal = Space.screen, vertical = Space.md).widthIn(max = 416.dp).fillMaxWidth()
+                .graphicsLayer { alpha = amount.value; translationY = (1f - amount.value) * 10.dp.toPx() },
+            tint = Ink.canvasWarm
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
                 Row(
                     Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline)
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                         Txt(title, Type.displayLg, modifier = Modifier.semantics { heading() })
                         if (subtitle.isNotBlank()) Txt(subtitle, Type.caption, Ink.ink2)
                     }
-                    CircleButton("Close", Glyph.Close, close, fill = Ink.canvasWarm, size = Dim.touch)
+                    CircleButton("Close", Glyph.Close, close, fill = Ink.surface, size = Dim.touch)
                 }
                 content()
             }
@@ -87,7 +93,7 @@ internal fun LabOptions(
         OptionsSection("Display") {
             OptionSwitch("Focus mode", "Show more of the bench", focusMode) { onFocusChange(!focusMode) }
             OptionDivider()
-            OptionSwitch("Puff-Puff", "Show your guide on the bench", vm.puffPuffOn, vm::togglePuffPuffForLab)
+            OptionSwitch("Puff-Puff", "Show your lab guide on the bench", vm.puffPuffOn, vm::togglePuffPuffForLab)
             OptionDivider()
             OptionSwitch("Part names", "Label components", vm.namesOn, vm::toggleNames)
         }
@@ -113,29 +119,33 @@ internal fun LabConfirmation(prompt: LabPrompt, cancel: () -> Unit, confirm: () 
             else "Your current build on the bench will be lost. Any stars you already earned are kept.",
             Type.body, Ink.ink2
         )
-        OptionAction("Keep building", onClick = cancel)
-        PushButton(
-            if (restarting) "Restart lab" else "Leave lab", confirm,
-            fill = Ink.brandDark, edge = Ink.ink, textColor = Ink.paper
-        )
+        // Two real buttons: a quiet one that closes the prompt, and a solid destructive one.
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            PushButton(
+                if (restarting) "Restart lab" else "Leave lab", confirm, Modifier.fillMaxWidth(),
+                fill = Ink.brandDark, edge = Ink.ink, textColor = Ink.paper
+            )
+            QuietButton("Keep building", cancel, Modifier.fillMaxWidth())
+        }
     }
 }
 
 @Composable
 private fun OptionsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Txt(title, Type.caption, Ink.forest, Modifier.padding(start = 3.dp).semantics { heading() })
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ink.canvasWarm), content = content)
+    val shape = RoundedCornerShape(Dim.radiusMd)
+    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Txt(title, Type.caption, Ink.forest, Modifier.padding(start = Space.xs).semantics { heading() })
+        Column(Modifier.fillMaxWidth().clip(shape).background(Ink.surface).border(Border.hairline, Ink.line, shape), content = content)
     }
 }
 
 @Composable
 private fun OptionSwitch(title: String, detail: String, on: Boolean, toggle: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).toggleable(on, role = Role.Switch, onValueChange = { toggle() })
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = Dim.row).toggleable(on, role = Role.Switch, onValueChange = { toggle() })
+            .padding(horizontal = Space.rowH, vertical = Space.rowV),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(Space.inline)
     ) {
         Column(Modifier.weight(1f)) {
             Txt(title, Type.bodyStrong)
@@ -148,16 +158,15 @@ private fun OptionSwitch(title: String, detail: String, on: Boolean, toggle: () 
 @Composable
 private fun OptionAction(title: String, danger: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
+        Modifier.fillMaxWidth().heightIn(min = Dim.row).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Space.rowH, vertical = Space.rowV),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val color = if (danger) Ink.brandDark else Ink.ink
-        Txt(title, Type.bodyStrong, color, Modifier.weight(1f))
-        Txt("›", Type.title, color)
+        // An action, not a link to another screen, so no chevron.
+        Txt(title, Type.bodyStrong, if (danger) Ink.brandDark else Ink.ink, Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun OptionDivider() {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Ink.line.copy(alpha = .60f)))
+    Box(Modifier.fillMaxWidth().padding(start = Space.rowH).height(Border.hairline).background(Ink.line.copy(alpha = .60f)))
 }

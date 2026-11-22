@@ -46,6 +46,8 @@ import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.utils.fixed
 import kotlin.math.sqrt
+import com.wanadolabs.ui.theme.Space
+import com.wanadolabs.ui.theme.Border
 
 private enum class Signal(val face: Color, val indicator: Color) {
     Idle(Ink.canvasWarm, Ink.muted),
@@ -119,17 +121,17 @@ private fun reading(instrument: Instrument, facts: Map<String, Any>, goalMet: Bo
 @Composable
 internal fun InstrumentChip(instrument: Instrument, facts: Map<String, Any>, goalMet: Boolean, expanded: Boolean, toggle: () -> Unit) {
     val reading = reading(instrument, facts, goalMet)
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(Dim.radiusMd)
     Row(
-        Modifier.heightIn(min = Dim.touch).clip(shape).background(Ink.surface).border(1.dp, Ink.line, shape)
+        Modifier.heightIn(min = Dim.touch).clip(shape).background(Ink.surface).border(Border.hairline, Ink.line, shape)
             .clickable(role = Role.Button, onClickLabel = if (expanded) "Hide reading details" else "Show reading details", onClick = toggle)
             .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-            .padding(horizontal = 11.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = Space.md, vertical = Space.sm),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(reading.signal.indicator))
         Txt(instrument.nameForDisplay(), Type.caption, Ink.ink)
-        Txt(reading.compact, Type.formula, Ink.forest, Modifier.clip(RoundedCornerShape(8.dp)).background(reading.signal.face).padding(horizontal = 8.dp, vertical = 4.dp))
+        Txt(reading.compact, Type.formula, Ink.forest, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).background(reading.signal.face).padding(horizontal = Space.sm, vertical = Space.xs))
         Canvas(Modifier.size(12.dp)) {
             val edge = size.height * if (expanded) .62f else .38f
             val tip = size.height - edge
@@ -143,9 +145,9 @@ internal fun InstrumentChip(instrument: Instrument, facts: Map<String, Any>, goa
 @Composable
 internal fun InstrumentDetails(instrument: Instrument, facts: Map<String, Any>, goalMet: Boolean, modifier: Modifier = Modifier) {
     val reading = reading(instrument, facts, goalMet)
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(Dim.radiusMd)
     Column(
-        modifier.widthIn(max = 252.dp).fillMaxWidth().clip(shape).background(Ink.surface).border(1.dp, Ink.line, shape)
+        modifier.widthIn(max = 252.dp).fillMaxWidth().clip(shape).background(Ink.surface).border(Border.hairline, Ink.line, shape)
             .pointerInput(Unit) {
                 // Keep touches on the readout from reaching the parts behind it.
                 awaitEachGesture {
@@ -153,8 +155,8 @@ internal fun InstrumentDetails(instrument: Instrument, facts: Map<String, Any>, 
                     waitForUpOrCancellation()
                 }
             }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+            .padding(horizontal = Space.md, vertical = Space.sm),
+        verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         when (instrument.type) {
             "rgb" -> RgbChannels(instrument, facts, Modifier.fillMaxWidth())
@@ -174,11 +176,11 @@ internal fun InstrumentDetails(instrument: Instrument, facts: Map<String, Any>, 
 @Composable
 private fun RgbChannels(instrument: Instrument, facts: Map<String, Any>, modifier: Modifier) {
     val colors = listOf("Red" to Color(0xFFC94D4B), "Green" to Color(0xFF317654), "Blue" to Color(0xFF3B5FAE))
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         for ((channel, color) in colors) {
             val current = (facts["${instrument.fact}.${channel.lowercase()}.mA"] as? Number)?.toDouble() ?: 0.0
             val fraction by animateFloatAsState((current / 20).toFloat().coerceIn(0f, 1f), tween(if (Motion.reduced) 0 else 185))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Txt(channel, Type.caption, Ink.forest, Modifier.width(48.dp))
                 Box(Modifier.weight(1f).height(7.dp).clip(CircleShape).background(Ink.forest.copy(alpha = .14f))) {
                     Box(Modifier.fillMaxWidth(fraction).height(7.dp).clip(CircleShape).background(color))
@@ -192,7 +194,7 @@ private fun RgbChannels(instrument: Instrument, facts: Map<String, Any>, modifie
 @Composable
 private fun CurrentRange(current: Double, modifier: Modifier) {
     val position by animateFloatAsState(sqrt((current / 80).coerceIn(0.0, 1.0)).toFloat(), tween(if (Motion.reduced) 0 else 185))
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(16.dp)) {
             Row(Modifier.fillMaxWidth().height(7.dp).align(Alignment.Center).clip(CircleShape)) {
                 Box(Modifier.weight(.354f).height(7.dp).background(Ink.forest.copy(alpha = .24f)))
