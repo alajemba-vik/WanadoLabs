@@ -49,6 +49,8 @@ import com.wanadolabs.ui.screens.lab.USER_LAB_PREFIX
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
+import com.wanadolabs.ui.theme.Space
+import com.wanadolabs.ui.theme.Dim
 
 @Composable
 fun HomeScreen(
@@ -75,7 +77,7 @@ fun HomeScreen(
             FeaturedBuild(field, lab) { onOpenLab(lab.id) }
         } ?: if (fields.any { it.labs.isNotEmpty() }) {
             WorkshopCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Txt("Workshop complete", Type.displayLg)
                     Txt("You can replay any lab from its bench.", Type.body, Ink.ink2)
                 }
@@ -85,12 +87,12 @@ fun HomeScreen(
             WorkshopAction("Settings", onOpenSettings)
         }
         if (fields.isNotEmpty()) {
-            Txt("Workbenches", Type.displayLg)
+            Txt("Workshops", Type.displayLg)
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth >= 640.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                         fields.chunked(2).forEach { pair ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                                 pair.forEach { field ->
                                     BenchTile(field, Modifier.weight(1f)) { onOpenField(field.id) }
                                 }
@@ -99,7 +101,7 @@ fun HomeScreen(
                         }
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                         fields.forEach { field -> BenchTile(field, Modifier.fillMaxWidth()) { onOpenField(field.id) } }
                     }
                 }
@@ -118,13 +120,13 @@ private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onClick: () -> Unit) {
             val wide = maxWidth >= 640.dp
             if (wide) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 330.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FeaturedCopy(field, lab, firstCircuit, Modifier.weight(1f).padding(32.dp), onClick)
-                    WorkshopArt(look.objectArt, Modifier.weight(1.15f).height(306.dp).padding(18.dp))
+                    FeaturedCopy(field, lab, firstCircuit, Modifier.weight(1f).padding(Space.xxxl), onClick)
+                    WorkshopArt(look.objectArt, Modifier.weight(1.15f).height(306.dp).padding(Space.lg))
                 }
             } else {
                 Column(Modifier.fillMaxWidth()) {
-                    WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(172.dp).padding(horizontal = 18.dp, vertical = 8.dp))
-                    FeaturedCopy(field, lab, firstCircuit, Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 18.dp), onClick)
+                    WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(172.dp).padding(horizontal = Space.lg, vertical = Space.sm))
+                    FeaturedCopy(field, lab, firstCircuit, Modifier.fillMaxWidth().padding(start = Space.xl, end = Space.xl, bottom = Space.lg), onClick)
                 }
             }
         }
@@ -134,7 +136,7 @@ private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onClick: () -> Unit) {
 @Composable
 private fun FeaturedCopy(field: FieldInfo, lab: LabInfo, firstCircuit: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val project = field.projects.firstOrNull { chapter -> chapter.labs.any { it.id == lab.id } }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Txt("NEXT LAB  ·  ${field.title.uppercase()}", Type.label, Ink.forest)
         Txt(if (firstCircuit) "Make light happen." else lab.title, Type.displayXl.copy(fontSize = 39.sp, lineHeight = 42.sp))
         if (firstCircuit) {
@@ -142,7 +144,7 @@ private fun FeaturedCopy(field: FieldInfo, lab: LabInfo, firstCircuit: Boolean, 
         } else if (project?.title != null) {
             Txt(project.title, Type.body, Ink.ink2)
         }
-        WorkshopAction("Start lab", onClick, Modifier.padding(top = 6.dp))
+        WorkshopAction("Start lab", onClick, Modifier.padding(top = Space.sm))
     }
 }
 
@@ -166,12 +168,12 @@ private fun BenchTile(field: FieldInfo, modifier: Modifier, onClick: () -> Unit)
     WorkshopCard(modifier) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 92.dp)
-                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClickLabel = "Open workbench", onClick = onClick)
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClickLabel = "Open workshop", onClick = onClick)
                 .background(if (pressed || focused || hovered) look.tint.copy(alpha = .34f) else Ink.surface)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = Space.md, vertical = Space.sm),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)
         ) {
-            Box(Modifier.size(82.dp, 68.dp).clip(RoundedCornerShape(14.dp)).background(look.tint), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(82.dp, 68.dp).clip(RoundedCornerShape(Dim.radiusMd)).background(look.tint), contentAlignment = Alignment.Center) {
                 WorkshopArt(look.objectArt, Modifier.size(74.dp, 58.dp).graphicsLayer {
                     translationY = -2.5.dp.toPx() * lift.value
                     rotationZ = -4f * lift.value
@@ -179,7 +181,7 @@ private fun BenchTile(field: FieldInfo, modifier: Modifier, onClick: () -> Unit)
                     scaleY = scaleX
                 })
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Txt(look.nameForDisplay, Type.title)
                 val count = field.labs.count { AppModule.progress.completed(it.id) }
                 val detail = if (count > 0) "$count of ${field.labs.size} labs complete" else "${field.projects.size} chapters · ${field.labs.size} labs"
@@ -195,7 +197,7 @@ private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStud
     val repo = AppModule.userLabs
     val signedIn = AppModule.auth.signedIn
     WorkshopCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Txt("My labs", Type.title)
             when {
                 !signedIn -> {
@@ -210,8 +212,8 @@ private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStud
                 }
                 else -> repo.labs.forEach { lab ->
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
-                            .clickable(role = Role.Button) { onOpenLab(USER_LAB_PREFIX + lab.id) }.padding(horizontal = 8.dp),
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(Dim.radiusSm))
+                            .clickable(role = Role.Button) { onOpenLab(USER_LAB_PREFIX + lab.id) }.padding(horizontal = Space.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Txt(lab.title, Type.bodyStrong, modifier = Modifier.weight(1f))

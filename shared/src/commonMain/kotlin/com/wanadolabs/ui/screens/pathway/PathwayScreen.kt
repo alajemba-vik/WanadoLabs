@@ -44,6 +44,13 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.utils.megabytes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.Color
+import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.GlyphIcon
+import com.wanadolabs.ui.theme.Border
+import com.wanadolabs.ui.theme.Dim
+import com.wanadolabs.ui.theme.Space
 
 @Composable
 fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
@@ -62,7 +69,7 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
             val look = BenchLook.forField(fieldId)
             val done = labs.size - labs.count { !progress.completed(it.id) }
             val chaptersContent: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.stack)) {
                     Txt("Chapters", Type.displayLg)
                     chapters.forEachIndexed { index, chapter ->
                         ChapterCard(chapter, index + 1, chapter.id == openChapter, next?.id, onOpenLab) {
@@ -73,12 +80,12 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth >= 760.dp) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.section)) {
                         Column(Modifier.weight(.9f)) { BenchOverview(field, look, done, next, onOpenLab) }
                         Column(Modifier.weight(1.1f)) { chaptersContent() }
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.section)) {
                         BenchOverview(field, look, done, next, onOpenLab)
                         chaptersContent()
                     }
@@ -91,22 +98,22 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
 @Composable
 private fun BenchOverview(field: FieldInfo, look: BenchLook, done: Int, next: LabInfo?, onOpenLab: (String) -> Unit) {
     WorkshopCard(Modifier.fillMaxWidth(), tint = look.tint) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inline)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Txt(look.nameForDisplay, Type.displayLg)
                     Txt(field.blurb, Type.caption, Ink.ink2)
                 }
                 WorkshopArt(look.objectArt, Modifier.weight(.65f).height(95.dp))
             }
             BenchProgress(done, field.labs.size, Modifier.fillMaxWidth())
+            // The next lab sits in the same card below a hairline, not in a second card nested inside it.
             if (next != null) {
-                WorkshopCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Txt("NEXT LAB", Type.label, Ink.forest)
-                        Txt(next.title, Type.title)
-                        WorkshopAction("Start lab", { onOpenLab(next.id) })
-                    }
+                Box(Modifier.fillMaxWidth().height(Border.hairline).background(Ink.line))
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Txt("NEXT LAB", Type.label, Ink.forest)
+                    Txt(next.title, Type.title)
+                    WorkshopAction(if (done == 0) "Start lab" else "Start lab ${next.order}", { onOpenLab(next.id) })
                 }
             }
         }
@@ -127,44 +134,53 @@ private fun ChapterCard(
     val done = labs.count { progress.completed(it.id) }
     WorkshopCard(Modifier.fillMaxWidth().animateContentSize(tween(if (Motion.reduced) 0 else 200))) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 65.dp)
+            Modifier.fillMaxWidth().heightIn(min = Dim.row)
                 .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
                 .clickable(role = Role.Button, onClickLabel = if (expanded) "Hide labs" else "Show labs", onClick = onToggle)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = Space.rowH, vertical = Space.rowV),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inline)
         ) {
             val allDone = done > 0 && done == labs.size
             Box(
-                Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(if (allDone) Ink.goodLight else Ink.paper2),
+                Modifier.size(32.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(if (allDone) Ink.goodLight else Ink.paper2),
                 contentAlignment = Alignment.Center
             ) { Txt(if (allDone) "✓" else number.toString().padStart(2, '0'), Type.formula, Ink.forest) }
             Column(Modifier.weight(1f)) {
                 Txt(chapter.title, Type.bodyStrong)
                 Txt(if (done == 0) "${labs.size} labs" else "$done of ${labs.size} complete", Type.caption, Ink.muted)
             }
-            Txt(if (expanded) "−" else "+", Type.title, Ink.forest)
+            val turn by animateFloatAsState(if (expanded) 180f else 0f, tween(if (Motion.reduced) 0 else 200))
+            GlyphIcon(Glyph.ChevronDown, 20.dp, Ink.forest, rotation = turn)
         }
         if (expanded) {
-            Column(Modifier.fillMaxWidth().padding(start = 13.dp, end = 13.dp, bottom = 13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Txt(chapter.blurb, Type.caption, Ink.ink2, Modifier.padding(horizontal = 3.dp))
+            Column(
+                Modifier.fillMaxWidth().padding(start = Space.rowH, end = Space.rowH, bottom = Space.rowH),
+                verticalArrangement = Arrangement.spacedBy(Space.sm)
+            ) {
+                Txt(chapter.blurb, Type.caption, Ink.ink2)
                 val download = AppModule.content.downloadSize(chapter.pack)
                 if (download > 0) Txt("${megabytes(download)} download · available offline after download", Type.caption, Ink.muted)
-                labs.forEach { lab ->
-                    val stars = progress.stars(lab.id)
-                    val isNext = lab.id == nextLabId
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                            .background(if (isNext) Ink.goodLight.copy(alpha = .57f) else Ink.canvasWarm)
-                            .clickable(role = Role.Button, onClickLabel = "Open lab") { onOpenLab(lab.id) }
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        Txt(lab.order.toString().padStart(2, '0'), Type.formula, Ink.forest)
-                        Txt(lab.title, Type.bodyStrong, modifier = Modifier.weight(1f))
-                        when {
-                            stars > 0 -> StarRow(stars, 15.dp, Modifier.semantics { stateDescription = "$stars of 3 stars" })
-                            isNext -> Txt("Start ›", Type.caption, Ink.forest)
-                            else -> Txt("›", Type.title, Ink.muted)
+                // One grouped list with hairlines between rows, rather than a stack of separate pills.
+                val group = RoundedCornerShape(Dim.radiusMd)
+                Column(Modifier.fillMaxWidth().clip(group).background(Ink.canvasWarm)) {
+                    labs.forEachIndexed { i, lab ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().padding(start = Space.md).height(Border.hairline).background(Ink.line.copy(alpha = .6f)))
+                        val stars = progress.stars(lab.id)
+                        val isNext = lab.id == nextLabId
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .background(if (isNext) Ink.goodLight.copy(alpha = .57f) else Color.Transparent)
+                                .clickable(role = Role.Button, onClickLabel = if (stars > 0) "Replay lab" else "Open lab") { onOpenLab(lab.id) }
+                                .padding(horizontal = Space.md, vertical = Space.sm),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inline)
+                        ) {
+                            Txt(lab.order.toString().padStart(2, '0'), Type.formula, Ink.forest)
+                            Txt(lab.title, Type.bodyStrong, modifier = Modifier.weight(1f))
+                            when {
+                                stars > 0 -> StarRow(stars, 15.dp, Modifier.semantics { stateDescription = "$stars of 3 stars" })
+                                isNext -> Txt("Start", Type.caption, Ink.forest)
+                            }
+                            GlyphIcon(Glyph.ChevronRight, 16.dp, if (isNext) Ink.forest else Ink.muted)
                         }
                     }
                 }
