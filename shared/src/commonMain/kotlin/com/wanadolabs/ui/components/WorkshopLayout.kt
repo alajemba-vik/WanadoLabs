@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Border
@@ -133,6 +134,36 @@ fun WorkshopHeader(title: String, onBack: () -> Unit, trailing: @Composable () -
         trailing()
     }
 }
+
+/**
+ * A [WorkshopCard] on top of a small deck: [behind] card edges (0 to 2) peek out below it, each a little
+ * narrower and darker, so it reads as the first of several waiting. Use it for "next" cards, where more
+ * labs follow, and show fewer edges as fewer remain.
+ */
+@Composable
+fun CardStack(
+    behind: Int,
+    modifier: Modifier = Modifier,
+    tint: Color = Ink.surface,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val layers = behind.coerceIn(0, 2)
+    val shape = RoundedCornerShape(Dim.radiusCard)
+    Box(modifier.padding(bottom = STACK_STEP * layers)) {
+        // Deepest card first, so each nearer one is drawn over it.
+        for (i in layers downTo 1) {
+            Box(
+                Modifier.matchParentSize().offset(y = STACK_STEP * i).padding(horizontal = Space.lg * i)
+                    .clip(shape).background(lerp(tint, Ink.line, .42f * i))
+                    .border(Border.hairline, Ink.line, shape)
+            )
+        }
+        WorkshopCard(Modifier.fillMaxWidth(), tint = tint, content = content)
+    }
+}
+
+/** How far each card in a [CardStack] shows below the one in front of it. */
+private val STACK_STEP = 10.dp
 
 /** The one card style: surface fill, [Dim.radiusCard] corners, hairline border, no shadow. Never nest one in another. */
 @Composable

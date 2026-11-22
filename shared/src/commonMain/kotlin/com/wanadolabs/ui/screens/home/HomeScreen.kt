@@ -52,6 +52,7 @@ import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.components.QuietButton
+import com.wanadolabs.ui.components.CardStack
 import com.wanadolabs.ui.screens.account.ProgressStats
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.BenchProgress
@@ -126,7 +127,9 @@ fun HomeScreen(
 private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onClick: () -> Unit) {
     val look = BenchLook.forField(field.id)
     val firstCircuit = field.id == "electronics" && lab.order == 1
-    WorkshopCard(Modifier.fillMaxWidth(), tint = look.tint) {
+    // The next lab is the top of a deck: the edges behind it are the labs still to come in this workshop.
+    val after = field.labs.count { it.order > lab.order && !AppModule.progress.completed(it.id) }
+    CardStack(behind = after, modifier = Modifier.fillMaxWidth(), tint = look.tint) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth >= 640.dp
             if (wide) {
