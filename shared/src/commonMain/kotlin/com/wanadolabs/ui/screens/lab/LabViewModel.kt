@@ -76,7 +76,7 @@ class LabViewModel(
     private var reactionAt = -100f
     private var lastFocusKey = ""
     private var lastLabelStep = -1
-    private var viewW = 0f; private var viewH = 0f; private var viewLeft = 0f; private var pad = 0f
+    private var viewW = 0f; private var viewH = 0f; private var viewLeft = 0f; private var viewTop = 0f; private var pad = 0f
     private var recorded = false
     private var entryOverview = true
     private var coachKey = ""
@@ -130,10 +130,11 @@ class LabViewModel(
         if (viewW > 0f && viewH > 0f) overviewScale = minOf((viewW - 2 * pad) / r.w.toFloat(), (viewH - 2 * pad) / r.h.toFloat())
     }
 
-    fun setViewport(width: Float, height: Float, padding: Float, left: Float) {
-        if (width == viewW && height == viewH && left == viewLeft) return
-        viewW = width; viewH = height; viewLeft = left; pad = padding
-        camera.ox = left + width / 2; camera.oy = height / 2
+    /** The clear part of the full-screen bench, in pixels: [left]/[top] skip the safe area and the top bar. */
+    fun setViewport(width: Float, height: Float, padding: Float, left: Float, top: Float = 0f) {
+        if (width == viewW && height == viewH && left == viewLeft && top == viewTop) return
+        viewW = width; viewH = height; viewLeft = left; viewTop = top; pad = padding
+        camera.ox = left + width / 2; camera.oy = top + height / 2
         noteOverviewScale()
         lastFocusKey = ""
         if (entryOverview) {
@@ -284,8 +285,8 @@ class LabViewModel(
         spotlightBeside = viewW > viewH * 1.05f
         // Mark this step as already framed, so the per-frame step refocus doesn't pull the camera away.
         entryOverview = false; lastFocusKey = "${runner.stepIndex}/${runner.completed}"
-        if (spotlightBeside) camera.fitInto(part, viewLeft, 0f, viewW * .48f, viewH, pad, Motion.reduced)
-        else camera.fitInto(part, viewLeft, 0f, viewW, viewH * .48f, pad, Motion.reduced)
+        if (spotlightBeside) camera.fitInto(part, viewLeft, viewTop, viewW * .48f, viewH, pad, Motion.reduced)
+        else camera.fitInto(part, viewLeft, viewTop, viewW, viewH * .48f, pad, Motion.reduced)
     }
 
     /** Selects a part (or "breadboard") to have it explained, or clears the selection with null. */

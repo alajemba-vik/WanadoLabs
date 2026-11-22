@@ -93,8 +93,6 @@ internal fun LabOptions(
         OptionsSection("Display") {
             OptionSwitch("Focus mode", "Show more of the bench", focusMode) { onFocusChange(!focusMode) }
             OptionDivider()
-            OptionSwitch("Puff-Puff", "Show your lab guide on the bench", vm.puffPuffOn, vm::togglePuffPuffForLab)
-            OptionDivider()
             OptionSwitch("Part names", "Label components", vm.namesOn, vm::toggleNames)
         }
         OptionsSection("Camera") {

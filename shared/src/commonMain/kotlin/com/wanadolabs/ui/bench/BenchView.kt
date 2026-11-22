@@ -34,7 +34,12 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.ui.unit.sp
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.scene.Part
@@ -128,7 +133,11 @@ private class Tray(val size: Size, val side: Boolean, val thickness: Float, val 
  * renderer supplies the drawing and layout, and the LabViewModel carries out the actions.
  */
 @Composable
-fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier, reserveGuideSpace: Boolean = false, sideGuideWidth: Dp = 0.dp) {
+fun BenchView(
+    vm: LabViewModel, modifier: Modifier = Modifier, reserveGuideSpace: Boolean = false, sideGuideWidth: Dp = 0.dp,
+    safe: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
+    topReserved: Dp = 0.dp
+) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
@@ -137,9 +146,16 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier, reserveGuideSpace
     val trayPx = with(density) { Dim.tray.toPx() }
     val sidePx = with(density) { TRAY_SIDE_WIDTH.toPx() }
 
+    // The bench fills the whole screen so parts can be dragged right to its edges, under the notch and
+    // home indicator. Only the rack and the camera's framing stay inside the safe area.
+    val startPx = with(density) { safe.calculateStartPadding(androidx.compose.ui.unit.LayoutDirection.Ltr).toPx() }
+    val endPx = with(density) { safe.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr).toPx() }
+    val bottomPx = with(density) { safe.calculateBottomPadding().toPx() }
+    val topPx = with(density) { maxOf(topReserved, safe.calculateTopPadding()).toPx() }
     fun tray(size: Size): Tray {
-        val side = trayOnSide((size.width / dp).dp, (size.height / dp).dp)
-        return Tray(size, side, if (side) sidePx else trayPx, dp)
+        val inner = Size(size.width - endPx, size.height - bottomPx)
+        val side = trayOnSide((inner.width / dp).dp, (inner.height / dp).dp)
+        return Tray(inner, side, if (side) sidePx else trayPx, dp)
     }
     fun trayCount() = vm.runner.scene.parts.count { it.inTray && !it.fixed }
     fun views(size: Size): List<PartView> = buildViews(vm, tray(size), dp, drag)
@@ -152,16 +168,21 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier, reserveGuideSpace
         if (vm.hapticsOn && !vm.ui.completed) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
     }
 
+    // Re-frame when the reserved top area or insets change, not only when the canvas is resized.
+    var canvasSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    androidx.compose.runtime.LaunchedEffect(canvasSize, topPx, startPx, endPx, bottomPx, reserveGuideSpace, sideGuideWidth) {
+        if (canvasSize.width == 0) return@LaunchedEffect
+        val t = tray(Size(canvasSize.width.toFloat(), canvasSize.height.toFloat()))
+        val work = t.work
+        val guideSpace = if (reserveGuideSpace && !t.side) min(work.height * .26f, 124 * dp) else 0f
+        val sideInset = if (t.side) sideGuideWidth.value * dp else 0f
+        vm.setViewport(
+            (work.width - sideInset - startPx).coerceAtLeast(0f), (work.height - guideSpace - topPx).coerceAtLeast(0f),
+            16 * dp, sideInset + startPx, topPx
+        )
+    }
     Canvas(
-        modifier.fillMaxSize().clipToBounds()
-            .onSizeChanged {
-                val t = tray(Size(it.width.toFloat(), it.height.toFloat()))
-                val work = t.work
-                val workHeight = work.height.coerceAtLeast(0f)
-                val guideSpace = if (reserveGuideSpace && !t.side) min(workHeight * .26f, 124 * dp) else 0f
-                val sideInset = if (t.side) sideGuideWidth.value * dp else 0f
-                vm.setViewport((work.width - sideInset).coerceAtLeast(0f), workHeight - guideSpace, 16 * dp, sideInset)
-            }
+        modifier.fillMaxSize().clipToBounds().onSizeChanged { canvasSize = it }
             .pointerInput(vm) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -420,8 +441,8 @@ private fun DrawScope.drawPartsRack(
     val rackLength = t.rackLength(count)
     if (rackLength <= 0f) return
     val rackDepth = t.rackDepth(count)
-    val origin = if (t.side) Offset(size.width - rackDepth - 6 * dp, (size.height - rackLength) / 2)
-        else Offset((size.width - rackLength) / 2, size.height - rackDepth - 6 * dp)
+    val origin = if (t.side) Offset(t.size.width - rackDepth - 6 * dp, (t.size.height - rackLength) / 2)
+        else Offset((t.size.width - rackLength) / 2, t.size.height - rackDepth - 6 * dp)
     val rack = if (t.side) Size(rackDepth, rackLength) else Size(rackLength, rackDepth)
     drawRoundRect(Ink.forest.copy(alpha = .10f), origin + Offset(0f, 3 * dp), rack, corner)
     drawRoundRect(if (returning) Ink.goodLight else Ink.canvasWarm, origin, rack, corner)
@@ -442,7 +463,7 @@ private fun DrawScope.drawPartsRack(
             val c = v.bounds.center
             val pocket = if (t.side) Size(rack.width - 12 * dp, t.slot - 18 * dp) else Size(88 * dp, t.thickness - 36 * dp)
             val at = if (t.side) Offset(origin.x + 6 * dp, c.y - t.slot / 2 + 11 * dp)
-                else Offset(c.x - pocket.width / 2, size.height - t.thickness + 25 * dp)
+                else Offset(c.x - pocket.width / 2, t.size.height - t.thickness + 25 * dp)
             val selected = v.part.id == vm.selected
             drawRoundRect(if (selected) Ink.goodLight else Ink.surface, at, pocket, CornerRadius(10 * dp))
             drawRoundRect(if (selected) Ink.mintDark else Ink.line, at, pocket, CornerRadius(10 * dp), style = Stroke(dp))
@@ -450,7 +471,7 @@ private fun DrawScope.drawPartsRack(
             if (!vm.lab.hideValues || vm.namesOn) {
                 val name = tagName(v.part, vm.lab.hideValues).removePrefix("Resistor ").ifEmpty { "Resistor" }
                 val line = ctx.measurer.measure(name, TextStyle(color = Ink.ink2, fontSize = 10.sp, fontFamily = Fonts.body, fontWeight = FontWeight.SemiBold))
-                val y = if (t.side) v.bounds.center.y + t.slot / 2 - 12 * dp - line.size.height / 2 else size.height - 10 * dp - line.size.height
+                val y = if (t.side) v.bounds.center.y + t.slot / 2 - 12 * dp - line.size.height / 2 else t.size.height - 10 * dp - line.size.height
                 drawText(line, topLeft = Offset(v.bounds.center.x - line.size.width / 2f, y))
             }
         }
@@ -461,11 +482,11 @@ private fun DrawScope.drawPartsRack(
         val thumb = (track * (t.length - 32 * dp) / (count * t.slot)).coerceIn(20 * dp, track)
         val at = 28 * dp + (track - thumb) * (drag.trayScroll / scrollLimit).coerceIn(0f, 1f)
         if (t.side) {
-            drawRoundRect(Ink.forest.copy(alpha = .22f), Offset(size.width - 7 * dp, 28 * dp), Size(2 * dp, track), CornerRadius(dp))
-            drawRoundRect(Ink.forest, Offset(size.width - 7 * dp, at), Size(2 * dp, thumb), CornerRadius(dp))
+            drawRoundRect(Ink.forest.copy(alpha = .22f), Offset(t.size.width - 7 * dp, 28 * dp), Size(2 * dp, track), CornerRadius(dp))
+            drawRoundRect(Ink.forest, Offset(t.size.width - 7 * dp, at), Size(2 * dp, thumb), CornerRadius(dp))
         } else {
-            drawRoundRect(Ink.forest.copy(alpha = .22f), Offset(28 * dp, size.height - 7 * dp), Size(track, 2 * dp), CornerRadius(dp))
-            drawRoundRect(Ink.forest, Offset(at, size.height - 7 * dp), Size(thumb, 2 * dp), CornerRadius(dp))
+            drawRoundRect(Ink.forest.copy(alpha = .22f), Offset(28 * dp, t.size.height - 7 * dp), Size(track, 2 * dp), CornerRadius(dp))
+            drawRoundRect(Ink.forest, Offset(at, t.size.height - 7 * dp), Size(thumb, 2 * dp), CornerRadius(dp))
         }
     }
 }

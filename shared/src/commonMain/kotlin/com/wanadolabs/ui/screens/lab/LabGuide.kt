@@ -60,6 +60,8 @@ import androidx.compose.ui.semantics.contentDescription
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.theme.Motion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.border
 
 @Composable
 internal fun BoxWithConstraintsScope.LabGuideOverlay(
@@ -74,7 +76,17 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     var location by remember(model) { mutableStateOf<Offset?>(null) }
     var cardHeight by remember(model) { mutableStateOf(0) }
     var review by remember(model) { mutableStateOf<Int?>(null) }
+    var collapsed by remember(model) { mutableStateOf(false) }
+    // Which step was showing when the card was tucked away, so the bubble can show a dot for anything new.
+    var seenStep by remember(model) { mutableStateOf(-1) }
     if (!visible) return
+    if (collapsed) {
+        GuideBubble(
+            pose = ui.pose, unread = ui.step != seenStep,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = Space.md, bottom = Space.md + rackBottom)
+        ) { collapsed = false }
+        return
+    }
 
     val width = minOf(maxCardWidth, (maxWidth - rackEnd - Space.md * 2).coerceAtLeast(0.dp))
     val density = LocalDensity.current
@@ -121,6 +133,12 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                     },
                     Type.bodyStrong, Ink.forest, Modifier.weight(1f), maxLines = 1
                 )
+                // Tuck the card away into a small Puff-Puff bubble in the corner; tap the bubble to bring it back.
+                Box(
+                    Modifier.size(Dim.touch).clip(RoundedCornerShape(Dim.radiusSm))
+                        .clickable(role = Role.Button, onClickLabel = "Collapse the guide") { seenStep = ui.step; collapsed = true },
+                    contentAlignment = Alignment.Center
+                ) { GlyphIcon(Glyph.ChevronDown, 20.dp, Ink.muted) }
                 // A plain grip: drag it to move the card anywhere on the bench. Tapping (or a screen
                 // reader's activate) still swaps between docked at the bottom and the top.
                 Box(
@@ -182,4 +200,27 @@ private fun GuideAction(label: String, click: () -> Unit, modifier: Modifier = M
             .clickable(role = Role.Button, onClick = click).padding(horizontal = Space.sm),
         verticalAlignment = Alignment.CenterVertically
     ) { Txt(label, Type.bodyStrong.copy(fontSize = Type.caption.fontSize), Ink.forest) }
+}
+
+/**
+ * The guide tucked away: Puff-Puff in a round bubble in the corner. A dot means there's something new to
+ * read. Tapping it opens the guide again, with a little pop.
+ */
+@Composable
+private fun GuideBubble(pose: String, unread: Boolean, modifier: Modifier, open: () -> Unit) {
+    val appear = remember { androidx.compose.animation.core.Animatable(if (Motion.reduced) 1f else .6f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = .5f, stiffness = 380f)) }
+    Box(modifier.graphicsLayer { scaleX = appear.value; scaleY = appear.value }) {
+        Box(
+            Modifier.size(60.dp).raisedShadow(androidx.compose.foundation.shape.CircleShape)
+                .clip(androidx.compose.foundation.shape.CircleShape).background(Ink.surface)
+                .clickable(role = Role.Button, onClickLabel = "Open the guide", onClick = open)
+                .semantics { contentDescription = if (unread) "Puff-Puff has something new to tell you" else "Open the guide" },
+            contentAlignment = Alignment.Center
+        ) { Mascot(pose, 46.dp) }
+        if (unread) Box(
+            Modifier.align(Alignment.TopEnd).size(14.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Ink.brand).border(Border.outline, Ink.surface, androidx.compose.foundation.shape.CircleShape)
+        )
+    }
 }

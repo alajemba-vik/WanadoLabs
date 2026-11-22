@@ -50,6 +50,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import com.wanadolabs.core.field.FieldRegistry
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.lab.Instrument
@@ -100,6 +102,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.heading
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.theme.raisedShadow
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.SideEffect
 
 /** Lab ids that start with this are the person's own labs (see UserLabsRepository), not catalog labs. */
 const val USER_LAB_PREFIX = "user:"
@@ -205,60 +213,80 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
         }
     }
 
+    val meterAccess = if (meter == null) Modifier else Modifier.semantics {
+        val mode = ui.facts["${meter.id}.mode"]
+        val value = ui.facts["${meter.id}.text"]
+        val reading = when (value) {
+            "FUSE" -> "Current input fuse blown"
+            "PWR" -> "Disconnect circuit power before checking continuity"
+            "OVER" -> "Current overload"
+            else -> when (mode) {
+                "V" -> "$value volts DC"
+                "mA" -> "$value milliamps DC"
+                "CONT" -> if (continuity) "Continuity detected, $value ohms" else "No continuity"
+                else -> "Off"
+            }
+        }
+        contentDescription = "Workbench. Multimeter, $reading"
+        customActions = listOf(CustomAccessibilityAction("Change multimeter mode") {
+            model.act(meter.id, ActionKind.TOGGLE)
+            if (model.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            true
+        })
+    }
+    val density = LocalDensity.current
+    val safe = WindowInsets.safeDrawing.asPaddingValues()
+    // Measured from the controls laid out in the safe area, and handed to the full-screen bench below.
+    var topReserved by remember(model) { mutableStateOf(0.dp) }
+    var reserveGuide by remember(model) { mutableStateOf(false) }
+    var sideGuideWidth by remember(model) { mutableStateOf(0.dp) }
+    var rackEnd by remember(model) { mutableStateOf(0.dp) }
+
     Box(Modifier.fillMaxSize()) {
         BenchSurface(wood, Modifier.matchParentSize())
+        // The bench takes the whole screen, edge to edge, so parts can be carried anywhere on the table,
+        // including under the notch and the home indicator. It frames its work inside the clear area.
+        BenchView(model, meterAccess, reserveGuideSpace = reserveGuide, sideGuideWidth = sideGuideWidth, safe = safe, topReserved = topReserved)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (model.detailOpen) PartSpotlight(model, rackEnd + safe.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr))
+        }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val narrow = maxWidth < 680.dp
             val guideHeight = ((maxHeight - Dim.tray - 76.dp) * .48f).coerceAtLeast(82.dp)
             Column(Modifier.fillMaxSize()) {
-                if (!focusWorkshop) {
-                    LabToolbar(
-                        model.lab.title, ui, requestLeave, onMore = { controlsOpen = true },
-                        zoomedIn = model.zoomedIn, onZoomOut = model::showOverview,
-                        onRestart = { prompt = LabPrompt.Restart }, roomy = !narrow
-                    )
-                } else {
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        if (model.zoomedIn) CircleButton("Show the whole bench", Glyph.ZoomOut, model::showOverview)
-                        CircleButton("Lab options", Glyph.More, { controlsOpen = true })
+                Column(Modifier.onGloballyPositioned { c ->
+                    topReserved = with(density) { (c.positionInRoot().y + c.size.height).toDp() }
+                }) {
+                    if (!focusWorkshop) {
+                        LabToolbar(
+                            model.lab.title, ui, requestLeave, onMore = { controlsOpen = true },
+                            zoomedIn = model.zoomedIn, onZoomOut = model::showOverview,
+                            onRestart = { prompt = LabPrompt.Restart }, roomy = !narrow
+                        )
+                    } else {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            if (model.zoomedIn) CircleButton("Show the whole bench", Glyph.ZoomOut, model::showOverview)
+                            CircleButton("Lab options", Glyph.More, { controlsOpen = true })
+                        }
                     }
-                }
-                if (instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed) {
-                    LabTools(model, ui, instrument, meterExpanded, onToggleMeter = { meterExpanded = !meterExpanded })
+                    if (instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed) {
+                        LabTools(model, ui, instrument, meterExpanded, onToggleMeter = { meterExpanded = !meterExpanded })
+                    }
                 }
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                     // A phone held sideways moves the parts rack to the right, so the guide sits at the bottom
                     // left and leaves the rack clear.
-                    val side = com.wanadolabs.ui.bench.trayOnSide(maxWidth, maxHeight)
-                    val rackEnd = if (side) com.wanadolabs.ui.bench.TRAY_SIDE_WIDTH else 0.dp
+                    val side = com.wanadolabs.ui.bench.trayOnSide(maxWidth, maxHeight + topReserved)
                     val sideGuide = minOf(240.dp, maxWidth * .33f)
-                    val showGuide = !model.detailOpen && ui.text.isNotBlank() && !(ui.completed && !model.resultDismissed)
-                    val meterAccess = if (meter == null) Modifier else Modifier.semantics {
-                        val mode = ui.facts["${meter.id}.mode"]
-                        val value = ui.facts["${meter.id}.text"]
-                        val reading = when (value) {
-                            "FUSE" -> "Current input fuse blown"
-                            "PWR" -> "Disconnect circuit power before checking continuity"
-                            "OVER" -> "Current overload"
-                            else -> when (mode) {
-                                "V" -> "$value volts DC"
-                                "mA" -> "$value milliamps DC"
-                                "CONT" -> if (continuity) "Continuity detected, $value ohms" else "No continuity"
-                                else -> "Off"
-                            }
-                        }
-                        contentDescription = "Workbench. Multimeter, $reading"
-                        customActions = listOf(CustomAccessibilityAction("Change multimeter mode") {
-                            model.act(meter.id, ActionKind.TOGGLE)
-                            if (model.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            true
-                        })
+                    SideEffect {
+                        rackEnd = if (side) com.wanadolabs.ui.bench.TRAY_SIDE_WIDTH else 0.dp
+                        reserveGuide = narrow && !focusWorkshop
+                        sideGuideWidth = if (side) sideGuide + Space.md * 2 else 0.dp
                     }
-                    BenchView(model, meterAccess, reserveGuideSpace = narrow && !focusWorkshop,
-                        sideGuideWidth = if (side) sideGuide + Space.md * 2 else 0.dp)
+                    val showGuide = !model.detailOpen && ui.text.isNotBlank() && !(ui.completed && !model.resultDismissed)
                     RotateHint(
                         show = LocalCompact.current && maxHeight > maxWidth && model.coach == null && !ui.completed && !meterExpanded,
                         rotated = side,
@@ -270,7 +298,6 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                         maxCardHeight = if (side) (maxHeight - Space.xxl).coerceAtLeast(120.dp) else guideHeight,
                         rackEnd = rackEnd, rackBottom = if (side) 0.dp else Dim.tray, visible = showGuide
                     )
-                    if (model.detailOpen) PartSpotlight(model, rackEnd)
                     instrument?.let { instrument ->
                         val duration = if (Motion.reduced) 0 else 150
                         androidx.compose.animation.AnimatedVisibility(
@@ -368,7 +395,7 @@ private fun LabToolbar(
             CircleButton("Back", Glyph.Back, onBack, fill = Ink.canvasWarm, size = Dim.touch)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 Txt(title, Type.title, Ink.ink, maxLines = 1)
-                WorkshopProgress(fraction, Modifier.widthIn(max = 280.dp).fillMaxWidth())
+                WorkshopProgress(fraction, Modifier.fillMaxWidth())
             }
             // Quick actions. Zoom out appears only while zoomed in. With room to spare (landscape, tablet,
             // desktop), Restart joins it as an icon; everything else stays in the options menu.
@@ -452,7 +479,7 @@ private fun BoxWithConstraintsScope.PartSpotlight(vm: LabViewModel, rackEnd: Dp)
         .widthIn(max = 420.dp).heightIn(max = maxHeight - Space.xxl)
         else Modifier.align(Alignment.BottomCenter).padding(start = Space.md, end = Space.md + rackEnd, bottom = Space.md)
         .widthIn(max = 520.dp).heightIn(max = maxHeight * .5f)
-    WorkshopCard(card.fillMaxWidth().graphicsLayer {
+    WorkshopCard(card.safeDrawingPadding().fillMaxWidth().graphicsLayer {
         alpha = shown.value; translationY = (1f - shown.value) * 12.dp.toPx()
     }.raisedShadow(RoundedCornerShape(Dim.radiusCard))) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
