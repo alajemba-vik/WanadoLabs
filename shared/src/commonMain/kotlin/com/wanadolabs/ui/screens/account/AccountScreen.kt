@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.account
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -45,7 +44,13 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
-import com.wanadolabs.ui.mascot.Mascot
+import com.wanadolabs.ui.components.WorkshopAction
+import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.WorkshopCard
+import com.wanadolabs.ui.components.WorkshopHeader
+import com.wanadolabs.ui.components.WorkshopObject
+import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.mascot.PuffPortrait
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
@@ -66,45 +71,36 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
     val auth = AppModule.auth
     val account = auth.account
     var form by remember(account) { mutableStateOf(if (account == null) mode else ProfileMode.OVERVIEW) }
-    Column(
-        Modifier.fillMaxSize().background(Ink.canvas).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CircleButton("Back", Glyph.Back, onBack, fill = Ink.surfaceMuted, color = Ink.ink)
-            Txt("Profile", Type.title, Ink.ink, Modifier.weight(1f))
-            CircleButton("Settings", Glyph.Settings, onOpenSettings, fill = Ink.surfaceMuted, color = Ink.ink)
+    WorkshopPage(maxWidth = 600.dp) {
+        WorkshopHeader("Profile", onBack) {
+            CircleButton("Settings", Glyph.Settings, onOpenSettings, fill = Ink.paper2)
         }
-        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Who you are (or the invitation to sign in).
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Avatar(account?.name?.ifBlank { account.email }, 88.dp, seed = account?.uid)
-                if (account != null) {
-                    Txt(account.name.ifBlank { "Builder" }, Type.displayLg, Ink.ink, align = TextAlign.Center)
-                    Txt(account.email, Type.body, Ink.ink2, align = TextAlign.Center)
-                } else {
-                    Txt("You're not signed in", Type.displayLg, Ink.ink, align = TextAlign.Center)
-                    Txt("Sign in to save the labs you make and use them on any device. Every built-in lab works without an account.", Type.body, Ink.ink2, align = TextAlign.Center)
+        WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.goodLight.copy(alpha = .40f)) {
+            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(account?.name?.ifBlank { account.email }, 74.dp, seed = account?.uid)
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Txt(account?.name?.ifBlank { "Builder" } ?: "Your workshop", Type.displayLg)
+                    Txt(account?.email ?: "Your lab progress is saved on this device.", Type.body, Ink.ink2)
                 }
             }
-            when {
-                account != null -> {}
-                !AppConfig.accountsEnabled -> Card { Txt("Accounts aren't switched on in this version of the app yet.", Type.body, Ink.ink2) }
-                form == ProfileMode.OVERVIEW -> {
-                    PushButton("Create account", { form = ProfileMode.SIGN_UP }, Modifier.fillMaxWidth())
-                    QuietButton("Sign in", { form = ProfileMode.SIGN_IN }, Modifier.fillMaxWidth())
-                }
-                else -> SignInForm(form == ProfileMode.SIGN_UP, onSwitch = { form = it }, onDone = {})
-            }
-            Stats()
-            if (account != null) {
+        }
+        Stats()
+        when {
+            account != null -> {
                 val n = AppModule.userLabs.labs.size
                 Card {
-                    Txt("MY LABS", Type.label, Ink.muted)
-                    Txt(if (n == 0) "No saved labs yet. Make one in Lab Studio on the web." else "$n saved lab${if (n == 1) "" else "s"}, on every device you sign in to.", Type.body, Ink.ink2)
+                    Txt("My labs", Type.title)
+                    Txt(if (n == 0) "Labs you save in Lab Studio will appear here." else "$n saved lab${if (n == 1) "" else "s"}", Type.body, Ink.ink2)
+                    QuietButton("Sign out", { auth.signOut(); AppModule.userLabs.clear() }, Modifier.widthIn(max = 132.dp))
                 }
-                QuietButton("Sign out", { auth.signOut(); AppModule.userLabs.clear() }, Modifier.fillMaxWidth())
             }
+            AppConfig.accountsEnabled && form == ProfileMode.OVERVIEW -> Card {
+                Txt("WanaDo account", Type.title)
+                Txt("Sign in to access your saved Studio labs.", Type.body, Ink.ink2)
+                WorkshopAction("Create account", { form = ProfileMode.SIGN_UP })
+                QuietButton("Sign in", { form = ProfileMode.SIGN_IN }, Modifier.widthIn(max = 132.dp))
+            }
+            AppConfig.accountsEnabled -> SignInForm(form == ProfileMode.SIGN_UP, onSwitch = { form = it }, onDone = {})
         }
     }
 }
@@ -116,19 +112,12 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
  */
 @Composable
 fun Avatar(name: String?, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, seed: String? = null) {
-    var puff by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    LaunchedEffect(Unit) { puff = com.wanadolabs.ui.mascot.MascotImages.load("calm") }
-    val shift = puffHue(seed)
+    val tint = remember(seed) { seed?.let { androidx.compose.ui.graphics.ColorFilter.colorMatrix(puffColour(puffHue(it))) } }
     Box(
         modifier.size(size).clip(CircleShape).background(Ink.paper).semantics { contentDescription = name?.let { "$it's puff" } ?: "Your puff" },
         contentAlignment = Alignment.Center
     ) {
-        puff?.let {
-            androidx.compose.foundation.Image(
-                it, null, Modifier.size(size * 0.86f).offset(y = size * 0.04f),
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(puffColour(shift))
-            )
-        }
+        PuffPortrait(Modifier.size(size * .96f), tint)
     }
 }
 
@@ -170,10 +159,10 @@ private fun Stats() {
             Modifier.fillMaxWidth().raisedShadow(shape).clip(shape).background(Ink.surface).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            com.wanadolabs.ui.mascot.Mascot("cheer", 56.dp)
+            WorkshopArt(WorkshopObject.Badge, Modifier.size(56.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Txt("Your workshop story starts here", Type.bodyStrong, Ink.ink)
-                Txt("Finish your first mission to earn stars and XP, and start a streak.", Type.caption, Ink.ink2)
+                Txt("Lab progress", Type.bodyStrong)
+                Txt("Finish a lab to earn your first stars.", Type.caption, Ink.ink2)
             }
         }
         return
@@ -244,9 +233,7 @@ private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onDone:
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(Dim.radiusLg)
-    Column(
-        Modifier.fillMaxWidth().raisedShadow(shape).clip(shape).background(Ink.surface).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) { content() }
+    WorkshopCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+    }
 }

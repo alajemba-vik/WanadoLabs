@@ -41,6 +41,9 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopCard
+import com.wanadolabs.ui.components.WorkshopHeader
+import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.screens.lab.USER_LAB_PREFIX
 import com.wanadolabs.ui.theme.Dim
@@ -61,18 +64,13 @@ fun StudioScreen(onBack: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount:
         if (session.fieldId.isEmpty()) session.fieldId = fields.firstOrNull()?.id.orEmpty()
         if (AppModule.auth.signedIn) AppModule.userLabs.refresh()
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.canvas)) {
-        val wide = maxWidth >= 900.dp
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(Modifier.widthIn(max = 1180.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Header(onBack)
-                if (!isWeb) {
-                    Card { Txt("Lab Studio works on the web, where there's a keyboard and room to work. Open ${AppConfig.WEB_APP_URL.ifBlank { "WanaDoLabs on a computer" }} to create labs; they'll appear in My labs here.", Type.body, Ink.ink2) }
-                    return@Column
-                }
-                // Creation comes first; the AI connection is an "AI setup" area that opens only when
-                // it's needed (or asked for), so the first impression is an idea, not an API key.
-                if (wide) Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+    WorkshopPage {
+        WorkshopHeader("Lab Studio", onBack)
+        if (!isWeb) {
+            Card { Txt("Create a lab at ${AppConfig.WEB_APP_URL.ifBlank { "WanaDo Labs on the web" }}. Saved labs appear in My labs once you sign in.", Type.body, Ink.ink2) }
+        } else {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth >= 820.dp) Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         Conversation(session, fields.map { it.id to it.title })
                         AiCard(session)
@@ -81,7 +79,7 @@ fun StudioScreen(onBack: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount:
                         ResultCard(session, onOpenLab, onOpenAccount)
                         MyLabsCard(session, onOpenLab, onOpenAccount)
                     }
-                } else {
+                } else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Conversation(session, fields.map { it.id to it.title })
                     AiCard(session)
                     ResultCard(session, onOpenLab, onOpenAccount)
@@ -89,18 +87,6 @@ fun StudioScreen(onBack: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount:
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Header(onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CircleButton("Back", Glyph.Back, onBack, fill = Ink.surfaceMuted, color = Ink.ink)
-        Column(Modifier.weight(1f)) {
-            Txt("LAB STUDIO", Type.label, Ink.brandDark)
-            Txt("Invent a lab", Type.displayLg, Ink.ink)
-        }
-        Mascot("thinking", 54.dp)
     }
 }
 
@@ -168,10 +154,10 @@ private fun AiCard(session: StudioSession) {
         PushButton(if (session.createAfterSetup) "Connect and create my lab" else "Use this AI", {
             next.save(); session.settings = next; session.editingSettings = false
             if (session.createAfterSetup) { session.createAfterSetup = false; scope.launch { session.send() } }
-        }, Modifier.fillMaxWidth(), enabled = next.ready)
+        }, enabled = next.ready)
         if (s.apiKey.isNotBlank()) QuietButton("Forget my key on this browser", {
             AiSettings.forget(); key = ""; session.settings = AiSettings.load(); session.editingSettings = true
-        }, Modifier.fillMaxWidth())
+        })
     }
 }
 
@@ -230,7 +216,7 @@ private fun Conversation(session: StudioSession, fields: List<Pair<String, Strin
             {
                 if (session.settings.ready) scope.launch { session.send() }
                 else { session.createAfterSetup = true; session.editingSettings = true }
-            }, Modifier.fillMaxWidth(),
+            },
             enabled = !session.busy && session.request.isNotBlank() && session.fieldId.isNotEmpty()
         )
     }
@@ -280,16 +266,16 @@ private fun ResultCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
                 Txt(step.label.ifBlank { step.kind } + (if (step.say.isNotBlank()) ": " + step.say else ""), Type.caption, Ink.ink2, maxLines = 2)
             }
         }
-        PushButton("Try it on the bench", { onOpenLab(USER_LAB_PREFIX + StudioSession.DRAFT_ID) }, Modifier.fillMaxWidth(), fill = Ink.electric, edge = Ink.electricDark, textColor = Ink.ink)
+        PushButton("Try it on the bench", { onOpenLab(USER_LAB_PREFIX + StudioSession.DRAFT_ID) })
         if (AppModule.auth.signedIn) {
             PushButton(if (session.savedId.isEmpty()) "Save to my labs" else if (session.unsaved) "Save changes" else "Saved", {
                 scope.launch { session.save() }
-            }, Modifier.fillMaxWidth(), enabled = !session.busy && (session.unsaved || session.savedId.isEmpty()))
+            }, enabled = !session.busy && (session.unsaved || session.savedId.isEmpty()))
         } else if (AppConfig.accountsEnabled) {
-            PushButton("Sign in to save it", onOpenAccount, Modifier.fillMaxWidth())
+            PushButton("Sign in to save it", onOpenAccount)
         }
         if (session.saveMessage.isNotEmpty()) Txt(session.saveMessage, Type.caption, if (session.unsaved) Ink.bad else Ink.mintDark)
-        QuietButton("Start a new lab", { session.startOver() }, Modifier.fillMaxWidth())
+        QuietButton("Start a new lab", { session.startOver() })
     }
 }
 
@@ -303,7 +289,7 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
         Txt("MY LABS", Type.label, Ink.muted)
         if (!AppModule.auth.signedIn) {
             Txt("Sign in to keep your labs and play them on your phone.", Type.body, Ink.ink2)
-            QuietButton("Sign in or create an account", onOpenAccount, Modifier.fillMaxWidth())
+            QuietButton("Sign in or create an account", onOpenAccount)
             return@Card
         }
         if (repo.error.isNotEmpty()) Txt(repo.error, Type.caption, Ink.bad)
@@ -344,9 +330,7 @@ private fun Tag(text: String, good: Boolean = false) =
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(Dim.radiusLg)
-    Column(
-        Modifier.fillMaxWidth().raisedShadow(shape).clip(shape).background(Ink.surface).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) { content() }
+    WorkshopCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+    }
 }
