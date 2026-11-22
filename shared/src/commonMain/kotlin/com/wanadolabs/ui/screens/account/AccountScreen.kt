@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Space
 import androidx.compose.foundation.border
+import com.wanadolabs.ui.components.LocalExpanded
 
 /** What the profile page opens on: the overview, or straight into one of the two forms. */
 enum class ProfileMode { OVERVIEW, SIGN_UP, SIGN_IN }
@@ -73,10 +74,13 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
     val auth = AppModule.auth
     val account = auth.account
     var form by remember(account) { mutableStateOf(if (account == null) mode else ProfileMode.OVERVIEW) }
-    WorkshopPage(maxWidth = 600.dp) {
-        WorkshopHeader("Profile", onBack) {
-            CircleButton("Settings", Glyph.Settings, onOpenSettings, fill = Ink.paper2)
-        }
+    val wide = LocalExpanded.current
+    // Desktop: progress sits in the rail and Settings is in the sidebar.
+    WorkshopPage(
+        maxWidth = if (wide) 640.dp else 600.dp,
+        header = { WorkshopHeader("Profile", onBack) { if (!wide) CircleButton("Settings", Glyph.Settings, onOpenSettings, fill = Ink.paper2) } },
+        aside = if (wide) ({ ProgressStats() }) else null
+    ) {
         WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.goodLight.copy(alpha = .40f)) {
             Row(Modifier.padding(Space.card), horizontalArrangement = Arrangement.spacedBy(Space.inline), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(account?.name?.ifBlank { account.email }, 74.dp, seed = account?.uid)
@@ -86,7 +90,7 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
                 }
             }
         }
-        Stats()
+        if (!wide) ProgressStats()
         when {
             account != null -> {
                 val n = AppModule.userLabs.labs.size
@@ -149,9 +153,9 @@ private fun hueRotation(degrees: Float): androidx.compose.ui.graphics.ColorMatri
     ))
 }
 
-/** Progress kept on this device. */
+/** Progress kept on this device: builds, XP, stars and streak. Shared by Profile and Home's desktop rail. */
 @Composable
-private fun Stats() {
+fun ProgressStats() {
     val progress = AppModule.progress
     val ids = AppModule.content.catalog?.fields.orEmpty().flatMap { it.labs }.map { it.id }
     val xp = progress.xp(ids)

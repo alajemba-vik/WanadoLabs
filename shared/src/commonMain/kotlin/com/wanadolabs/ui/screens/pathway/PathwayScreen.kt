@@ -48,6 +48,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.Color
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
+import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Space
@@ -59,35 +60,27 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
     val labs = field?.labs.orEmpty().sortedBy { it.order }
     val next = labs.firstOrNull { !progress.completed(it.id) }
     val chapters = field?.projects.orEmpty()
-    var openChapter by rememberSaveable(fieldId) { mutableStateOf<String?>(null) }
+    // The chapter holding the next lab starts open, so the page opens on something to do.
+    var openChapter by rememberSaveable(fieldId) { mutableStateOf(chapters.firstOrNull { c -> c.labs.any { it.id == next?.id } }?.id) }
 
-    WorkshopPage {
-        WorkshopHeader("Workshop", onBack)
-        if (field == null || labs.isEmpty()) {
+    val look = BenchLook.forField(fieldId)
+    val done = labs.size - labs.count { !progress.completed(it.id) }
+    val hasLabs = field != null && labs.isNotEmpty()
+    // The workshop card (progress and next lab) is the page's rail: beside the chapters when there is room,
+    // above them on a phone.
+    WorkshopPage(
+        header = { WorkshopHeader(if (LocalExpanded.current) look.nameForDisplay else "Workshop", onBack) },
+        aside = if (hasLabs) ({ BenchOverview(field!!, look, done, next, onOpenLab) }) else null,
+        asideFirstWhenStacked = true
+    ) {
+        if (!hasLabs) {
             Txt("No labs are available at this bench yet.", Type.body)
         } else {
-            val look = BenchLook.forField(fieldId)
-            val done = labs.size - labs.count { !progress.completed(it.id) }
-            val chaptersContent: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(Space.stack)) {
-                    Txt("Chapters", Type.displayLg)
-                    chapters.forEachIndexed { index, chapter ->
-                        ChapterCard(chapter, index + 1, chapter.id == openChapter, next?.id, onOpenLab) {
-                            openChapter = if (openChapter == chapter.id) null else chapter.id
-                        }
-                    }
-                }
-            }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth >= 760.dp) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.section)) {
-                        Column(Modifier.weight(.9f)) { BenchOverview(field, look, done, next, onOpenLab) }
-                        Column(Modifier.weight(1.1f)) { chaptersContent() }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(Space.section)) {
-                        BenchOverview(field, look, done, next, onOpenLab)
-                        chaptersContent()
+            Column(verticalArrangement = Arrangement.spacedBy(Space.stack)) {
+                Txt("Chapters", Type.displayLg)
+                chapters.forEachIndexed { index, chapter ->
+                    ChapterCard(chapter, index + 1, chapter.id == openChapter, next?.id, onOpenLab) {
+                        openChapter = if (openChapter == chapter.id) null else chapter.id
                     }
                 }
             }
@@ -113,7 +106,10 @@ private fun BenchOverview(field: FieldInfo, look: BenchLook, done: Int, next: La
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Txt("NEXT LAB", Type.label, Ink.forest)
                     Txt(next.title, Type.title)
-                    WorkshopAction(if (done == 0) "Start lab" else "Start lab ${next.order}", { onOpenLab(next.id) })
+                    WorkshopAction(
+                        if (done == 0) "Start lab" else "Start lab ${next.order}", { onOpenLab(next.id) },
+                        if (LocalExpanded.current) Modifier.fillMaxWidth() else Modifier   // fills the desktop rail
+                    )
                 }
             }
         }

@@ -52,6 +52,10 @@ import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.components.QuietButton
+import com.wanadolabs.ui.screens.account.ProgressStats
+import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.BenchProgress
+import com.wanadolabs.ui.components.GlyphIcon
 
 @Composable
 fun HomeScreen(
@@ -69,8 +73,14 @@ fun HomeScreen(
     val signedIn = AppModule.auth.signedIn
     LaunchedEffect(AppModule.auth.account?.uid) { if (signedIn) AppModule.userLabs.refresh() }
 
-    WorkshopPage {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val wide = LocalExpanded.current
+    val showMyLabs = isWeb || signedIn
+    // Desktop: progress and My labs live in the right-hand rail, the sidebar carries the name and profile.
+    WorkshopPage(aside = if (wide) ({
+        ProgressStats()
+        if (showMyLabs) MyLabs(onOpenLab, { onOpenProfile("signin") }, onOpenStudio)
+    }) else null) {
+        if (!wide) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Txt("WanadoLabs", Type.title, Ink.forest, Modifier.weight(1f))
             CircleButton("Profile", Glyph.Profile, { onOpenProfile("") }, fill = Ink.paper2)
         }
@@ -108,7 +118,7 @@ fun HomeScreen(
                 }
             }
         }
-        if (isWeb || signedIn) MyLabs(onOpenLab, { onOpenProfile("signin") }, onOpenStudio)
+        if (showMyLabs && !wide) MyLabs(onOpenLab, { onOpenProfile("signin") }, onOpenStudio)
     }
 }
 
@@ -185,10 +195,16 @@ private fun BenchTile(field: FieldInfo, modifier: Modifier, onClick: () -> Unit)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Txt(look.nameForDisplay, Type.title)
                 val count = field.labs.count { AppModule.progress.completed(it.id) }
-                val detail = if (count > 0) "$count of ${field.labs.size} labs complete" else "${field.projects.size} chapters · ${field.labs.size} labs"
-                Txt(detail, Type.caption, Ink.ink2)
+                if (LocalExpanded.current) {
+                    // Desktop has the room: show how far along the workshop is, not just its size.
+                    Txt("${field.projects.size} chapters · ${field.labs.size} labs", Type.caption, Ink.ink2)
+                    BenchProgress(count, field.labs.size, Modifier.fillMaxWidth().padding(top = Space.xs))
+                } else {
+                    val detail = if (count > 0) "$count of ${field.labs.size} labs complete" else "${field.projects.size} chapters · ${field.labs.size} labs"
+                    Txt(detail, Type.caption, Ink.ink2)
+                }
             }
-            Txt("›", Type.displayLg, Ink.forest)
+            GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.forest)
         }
     }
 }
@@ -203,8 +219,10 @@ private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStud
             when {
                 !signedIn -> {
                     Txt("Create your own labs in Lab Studio. Sign in to save them across devices.", Type.body, Ink.ink2)
-                    WorkshopAction("Open Lab Studio", onOpenStudio)
-                    if (AppConfig.accountsEnabled) QuietButton("Sign in", onSignIn)
+                    // In the narrow desktop rail the buttons fill the card, like the rest of the rail.
+                    val full = if (LocalExpanded.current) Modifier.fillMaxWidth() else Modifier
+                    WorkshopAction("Open Lab Studio", onOpenStudio, full)
+                    if (AppConfig.accountsEnabled) QuietButton("Sign in", onSignIn, full)
                 }
                 repo.labs.isEmpty() -> {
                     Txt(if (repo.syncing) "Loading your saved labs…" else "Your saved labs will appear here.", Type.body, Ink.ink2)
@@ -220,7 +238,7 @@ private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStud
                     }
                 }
             }
-            if (signedIn && isWeb) WorkshopAction("Open Lab Studio", onOpenStudio)
+            if (signedIn && isWeb) WorkshopAction("Open Lab Studio", onOpenStudio, if (LocalExpanded.current) Modifier.fillMaxWidth() else Modifier)
             if (repo.error.isNotEmpty()) Txt(repo.error, Type.caption, Ink.brandDark)
         }
     }
