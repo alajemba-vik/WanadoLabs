@@ -122,7 +122,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 /** Icons drawn with strokes rather than Unicode glyphs, so they render crisp and identical on every platform. */
-enum class Glyph { Back, Close, Restart, More, Profile, Settings, ChevronDown, ChevronRight, Home, Pencil, Rotate, Grip }
+enum class Glyph { Back, Close, Restart, More, Profile, Settings, ChevronDown, ChevronRight, Home, Pencil, Rotate, Grip, ZoomOut }
 
 /** A [Glyph] on its own, for rows and accordions. [rotation] turns it, e.g. 180 for an open accordion. */
 @Composable
@@ -163,6 +163,12 @@ private fun DrawScope.drawGlyph(glyph: Glyph, color: Color, fill: Color) {
                 androidx.compose.ui.geometry.CornerRadius(s * 0.07f), style = Stroke(s * 0.1f))
             drawArc(color, 200f, 120f, false, Offset(s * 0.28f, s * 0.06f), androidx.compose.ui.geometry.Size(s * 0.62f, s * 0.5f), style = Stroke(s * 0.1f, cap = StrokeCap.Round))
             drawPath(Path().apply { moveTo(s * 0.78f, s * 0.08f); lineTo(s * 0.9f, s * 0.24f); lineTo(s * 0.7f, s * 0.26f); close() }, color)
+        }
+        Glyph.ZoomOut -> {
+            // A magnifying glass with a minus: "see the whole bench again".
+            drawCircle(color, s * 0.3f, Offset(s * 0.42f, s * 0.42f), style = stroke)
+            drawLine(color, Offset(s * 0.64f, s * 0.64f), Offset(s * 0.88f, s * 0.88f), stroke.width, cap = StrokeCap.Round)
+            drawLine(color, Offset(s * 0.29f, s * 0.42f), Offset(s * 0.55f, s * 0.42f), stroke.width, cap = StrokeCap.Round)
         }
         Glyph.Pencil -> {
             drawLine(color, Offset(s * 0.2f, s * 0.8f), Offset(s * 0.72f, s * 0.28f), s * 0.2f, cap = StrokeCap.Round)

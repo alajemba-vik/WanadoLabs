@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -90,6 +91,15 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.heading
+import com.wanadolabs.ui.components.WorkshopCard
+import com.wanadolabs.ui.theme.raisedShadow
 
 /** Lab ids that start with this are the person's own labs (see UserLabsRepository), not catalog labs. */
 const val USER_LAB_PREFIX = "user:"
@@ -202,12 +212,17 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
             val guideHeight = ((maxHeight - Dim.tray - 76.dp) * .48f).coerceAtLeast(82.dp)
             Column(Modifier.fillMaxSize()) {
                 if (!focusWorkshop) {
-                    LabToolbar(model.lab.title, ui, requestLeave, onMore = { controlsOpen = true })
+                    LabToolbar(
+                        model.lab.title, ui, requestLeave, onMore = { controlsOpen = true },
+                        zoomedIn = model.zoomedIn, onZoomOut = model::showOverview,
+                        onRestart = { prompt = LabPrompt.Restart }, roomy = !narrow
+                    )
                 } else {
                     Row(
                         Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud),
                         horizontalArrangement = Arrangement.End
                     ) {
+                        if (model.zoomedIn) CircleButton("Show the whole bench", Glyph.ZoomOut, model::showOverview)
                         CircleButton("Lab options", Glyph.More, { controlsOpen = true })
                     }
                 }
@@ -255,7 +270,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                         maxCardHeight = if (side) (maxHeight - Space.xxl).coerceAtLeast(120.dp) else guideHeight,
                         rackEnd = rackEnd, rackBottom = if (side) 0.dp else Dim.tray, visible = showGuide
                     )
-                    if (model.detailOpen) DetailPanel(model, Modifier.align(Alignment.CenterEnd).padding(end = rackEnd))
+                    if (model.detailOpen) PartSpotlight(model, rackEnd)
                     instrument?.let { instrument ->
                         val duration = if (Motion.reduced) 0 else 150
                         androidx.compose.animation.AnimatedVisibility(
@@ -335,7 +350,10 @@ private fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
 private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
 
 @Composable
-private fun LabToolbar(title: String, ui: LabUi, onBack: () -> Unit, onMore: () -> Unit) {
+private fun LabToolbar(
+    title: String, ui: LabUi, onBack: () -> Unit, onMore: () -> Unit,
+    zoomedIn: Boolean, onZoomOut: () -> Unit, onRestart: () -> Unit, roomy: Boolean
+) {
     val fraction = if (ui.completed) 1f else ui.step.toFloat() / ui.totalSteps
     val shape = RoundedCornerShape(Dim.radiusCard)
     // Space.hud below the safe area keeps the bar clear of the Dynamic Island / notch rather than touching it.
@@ -352,6 +370,10 @@ private fun LabToolbar(title: String, ui: LabUi, onBack: () -> Unit, onMore: () 
                 Txt(title, Type.title, Ink.ink, maxLines = 1)
                 WorkshopProgress(fraction, Modifier.widthIn(max = 280.dp).fillMaxWidth())
             }
+            // Quick actions. Zoom out appears only while zoomed in. With room to spare (landscape, tablet,
+            // desktop), Restart joins it as an icon; everything else stays in the options menu.
+            if (zoomedIn) CircleButton("Show the whole bench", Glyph.ZoomOut, onZoomOut, fill = Ink.canvasWarm, size = Dim.touch)
+            if (roomy && !ui.completed) CircleButton("Restart lab", Glyph.Restart, onRestart, fill = Ink.canvasWarm, size = Dim.touch)
             CircleButton("Lab options", Glyph.More, onMore, fill = Ink.canvasWarm, size = Dim.touch)
         }
     }
@@ -387,23 +409,61 @@ private fun CoachOverlay(prompt: CoachPrompt, advance: () -> Unit, skip: () -> U
     }
 }
 
+/**
+ * A part's spotlight, in the style of an annotated photo: the bench dims except for a lit cut-out around
+ * the part (which the camera has zoomed to), a dotted leader runs from the part to its description, and the
+ * description sits in the free space beside it, or below it on a tall screen. Tap the dim area or the close
+ * button to dismiss; the camera stays zoomed until the top bar's zoom-out button is used.
+ */
 @Composable
-private fun DetailPanel(vm: LabViewModel, modifier: Modifier = Modifier) {
+private fun BoxWithConstraintsScope.PartSpotlight(vm: LabViewModel, rackEnd: Dp) {
     val text = vm.selectedText ?: return
     var cutaway by remember(text.type) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(text.type) { cutaway = if (text.cutaway.isEmpty()) null else AppModule.content.findImage(text.cutaway) }
-    val panelShape = RoundedCornerShape(topStart = Dim.radiusLg, bottomStart = Dim.radiusLg)
-    Column(
-        modifier.fillMaxHeight().widthIn(max = 420.dp).fillMaxWidth(.92f).floatingShadow(panelShape).clip(panelShape).background(Ink.paper)
-            .verticalScroll(rememberScrollState()).padding(Space.lg),
-        verticalArrangement = Arrangement.spacedBy(Space.md)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Txt(text.name, Type.displayLg, modifier = Modifier.weight(1f))
-            CircleButton("Close", Glyph.Close, { vm.closeDetail() }, fill = Ink.paper2)
+    val shown = remember { Animatable(if (Motion.reduced) 1f else 0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(260)) }
+    val density = LocalDensity.current
+    val beside = vm.spotlightBeside
+    val area = with(density) { androidx.compose.ui.geometry.Size((maxWidth - rackEnd).toPx(), maxHeight.toPx()) }
+
+    // The dim with its lit cut-out, and the leader to the card. Redrawn every frame while the camera settles.
+    Canvas(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { vm.closeDetail() } }) {
+        vm.frame
+        val r = vm.selectedScreenRect?.inflate(10.dp.toPx())
+        val dim = androidx.compose.ui.graphics.Path().apply {
+            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+            addRect(androidx.compose.ui.geometry.Rect(Offset.Zero, size))
+            if (r != null) addRoundRect(androidx.compose.ui.geometry.RoundRect(r, androidx.compose.ui.geometry.CornerRadius(16.dp.toPx())))
         }
-        cutaway?.let { Image(bitmap = it, contentDescription = "Inside a ${text.name}", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd))) }
-        Txt(text.long, Type.body)
+        drawPath(dim, Ink.ink.copy(alpha = .58f * shown.value))
+        if (r != null) {
+            drawRoundRect(Ink.glow.copy(alpha = shown.value), r.topLeft, r.size, androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            val from = if (beside) Offset(r.right, r.center.y) else Offset(r.center.x, r.bottom)
+            val to = if (beside) Offset(area.width * .52f, r.center.y.coerceIn(size.height * .2f, size.height * .8f))
+                else Offset(r.center.x.coerceIn(size.width * .2f, size.width * .8f), size.height * .46f)
+            drawLine(Ink.paper.copy(alpha = .9f * shown.value), from, to, 2.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
+            drawCircle(Ink.paper.copy(alpha = shown.value), 4.dp.toPx(), from)
+        }
+    }
+
+    val card = if (beside) Modifier.align(Alignment.CenterStart).padding(start = (maxWidth - rackEnd) * .52f, end = Space.md + rackEnd)
+        .widthIn(max = 420.dp).heightIn(max = maxHeight - Space.xxl)
+        else Modifier.align(Alignment.BottomCenter).padding(start = Space.md, end = Space.md + rackEnd, bottom = Space.md)
+        .widthIn(max = 520.dp).heightIn(max = maxHeight * .5f)
+    WorkshopCard(card.fillMaxWidth().graphicsLayer {
+        alpha = shown.value; translationY = (1f - shown.value) * 12.dp.toPx()
+    }.raisedShadow(RoundedCornerShape(Dim.radiusCard))) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Txt(text.name, Type.title, modifier = Modifier.weight(1f).semantics { heading() })
+                CircleButton("Close", Glyph.Close, { vm.closeDetail() }, fill = Ink.canvasWarm, size = Dim.touch)
+            }
+            Txt(text.short, Type.bodyStrong, Ink.ink2)
+            cutaway?.let { Image(bitmap = it, contentDescription = "Inside a ${text.name}", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd))) }
+            Txt(text.long, Type.body)
+        }
     }
 }
 
