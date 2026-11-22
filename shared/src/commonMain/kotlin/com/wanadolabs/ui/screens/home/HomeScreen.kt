@@ -51,6 +51,7 @@ import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Dim
+import com.wanadolabs.ui.components.QuietButton
 
 @Composable
 fun HomeScreen(
@@ -203,9 +204,7 @@ private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStud
                 !signedIn -> {
                     Txt("Create your own labs in Lab Studio. Sign in to save them across devices.", Type.body, Ink.ink2)
                     WorkshopAction("Open Lab Studio", onOpenStudio)
-                    if (AppConfig.accountsEnabled) {
-                        PushButton("Sign in", onSignIn, Modifier.size(width = 116.dp, height = 52.dp), fill = Ink.paper2, edge = Ink.line, textColor = Ink.ink)
-                    }
+                    if (AppConfig.accountsEnabled) QuietButton("Sign in", onSignIn)
                 }
                 repo.labs.isEmpty() -> {
                     Txt(if (repo.syncing) "Loading your saved labs…" else "Your saved labs will appear here.", Type.body, Ink.ink2)

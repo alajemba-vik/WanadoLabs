@@ -40,6 +40,16 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
+import androidx.compose.runtime.compositionLocalOf
+
+/**
+ * True on a phone held upright (narrower than 600dp). On compact screens buttons fill the width of the
+ * card or panel they sit in; see [PushButton]. Provided once at the root of the app.
+ */
+val LocalCompact = compositionLocalOf { false }
+
+/** Width below which the app treats the screen as a phone held upright. */
+val COMPACT_WIDTH = 600.dp
 
 /**
  * Every full screen outside a lab is a WorkshopPage: paper background edge to edge, content clear of the
@@ -101,8 +111,8 @@ fun BenchProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun WorkshopAction(label: String, action: () -> Unit, modifier: Modifier = Modifier) {
-    PushButton(label, action, modifier.widthIn(min = 116.dp))
+fun WorkshopAction(label: String, action: () -> Unit, modifier: Modifier = Modifier, fillOnCompact: Boolean = true) {
+    PushButton(label, action, modifier.widthIn(min = 116.dp), fillOnCompact = fillOnCompact)
 }
 
 /** The parent row supplies the switch role and handles input. */

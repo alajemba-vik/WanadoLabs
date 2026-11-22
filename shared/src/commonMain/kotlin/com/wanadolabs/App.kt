@@ -79,6 +79,7 @@ fun App() {
 
     // Each destination paints edge to edge and insets its own controls.
     BoxWithConstraints(Modifier.fillMaxSize().background(Ink.ink)) {
+      androidx.compose.runtime.CompositionLocalProvider(com.wanadolabs.ui.components.LocalCompact provides (maxWidth < com.wanadolabs.ui.components.COMPACT_WIDTH)) {
         PlatformBackHandler(nav.stack.size > 1 && nav.current !is Screen.Lab) { nav.back() }
         // The loading screen fades into the app rather than cutting to it.
         Crossfade(state, animationSpec = tween(320), label = "app-state") { shown -> when {
@@ -141,6 +142,7 @@ fun App() {
                 )
             } }
         } }
+      }
     }
 }
 
@@ -156,6 +158,6 @@ private fun Message(pose: String, title: String, text: String, action: String = 
         Mascot(pose, 110.dp)
         Txt(title, Type.displayLg, Ink.paper, Modifier.widthIn(max = 440.dp), align = TextAlign.Center)
         if (text.isNotEmpty()) Txt(text, Type.body, Ink.paper, Modifier.widthIn(max = 440.dp), align = TextAlign.Center)
-        if (action.isNotEmpty()) PushButton(action, onAction, Modifier.width(200.dp))
+        if (action.isNotEmpty()) PushButton(action, onAction, Modifier.widthIn(min = 200.dp, max = 360.dp))
     }
 }

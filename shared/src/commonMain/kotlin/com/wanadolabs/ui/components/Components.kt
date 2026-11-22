@@ -71,16 +71,21 @@ fun Txt(text: String, style: TextStyle, color: Color = Ink.ink, modifier: Modifi
  * The primary button: a tactile face over a darker lower edge that shrinks when pressed. Use it for the one
  * main action on a screen or dialog, and with `fill = Ink.brandDark` for a destructive one. Everything
  * else is a [QuietButton].
+ *
+ * On a phone held upright ([LocalCompact]) buttons fill the width of their card. Two side by side share it
+ * with `Modifier.weight(1f)`. Pass `fillOnCompact = false` only where full width would break the layout,
+ * such as controls floating over the bench.
  */
 @Composable
 fun PushButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    fill: Color = Ink.forest, edge: Color = Ink.forestEdge, textColor: Color = Ink.paper, enabled: Boolean = true
+    fill: Color = Ink.forest, edge: Color = Ink.forestEdge, textColor: Color = Ink.paper, enabled: Boolean = true,
+    fillOnCompact: Boolean = true
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val down = if (pressed && enabled) Border.buttonPress else 0.dp
-    Box(modifier.width(IntrinsicSize.Max).height(BUTTON_FACE + Border.buttonEdge + 1.dp)) {
+    Box(modifier.compactFill(fillOnCompact).width(IntrinsicSize.Max).height(BUTTON_FACE + Border.buttonEdge + 1.dp)) {
         Box(Modifier.fillMaxWidth().height(BUTTON_FACE).offset(y = Border.buttonEdge).clip(RoundedCornerShape(Dim.radiusMd)).background(if (enabled) edge else Ink.line))
         Box(
             Modifier.fillMaxWidth().height(BUTTON_FACE).offset(y = down).clip(RoundedCornerShape(Dim.radiusMd))
@@ -93,17 +98,20 @@ fun PushButton(
 
 private val BUTTON_FACE = Dim.touch + 2.dp
 
+@Composable
+private fun Modifier.compactFill(enabled: Boolean): Modifier = if (enabled && LocalCompact.current) fillMaxWidth() else this
+
 /**
  * The secondary button: flat, outlined, no lower edge, so it never competes with the [PushButton] beside
  * it. Use it for "cancel", "keep going", "sign in" next to "create account", and similar. It takes the
  * same height as a PushButton so the two line up in a row.
  */
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, fillOnCompact: Boolean = true) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val shape = RoundedCornerShape(Dim.radiusMd)
-    Box(modifier.width(IntrinsicSize.Max).height(BUTTON_FACE + Border.buttonEdge + 1.dp)) {
+    Box(modifier.compactFill(fillOnCompact).width(IntrinsicSize.Max).height(BUTTON_FACE + Border.buttonEdge + 1.dp)) {
         Box(
             // As tall as a PushButton's face plus its lower edge, so the two look the same height side by side.
             Modifier.fillMaxWidth().height(BUTTON_FACE + Border.buttonEdge).clip(shape)

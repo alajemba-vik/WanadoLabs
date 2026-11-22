@@ -307,8 +307,9 @@ private fun LabTools(vm: LabViewModel, ui: LabUi, meterExpanded: Boolean, onTogg
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         vm.lab.instrument?.let { InstrumentChip(it, ui.facts, ui.goalMet, meterExpanded, onToggleMeter) }
-        ui.recover.forEachIndexed { i, label -> QuietButton(label, { vm.recover(i) }) }
-        if (ui.completed && vm.resultDismissed) WorkshopAction("See results", { vm.resultDismissed = false })
+        // These float over the bench, not on a card: full width would cover the circuit.
+        ui.recover.forEachIndexed { i, label -> QuietButton(label, { vm.recover(i) }, fillOnCompact = false) }
+        if (ui.completed && vm.resultDismissed) WorkshopAction("See results", { vm.resultDismissed = false }, fillOnCompact = false)
     }
 }
 
@@ -378,9 +379,10 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
                 Type.caption, Ink.muted, align = TextAlign.Center
             )
             WorkshopAction(if (onNext != null) "Next lab" else "Back to workshop", onNext ?: onBack)
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                QuietButton("Replay", { vm.restart() }, Modifier.width(105.dp))
-                QuietButton("Inspect build", { vm.resultDismissed = true }, Modifier.width(142.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally)) {
+                val half = if (com.wanadolabs.ui.components.LocalCompact.current) Modifier.weight(1f) else Modifier
+                QuietButton("Replay", { vm.restart() }, half)
+                QuietButton("Inspect build", { vm.resultDismissed = true }, half)
             }
         }
     }
@@ -433,7 +435,7 @@ private fun PreparingLab(error: String, done: Long, total: Long, onCancel: () ->
                     Box(Modifier.fillMaxWidth(f).height(8.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.forest))
                 }
                 Txt("${megabytes(done)} of ${megabytes(total)}", Type.caption, Ink.ink2, w, align = TextAlign.Center)
-                QuietButton("Cancel", onCancel, Modifier.width(160.dp))
+                QuietButton("Cancel", onCancel, w)
             }
             else -> Txt("Getting the lab ready…", Type.body, Ink.ink, w, align = TextAlign.Center)
         }
