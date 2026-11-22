@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -108,47 +109,95 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
 
     Column(Modifier.fillMaxSize().background(Ink.paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
         TopBar(index, onBack = { index-- }, onSkip = onExploreWorkshop)
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val artHeight = if (wide) 340.dp else (maxHeight * .32f).coerceIn(150.dp, 270.dp)
-            AnimatedContent(
-                targetState = index,
-                transitionSpec = {
-                    if (still) EnterTransition.None togetherWith ExitTransition.None
-                    else {
-                        val forward = targetState > initialState
-                        val slide = spring<IntOffset>(dampingRatio = .85f, stiffness = 320f)
-                        (slideInHorizontally(slide) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(220))) togetherWith
-                            (slideOutHorizontally(slide) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(160)))
-                    }
-                },
-                label = "welcome-step"
-            ) { shown ->
-                val s = STEPS[shown]
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen, vertical = Space.xl),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Space.xl, Alignment.CenterVertically)
-                ) {
-                    Arrive(delayMs = 260, still = still, from = Arrival.Pop) { PuffSays(s.puff, Modifier.widthIn(max = 640.dp).fillMaxWidth()) }
-                    Arrive(delayMs = 60, still = still, from = Arrival.Drop) {
-                        WorkshopArt(s.art, Modifier.widthIn(max = 640.dp).fillMaxWidth().height(artHeight))
-                    }
-                    Arrive(delayMs = 420, still = still, from = Arrival.Rise) {
-                        Column(
-                            Modifier.widthIn(max = 560.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Space.md)
-                        ) {
-                            Txt(s.title, Type.displayXl, align = TextAlign.Center)
-                            Txt(s.detail, Type.body, Ink.ink2, align = TextAlign.Center)
+        // The page runs all the way to the bottom edge. The button floats over it on a transparent row,
+        // so art is never cut off by a hard band above the button.
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // Short and wide (a phone on its side): art beside the words, so nothing has to scroll.
+                val sideBySide = maxWidth > maxHeight * 1.2f && maxHeight < 560.dp
+                val artHeight = when {
+                    sideBySide -> (maxHeight - Space.xxl).coerceIn(140.dp, 320.dp)
+                    wide -> 340.dp
+                    else -> (maxHeight * .27f).coerceIn(140.dp, 260.dp)
+                }
+                AnimatedContent(
+                    targetState = index,
+                    transitionSpec = {
+                        if (still) EnterTransition.None togetherWith ExitTransition.None
+                        else {
+                            val forward = targetState > initialState
+                            val slide = spring<IntOffset>(dampingRatio = .85f, stiffness = 320f)
+                            (slideInHorizontally(slide) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(slide) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(160)))
                         }
+                    },
+                    label = "welcome-step"
+                ) { shown ->
+                    val s = STEPS[shown]
+                    val bubble: @Composable () -> Unit = {
+                        Arrive(delayMs = 260, still = still, from = Arrival.Pop) { PuffSays(s.puff, Modifier.widthIn(max = 640.dp).fillMaxWidth(), mood = shown, size = if (sideBySide) 56.dp else 84.dp) }
+                    }
+                    val art: @Composable () -> Unit = {
+                        Arrive(delayMs = 60, still = still, from = Arrival.Drop) {
+                            WorkshopArt(s.art, Modifier.widthIn(max = 640.dp).fillMaxWidth().height(artHeight))
+                        }
+                    }
+                    val words: @Composable () -> Unit = {
+                        Arrive(delayMs = 420, still = still, from = Arrival.Rise) {
+                            Column(
+                                Modifier.widthIn(max = 560.dp),
+                                horizontalAlignment = if (sideBySide) Alignment.Start else Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(if (sideBySide) Space.xs else Space.md)
+                            ) {
+                                Txt(s.title, if (sideBySide) Type.displayLg else Type.displayXl, align = if (sideBySide) TextAlign.Start else TextAlign.Center)
+                                Txt(s.detail, Type.body, Ink.ink2, align = if (sideBySide) TextAlign.Start else TextAlign.Center)
+                            }
+                        }
+                    }
+                    if (sideBySide) {
+                        Row(
+                            Modifier.fillMaxSize().padding(horizontal = Space.screen),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.xxl)
+                        ) {
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { art() }
+                            // The words scroll right to the bottom edge, passing under the transparent button row,
+                            // so there's no hard line cutting them off.
+                            // Short screens: the button sits at the end of the words, where the reader finishes.
+                            // Short screens: the words scroll in their own column and the button stays put beneath them,
+                            // always visible and never covering text.
+                            Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = Space.md)) {
+                                Column(
+                                    Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                                    verticalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterVertically)
+                                ) { bubble(); words() }
+                                Row(Modifier.fillMaxWidth().padding(top = Space.md), horizontalArrangement = Arrangement.End) {
+                                    PushButton(s.action, { if (shown == STEPS.lastIndex) onStartFirstLab() else index++ }, Modifier.widthIn(min = 200.dp))
+                                }
+                            }
+                        }
+                    } else {
+                        Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                .padding(start = Space.screen, end = Space.screen, top = Space.xl, bottom = BAR_SPACE),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Space.xl, Alignment.CenterVertically)
+                        ) { bubble(); art(); words() }
                     }
                 }
             }
+            // Taller screens: the button floats on a transparent row over the bottom of the page.
+            BoxWithConstraints(Modifier.matchParentSize()) {
+                if (!(maxWidth > maxHeight * 1.2f && maxHeight < 560.dp)) {
+                    Box(Modifier.align(Alignment.BottomCenter)) { BottomBar(step.action) { if (last) onStartFirstLab() else index++ } }
+                }
+            }
         }
-        BottomBar(step.action) { if (last) onStartFirstLab() else index++ }
     }
 }
+
+/** Room left at the bottom of the page so content can scroll clear of the floating button. */
+private val BAR_SPACE = 96.dp
 
 private enum class Arrival { Drop, Pop, Rise }
 
@@ -212,10 +261,10 @@ private fun TopBar(index: Int, onBack: () -> Unit, onSkip: () -> Unit) {
 
 /** An excited Puff-Puff with a real speech bubble pointing at him. Tapping him makes him spin and say hello. */
 @Composable
-private fun PuffSays(text: String, modifier: Modifier) {
+private fun PuffSays(text: String, modifier: Modifier, mood: Int = 0, size: androidx.compose.ui.unit.Dp = 84.dp) {
     var greeted by rememberSaveable { mutableStateOf(false) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-        ExcitedMascot(84.dp, onTap = { greeted = true })
+        ExcitedMascot(size, mood = mood, onTap = { greeted = true })
         TalkBubble(
             if (greeted) "Hee hee! Hello to you too!" else text,
             Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }
