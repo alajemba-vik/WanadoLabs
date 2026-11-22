@@ -57,6 +57,7 @@ import com.wanadolabs.data.prefSet
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 import kotlinx.coroutines.launch
+import com.wanadolabs.ui.theme.Space
 
 /** The whole app. Android and web both call this from their entry points. */
 @Composable
@@ -151,7 +152,7 @@ private fun Modifier.safeScreen(background: androidx.compose.ui.graphics.Color):
 
 @Composable
 private fun Message(pose: String, title: String, text: String, action: String = "", onAction: () -> Unit = {}) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().padding(Space.xxl), verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
         Mascot(pose, 110.dp)
         Txt(title, Type.displayLg, Ink.paper, Modifier.widthIn(max = 440.dp), align = TextAlign.Center)
         if (text.isNotEmpty()) Txt(text, Type.body, Ink.paper, Modifier.widthIn(max = 440.dp), align = TextAlign.Center)

@@ -33,6 +33,7 @@ import com.wanadolabs.ui.mascot.TappableMascot
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
+import com.wanadolabs.ui.theme.Space
 
 @Composable
 fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit) {
@@ -42,12 +43,12 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
     WorkshopPage(maxWidth = 920.dp) {
         Row(
             Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(Space.md)
         ) {
             if (!introduction) CircleButton("Back", Glyph.Back, { introduction = true }, fill = Ink.paper2)
             Txt("WanadoLabs", Type.title, Ink.forest, Modifier.weight(1f))
             Txt("Go to workshop", Type.caption, Ink.forest,
-                Modifier.clickable(role = Role.Button, onClick = onExploreWorkshop).padding(horizontal = 8.dp, vertical = 15.dp))
+                Modifier.clickable(role = Role.Button, onClick = onExploreWorkshop).padding(horizontal = Space.sm, vertical = Space.lg))
         }
         Crossfade(introduction, animationSpec = tween(if (Motion.reduced) 0 else 190), label = "first-run") { first ->
             val art = if (first) WorkshopObject.Circuit else WorkshopObject.Meter
@@ -60,7 +61,7 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
             WorkshopCard(Modifier.fillMaxWidth(), tint = if (first) Ink.canvasWarm else Ink.goodLight.copy(alpha = .48f)) {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val copy: @Composable () -> Unit = {
-                        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.padding(Space.xxl), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                             Txt(title, Type.displayXl)
                             Txt(detail, Type.body, Ink.ink2)
                             if (first) WorkshopAction("See how it works", { introduction = false })
@@ -70,11 +71,11 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
                     if (maxWidth >= 620.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { copy() }
-                            WorkshopArt(art, Modifier.weight(1f).height(320.dp).padding(24.dp))
+                            WorkshopArt(art, Modifier.weight(1f).height(320.dp).padding(Space.xxl))
                         }
                     } else {
                         Column {
-                            WorkshopArt(art, Modifier.fillMaxWidth().height(250.dp).padding(18.dp))
+                            WorkshopArt(art, Modifier.fillMaxWidth().height(250.dp).padding(Space.lg))
                             copy()
                         }
                     }
@@ -85,9 +86,9 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
             var greeted by rememberSaveable { mutableStateOf(false) }
             WorkshopCard(Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.fillMaxWidth().padding(12.dp),
+                    Modifier.fillMaxWidth().padding(Space.md),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Space.md)
                 ) {
                     TappableMascot("wave", 64.dp, { greeted = true }, label = "Say hello")
                     Column {

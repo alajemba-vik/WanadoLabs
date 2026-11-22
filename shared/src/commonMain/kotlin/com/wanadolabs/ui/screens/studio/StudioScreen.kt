@@ -51,6 +51,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.raisedShadow
 import kotlinx.coroutines.launch
+import com.wanadolabs.ui.theme.Space
 
 /**
  * Lab Studio (web only): describe a lab, your own AI writes it, the app checks it can be completed,
@@ -70,16 +71,16 @@ fun StudioScreen(onBack: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount:
             Card { Txt("Create a lab at ${AppConfig.WEB_APP_URL.ifBlank { "WanadoLabs on the web" }}. Saved labs appear in My labs once you sign in.", Type.body, Ink.ink2) }
         } else {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth >= 820.dp) Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                if (maxWidth >= 820.dp) Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
                         Conversation(session, fields.map { it.id to it.title })
                         AiCard(session)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
                         ResultCard(session, onOpenLab, onOpenAccount)
                         MyLabsCard(session, onOpenLab, onOpenAccount)
                     }
-                } else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                } else Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
                     Conversation(session, fields.map { it.id to it.title })
                     AiCard(session)
                     ResultCard(session, onOpenLab, onOpenAccount)
@@ -98,12 +99,12 @@ private fun AiCard(session: StudioSession) {
     Card {
         if (!session.editingSettings) {
             // Folded: one quiet line. Open it to change providers, keys or models.
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { session.editingSettings = true }, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusSm)).clickable { session.editingSettings = true }, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                     Txt("AI SETUP", Type.label, Ink.muted)
                     Txt(if (s.ready) "${s.preset.label} · ${s.model}" else "Not connected yet. You'll connect your own AI once.", Type.caption, Ink.ink2, maxLines = 2)
                 }
-                Txt(if (s.ready) "Change" else "Set up", Type.caption, Ink.brandDark, Modifier.padding(6.dp))
+                Txt(if (s.ready) "Change" else "Set up", Type.caption, Ink.brandDark, Modifier.padding(Space.sm))
             }
             return@Card
         }
@@ -113,11 +114,11 @@ private fun AiCard(session: StudioSession) {
         var baseUrl by remember { mutableStateOf(s.baseUrl) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Txt("AI SETUP", Type.label, Ink.muted, Modifier.weight(1f))
-            Txt("Close", Type.caption, Ink.brandDark, Modifier.clip(RoundedCornerShape(8.dp)).clickable { session.editingSettings = false; session.createAfterSetup = false }.padding(6.dp))
+            Txt("Close", Type.caption, Ink.brandDark, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable { session.editingSettings = false; session.createAfterSetup = false }.padding(Space.sm))
         }
         if (session.createAfterSetup) Txt("One-time step: connect an AI, and your lab starts building right after.", Type.bodyStrong, Ink.ink)
         Txt("Lab Studio uses an AI account you already have, or a free model on your computer. You pay your provider directly for what you use.", Type.caption, Ink.ink2)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             AiPreset.entries.forEach { p ->
                 Chip(p.label, preset == p, {
                     if (preset != p) { preset = p; model = p.models.firstOrNull().orEmpty(); baseUrl = p.baseUrl; if (!p.needsKey) key = "" }
@@ -136,7 +137,7 @@ private fun AiCard(session: StudioSession) {
             }
         }
         Step(if (preset.needsKey) 3 else 1, "Choose a model", if (preset.models.isEmpty()) preset.modelHint else "") {
-            if (preset.models.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (preset.models.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 preset.models.forEachIndexed { i, m -> Chip(if (i == 0) "$m (best)" else m, model == m, { model = m }) }
             }
             TextInput("", model, { model = it.trim() }, Modifier.fillMaxWidth(), placeholder = preset.modelHint.ifBlank { "Model name" })
@@ -164,11 +165,11 @@ private fun AiCard(session: StudioSession) {
 /** One numbered step of the connection guide. */
 @Composable
 private fun Step(number: Int, title: String, detail: String, content: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Box(Modifier.size(26.dp).clip(RoundedCornerShape(50)).background(Ink.brandLight), contentAlignment = Alignment.Center) {
             Txt("$number", Type.label, Ink.brandDark)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Txt(title, Type.bodyStrong, Ink.ink)
             if (detail.isNotEmpty()) Txt(detail, Type.caption, Ink.ink2)
             content()
@@ -180,7 +181,7 @@ private fun Step(number: Int, title: String, detail: String, content: @Composabl
 @Composable
 private fun DocLink(text: String, url: String) {
     val uri = LocalUriHandler.current
-    Txt("$text ↗", Type.caption, Ink.electricDark, Modifier.clip(RoundedCornerShape(8.dp)).clickable { runCatching { uri.openUri(url) } }.padding(vertical = 4.dp))
+    Txt("$text ↗", Type.caption, Ink.electricDark, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable { runCatching { uri.openUri(url) } }.padding(vertical = Space.xs))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -191,12 +192,12 @@ private fun Conversation(session: StudioSession, fields: List<Pair<String, Strin
     Card {
         Txt(if (editing) "CHANGE YOUR LAB" else "WHAT DO YOU WANT TO TEACH?", Type.label, Ink.muted)
         if (!editing) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 fields.forEach { (id, title) -> Chip(title, session.fieldId == id, { session.fieldId = id }) }
             }
         }
         session.messages.forEach { m -> Bubble(m) }
-        if (session.busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (session.busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             Mascot("focus", 40.dp)
             Txt(session.status.ifBlank { "Working…" }, Type.body, Ink.ink2)
         }
@@ -207,7 +208,7 @@ private fun Conversation(session: StudioSession, fields: List<Pair<String, Strin
             else "e.g. A lab about why two LEDs in a row are dimmer than one."
         )
         if (!editing && session.messages.isEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 ideas(session.fieldId).forEach { idea -> Chip(idea, false, { session.request = idea }) }
             }
         }
@@ -233,7 +234,7 @@ private fun Bubble(m: StudioMessage) {
     Box(Modifier.fillMaxWidth(), contentAlignment = if (m.fromPerson) Alignment.CenterEnd else Alignment.CenterStart) {
         Box(
             Modifier.widthIn(max = 460.dp).clip(shape)
-                .background(if (m.isError) Ink.badLight else if (m.fromPerson) Ink.brandLight else Ink.canvasWarm).padding(12.dp)
+                .background(if (m.isError) Ink.badLight else if (m.fromPerson) Ink.brandLight else Ink.canvasWarm).padding(Space.md)
         ) { Txt(m.text, Type.body, Ink.ink) }
     }
 }
@@ -245,7 +246,7 @@ private fun ResultCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
     Card {
         Txt("YOUR LAB", Type.label, Ink.muted)
         if (lab == null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 Mascot("point", 64.dp)
                 Txt("Describe a lab and it will appear here. Every lab is tested on the bench before you see it.", Type.body, Ink.ink2, Modifier.weight(1f))
             }
@@ -254,14 +255,14 @@ private fun ResultCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
         val spec = lab.spec
         Txt(spec.title, Type.displayLg, Ink.ink)
         Txt(spec.learned, Type.body, Ink.ink2)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Tag("${spec.steps.size} steps")
             Tag(spec.activity.replaceFirstChar { it.uppercase() })
             Tag("✓ Tested: it can be finished", good = true)
             if (session.unsaved) Tag("Not saved")
         }
         spec.steps.forEachIndexed { i, step ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 Txt("${i + 1}", Type.label, Ink.brandDark)
                 Txt(step.label.ifBlank { step.kind } + (if (step.say.isNotBlank()) ": " + step.say else ""), Type.caption, Ink.ink2, maxLines = 2)
             }
@@ -296,8 +297,8 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
         if (repo.labs.isEmpty()) Txt(if (repo.syncing) "Loading…" else "Nothing saved yet.", Type.body, Ink.ink2)
         repo.labs.forEach { lab ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd)).background(if (lab.id == session.savedId) Ink.brandLight else Ink.canvasWarm).padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd)).background(if (lab.id == session.savedId) Ink.brandLight else Ink.canvasWarm).padding(Space.md),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)
             ) {
                 Column(Modifier.weight(1f)) {
                     Txt(lab.title, Type.bodyStrong, Ink.ink, maxLines = 1)
@@ -320,17 +321,17 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
 
 @Composable
 private fun Link(text: String, danger: Boolean = false, onClick: () -> Unit) =
-    Txt(text, Type.caption, if (danger) Ink.bad else Ink.brandDark, Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp), maxLines = 1)
+    Txt(text, Type.caption, if (danger) Ink.bad else Ink.brandDark, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable(onClick = onClick).padding(horizontal = Space.sm, vertical = Space.sm), maxLines = 1)
 
 @Composable
 private fun Tag(text: String, good: Boolean = false) =
-    Box(Modifier.clip(RoundedCornerShape(50)).background(if (good) Ink.goodLight else Ink.surfaceMuted).padding(horizontal = 10.dp, vertical = 5.dp)) {
+    Box(Modifier.clip(RoundedCornerShape(50)).background(if (good) Ink.goodLight else Ink.surfaceMuted).padding(horizontal = Space.md, vertical = Space.xs)) {
         Txt(text, Type.label, Ink.ink, maxLines = 1)
     }
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
     WorkshopCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+        Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) { content() }
     }
 }

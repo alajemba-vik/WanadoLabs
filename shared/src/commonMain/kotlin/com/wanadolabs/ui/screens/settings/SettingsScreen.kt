@@ -37,7 +37,8 @@ import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
-import com.wanadolabs.ui.theme.raisedShadow
+import com.wanadolabs.ui.theme.Space
+import com.wanadolabs.ui.theme.Border
 
 /** A real settings home lets learners shape the coaching instead of hiding preferences in lab chrome. */
 @Composable
@@ -50,7 +51,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val reduceMotion = Motion.reduced
     WorkshopPage(maxWidth = 680.dp) {
         WorkshopHeader("Settings", onBack)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Txt("Guidance", Type.title)
             SettingRow("Show Puff-Puff", "Puff-Puff appears during labs and explains what is happening.", puffPuffOn) {
                 puffPuffOn = !puffPuffOn; progress.puffPuffOn = puffPuffOn
@@ -59,8 +60,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 walkthroughsOn = !walkthroughsOn; progress.walkthroughsOn = walkthroughsOn
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Txt("Workbench", Type.title)
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Txt("Lab bench", Type.title)
             SettingRow("Show part names", "Each part on the bench shows its name, like \"LED\" or \"Resistor\".", namesOn) {
                 namesOn = !namesOn; progress.namesOn = namesOn
             }
@@ -68,7 +69,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 hapticsOn = !hapticsOn; progress.hapticsOn = hapticsOn
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Txt("Accessibility", Type.title)
             SettingRow("Reduce motion", "Use still poses and simpler screen transitions.", reduceMotion) {
                 Motion.reduce(!reduceMotion)
@@ -81,12 +82,12 @@ fun SettingsScreen(onBack: () -> Unit) {
 private fun SettingRow(title: String, detail: String, checked: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Dim.radiusMd)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(if (enabled) Ink.surface else Ink.canvasWarm).border(1.dp, Ink.line, shape)
+        Modifier.fillMaxWidth().clip(shape).background(if (enabled) Ink.surface else Ink.canvasWarm).border(Border.hairline, Ink.line, shape)
             // A real switch to screen readers: its role and on/off state are announced, not just its text.
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onClick() }).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onClick() }).padding(Space.lg),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             Txt(title, Type.bodyStrong, if (enabled) Ink.ink else Ink.muted)
             // Never cut a description short; the card grows to fit it.
             Txt(detail, Type.caption, Ink.muted)
