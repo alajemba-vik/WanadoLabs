@@ -117,10 +117,24 @@ class LabViewModel(
         refresh()
     }
 
+    /** Where the selected part sits on screen this frame, in bench pixels. BenchView sets it while drawing. */
+    var selectedScreenRect: androidx.compose.ui.geometry.Rect? = null
+    /** True while the camera is zoomed well in past the whole-bench view, so the top bar offers to zoom out. */
+    var zoomedIn by mutableStateOf(false); private set
+    /** For a part's spotlight: true puts the part on the left and its description on the right, false part above, text below. */
+    var spotlightBeside by mutableStateOf(true); private set
+    private var overviewScale = 0f
+
+    private fun noteOverviewScale() {
+        val r = lab.overview ?: renderer.workspaceBounds
+        if (viewW > 0f && viewH > 0f) overviewScale = minOf((viewW - 2 * pad) / r.w.toFloat(), (viewH - 2 * pad) / r.h.toFloat())
+    }
+
     fun setViewport(width: Float, height: Float, padding: Float, left: Float) {
         if (width == viewW && height == viewH && left == viewLeft) return
         viewW = width; viewH = height; viewLeft = left; pad = padding
         camera.ox = left + width / 2; camera.oy = height / 2
+        noteOverviewScale()
         lastFocusKey = ""
         if (entryOverview) {
             camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad, snap = true)
@@ -143,6 +157,7 @@ class LabViewModel(
 
     fun focusTask() { entryOverview = false; lastFocusKey = ""; refocus() }
     fun showOverview() {
+        detailOpen = false
         entryOverview = true
         if (viewW > 0f) camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad, snap = Motion.reduced)
         lastFocusKey = "overview"
@@ -172,6 +187,8 @@ class LabViewModel(
         time += dtSec
         if (!detailOpen) runner.tick(dtSec * 1000.0)
         camera.step(dtSec)
+        val zoomed = overviewScale > 0f && camera.targetScale > overviewScale * 1.25f
+        if (zoomed != zoomedIn) zoomedIn = zoomed
         val it = smoke.iterator()
         while (it.hasNext()) { val p = it.next(); p.life += dtSec; p.x += p.vx * dtSec; p.y += p.vy * dtSec; if (p.life >= p.max) it.remove() }
         flashes.removeAll { time - it.at > 0.9f }
@@ -253,7 +270,23 @@ class LabViewModel(
         refresh()
     }
 
-    fun openPartDetails() { if (selectedText?.long?.isNotEmpty() == true) detailOpen = true }
+    /**
+     * Opens a part's spotlight: the bench zooms in on the part and leaves room beside it (or below it on a
+     * tall screen) for the description, which LabScreen draws over a dimmed bench.
+     */
+    fun openPartDetails() {
+        if (selectedText?.long?.isNotEmpty() != true) return
+        detailOpen = true
+        val r = selectedScreenRect ?: return
+        val a = camera.toMm(r.topLeft); val b = camera.toMm(r.bottomRight)
+        val w = (b.x - a.x).coerceAtLeast(4.0); val h = (b.y - a.y).coerceAtLeast(4.0)
+        val part = RectMm(a.x - w * .12, a.y - h * .12, w * 1.24, h * 1.24)
+        spotlightBeside = viewW > viewH * 1.05f
+        // Mark this step as already framed, so the per-frame step refocus doesn't pull the camera away.
+        entryOverview = false; lastFocusKey = "${runner.stepIndex}/${runner.completed}"
+        if (spotlightBeside) camera.fitInto(part, viewLeft, 0f, viewW * .48f, viewH, pad, Motion.reduced)
+        else camera.fitInto(part, viewLeft, 0f, viewW, viewH * .48f, pad, Motion.reduced)
+    }
 
     /** Selects a part (or "breadboard") to have it explained, or clears the selection with null. */
     fun select(id: String?) {
@@ -262,6 +295,7 @@ class LabViewModel(
         refresh()
     }
 
+    /** Closes the description but stays zoomed in; the top bar's zoom-out button returns to the whole bench. */
     fun closeDetail() { detailOpen = false; refresh() }
 
     fun toggleNames() { namesOn = !namesOn; progress.namesOn = namesOn; refresh() }

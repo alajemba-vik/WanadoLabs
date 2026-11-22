@@ -152,7 +152,8 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                         Spacer(Modifier.fillMaxWidth().height(Border.hairline).background(Ink.line))
                         GuideAction(label, { model.answer(ui.step, index) }, Modifier.fillMaxWidth())
                     }
-                    if (info != null && !ui.canContinue) GuideAction("About ${info.name}", model::openPartDetails)
+                    // Tapping a part always offers to learn about it, even while Puff-Puff is explaining something.
+                    if (info != null) GuideAction("About ${info.name}", model::openPartDetails)
                 }
             }
             if (viewed > 0 || !current || canHint || ui.canContinue) {

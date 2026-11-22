@@ -28,6 +28,21 @@ class Camera {
         if (snap) { cx = tcx; cy = tcy; scale = tscale }
     }
 
+    /**
+     * Like [fit], but centres [r] in a region of the view (screen pixels) instead of the middle, so the
+     * rest of the screen stays free, e.g. for a part's description beside it.
+     */
+    fun fitInto(r: RectMm, left: Float, top: Float, width: Float, height: Float, pad: Float, snap: Boolean = false) {
+        if (width <= 0 || height <= 0) return
+        tscale = min((width - 2 * pad) / r.w.toFloat(), (height - 2 * pad) / r.h.toFloat()).coerceIn(minScale, maxScale)
+        tcx = (r.x + r.w / 2).toFloat() - ((left + width / 2) - ox) / tscale
+        tcy = (r.y + r.h / 2).toFloat() - ((top + height / 2) - oy) / tscale
+        if (snap) { cx = tcx; cy = tcy; scale = tscale }
+    }
+
+    /** The zoom the camera is heading for. */
+    val targetScale: Float get() = tscale
+
     fun step(dtSec: Float) {
         val k = 1f - exp(-dtSec * 7f)
         cx += (tcx - cx) * k; cy += (tcy - cy) * k; scale += (tscale - scale) * k

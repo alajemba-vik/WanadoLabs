@@ -278,6 +278,12 @@ fun BenchView(vm: LabViewModel, modifier: Modifier = Modifier, reserveGuideSpace
         val scene = vm.runner.scene
         val ctx = RenderCtx(vm.runner.facts, vm.images, vm.time, measurer, vm.lab.hideValues, dp)
         val all = views(size)
+        // Tell the lab where the selected part is on screen, for its spotlight.
+        vm.selectedScreenRect = when (val id = vm.selected) {
+            null -> null
+            "breadboard" -> vm.renderer.workspaceBounds.let { w -> Rect(cam.toPx(w.x, w.y), Size(w.w.toFloat() * cam.scale, w.h.toFloat() * cam.scale)) }
+            else -> all.firstOrNull { it.part.id == id && !it.inTray }?.bounds
+        }
         val still = Motion.reduced
         val pulse = if (still) .55f else .55f + .4f * sin(vm.time * 4f)
         val target = vm.runner.currentStep?.pointAt?.takeIf { it.isNotEmpty() && !vm.runner.completed }
