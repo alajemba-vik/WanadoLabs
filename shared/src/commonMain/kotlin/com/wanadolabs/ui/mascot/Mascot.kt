@@ -59,11 +59,27 @@ private fun PuffSprite(pose: PuffPose, modifier: Modifier, tint: ColorFilter? = 
         }
     }
     image?.let { atlas ->
-        val painter = remember(atlas, pose) {
-            val cell = IntSize(atlas.width / 2, atlas.height / 2)
-            BitmapPainter(atlas, IntOffset(cell.width * (pose.slot % 2), cell.height * (pose.slot / 2)), cell)
+        // A change of face cross-fades with a small squash-and-settle, so Puff-Puff reacts instead of
+        // snapping from one expression to the next.
+        val pop = remember { Animatable(1f) }
+        var lastPose by remember { mutableStateOf(pose) }
+        LaunchedEffect(pose) {
+            if (pose != lastPose && !Motion.reduced) {
+                lastPose = pose
+                pop.snapTo(.9f)
+                pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .45f, stiffness = 420f))
+            }
         }
-        Image(painter, contentDescription = null, modifier = modifier, colorFilter = tint)
+        androidx.compose.animation.Crossfade(
+            pose, modifier.graphicsLayer { scaleX = 2f - pop.value; scaleY = pop.value; transformOrigin = TransformOrigin(.5f, .85f) },
+            animationSpec = tween(if (Motion.reduced) 0 else 180), label = "Puff face"
+        ) { shown ->
+            val painter = remember(atlas, shown) {
+                val cell = IntSize(atlas.width / 2, atlas.height / 2)
+                BitmapPainter(atlas, IntOffset(cell.width * (shown.slot % 2), cell.height * (shown.slot / 2)), cell)
+            }
+            Image(painter, contentDescription = null, modifier = Modifier.fillMaxSize(), colorFilter = tint)
+        }
     }
 }
 
@@ -170,7 +186,7 @@ fun TappableMascot(pose: String, size: Dp, onClick: () -> Unit, modifier: Modifi
  * simply holds his cheer pose.
  */
 @Composable
-fun ExcitedMascot(size: Dp, modifier: Modifier = Modifier, onTap: () -> Unit = {}) {
+fun ExcitedMascot(size: Dp, modifier: Modifier = Modifier, mood: Int = 0, onTap: () -> Unit = {}) {
     val spin = remember { Animatable(0f) }
     var taps by remember { mutableIntStateOf(0) }
     LaunchedEffect(taps) { if (taps > 0 && !Motion.reduced) { spin.snapTo(0f); spin.animateTo(1f, tween(700)) } }
@@ -202,6 +218,27 @@ fun ExcitedMascot(size: Dp, modifier: Modifier = Modifier, onTap: () -> Unit = {
                 }
             }
         }
+        // His face changes through the cycle: beaming in the air, a happy rest between, and on the second
+        // page a curious look towards his speech bubble, so he never holds one expression.
+        val face = when (mood) {
+            0 -> if (t < .5f || t in .5f..0.8f) PuffPose.Cheer else PuffPose.Calm
+            else -> when { t < .35f -> PuffPose.Calm; t < .7f -> PuffPose.Focus; else -> PuffPose.Cheer }
+        }
+        if (mood != 0) {
+            // A calmer guide: sways, leans towards the bubble and nods, rather than bouncing.
+            Box(Modifier.size(size).graphicsLayer {
+                val sway = sin((t * 2 * PI).toFloat())
+                val nod = (sin((t * 4 * PI).toFloat()).coerceAtLeast(0f))
+                translationY = -4.dp.toPx() * nod
+                rotationZ = 5f + 4f * sway
+                scaleY = 1f + .04f * nod
+                scaleX = 1f - .02f * nod
+                rotationY = 360f * spin.value
+                cameraDistance = 14.dp.toPx()
+                transformOrigin = TransformOrigin(.5f, .85f)
+            }) { PuffSprite(face, Modifier.fillMaxSize()) }
+            return@Box
+        }
         Box(Modifier.size(size).graphicsLayer {
             fun hop(from: Float, to: Float): Float = ((t - from) / (to - from)).let { if (it in 0f..1f) sin((it * PI).toFloat()) else 0f }
             fun land(at: Float): Float = (1f - kotlin.math.abs(t - at) / .05f).coerceAtLeast(0f)
@@ -216,7 +253,7 @@ fun ExcitedMascot(size: Dp, modifier: Modifier = Modifier, onTap: () -> Unit = {
             cameraDistance = 14.dp.toPx()
             transformOrigin = TransformOrigin(.5f, .85f)
         }) {
-            PuffSprite(PuffPose.Cheer, Modifier.fillMaxSize())
+            PuffSprite(face, Modifier.fillMaxSize())
         }
     }
 }
