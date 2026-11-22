@@ -45,7 +45,7 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (!introduction) CircleButton("Back", Glyph.Back, { introduction = true }, fill = Ink.paper2)
-            Txt("WanaDo Labs", Type.title, Ink.forest, Modifier.weight(1f))
+            Txt("WanadoLabs", Type.title, Ink.forest, Modifier.weight(1f))
             Txt("Go to workshop", Type.caption, Ink.forest,
                 Modifier.clickable(role = Role.Button, onClick = onExploreWorkshop).padding(horizontal = 8.dp, vertical = 15.dp))
         }

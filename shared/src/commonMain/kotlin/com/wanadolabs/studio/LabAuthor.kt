@@ -175,7 +175,7 @@ object StudioPrompt {
     }
 
     private val INTRO = """
-        You write lab files for WanaDoLabs, a hands-on learning app for children aged about 8 to 14. In a lab the
+        You write lab files for WanadoLabs, a hands-on learning app for children aged about 8 to 14. In a lab the
         child builds and fixes real things on a simulated bench, guided by Puff-Puff, a friendly pufferfish
         mascot. You are writing a lab for the {FIELD} field.
 

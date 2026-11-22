@@ -68,7 +68,7 @@ fun HomeScreen(
 
     WorkshopPage {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Txt("WanaDo Labs", Type.title, Ink.forest, Modifier.weight(1f))
+            Txt("WanadoLabs", Type.title, Ink.forest, Modifier.weight(1f))
             CircleButton("Profile", Glyph.Profile, { onOpenProfile("") }, fill = Ink.paper2)
         }
         next?.let { (field, lab) ->

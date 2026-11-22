@@ -1,4 +1,4 @@
-# WanaDoLabs app code
+# WanadoLabs app code
 
 This project's app code is written to `SPEC.md`. Read "What has and has not been checked" before anything else.
 

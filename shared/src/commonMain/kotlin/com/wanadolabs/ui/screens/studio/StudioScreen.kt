@@ -67,7 +67,7 @@ fun StudioScreen(onBack: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount:
     WorkshopPage {
         WorkshopHeader("Lab Studio", onBack)
         if (!isWeb) {
-            Card { Txt("Create a lab at ${AppConfig.WEB_APP_URL.ifBlank { "WanaDo Labs on the web" }}. Saved labs appear in My labs once you sign in.", Type.body, Ink.ink2) }
+            Card { Txt("Create a lab at ${AppConfig.WEB_APP_URL.ifBlank { "WanadoLabs on the web" }}. Saved labs appear in My labs once you sign in.", Type.body, Ink.ink2) }
         } else {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth >= 820.dp) Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -146,7 +146,7 @@ private fun AiCard(session: StudioSession) {
             TextInput("API address", baseUrl, { baseUrl = it.trim() }, Modifier.fillMaxWidth(), placeholder = "https://…/v1")
         }
         Txt(
-            if (preset.needsKey) "Your key is kept only in this browser and sent only to ${preset.label.substringBefore(" (")}. It never goes to WanaDoLabs."
+            if (preset.needsKey) "Your key is kept only in this browser and sent only to ${preset.label.substringBefore(" (")}. It never goes to WanadoLabs."
             else "Nothing leaves your computer: requests go straight to Ollama.",
             Type.caption, Ink.mintDark
         )

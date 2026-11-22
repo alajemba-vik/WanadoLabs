@@ -95,7 +95,7 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
                 }
             }
             AppConfig.accountsEnabled && form == ProfileMode.OVERVIEW -> Card {
-                Txt("WanaDo account", Type.title)
+                Txt("WanadoLabs account", Type.title)
                 Txt("Sign in to access your saved Studio labs.", Type.body, Ink.ink2)
                 WorkshopAction("Create account", { form = ProfileMode.SIGN_UP })
                 QuietButton("Sign in", { form = ProfileMode.SIGN_IN }, Modifier.widthIn(max = 132.dp))
