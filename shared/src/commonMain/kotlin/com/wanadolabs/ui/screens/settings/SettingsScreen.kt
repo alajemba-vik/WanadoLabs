@@ -65,7 +65,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             SettingRow("Show part names", "Each part on the bench shows its name, like \"LED\" or \"Resistor\".", namesOn) {
                 namesOn = !namesOn; progress.namesOn = namesOn
             }
-            SettingRow("Touch feedback", "Use a subtle tap response when a part snaps into place.", hapticsOn) {
+            SettingRow("Touch feedback", "Feel connections, dial clicks, and key lab outcomes.", hapticsOn) {
                 hapticsOn = !hapticsOn; progress.hapticsOn = hapticsOn
             }
         }

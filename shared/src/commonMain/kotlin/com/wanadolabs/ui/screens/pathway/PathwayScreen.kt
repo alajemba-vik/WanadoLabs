@@ -173,7 +173,7 @@ private fun ChapterCard(
                             Txt(lab.order.toString().padStart(2, '0'), Type.formula, Ink.forest)
                             Txt(lab.title, Type.bodyStrong, modifier = Modifier.weight(1f))
                             when {
-                                stars > 0 -> StarRow(stars, 15.dp, Modifier.semantics { stateDescription = "$stars of 3 stars" })
+                                stars > 0 -> StarRow(stars, 17.dp)
                                 isNext -> Txt("Start", Type.caption, Ink.forest)
                             }
                             GlyphIcon(Glyph.ChevronRight, 16.dp, if (isNext) Ink.forest else Ink.muted)

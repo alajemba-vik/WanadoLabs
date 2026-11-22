@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
@@ -86,7 +85,7 @@ fun WorkshopPage(
     Box(Modifier.fillMaxSize().background(Ink.paper)) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val wide = LocalExpanded.current
-            val side = aside != null && maxWidth >= 880.dp
+            val side = aside != null && this.maxWidth >= 880.dp
             // On a wide screen the page breathes: bigger margins, and the content column caps at a readable width.
             val margin = if (wide) Space.xxxl else Space.screen
             Column(
@@ -154,10 +153,7 @@ fun BenchProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
     val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Txt("$done of $total labs complete", Type.caption, Ink.ink2)
-        val shape = RoundedCornerShape(50)
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(shape).background(Ink.ink.copy(alpha = .13f)).progressSemantics(fraction)) {
-            Box(Modifier.fillMaxWidth(fraction).height(6.dp).clip(shape).background(Ink.electricDark))
-        }
+        WorkshopProgress(fraction, Modifier.fillMaxWidth())
     }
 }
 

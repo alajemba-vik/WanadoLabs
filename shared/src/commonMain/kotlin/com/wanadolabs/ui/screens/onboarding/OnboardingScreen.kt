@@ -1,7 +1,6 @@
 package com.wanadolabs.ui.screens.onboarding
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +43,7 @@ import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.components.WorkshopObject
 import com.wanadolabs.ui.mascot.TappableMascot
 import com.wanadolabs.ui.theme.Border
@@ -122,23 +122,13 @@ private fun TopBar(index: Int, onBack: () -> Unit, onSkip: () -> Unit) {
         ) {
             if (index > 0) CircleButton("Back", Glyph.Back, onBack, fill = Ink.paper2, size = Dim.touch)
             else Txt("WanadoLabs", Type.title, Ink.forest)
-            StepTrack(index + 1, STEPS.size, Modifier.weight(1f))
+            WorkshopProgress((index + 1f) / STEPS.size, Modifier.weight(1f))
             Txt(
                 "Skip", Type.bodyStrong, Ink.forest,
                 Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable(role = Role.Button, onClickLabel = "Go to the workshop", onClick = onSkip)
                     .heightIn(min = Dim.touch).padding(horizontal = Space.md, vertical = Space.md)
             )
         }
-    }
-}
-
-/** How far through the welcome a person is, as a filling bar. */
-@Composable
-private fun StepTrack(done: Int, total: Int, modifier: Modifier) {
-    val fraction by animateFloatAsState(done.toFloat() / total, tween(if (Motion.reduced) 0 else 260))
-    val shape = RoundedCornerShape(50)
-    Box(modifier.height(12.dp).clip(shape).background(Ink.line.copy(alpha = .6f))) {
-        Box(Modifier.fillMaxWidth(fraction).height(12.dp).clip(shape).background(Ink.forest))
     }
 }
 

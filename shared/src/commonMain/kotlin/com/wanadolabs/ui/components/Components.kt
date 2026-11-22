@@ -1,7 +1,7 @@
 package com.wanadolabs.ui.components
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,14 +44,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Space
@@ -124,7 +122,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 /** Icons drawn with strokes rather than Unicode glyphs, so they render crisp and identical on every platform. */
-enum class Glyph { Back, Close, Restart, More, Profile, Settings, ChevronDown, ChevronRight, Home, Pencil, Rotate }
+enum class Glyph { Back, Close, Restart, More, Profile, Settings, ChevronDown, ChevronRight, Home, Pencil, Rotate, Grip }
 
 /** A [Glyph] on its own, for rows and accordions. [rotation] turns it, e.g. 180 for an open accordion. */
 @Composable
@@ -136,6 +134,11 @@ private fun DrawScope.drawGlyph(glyph: Glyph, color: Color, fill: Color) {
     val s = this.size.minDimension
     val stroke = Stroke(width = s * 0.13f, cap = StrokeCap.Round)
     when (glyph) {
+        Glyph.Grip -> {
+            for (row in 0..1) for (column in 0..2) {
+                drawCircle(color, s * .075f, Offset(s * (.24f + column * .26f), s * (.34f + row * .32f)))
+            }
+        }
         Glyph.ChevronDown -> drawPath(
             Path().apply { moveTo(s * 0.18f, s * 0.36f); lineTo(s * 0.5f, s * 0.68f); lineTo(s * 0.82f, s * 0.36f) },
             color, style = stroke
@@ -237,88 +240,57 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     ) { Txt(text, Type.caption, if (selected) Ink.paper else Ink.ink) }
 }
 
-/** A signal travels from terminal to terminal as lab steps are completed. */
+/** Inlaid track with a brass marker, styled after the lab's physical bench controls. */
 @Composable
-fun Pips(count: Int, done: Int, modifier: Modifier = Modifier) {
-    if (count <= 0) return
-    val position = animateFloatAsState(done.toFloat(), tween(if (Motion.reduced) 0 else 270))
-    // Thick enough to read at a glance while building.
-    Canvas(modifier.height(14.dp).progressSemantics(done.toFloat() / count)) {
-        val left = 4.dp.toPx()
-        val gap = (size.width - 2 * left) / count
-        val y = center.y
-        val end = left + gap * count
-        val progress = left + gap * position.value.coerceIn(0f, count.toFloat())
-        drawLine(Ink.forest.copy(alpha = .20f), Offset(left, y), Offset(end, y), 3.dp.toPx(), StrokeCap.Round)
-        drawLine(Ink.forest, Offset(left, y), Offset(progress, y), 3.dp.toPx(), StrokeCap.Round)
-        repeat(count + 1) { i ->
-            val x = left + i * gap
-            drawCircle(if (x <= progress) Ink.forest else Ink.forest.copy(alpha = .44f), 3.dp.toPx(), Offset(x, y))
+fun WorkshopProgress(fraction: Float, modifier: Modifier = Modifier) {
+    val value = fraction.coerceIn(0f, 1f)
+    val progress = animateFloatAsState(value, tween(if (Motion.reduced) 0 else 260))
+    Canvas(modifier.height(14.dp).progressSemantics(value)) {
+        val radius = 5.dp.toPx().coerceAtMost(size.width / 2)
+        val x = radius + (size.width - 2 * radius).coerceAtLeast(0f) * progress.value
+        val y = size.height / 2
+        val left = Offset(radius, y)
+        val width = 8.dp.toPx()
+        drawLine(Ink.line, left, Offset((size.width - radius).coerceAtLeast(radius), y), width, StrokeCap.Round)
+        if (x > radius) {
+            drawLine(Ink.forest, left, Offset(x, y), width, StrokeCap.Round)
+            drawLine(Ink.mint.copy(alpha = .45f), left - Offset(0f, 1.dp.toPx()), Offset(x, y - 1.dp.toPx()), 1.dp.toPx(), StrokeCap.Round)
         }
-        drawCircle(Ink.forest, 5.5.dp.toPx(), Offset(progress, y))
-        drawCircle(Ink.glow, 4.dp.toPx(), Offset(progress, y))
+        drawCircle(Ink.forestEdge, radius, Offset(x, y))
+        drawCircle(Ink.glow, radius * .73f, Offset(x, y))
+        drawLine(Ink.forestEdge, Offset(x - radius * .35f, y), Offset(x + radius * .35f, y), 1.dp.toPx(), StrokeCap.Round)
     }
 }
 
 @Composable
-fun StarRow(stars: Int, size: Dp = 20.dp, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(Space.xxs)) {
-        repeat(3) { i -> Txt("★", Type.title.copy(fontSize = Type.title.fontSize * (size.value / 20f)), if (i < stars) Ink.star else Ink.line) }
-    }
-}
-
-
-/** What the mascot says. Optionally with a title, a formula line, answer buttons and follow-up actions. */
-@Composable
-fun SpeechBubble(
-    text: String, modifier: Modifier = Modifier, title: String = "", options: List<String> = emptyList(), onOption: (Int) -> Unit = {},
-    action: String = "", onAction: () -> Unit = {},
-    accessory: (@Composable () -> Unit)? = null, onHint: () -> Unit, hintLabel: String
-) {
-    val bubbleShape = RoundedCornerShape(Dim.radiusMd)
-    Column(
-        modifier.raisedShadow(bubbleShape).clip(bubbleShape).background(Ink.surface)
-            .border(Border.hairline, Ink.line.copy(alpha = .72f), bubbleShape).padding(horizontal = Space.md, vertical = Space.sm)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            accessory?.invoke()
-            Txt(title, Type.bodyStrong, Ink.forest, Modifier.weight(1f).padding(start = if (accessory != null) Space.xs else 0.dp))
-            Box(
-                Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(50))
-                    .clickable(role = Role.Button, onClick = onHint).padding(horizontal = Space.md),
-                contentAlignment = Alignment.Center
-            ) {
-                Txt(hintLabel, Type.caption, Ink.electricDark)
-            }
-        }
-        Crossfade(
-            text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            animationSpec = tween(if (Motion.reduced) 0 else 165), label = "Lab instruction"
-        ) { current ->
-            Column(Modifier.padding(bottom = Space.xs), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                val formulaAt = current.indexOf('(').takeIf { it > 0 && current.contains('=') && current.contains('÷') }
-                if (formulaAt != null) {
-                    Txt(current.substring(0, formulaAt).trim().trimEnd(':'), Type.bubble)
-                    Box(Modifier.clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.canvasWarm).padding(horizontal = Space.md, vertical = Space.xs)) {
-                        Txt(current.substring(formulaAt).trim().trimEnd('.'), Type.formula, Ink.forest)
-                    }
-                } else {
-                    Txt(current, Type.bubble)
+fun StarRow(stars: Int, size: Dp = 20.dp, modifier: Modifier = Modifier, reveal: Boolean = false) {
+    val earned = stars.coerceIn(0, 3)
+    val animate = reveal && !Motion.reduced
+    val entrance = if (animate) {
+        remember(earned) { Animatable(0f) }.also { motion -> LaunchedEffect(motion) { motion.animateTo(1f, tween(530)) } }
+    } else null
+    Canvas(modifier.size(width = size * 3.1f, height = size * 1.22f).semantics { contentDescription = "$earned of 3 stars" }) {
+        val unit = this.size.width / 3.1f
+        repeat(3) { index ->
+            val middle = index == 1
+            val x = unit * (.56f + index)
+            val y = unit * if (middle) .50f else .75f
+            val amount = if (index < earned) (((entrance?.value ?: 1f) - index * .18f) / .58f).coerceIn(0f, 1f) else 1f
+            val radius = unit * (if (middle) .46f else .38f) * (.68f + .32f * amount)
+            val star = Path().apply {
+                repeat(10) { point ->
+                    val angle = -PI / 2 + point * PI / 5 + (index - 1) * .15
+                    val r = if (point % 2 == 0) radius else radius * .49f
+                    val px = x + cos(angle).toFloat() * r
+                    val py = y + sin(angle).toFloat() * r
+                    if (point == 0) moveTo(px, py) else lineTo(px, py)
                 }
+                close()
             }
+            drawPath(star, if (index < earned) Ink.glow.copy(alpha = amount) else Ink.canvasWarm)
+            drawPath(star, if (index < earned) Ink.glowDark.copy(alpha = amount) else Ink.line,
+                style = Stroke(1.dp.toPx(), join = androidx.compose.ui.graphics.StrokeJoin.Round))
         }
-        if (options.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            options.forEachIndexed { i, o ->
-                Box(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.canvasWarm)
-                        .clickable(role = Role.Button) { onOption(i) }.padding(horizontal = Space.md, vertical = Space.sm),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    Txt(o, Type.bodyStrong.copy(fontSize = Type.bubble.fontSize), Ink.forest)
-                }
-            }
-        }
-        if (action.isNotEmpty()) WorkshopAction(action, onAction, Modifier.padding(top = Space.xs))
     }
 }
 

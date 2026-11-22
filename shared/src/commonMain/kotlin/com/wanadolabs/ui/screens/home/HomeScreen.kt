@@ -132,11 +132,11 @@ private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onClick: () -> Unit) {
             if (wide) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 330.dp), verticalAlignment = Alignment.CenterVertically) {
                     FeaturedCopy(field, lab, firstCircuit, Modifier.weight(1f).padding(Space.xxxl), onClick)
-                    WorkshopArt(look.objectArt, Modifier.weight(1.15f).height(306.dp).padding(Space.lg))
+                    WorkshopArt(look.objectArt, Modifier.weight(1.15f).height(306.dp).padding(Space.lg), powerOnKey = lab.id)
                 }
             } else {
                 Column(Modifier.fillMaxWidth()) {
-                    WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(172.dp).padding(horizontal = Space.lg, vertical = Space.sm))
+                    WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(172.dp).padding(horizontal = Space.lg, vertical = Space.sm), powerOnKey = lab.id)
                     FeaturedCopy(field, lab, firstCircuit, Modifier.fillMaxWidth().padding(start = Space.xl, end = Space.xl, bottom = Space.lg), onClick)
                 }
             }
