@@ -16,20 +16,15 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.IntOffset
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,16 +35,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.AppConfig
 import com.wanadolabs.di.AppModule
 import com.wanadolabs.navigation.Navigator
 import com.wanadolabs.navigation.Screen
 import com.wanadolabs.ui.components.PushButton
-import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.PlatformBackHandler
 import com.wanadolabs.ui.mascot.Mascot
@@ -60,14 +51,11 @@ import com.wanadolabs.ui.screens.settings.SettingsScreen
 import com.wanadolabs.ui.screens.account.AccountScreen
 import com.wanadolabs.ui.screens.account.ProfileMode
 import com.wanadolabs.ui.screens.studio.StudioScreen
+import com.wanadolabs.ui.screens.onboarding.OnboardingScreen
 import com.wanadolabs.data.prefGet
 import com.wanadolabs.data.prefSet
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Type
-import com.wanadolabs.ui.theme.floatingShadow
 import kotlinx.coroutines.launch
 
 /** The whole app. Android and web both call this from their entry points. */
@@ -80,7 +68,7 @@ fun App() {
     val nav = remember { Navigator(Screen.fromRoute(savedRoute)) { savedRoute = it } }
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf("loading") }
-    var confirmLeaveLab by remember { mutableStateOf(false) }
+    var onboardingSeen by remember { mutableStateOf(prefGet("onboarding.workshop.v1") == "seen") }
     suspend fun load() { state = "loading"; AppModule.registerFields(); state = if (AppModule.content.load()) "ready" else "offline" }
     LaunchedEffect(Unit) {
         load()
@@ -88,17 +76,26 @@ fun App() {
         if (state == "ready") AppModule.content.updateInstalled()
     }
 
-    // Every screen paints its own background edge to edge, under the status bar, notch and home
-    // indicator. Home and the map keep their art full-bleed and pad only their controls; the other
-    // screens are padded as a whole by safeScreen, over their own background colour.
+    // Each destination paints edge to edge and insets its own controls.
     BoxWithConstraints(Modifier.fillMaxSize().background(Ink.ink)) {
-        PlatformBackHandler(nav.stack.size > 1) {
-            if (nav.current is Screen.Lab) confirmLeaveLab = true else nav.back()
-        }
+        PlatformBackHandler(nav.stack.size > 1 && nav.current !is Screen.Lab) { nav.back() }
         // The loading screen fades into the app rather than cutting to it.
         Crossfade(state, animationSpec = tween(320), label = "app-state") { shown -> when {
             shown == "loading" -> Box(Modifier.safeScreen(Ink.ink)) { Message("focus", "Setting up the workshop…", "") }
             shown == "offline" -> Box(Modifier.safeScreen(Ink.ink)) { Message("burned", "Connect once to download your first labs", "After that they work without a connection.", "Try again") { scope.launch { load() } } }
+            // A first visit earns its way into the product: explain the workshop once, then begin at
+            // a real, achievable lab rather than expecting someone to infer the whole model from Home.
+            shown == "ready" && !onboardingSeen -> OnboardingScreen(
+                onStartFirstLab = {
+                    prefSet("onboarding.workshop.v1", "seen")
+                    onboardingSeen = true
+                    AppModule.content.catalog?.fields?.firstOrNull { it.active }?.labs?.minByOrNull { it.order }?.let { nav.open(Screen.Lab(it.id)) }
+                },
+                onExploreWorkshop = {
+                    prefSet("onboarding.workshop.v1", "seen")
+                    onboardingSeen = true
+                }
+            )
             // Screens push in from the right and slide back out when you go back, like the platforms
             // people already know. The covered screen stays opaque, so there is no flash between them.
             else -> AnimatedContent(
@@ -110,7 +107,9 @@ fun App() {
                     // bench sliding up into view, and drops away when you leave it.
                     val forward = targetState.size > initialState.size
                     val back = targetState.size < initialState.size
-                    val move = tween<IntOffset>(360, easing = FastOutSlowInEasing)
+                    // Fast enough to feel responsive beside real work, slow enough to preserve
+                    // where a page came from. Longer slides made the app feel ornamental.
+                    val move = tween<IntOffset>(280, easing = FastOutSlowInEasing)
                     val lab = (if (back) initialState.last() else targetState.last()) is Screen.Lab
                     when {
                         com.wanadolabs.ui.theme.Motion.reduced -> EnterTransition.None togetherWith ExitTransition.None
@@ -118,7 +117,7 @@ fun App() {
                         back && lab -> slideInVertically(move) { -it / 10 } togetherWith slideOutVertically(move) { it }
                         forward -> slideInHorizontally(move) { it } togetherWith slideOutHorizontally(move) { -it / 4 }
                         back -> slideInHorizontally(move) { -it / 4 } togetherWith slideOutHorizontally(move) { it }
-                        else -> fadeIn(tween(200)) togetherWith fadeOut(tween(200))   // replace: lab to next lab, same kind of screen
+                        else -> fadeIn(tween(180)) togetherWith fadeOut(tween(180))   // replace: lab to next lab, same kind of screen
                     }.apply { targetContentZIndex = if (back) -1f else 1f }
                 },
                 label = "screens"
@@ -131,17 +130,16 @@ fun App() {
                     onOpenStudio = { nav.open(Screen.Studio) }
                 )
                 is Screen.Pathway -> PathwayScreen(screen.fieldId, { nav.back() }, { nav.open(Screen.Lab(it)) })
-                is Screen.Lab -> Box(Modifier.safeScreen(Ink.ink)) { LabScreen(screen.labId, { nav.back() }, { nav.replace(Screen.Lab(it)) }) }
-                is Screen.Settings -> Box(Modifier.safeScreen(Ink.canvas)) { SettingsScreen { nav.back() } }
-                is Screen.Studio -> Box(Modifier.safeScreen(Ink.canvas)) { StudioScreen({ nav.back() }, { nav.open(Screen.Lab(it)) }, { nav.open(Screen.Account("signin")) }) }
-                is Screen.Account -> Box(Modifier.safeScreen(Ink.canvas)) { AccountScreen(
+                is Screen.Lab -> LabScreen(screen.labId, { nav.back() }, { nav.replace(Screen.Lab(it)) })
+                is Screen.Settings -> SettingsScreen { nav.back() }
+                is Screen.Studio -> StudioScreen({ nav.back() }, { nav.open(Screen.Lab(it)) }, { nav.open(Screen.Account("signin")) })
+                is Screen.Account -> AccountScreen(
                     onBack = { nav.back() },
                     onOpenSettings = { nav.open(Screen.Settings) },
                     mode = when (screen.mode) { "signup" -> ProfileMode.SIGN_UP; "signin" -> ProfileMode.SIGN_IN; else -> ProfileMode.OVERVIEW }
-                ) }
+                )
             } }
         } }
-        if (confirmLeaveLab) LeaveLabDialog({ confirmLeaveLab = false }, { confirmLeaveLab = false; nav.back() })
     }
 }
 
@@ -150,25 +148,6 @@ private fun Modifier.safeScreen(background: androidx.compose.ui.graphics.Color):
 
 
 
-@Composable
-private fun LeaveLabDialog(stay: () -> Unit, leave: () -> Unit) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
-    val amount by animateFloatAsState(if (shown) 1f else 0f, tween(210))
-    Box(Modifier.fillMaxSize().background(Ink.ink.copy(alpha = 0.55f)).clickable { stay() }, contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.widthIn(max = 390.dp).padding(20.dp).graphicsLayer { alpha = amount; scaleX = 0.94f + 0.06f * amount; scaleY = 0.94f + 0.06f * amount }
-                .floatingShadow(RoundedCornerShape(Dim.radiusLg)).clip(RoundedCornerShape(Dim.radiusLg)).background(Ink.paper).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Mascot("thinking", 84.dp)
-            Txt("Leave this lab?", Type.displayLg, align = TextAlign.Center)
-            Txt("Your completed stars are safe, but this in-progress build will be lost.", Type.body, Ink.ink2, align = TextAlign.Center)
-            PushButton("Keep building", stay, Modifier.fillMaxWidth())
-            QuietButton("Leave lab", leave, Modifier.fillMaxWidth())
-        }
-    }
-}
 
 @Composable
 private fun Message(pose: String, title: String, text: String, action: String = "", onAction: () -> Unit = {}) {
