@@ -82,7 +82,9 @@ fun App() {
       val expanded = maxWidth >= com.wanadolabs.ui.components.EXPANDED_WIDTH
       androidx.compose.runtime.CompositionLocalProvider(
           com.wanadolabs.ui.components.LocalCompact provides (maxWidth < com.wanadolabs.ui.components.COMPACT_WIDTH),
-          com.wanadolabs.ui.components.LocalExpanded provides expanded
+          com.wanadolabs.ui.components.LocalExpanded provides expanded,
+          // Every clickable in the app uses WanadoLabs' own highlight instead of the platform's grey ripple.
+          androidx.compose.foundation.LocalIndication provides com.wanadolabs.ui.components.WorkshopIndication
       ) {
         PlatformBackHandler(nav.stack.size > 1 && nav.current !is Screen.Lab) { nav.back() }
         // The loading screen fades into the app rather than cutting to it.
