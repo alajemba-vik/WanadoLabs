@@ -121,12 +121,20 @@ fun Mascot(pose: String, size: Dp, modifier: Modifier = Modifier, celebrate: Boo
 
 /** A short lean and settle gives the hint tap a visible response at the point of interaction. */
 @Composable
-fun TappableMascot(pose: String, size: Dp, onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "Get a hint") {
+fun TappableMascot(pose: String, size: Dp, onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "Get a hint", milestone: Int = 0) {
     val motion = remember { Animatable(1f) }
     var taps by remember { mutableIntStateOf(0) }
+    var previousMilestone by remember { mutableIntStateOf(milestone) }
+    var previousTaps by remember { mutableIntStateOf(taps) }
+    var celebratingStep by remember { mutableStateOf(false) }
     val reduced = Motion.reduced
-    LaunchedEffect(taps, reduced) {
-        if (taps > 0 && !reduced) {
+    LaunchedEffect(taps, milestone, reduced) {
+        val advanced = milestone > previousMilestone
+        val tapped = taps > previousTaps
+        previousMilestone = milestone
+        previousTaps = taps
+        if ((advanced || tapped) && !reduced) {
+            celebratingStep = advanced
             motion.snapTo(0f)
             motion.animateTo(1f, tween(580, easing = LinearEasing))
         } else {
@@ -140,7 +148,9 @@ fun TappableMascot(pose: String, size: Dp, onClick: () -> Unit, modifier: Modifi
         }.semantics { contentDescription = "Puff-Puff, $label" }
     ) {
         val reaction = motion.value
-        val expression = if (!reduced && reaction in 0.12f..0.68f) "thinking" else pose
+        val expression = if (!reduced && reaction in 0.12f..0.68f) {
+            if (celebratingStep) "cheer" else "thinking"
+        } else pose
         Mascot(expression, size, Modifier.graphicsLayer {
             if (!reduced) {
                 val t = motion.value

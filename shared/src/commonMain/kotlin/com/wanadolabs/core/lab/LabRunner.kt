@@ -153,10 +153,10 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
         return true
     }
 
-    /** Answers a predict step. Always moves on; a wrong first answer costs the third star. */
+    /** Submitting a listed prediction moves on. A wrong answer costs the third star. */
     fun answer(option: Int): Boolean {
         val s = currentStep ?: return false
-        if (s.kind != "predict") return false
+        if (s.kind != "predict" || option !in s.options.indices) return false
         val right = option == s.answer
         if (!right) { predictWrong++; mistakes++ }
         say((if (right) "Right. " else "Not quite. ") + s.why, if (right) "good" else "bad")
@@ -206,9 +206,7 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
     /** Returns the next hint and records that one was used. */
     fun hint(): String {
         hintsUsed++
-        val h = lab.hints.getOrNull(hintsUsed - 1) ?: lab.hints.lastOrNull() ?: instruction
-        say(h, "info")
-        return h
+        return lab.hints.getOrNull(hintsUsed - 1) ?: lab.hints.lastOrNull() ?: instruction
     }
 
     fun recoverOptions(): List<Recover> = lab.recover.filter { it.after in eventsAll && isDamaged(it.replace) }

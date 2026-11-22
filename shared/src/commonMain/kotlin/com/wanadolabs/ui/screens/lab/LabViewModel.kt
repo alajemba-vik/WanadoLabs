@@ -24,15 +24,15 @@ class Flash(val socket: String, val live: Boolean, val at: Float)
 /** Everything the lab screen shows that is not drawn on the bench itself. Compared by value, so unchanged frames cost nothing. */
 data class LabUi(
     val step: Int = 0,
-    val pips: List<String> = emptyList(),
+    val totalSteps: Int = 1,
     val completed: Boolean = false,
     val stars: Int = 0,
     val mistakes: Int = 0,
     val destroyed: Int = 0,
-    val title: String = "",
     val text: String = "",
     val options: List<String> = emptyList(),
-    val action: String = "",
+    val canContinue: Boolean = false,
+    val feedback: String = "",
     val pose: String = "point",
     val recover: List<String> = emptyList(),
     val facts: Map<String, Any> = emptyMap(),
@@ -66,6 +66,9 @@ class LabViewModel(
     var showNets by mutableStateOf(false); private set
     var resultDismissed by mutableStateOf(false)
     var coachStep by mutableStateOf(0); private set
+    var warningFeedback by mutableStateOf(0); private set
+    var hintText by mutableStateOf(""); private set
+    var hintOpen by mutableStateOf(false); private set
     private var puffPuffDismissed by mutableStateOf(false)
     var time = 0f; private set
 
@@ -73,7 +76,7 @@ class LabViewModel(
     private var reactionAt = -100f
     private var lastFocusKey = ""
     private var lastLabelStep = -1
-    private var viewW = 0f; private var viewH = 0f; private var pad = 0f
+    private var viewW = 0f; private var viewH = 0f; private var viewLeft = 0f; private var pad = 0f
     private var recorded = false
     private var entryOverview = true
     private var coachKey = ""
@@ -86,8 +89,11 @@ class LabViewModel(
                 // No welcome tour before the first lab: the step card already says what to do, so a
                 // newcomer's first touch is a part, within seconds. Puff-Puff only steps in for
                 // something genuinely new, like a measuring tool.
+                lab.instrument?.type == "multimeter" && !progress.hasSeenCoach("instrument-multimeter") -> startCoach("instrument-multimeter", listOf(
+                    CoachPrompt("Use the multimeter", "Tap its dial to choose a mode, then connect the probes. The reading appears on the meter itself.", "focus", "Back to the bench")
+                ))
                 lab.instrument != null && !progress.hasSeenCoach("instrument-${lab.instrument.type}") -> startCoach("instrument-${lab.instrument.type}", listOf(
-                    CoachPrompt("Check your readings", "The live readout sits above the bench. Tap it to open the instrument.", "focus", "Back to the bench")
+                    CoachPrompt("Check your readings", "Tap the readout above the bench to see the simulated measurements.", "focus", "Back to the bench")
                 ))
             }
         }
@@ -102,6 +108,7 @@ class LabViewModel(
     fun restart() {
         runner.start()
         selected = null; detailOpen = false; showNets = false; resultDismissed = false; recorded = false
+        hintText = ""; hintOpen = false
         smoke.clear(); flashes.clear()
         lastSeq = runner.messageSeq; reactionAt = -100f; lastFocusKey = ""
         lastLabelStep = -1
@@ -110,10 +117,10 @@ class LabViewModel(
         refresh()
     }
 
-    fun setViewport(width: Float, height: Float, padding: Float) {
-        if (width == viewW && height == viewH) return
-        viewW = width; viewH = height; pad = padding
-        camera.ox = width / 2; camera.oy = height / 2
+    fun setViewport(width: Float, height: Float, padding: Float, left: Float) {
+        if (width == viewW && height == viewH && left == viewLeft) return
+        viewW = width; viewH = height; viewLeft = left; pad = padding
+        camera.ox = left + width / 2; camera.oy = height / 2
         lastFocusKey = ""
         if (entryOverview) {
             camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad, snap = true)
@@ -172,7 +179,9 @@ class LabViewModel(
     }
 
     private fun refresh() {
+        if (runner.facts["circuit.status"] == "SHORT" && ui.facts["circuit.status"] != "SHORT") warningFeedback++
         for (e in runner.pendingEvents) {
+            if (e == "fuse.blown" || e.endsWith(".burned")) warningFeedback++
             if (e == "lab.completed") {
                 if (!recorded) { progress.record(info.id, runner.stars); recorded = true }
                 showNets = lab.raw["showNetsOnDone"].bool(false)
@@ -185,6 +194,8 @@ class LabViewModel(
         if (runner.stepIndex != lastLabelStep) {
             lastLabelStep = runner.stepIndex
             if (runner.currentStep?.namesOn == true) namesOn = true
+            hintText = ""
+            hintOpen = false
         }
         refocus()
         ui = snapshot()
@@ -194,30 +205,21 @@ class LabViewModel(
     private fun snapshot(): LabUi {
         val step = runner.currentStep
         val reacting = time - reactionAt < 5f && runner.message.isNotEmpty()
-        val sel = selected?.let { id -> runner.scene.part(id)?.type ?: id }?.let { partTexts[it] }
-        var title = ""; var text: String; var options = emptyList<String>(); var action = ""; var pose: String
-        when {
-            sel != null -> { title = sel.name; text = sel.short; action = if (sel.long.isNotEmpty()) "Tell me more" else ""; pose = "calm" }
-            runner.completed -> { text = if (reacting) runner.message else lab.whatIf.ifEmpty { lab.learned }; pose = "cheer" }
-            reacting -> {
-                title = "PUFF-PUFF NOTICES"
-                text = runner.message
-                pose = when (runner.messageKind) { "bad" -> if (runner.facts.values.any { it == "BURNED" }) "burned" else "alarm"; "good" -> "cheer"; else -> "calm" }
-            }
-            else -> {
-                title = "YOUR NEXT MOVE"
-                text = runner.instruction
-                pose = if (runner.stepIndex == 0 && step?.kind == "say") "focus" else if (step?.kind == "predict") "calm" else "point"
-            }
-        }
-        if (sel == null && !reacting && !runner.completed) when (step?.kind) {
-            "predict" -> options = step!!.options
-            "say" -> action = "Continue"
+        val pose = when {
+            runner.completed -> "cheer"
+            reacting && runner.messageKind == "bad" -> "alarm"
+            reacting && runner.messageKind == "good" -> "cheer"
+            hintOpen -> "thinking"
+            step?.kind == "say" || step?.kind == "predict" -> "calm"
+            else -> "point"
         }
         return LabUi(
-            step = runner.stepIndex, pips = lab.steps.map { it.label } + lab.goalLabel, completed = runner.completed,
+            step = runner.stepIndex, totalSteps = lab.steps.size + 1, completed = runner.completed,
             stars = runner.stars, mistakes = runner.mistakes, destroyed = runner.destroyed,
-            title = title, text = text, options = options, action = action, pose = pose,
+            text = if (runner.completed) lab.whatIf.ifEmpty { lab.learned } else runner.instruction,
+            options = step?.takeIf { it.kind == "predict" }?.options.orEmpty(),
+            canContinue = !runner.completed && step?.kind == "say",
+            feedback = if (reacting) runner.message else "", pose = pose,
             recover = runner.recoverOptions().map { it.button }, facts = runner.facts, goalMet = runner.completed
         )
     }
@@ -228,10 +230,17 @@ class LabViewModel(
     fun setPin(partId: String, pin: String, socket: String?): Boolean = runner.setPin(partId, pin, socket).also { refresh() }
     fun toTray(partId: String) { runner.toTray(partId); if (selected == partId) selected = null; refresh() }
     fun act(partId: String, action: ActionKind, value: Double = 1.0) { runner.act(partId, action, value); refresh() }
-    fun answer(option: Int) { runner.answer(option); refresh() }
+    fun answer(step: Int, option: Int) { if (runner.stepIndex == step) runner.answer(option); refresh() }
     fun pick(target: String) { runner.pick(target); refresh() }
     fun recover(index: Int) { runner.recoverOptions().getOrNull(index)?.let { runner.recover(it) }; refresh() }
-    fun hint() { select(null); runner.hint(); refresh() }
+    fun toggleHint() {
+        hintOpen = !hintOpen
+        if (hintOpen && hintText.isEmpty()) hintText = runner.hint()
+        refresh()
+    }
+
+    val hasAnotherHint get() = runner.hintsUsed < lab.hints.size
+    fun anotherHint() { if (hintOpen && hasAnotherHint) hintText = runner.hint(); refresh() }
 
     fun tapSocket(socket: String) {
         val live = runner.tapSocket(socket)
@@ -239,13 +248,12 @@ class LabViewModel(
         refresh()
     }
 
-    fun bubbleAction() {
-        when {
-            selected != null -> detailOpen = true
-            runner.currentStep?.kind == "say" -> runner.next()
-        }
+    fun continueStep(expected: Int) {
+        if (runner.stepIndex == expected) runner.next()
         refresh()
     }
+
+    fun openPartDetails() { if (selectedText?.long?.isNotEmpty() == true) detailOpen = true }
 
     /** Selects a part (or "breadboard") to have it explained, or clears the selection with null. */
     fun select(id: String?) {

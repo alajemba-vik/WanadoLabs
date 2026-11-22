@@ -27,12 +27,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +50,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.field.FieldRegistry
+import com.wanadolabs.core.field.ActionKind
+import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.data.repository.PackException
 import com.wanadolabs.di.AppModule
@@ -61,17 +60,16 @@ import com.wanadolabs.ui.bench.BenchSurface
 import com.wanadolabs.ui.bench.RendererRegistry
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
-import com.wanadolabs.ui.components.Pips
+import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.PlatformBackHandler
 import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.components.StarRow
 import com.wanadolabs.ui.components.QuietButton
-import com.wanadolabs.ui.components.SpeechBubble
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopObject
 import com.wanadolabs.ui.mascot.Mascot
-import com.wanadolabs.ui.mascot.TappableMascot
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Border
@@ -84,7 +82,14 @@ import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.data.prefGet
 import com.wanadolabs.data.prefSet
+import com.wanadolabs.data.playContinuityTone
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 /** Lab ids that start with this are the person's own labs (see UserLabsRepository), not catalog labs. */
 const val USER_LAB_PREFIX = "user:"
@@ -157,6 +162,17 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
         while (true) withFrameNanos { t -> if (last != 0L) model.tick(((t - last) / 1_000_000_000f).coerceAtMost(0.05f)); last = t }
     }
     val ui = model.ui
+    val instrument = model.lab.instrument?.takeUnless { it.type == "multimeter" }
+    val meter = model.runner.scene.parts.firstOrNull { it.type == "meter" && !it.inTray }
+    val continuity = meter != null && ui.facts["${meter.id}.beep"] == true
+    LaunchedEffect(meter?.id, continuity) { if (continuity) playContinuityTone() }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(model, ui.completed) {
+        if (ui.completed && model.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+    }
+    LaunchedEffect(model, model.warningFeedback) {
+        if (model.warningFeedback > 0 && model.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+    }
     // Lab numbers restart in every field, so "next" and "N of M" only make sense within this lab's own field.
     val isUserLab = model.info.id.startsWith(USER_LAB_PREFIX)
     val labs = if (isUserLab) emptyList() else AppModule.content.catalog?.field(model.lab.field)?.labs?.sortedBy { it.order }.orEmpty()
@@ -186,7 +202,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
             val guideHeight = ((maxHeight - Dim.tray - 76.dp) * .48f).coerceAtLeast(82.dp)
             Column(Modifier.fillMaxSize()) {
                 if (!focusWorkshop) {
-                    LabToolbar(model, ui, labs.size, requestLeave, onMore = { controlsOpen = true })
+                    LabToolbar(model.lab.title, ui, requestLeave, onMore = { controlsOpen = true })
                 } else {
                     Row(
                         Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud),
@@ -195,37 +211,57 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                         CircleButton("Lab options", Glyph.More, { controlsOpen = true })
                     }
                 }
-                if (model.lab.instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed) {
-                    LabTools(model, ui, meterExpanded, onToggleMeter = { meterExpanded = !meterExpanded })
+                if (instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed) {
+                    LabTools(model, ui, instrument, meterExpanded, onToggleMeter = { meterExpanded = !meterExpanded })
                 }
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                     // A phone held sideways moves the parts rack to the right, so the guide sits at the bottom
                     // left and leaves the rack clear.
                     val side = com.wanadolabs.ui.bench.trayOnSide(maxWidth, maxHeight)
                     val rackEnd = if (side) com.wanadolabs.ui.bench.TRAY_SIDE_WIDTH else 0.dp
+                    val sideGuide = minOf(240.dp, maxWidth * .33f)
                     val showGuide = !model.detailOpen && ui.text.isNotBlank() && !(ui.completed && !model.resultDismissed)
-                    BenchView(model, reserveGuideSpace = narrow && !focusWorkshop)
+                    val meterAccess = if (meter == null) Modifier else Modifier.semantics {
+                        val mode = ui.facts["${meter.id}.mode"]
+                        val value = ui.facts["${meter.id}.text"]
+                        val reading = when (value) {
+                            "FUSE" -> "Current input fuse blown"
+                            "PWR" -> "Disconnect circuit power before checking continuity"
+                            "OVER" -> "Current overload"
+                            else -> when (mode) {
+                                "V" -> "$value volts DC"
+                                "mA" -> "$value milliamps DC"
+                                "CONT" -> if (continuity) "Continuity detected, $value ohms" else "No continuity"
+                                else -> "Off"
+                            }
+                        }
+                        contentDescription = "Workbench. Multimeter, $reading"
+                        customActions = listOf(CustomAccessibilityAction("Change multimeter mode") {
+                            model.act(meter.id, ActionKind.TOGGLE)
+                            if (model.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            true
+                        })
+                    }
+                    BenchView(model, meterAccess, reserveGuideSpace = narrow && !focusWorkshop,
+                        sideGuideWidth = if (side) sideGuide + Space.md * 2 else 0.dp)
                     RotateHint(
-                        show = LocalCompact.current && maxHeight > maxWidth && model.coach == null && !ui.completed,
+                        show = LocalCompact.current && maxHeight > maxWidth && model.coach == null && !ui.completed && !meterExpanded,
                         rotated = side,
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = Space.sm)
                     )
-                    if (showGuide) {
-                        LabGuide(
-                            model, ui, modifier = Modifier.align(Alignment.BottomStart)
-                                .padding(start = Space.md, end = Space.md + rackEnd, bottom = if (side) Space.md else Dim.tray + Space.sm)
-                                .widthIn(max = if (narrow) 440.dp else 322.dp)
-                                .fillMaxWidth()
-                                // Sideways the bench is short but has no rack below it, so the card may use its full height.
-                                .heightIn(max = if (side) (maxHeight - Space.xxl).coerceAtLeast(120.dp) else guideHeight)
-                        )
-                    }
+                    LabGuideOverlay(
+                        model, ui,
+                        maxCardWidth = if (side) sideGuide else if (narrow) 440.dp else 322.dp,
+                        maxCardHeight = if (side) (maxHeight - Space.xxl).coerceAtLeast(120.dp) else guideHeight,
+                        rackEnd = rackEnd, rackBottom = if (side) 0.dp else Dim.tray, visible = showGuide
+                    )
                     if (model.detailOpen) DetailPanel(model, Modifier.align(Alignment.CenterEnd).padding(end = rackEnd))
-                    model.lab.instrument?.let { instrument ->
+                    instrument?.let { instrument ->
                         val duration = if (Motion.reduced) 0 else 150
                         androidx.compose.animation.AnimatedVisibility(
                             visible = meterExpanded,
-                            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = Space.md),
+                            modifier = Modifier.align(Alignment.TopCenter)
+                                .padding(start = Space.md, top = Space.hud, end = Space.md + rackEnd),
                             enter = fadeIn(tween(duration)), exit = fadeOut(tween(duration))
                         ) {
                             InstrumentDetails(instrument, ui.facts, ui.goalMet)
@@ -299,31 +335,9 @@ private fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
 private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
 
 @Composable
-private fun LabGuide(model: LabViewModel, ui: LabUi, modifier: Modifier) {
-    val selected = model.selected != null
-    val title = if (ui.title == "YOUR NEXT MOVE") {
-        "Step ${(ui.step + 1).coerceAtMost(ui.pips.size)} of ${ui.pips.size}"
-    } else if (ui.title == "PUFF-PUFF NOTICES") "Puff-Puff noticed" else ui.title
-    val short = rememberScrollState()
-    SpeechBubble(
-        text = ui.text, modifier = modifier.verticalScroll(short),
-        title = title, options = ui.options, onOption = model::answer, action = ui.action, onAction = model::bubbleAction,
-        accessory = if (model.puffPuffOn) ({
-            TappableMascot(
-                ui.pose, 40.dp, { if (selected) model.select(null) else model.hint() },
-                label = if (selected) "Back to steps" else "Get a hint"
-            )
-        }) else null,
-        onHint = if (selected) ({ model.select(null) }) else ({ model.hint() }),
-        hintLabel = if (selected) "Back to steps" else "Hint"
-    )
-}
-
-@Composable
-private fun LabToolbar(vm: LabViewModel, ui: LabUi, total: Int, onBack: () -> Unit, onMore: () -> Unit) {
-    val done = if (ui.completed) ui.pips.size else ui.step
+private fun LabToolbar(title: String, ui: LabUi, onBack: () -> Unit, onMore: () -> Unit) {
+    val fraction = if (ui.completed) 1f else ui.step.toFloat() / ui.totalSteps
     val shape = RoundedCornerShape(Dim.radiusCard)
-    val field = AppModule.content.catalog?.field(vm.field.id)?.title ?: vm.field.id
     // Space.hud below the safe area keeps the bar clear of the Dynamic Island / notch rather than touching it.
     Box(Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud, bottom = Space.xs), contentAlignment = Alignment.Center) {
         Row(
@@ -335,10 +349,8 @@ private fun LabToolbar(vm: LabViewModel, ui: LabUi, total: Int, onBack: () -> Un
         ) {
             CircleButton("Back", Glyph.Back, onBack, fill = Ink.canvasWarm, size = Dim.touch)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                val index = if (vm.info.id.startsWith(USER_LAB_PREFIX)) "My lab" else "Lab ${vm.info.order} of $total"
-                Txt("$field · $index", Type.caption, Ink.forest, maxLines = 1)
-                Txt(vm.lab.title, Type.title, Ink.ink, maxLines = 1)
-                Pips(ui.pips.size, done, Modifier.widthIn(max = 280.dp).fillMaxWidth())
+                Txt(title, Type.title, Ink.ink, maxLines = 1)
+                WorkshopProgress(fraction, Modifier.widthIn(max = 280.dp).fillMaxWidth())
             }
             CircleButton("Lab options", Glyph.More, onMore, fill = Ink.canvasWarm, size = Dim.touch)
         }
@@ -347,13 +359,13 @@ private fun LabToolbar(vm: LabViewModel, ui: LabUi, total: Int, onBack: () -> Un
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LabTools(vm: LabViewModel, ui: LabUi, meterExpanded: Boolean, onToggleMeter: () -> Unit) {
+private fun LabTools(vm: LabViewModel, ui: LabUi, instrument: Instrument?, meterExpanded: Boolean, onToggleMeter: () -> Unit) {
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
         horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
-        vm.lab.instrument?.let { InstrumentChip(it, ui.facts, ui.goalMet, meterExpanded, onToggleMeter) }
+        instrument?.let { InstrumentChip(it, ui.facts, ui.goalMet, meterExpanded, onToggleMeter) }
         // These float over the bench, not on a card: full width would cover the circuit.
         ui.recover.forEachIndexed { i, label -> QuietButton(label, { vm.recover(i) }, fillOnCompact = false) }
         if (ui.completed && vm.resultDismissed) WorkshopAction("See results", { vm.resultDismissed = false }, fillOnCompact = false)
@@ -415,7 +427,7 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
                 if (vm.puffPuffOn) Mascot("cheer", 88.dp, Modifier.align(Alignment.BottomEnd), celebrate = true)
             }
             Txt(if (ui.stars == 3) "Brilliant build!" else "Lab complete", Type.displayLg, align = TextAlign.Center)
-            RevealStars(ui.stars)
+            StarRow(ui.stars, 34.dp, reveal = true)
             val xp by animateIntAsState(if (shown || still) ui.stars * 10 else 0, tween(if (still) 0 else 420))
             Txt("+$xp XP · Progress saved", Type.caption, Ink.forest)
             Txt(vm.lab.learned, Type.body, Ink.ink2, align = TextAlign.Center)
@@ -431,24 +443,6 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
                 QuietButton("Replay", { vm.restart() }, half)
                 QuietButton("Inspect build", { vm.resultDismissed = true }, half)
             }
-        }
-    }
-}
-
-/** Stars settle in order, the same way on either workbench. */
-@Composable
-private fun RevealStars(stars: Int) {
-    val still = Motion.reduced
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        repeat(3) { i ->
-            var landed by remember { mutableStateOf(still) }
-            LaunchedEffect(still) {
-                if (!still) kotlinx.coroutines.delay(100L + i * 105L)
-                landed = true
-            }
-            val k by animateFloatAsState(if (landed || still) 1f else 0f, tween(if (still) 0 else 170))
-            Txt("★", Type.displayLg.copy(fontSize = Type.displayLg.fontSize * 1.25f), if (i < stars) Ink.star else Ink.line,
-                Modifier.graphicsLayer { scaleX = 0.4f + 0.6f * k; scaleY = 0.4f + 0.6f * k; alpha = if (i < stars) k.coerceIn(0f, 1f) else 1f })
         }
     }
 }
@@ -477,10 +471,7 @@ private fun PreparingLab(error: String, done: Long, total: Long, onCancel: () ->
             total > 0 -> {
                 Txt("Downloading lab materials", Type.title, Ink.ink, w, align = TextAlign.Center)
                 Txt("This lab will be available offline after the download.", Type.body, Ink.ink2, w, align = TextAlign.Center)
-                val f = (done.toFloat() / total).coerceIn(0f, 1f)
-                Box(w.height(8.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.paper)) {
-                    Box(Modifier.fillMaxWidth(f).height(8.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.forest))
-                }
+                WorkshopProgress(done.toFloat() / total, w)
                 Txt("${megabytes(done)} of ${megabytes(total)}", Type.caption, Ink.ink2, w, align = TextAlign.Center)
                 QuietButton("Cancel", onCancel, w)
             }
