@@ -52,24 +52,49 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import com.wanadolabs.ui.components.TalkBubble
+import com.wanadolabs.ui.mascot.ExcitedMascot
 
 private class Step(val puff: String, val title: String, val detail: String, val art: WorkshopObject, val action: String)
 
+// Page 1 says what WanadoLabs is; page 2 says how a lab works. Written for someone who has never built a circuit.
 private val STEPS = listOf(
     Step(
-        "Hi! I'm Puff-Puff, your lab guide.", "Learn by making.",
-        "Build circuits and assemble a PC in short, hands-on labs.", WorkshopObject.Circuit, "Continue"
+        "Hi, I'm Puff-Puff! I'm so glad you're here!",
+        "Learn electronics by building.",
+        "WanadoLabs is a pocket workshop. You'll light up LEDs, wire real circuits and build a computer, one short lab at a time. No experience needed: we start from the very beginning.",
+        WorkshopObject.Circuit, "Continue"
     ),
     Step(
-        "I'll be at the bench if you need a hint.", "Connect it. Test it.",
-        "Tap or drag parts into place and see what happens.", WorkshopObject.Meter, "Start first lab"
+        "I'll be right beside you. Stuck? Just tap me for a hint.",
+        "How a lab works",
+        "Each lab is a small project on a workbench. Pick up a part, plug it in, and see what happens. If something burns out, that's fine. You learn, and you try again.",
+        WorkshopObject.Meter, "Start my first lab"
     )
 )
 
 /**
- * The first-run welcome, a full page on every screen size: a progress track and skip at the top, Puff-Puff
- * speaking beside large art in the middle, and the next step in a bar along the bottom, where a thumb or
- * a mouse expects it.
+ * The first-run welcome, a full page on every screen size: a progress track and skip at the top, an
+ * excited Puff-Puff speaking beside large art in the middle, and the next step at the bottom. Moving to
+ * the next page slides the old page away and builds the new one up piece by piece: the art drops onto the
+ * bench, Puff-Puff's bubble pops, then the words rise in.
  */
 @Composable
 fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit) {
@@ -79,33 +104,76 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
     // Each step is part of this screen, not a screen of its own, so back returns to the previous step.
     PlatformBackHandler(enabled = index > 0) { index-- }
     val wide = LocalExpanded.current
+    val still = Motion.reduced
 
     Column(Modifier.fillMaxSize().background(Ink.paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
         TopBar(index, onBack = { index-- }, onSkip = onExploreWorkshop)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val artHeight = if (wide) 340.dp else (maxHeight * .34f).coerceIn(160.dp, 280.dp)
-            Crossfade(index, animationSpec = tween(if (Motion.reduced) 0 else 200), label = "welcome-step") { shown ->
+            val artHeight = if (wide) 340.dp else (maxHeight * .32f).coerceIn(150.dp, 270.dp)
+            AnimatedContent(
+                targetState = index,
+                transitionSpec = {
+                    if (still) EnterTransition.None togetherWith ExitTransition.None
+                    else {
+                        val forward = targetState > initialState
+                        val slide = spring<IntOffset>(dampingRatio = .85f, stiffness = 320f)
+                        (slideInHorizontally(slide) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally(slide) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(160)))
+                    }
+                },
+                label = "welcome-step"
+            ) { shown ->
                 val s = STEPS[shown]
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen, vertical = Space.xxl),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen, vertical = Space.xl),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Space.xxl, Alignment.CenterVertically)
+                    verticalArrangement = Arrangement.spacedBy(Space.xl, Alignment.CenterVertically)
                 ) {
-                    PuffSays(s.puff, Modifier.widthIn(max = 640.dp).fillMaxWidth())
-                    WorkshopArt(s.art, Modifier.widthIn(max = 640.dp).fillMaxWidth().height(artHeight))
-                    Column(
-                        Modifier.widthIn(max = 560.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Space.md)
-                    ) {
-                        Txt(s.title, Type.displayXl, align = TextAlign.Center)
-                        Txt(s.detail, Type.body, Ink.ink2, align = TextAlign.Center)
+                    Arrive(delayMs = 260, still = still, from = Arrival.Pop) { PuffSays(s.puff, Modifier.widthIn(max = 640.dp).fillMaxWidth()) }
+                    Arrive(delayMs = 60, still = still, from = Arrival.Drop) {
+                        WorkshopArt(s.art, Modifier.widthIn(max = 640.dp).fillMaxWidth().height(artHeight))
+                    }
+                    Arrive(delayMs = 420, still = still, from = Arrival.Rise) {
+                        Column(
+                            Modifier.widthIn(max = 560.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Space.md)
+                        ) {
+                            Txt(s.title, Type.displayXl, align = TextAlign.Center)
+                            Txt(s.detail, Type.body, Ink.ink2, align = TextAlign.Center)
+                        }
                     }
                 }
             }
         }
         BottomBar(step.action) { if (last) onStartFirstLab() else index++ }
     }
+}
+
+private enum class Arrival { Drop, Pop, Rise }
+
+/**
+ * Brings a piece of the page in after [delayMs]: art drops onto the bench and settles with a bounce, the
+ * speech bubble pops, and words rise gently. So each page assembles itself instead of just appearing.
+ */
+@Composable
+private fun Arrive(delayMs: Int, still: Boolean, from: Arrival, content: @Composable () -> Unit) {
+    val progress = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (!still) {
+            kotlinx.coroutines.delay(delayMs.toLong())
+            progress.animateTo(1f, spring(dampingRatio = if (from == Arrival.Rise) 1f else .48f, stiffness = 260f))
+        }
+    }
+    Box(Modifier.graphicsLayer {
+        val p = progress.value
+        alpha = p.coerceIn(0f, 1f)
+        when (from) {
+            Arrival.Drop -> { translationY = -(1f - p) * 60.dp.toPx(); rotationZ = (1f - p) * -7f }
+            Arrival.Pop -> { scaleX = .6f + .4f * p; scaleY = .6f + .4f * p; transformOrigin = TransformOrigin(0f, .5f) }
+            Arrival.Rise -> translationY = (1f - p) * 18.dp.toPx()
+        }
+    }) { content() }
 }
 
 @Composable
@@ -120,8 +188,18 @@ private fun TopBar(index: Int, onBack: () -> Unit, onSkip: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.md)
         ) {
-            if (index > 0) CircleButton("Back", Glyph.Back, onBack, fill = Ink.paper2, size = Dim.touch)
-            else Txt("WanadoLabs", Type.title, Ink.forest)
+            // The name turns into a back button as you move on, rather than swapping abruptly.
+            AnimatedContent(
+                index > 0,
+                transitionSpec = {
+                    if (Motion.reduced) EnterTransition.None togetherWith ExitTransition.None
+                    else (fadeIn(tween(200)) + scaleIn(tween(220), initialScale = .7f)) togetherWith (fadeOut(tween(140)) + scaleOut(tween(160), targetScale = .7f))
+                },
+                label = "welcome-back"
+            ) { canGoBack ->
+                if (canGoBack) CircleButton("Back", Glyph.Back, onBack, fill = Ink.paper2, size = Dim.touch)
+                else Txt("WanadoLabs", Type.title, Ink.forest)
+            }
             WorkshopProgress((index + 1f) / STEPS.size, Modifier.weight(1f))
             Txt(
                 "Skip", Type.bodyStrong, Ink.forest,
@@ -132,35 +210,31 @@ private fun TopBar(index: Int, onBack: () -> Unit, onSkip: () -> Unit) {
     }
 }
 
-/** Puff-Puff with a speech bubble beside it. Tapping Puff-Puff is a little hello. */
+/** An excited Puff-Puff with a real speech bubble pointing at him. Tapping him makes him spin and say hello. */
 @Composable
 private fun PuffSays(text: String, modifier: Modifier) {
     var greeted by rememberSaveable { mutableStateOf(false) }
-    val shape = RoundedCornerShape(Dim.radiusMd)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        TappableMascot("wave", 88.dp, { greeted = true }, label = "Say hello")
-        Box(
-            Modifier.weight(1f, fill = false).clip(shape).background(Ink.surface).border(Border.outline, Ink.line, shape)
-                .padding(horizontal = Space.lg, vertical = Space.md)
-                .semantics { liveRegion = LiveRegionMode.Polite }
-        ) {
-            Txt(if (greeted) "Hello to you too!" else text, Type.bubble)
-        }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        ExcitedMascot(84.dp, onTap = { greeted = true })
+        TalkBubble(
+            if (greeted) "Hee hee! Hello to you too!" else text,
+            Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }
+        )
     }
 }
 
-/** A hairline above the next-step button, which sits right on wide screens and fills the width on phones. */
+/**
+ * The next-step button along the bottom: right-aligned on wide screens, full width on phones. No divider
+ * above it: on a plain page the button itself marks the end of the content, as in most mobile apps.
+ */
 @Composable
 private fun BottomBar(action: String, onAction: () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(Border.hairline).background(Ink.line))
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.lg),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Row(Modifier.widthIn(max = 1040.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                PushButton(action, onAction, Modifier.widthIn(min = 200.dp))
-            }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.lg),
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Row(Modifier.widthIn(max = 1040.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            PushButton(action, onAction, Modifier.widthIn(min = 200.dp))
         }
     }
 }

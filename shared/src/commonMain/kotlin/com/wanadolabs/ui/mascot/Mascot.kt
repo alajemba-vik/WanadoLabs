@@ -163,3 +163,60 @@ fun TappableMascot(pose: String, size: Dp, onClick: () -> Unit, modifier: Modifi
         })
     }
 }
+
+/**
+ * Puff-Puff thrilled to see you, for welcome moments: two happy hops with a squash on each landing, a
+ * wiggle, and sparkles popping around him, on a loop. Tapping him makes him spin. With reduced motion he
+ * simply holds his cheer pose.
+ */
+@Composable
+fun ExcitedMascot(size: Dp, modifier: Modifier = Modifier, onTap: () -> Unit = {}) {
+    val spin = remember { Animatable(0f) }
+    var taps by remember { mutableIntStateOf(0) }
+    LaunchedEffect(taps) { if (taps > 0 && !Motion.reduced) { spin.snapTo(0f); spin.animateTo(1f, tween(700)) } }
+    val tapModifier = modifier.size(size * 1.5f).clickable(role = Role.Button, onClickLabel = "Say hello") { taps++; onTap() }
+        .semantics { contentDescription = "Puff-Puff, waving hello" }
+    if (Motion.reduced) {
+        Box(tapModifier, contentAlignment = androidx.compose.ui.Alignment.Center) { PuffSprite(PuffPose.Cheer, Modifier.size(size)) }
+        return
+    }
+    val loop = rememberInfiniteTransition(label = "Puff excited")
+    // One 1.6 s cycle: hop, land, hop, land, wiggle, rest.
+    val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "Excited cycle")
+    Box(tapModifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
+        // Sparkles: four little stars that pop and fade at different moments in the cycle.
+        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+            val c = center
+            val r = this.size.minDimension
+            listOf(0f to -.38f, .25f to .36f, .5f to -.1f, .75f to .62f).forEachIndexed { i, (start, angleTurns) ->
+                val life = ((t - start + 1f) % 1f) / .35f
+                if (life in 0f..1f) {
+                    val a = (angleTurns * 2 * PI).toFloat() + i
+                    val dist = r * (.36f + .1f * life)
+                    val at = c + androidx.compose.ui.geometry.Offset(kotlin.math.cos(a) * dist, kotlin.math.sin(a) * dist * .8f)
+                    val k = sin((life * PI).toFloat())
+                    val arm = r * .05f * k
+                    val color = if (i % 2 == 0) com.wanadolabs.ui.theme.Ink.glow else com.wanadolabs.ui.theme.Ink.brand
+                    drawLine(color, at - androidx.compose.ui.geometry.Offset(arm, 0f), at + androidx.compose.ui.geometry.Offset(arm, 0f), r * .022f, androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawLine(color, at - androidx.compose.ui.geometry.Offset(0f, arm), at + androidx.compose.ui.geometry.Offset(0f, arm), r * .022f, androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+        }
+        Box(Modifier.size(size).graphicsLayer {
+            fun hop(from: Float, to: Float): Float = ((t - from) / (to - from)).let { if (it in 0f..1f) sin((it * PI).toFloat()) else 0f }
+            fun land(at: Float): Float = (1f - kotlin.math.abs(t - at) / .05f).coerceAtLeast(0f)
+            val lift = hop(0f, .22f) * 22f + hop(.26f, .46f) * 14f
+            val squash = land(.22f) + land(.46f) * .7f
+            val wiggle = if (t in 0.5f..0.8f) sin(((t - .5f) / .3f * 4 * PI).toFloat()) * (1f - (t - .5f) / .3f) else 0f
+            translationY = -lift.dp.toPx() + 2.dp.toPx() * squash
+            scaleX = 1f + .14f * squash - .04f * (lift / 22f)
+            scaleY = 1f - .16f * squash + .06f * (lift / 22f)
+            rotationZ = 10f * wiggle
+            rotationY = 360f * spin.value
+            cameraDistance = 14.dp.toPx()
+            transformOrigin = TransformOrigin(.5f, .85f)
+        }) {
+            PuffSprite(PuffPose.Cheer, Modifier.fillMaxSize())
+        }
+    }
+}
