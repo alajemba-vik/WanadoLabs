@@ -9,8 +9,10 @@ object BenchCalibration {
     val METER_LCD = RectMm(98.0, -31.0, 52.0, 22.0)
     val METER_DIAL = PointMm(124.0, 30.0)
     const val METER_DIAL_R = 17.0
-    val METER_SOCKET_RED = PointMm(140.0, 80.0)
-    val METER_SOCKET_BLACK = PointMm(108.0, 80.0)
+    val METER_SOCKET_10A = PointMm(101.5, 79.0)
+    val METER_SOCKET_MA = PointMm(115.5, 79.0)
+    val METER_SOCKET_BLACK = PointMm(129.5, 79.0)
+    val METER_SOCKET_RED = PointMm(143.5, 79.0)
     val PROBE_REST_RED = PointMm(146.0, 98.0)
     val PROBE_REST_BLACK = PointMm(102.0, 98.0)
     const val PROBE_HANDLE = 26.0

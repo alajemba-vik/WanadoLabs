@@ -15,7 +15,8 @@ class Camera {
     // minScale used to be 1f: if a lab's overview content needed less than 1px per mm to fit the
     // viewport, both the auto-fit and pinch-to-zoom-out hit that floor and content got clipped with
     // no way to back out further. Lower floor gives real headroom to see the whole bench.
-    var minScale = 0.3f; var maxScale = 60f
+    // A breadboard hole pitch is 2.54 mm; at the maximum a single hole fills a large part of a phone screen.
+    var minScale = 0.3f; var maxScale = 160f
 
     fun toPx(x: Double, y: Double) = Offset(((x - cx) * scale + ox).toFloat(), ((y - cy) * scale + oy).toFloat())
     fun toPx(p: PointMm) = toPx(p.x, p.y)
@@ -38,6 +39,11 @@ class Camera {
         tcx = (r.x + r.w / 2).toFloat() - ((left + width / 2) - ox) / tscale
         tcy = (r.y + r.h / 2).toFloat() - ((top + height / 2) - oy) / tscale
         if (snap) { cx = tcx; cy = tcy; scale = tscale }
+    }
+
+    /** Zooms smoothly by [factor] around the middle of the view, for the zoom buttons and keyboard. */
+    fun zoomStep(factor: Float) {
+        tscale = (tscale * factor).coerceIn(minScale, maxScale)
     }
 
     /** The zoom the camera is heading for. */
