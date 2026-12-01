@@ -22,9 +22,9 @@ class Camera {
     fun toPx(p: PointMm) = toPx(p.x, p.y)
     fun toMm(p: Offset) = PointMm(((p.x - ox) / scale + cx).toDouble(), ((p.y - oy) / scale + cy).toDouble())
 
-    fun fit(r: RectMm, width: Float, height: Float, pad: Float, snap: Boolean = false) {
+    fun fit(r: RectMm, width: Float, height: Float, pad: Float, snap: Boolean = false, cap: Float = maxScale) {
         if (width <= 0 || height <= 0) return
-        tscale = min((width - 2 * pad) / r.w.toFloat(), (height - 2 * pad) / r.h.toFloat()).coerceIn(minScale, maxScale)
+        tscale = min((width - 2 * pad) / r.w.toFloat(), (height - 2 * pad) / r.h.toFloat()).coerceIn(minScale, maxOf(minScale, minOf(cap, maxScale)))
         tcx = (r.x + r.w / 2).toFloat(); tcy = (r.y + r.h / 2).toFloat()
         if (snap) { cx = tcx; cy = tcy; scale = tscale }
     }

@@ -55,6 +55,10 @@ import kotlin.math.sqrt
 object ElectronicsRenderer : FieldRenderer {
     override val workspaceName = "Breadboard"
     override val workspaceBounds = RectMm(0.0, 0.0, Breadboard.WIDTH, Breadboard.HEIGHT)
+
+    /** With the multimeter out, every step's framing keeps its display (and dial) in view. */
+    override fun keepInView(scene: Scene): RectMm? =
+        if (scene.parts.any { it.type == "meter" && !it.inTray }) RectMm(Cal.METER_LCD.x, Cal.METER_LCD.y, Cal.METER_LCD.w, Cal.METER_DIAL.y - Cal.METER_LCD.y) else null
     override val cardRect = Cal.CARD
     override val chipPos = Cal.CHIP
 

@@ -189,7 +189,8 @@ fun BenchView(
         val t = tray(Size(canvasSize.width.toFloat(), canvasSize.height.toFloat()))
         val work = t.work
         val guideSpace = if (reserveGuideSpace && !t.side) min(work.height * .26f, 124 * dp) else 0f
-        val sideInset = if (t.side) sideGuideWidth.value * dp else 0f
+        // The guide's column (sideways on a phone, or the panel on a desktop) is kept clear of the framed work.
+        val sideInset = sideGuideWidth.value * dp
         vm.setViewport(
             (work.width - sideInset - startPx).coerceAtLeast(0f), (work.height - guideSpace - topPx).coerceAtLeast(0f),
             16 * dp, sideInset + startPx, topPx
@@ -395,7 +396,12 @@ fun BenchView(
 
         if (vm.namesOn) {
             val occupied = mutableListOf<Rect>()
-            for (v in placed) tag(vm.renderer.tagName(v.part, vm.lab.hideValues), v.bounds, ctx, dp, occupied, topPx + 4 * dp)
+            // Names never sit on top of a part: covering the LED with "Resistor 470 Ω" hides the very
+            // thing the lab is about. The smallest parts are named first, so they get the closest spot.
+            val bodies = placed.map { it.bounds }
+            for (v in placed.sortedBy { it.bounds.width * it.bounds.height }) {
+                tag(vm.renderer.tagName(v.part, vm.lab.hideValues), v.bounds, ctx, dp, occupied, topPx + 4 * dp, bodies)
+            }
         }
 
         // The parts rack has its own surface without creating a full-width screen bar.
@@ -672,6 +678,16 @@ private fun DrawScope.drawSocketGuidance(vm: LabViewModel, camera: Camera, targe
     // the green mat, while red remains reserved for an actual electrical mistake or burnout.
     val color = Ink.pop
     val halo = Ink.pop.copy(alpha = if (ready) .28f else .15f + .16f * pulse)
+    if (target == "BAT") {
+        // The battery clip lands on both studs at once, so its target outlines the pair rather than
+        // drawing a ring between them that reads as a third terminal.
+        val half = 6.35f * camera.scale + radius
+        val box = Rect(at.x - half, at.y - radius, at.x + half, at.y + radius)
+        drawRoundRect(halo, box.topLeft - Offset(radius * .42f, radius * .42f), Size(box.width + radius * .84f, box.height + radius * .84f), CornerRadius(radius * 1.42f))
+        drawRoundRect(Ink.paper.copy(alpha = .96f), box.topLeft - Offset(1.25f * dp, 1.25f * dp), Size(box.width + 2.5f * dp, box.height + 2.5f * dp), CornerRadius(radius + 1.25f * dp), style = Stroke(3.5f * dp))
+        drawRoundRect(color, box.topLeft, box.size, CornerRadius(radius), style = Stroke((if (ready) 3f else 2.25f) * dp))
+        return
+    }
     drawCircle(halo, radius * 1.42f, at)
     ring(at, radius + 1.25f * dp, Ink.paper.copy(alpha = .96f), 3.5f * dp)
     ring(at, radius, color, (if (ready) 3f else 2.25f) * dp)
@@ -686,22 +702,34 @@ private fun DrawScope.outline(r: Rect, color: Color, width: Float, radius: Float
     drawRoundRect(color, r.topLeft - Offset(width, width), Size(r.width + 2 * width, r.height + 2 * width), CornerRadius(radius),
         style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * width, 2.5f * width))))
 
-private fun DrawScope.tag(text: String, bounds: Rect, ctx: RenderCtx, dp: Float, occupied: MutableList<Rect>, top: Float) {
+private fun DrawScope.tag(text: String, bounds: Rect, ctx: RenderCtx, dp: Float, occupied: MutableList<Rect>, top: Float, bodies: List<Rect> = emptyList()) {
     if (text.isEmpty() || bounds.isEmpty) return
     val l = ctx.measurer.measure(text, TextStyle(color = Ink.paper, fontSize = (12 * dp).toSp(), fontWeight = FontWeight.SemiBold, fontFamily = Fonts.body))
     val w = l.size.width + 14 * dp; val h = l.size.height + 6 * dp
     val x = (bounds.center.x - w / 2).coerceIn(4 * dp, max(4 * dp, size.width - w - 4 * dp))
-    // Tags stay below the lab's top bar and readout; one that cannot fit without overlapping is left out.
-    val start = max(top, bounds.top - h - 8 * dp)
-    var y = start
+    // A spot is free when it touches no other name and no part except, at its edge, its own.
+    fun free(r: Rect) = occupied.none { it.inflate(2 * dp).overlaps(r) } && bodies.none { it !== bounds && it.overlaps(r) }
+    // Tags stay below the lab's top bar and readout. Try above the part first, climbing past anything in
+    // the way, then below it; a name with no free spot is left out rather than drawn over something.
+    var y = max(top, bounds.top - h - 8 * dp)
     var label = Rect(x, y, x + w, y + h)
-    while (y > top && occupied.any { it.inflate(2 * dp).overlaps(label) }) {
+    while (y > top && !free(label)) {
         y = max(top, y - h - 3 * dp)
         label = Rect(x, y, x + w, y + h)
     }
-    if (occupied.any { it.overlaps(label) }) return
+    var below = false
+    if (!free(label)) {
+        y = bounds.bottom + 8 * dp
+        label = Rect(x, y, x + w, y + h)
+        var tries = 0
+        while (!free(label) && tries++ < 6 && y + h < size.height) { y += h + 3 * dp; label = Rect(x, y, x + w, y + h) }
+        if (!free(label) || y + h > size.height) return
+        below = true
+    }
     occupied.add(label)
-    drawLine(Ink.ink.copy(alpha = 0.85f), Offset(bounds.center.x, y + h), Offset(bounds.center.x, bounds.top), 1.5f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * dp, 3 * dp)))
+    val from = if (below) Offset(bounds.center.x, y) else Offset(bounds.center.x, y + h)
+    val to = if (below) Offset(bounds.center.x, bounds.bottom) else Offset(bounds.center.x, bounds.top)
+    drawLine(Ink.ink.copy(alpha = 0.85f), from, to, 1.5f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * dp, 3 * dp)))
     drawRoundRect(Ink.ink.copy(alpha = 0.85f), Offset(x, y), Size(w, h), CornerRadius(h / 2))
     drawText(l, topLeft = Offset(x + 7 * dp, y + 3 * dp))
 }
@@ -802,23 +830,42 @@ private fun nearestSocket(vm: LabViewModel, at: Offset, within: Float, extra: Li
 private fun hit(vm: LabViewModel, views: List<PartView>, at: Offset, dp: Float): Grab {
     val reach = 26 * dp
     var best: Grab? = null
-    var bestD = reach
+    var bestD = Float.MAX_VALUE
     for (v in views.asReversed()) {
         val type = vm.field.partTypes[v.part.type] ?: continue
         if (v.part.fixed || v.inTray || !type.freePins) continue
-        for ((name, pos) in v.pins) { val d = (pos - at).getDistance(); if (d < bestD) { bestD = d; best = Grab.Pin(v.part, name, false) } }
+        for ((name, pos) in v.pins) {
+            // A meter probe hanging at the meter is held by its handle, which runs about two centimetres back
+            // from the tip. Once it touches the circuit it gets the usual reach, so it can't steal touches
+            // meant for the parts around it.
+            val pinReach = if (v.part.type == "meter" && v.part.pins[name] == null) max(reach, 24f * vm.camera.scale) else reach
+            val d = (pos - at).getDistance()
+            if (d < pinReach && d < bestD) { bestD = d; best = Grab.Pin(v.part, name, false) }
+        }
     }
     if (best != null) return best
     for (v in views.asReversed()) {
         val type = vm.field.partTypes[v.part.type] ?: continue
-        val box = v.bounds.inflate(if (v.inTray) 10 * dp else 6 * dp)
+        // Every part is at least a fingertip (44dp) wide to touch, however far the bench is zoomed out:
+        // a placed LED is a few pixels on a phone, and a miss pans the whole bench instead.
+        val base = if (v.inTray) 10 * dp else 6 * dp
+        val box = Rect(
+            v.bounds.left - maxOf(base, (44 * dp - v.bounds.width) / 2), v.bounds.top - maxOf(base, (44 * dp - v.bounds.height) / 2),
+            v.bounds.right + maxOf(base, (44 * dp - v.bounds.width) / 2), v.bounds.bottom + maxOf(base, (44 * dp - v.bounds.height) / 2)
+        )
         if (v.bounds.isEmpty || !box.contains(at)) continue
         if (v.part.fixed || v.part.type == "meter") return Grab.Fixed(v.part)
         if (v.inTray) {
             return if (type.freePins) Grab.Pin(v.part, type.pins.first(), true)
             else Grab.Whole(v.part, type.pins.first(), Offset.Zero, true)
         }
-        if (type.freePins) continue
+        // A lead or probe held by its body (a probe's handle, a wire's middle) picks up its nearest end,
+        // the way a hand would, instead of letting the touch fall through to the bench.
+        if (type.freePins) {
+            val near = v.pins.minByOrNull { (_, pos) -> (pos - at).getDistance() } ?: continue
+            if ((near.value - at).getDistance() > 90 * dp) continue
+            return Grab.Pin(v.part, near.key, false)
+        }
         if (ActionKind.TURN in type.actions) return Grab.Turn(v.part, v.part.num["p"] ?: 0.5)
         if (ActionKind.PRESS in type.actions) return Grab.Press(v.part)
         val first = type.pins.first()

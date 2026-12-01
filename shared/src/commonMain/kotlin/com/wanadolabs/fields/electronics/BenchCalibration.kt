@@ -14,7 +14,8 @@ object BenchCalibration {
     val METER_SOCKET_BLACK = PointMm(129.5, 79.0)
     val METER_SOCKET_RED = PointMm(143.5, 79.0)
     val PROBE_REST_RED = PointMm(146.0, 98.0)
-    val PROBE_REST_BLACK = PointMm(102.0, 98.0)
+    // Each probe hangs straight down from its own socket, so the black lead no longer crosses the fused inputs.
+    val PROBE_REST_BLACK = PointMm(131.5, 98.0)
     const val PROBE_HANDLE = 26.0
 
     val CARD = RectMm(88.0, 3.0, 40.0, 48.0)

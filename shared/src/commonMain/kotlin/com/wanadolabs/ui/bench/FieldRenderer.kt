@@ -55,6 +55,11 @@ interface FieldRenderer {
     fun bounds(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Rect
     fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false
     fun tagName(part: Part, hideValues: Boolean): String
+    /**
+     * A region the camera must keep on screen whenever it frames a step, such as an instrument's display:
+     * a measurement step is pointless if the reading is out of view. Null when there is nothing to keep.
+     */
+    fun keepInView(scene: Scene): RectMm? = null
     /** Where an effect such as smoke should appear for an event like "led1.burned", or null. */
     fun eventPos(event: String, scene: Scene): PointMm?
 }
