@@ -111,14 +111,14 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "This PC has no cooler. Watch what happens when it powers on.",
+   "say": "This PC has no cooler. In a real PC, temperature rises over seconds or minutes; this safe simulation fast-forwards that change so you can watch the reading and learn from it.",
    "names": true
   },
   {
    "id": "try",
    "kind": "do",
    "label": "Power",
-   "say": "Press the power button on the front of the case.",
+   "say": "Press the power button, then check the simulated CPU temperature at the top of the bench.",
    "doneWhen": {
     "fact": "pwr.presses",
     "min": 1

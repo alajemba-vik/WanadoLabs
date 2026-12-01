@@ -145,6 +145,15 @@ object HardwareField : Field {
         val standby = result.facts["board.power"] == "GOOD"
         val fp = result.facts["fp.connected"] == true
         val shutdown = result.facts["pc.status"] == "SHUTDOWN" || result.facts["pc.status"] == "OVERHEAT"
+        if (result.facts["pc.status"] == "OVERHEAT") {
+            // A real board cuts power when a CPU reaches its protection limit. Keep the last
+            // observed temperature on the CPU so the monitor does not misleadingly jump back to
+            // room temperature the instant it switches off.
+            scene.parts.firstOrNull { it.type == "cpu" }?.num?.set("lastTemp", (result.facts["cpu.temp"] as? Number)?.toDouble() ?: 100.0)
+        } else if (result.facts["pc.status"] == "BOOTS") {
+            // Once cooling works, the latest measurement replaces the old shutdown reading.
+            scene.parts.firstOrNull { it.type == "cpu" }?.num?.set("lastTemp", (result.facts["cpu.temp"] as? Number)?.toDouble() ?: PcSim.COOL_C)
+        }
         for (p in scene.parts) if (p.type == "power" && p.flag("on") && (!standby || !fp || shutdown)) p.num["on"] = 0.0
         return emptyList()
     }
@@ -257,8 +266,9 @@ object PcSim {
             else -> "GOOD"
         }
 
+        val lastTemp = cpu?.num?.get("lastTemp")
         val temp = when {
-            !running || !cpuSeated || !eps -> 25.0
+            !running || !cpuSeated || !eps -> lastTemp ?: 25.0
             !cooler -> 100.0
             !fan -> 96.0
             !paste -> 88.0
@@ -305,6 +315,7 @@ object PcSim {
         f["fp.connected"] = fp
         f["cpu.status"] = when { cpu == null -> "NONE"; cpu.flag("rot") -> "ROTATED"; else -> "SEATED" }
         f["cpu.temp"] = temp
+        f["cpu.lastTemp"] = lastTemp ?: 0.0
         f["cpu.cooling"] = when { !cooler -> "NONE"; !paste || !fan -> "POOR"; else -> "GOOD" }
         f["ram.status"] = ramStatus
         f["ram.slots"] = slots.joinToString("+")

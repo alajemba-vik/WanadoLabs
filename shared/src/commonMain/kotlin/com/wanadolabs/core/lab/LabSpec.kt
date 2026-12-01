@@ -28,7 +28,11 @@ class StepSpec(
     val needDead: Int,
     val filter: String,
     val chip: String,
-    val namesOn: Boolean
+    val namesOn: Boolean,
+    /** Hints belong to the active task. Empty falls back to legacy lab-wide hints. */
+    val hints: List<String>,
+    /** Optional named checks for a probe task, shown as a small progress checklist. */
+    val checks: List<String>
 )
 
 class Recover(val after: String, val button: String, val replace: String)
@@ -89,7 +93,9 @@ fun parseLab(text: String): LabSpec {
             needDead = s["need"]?.get("dead").int(0),
             filter = s["filter"].str(""),
             chip = s["chip"].str(""),
-            namesOn = s["names"].bool(false)
+            namesOn = s["names"].bool(false),
+            hints = s["hints"].strings(),
+            checks = s["checks"].strings()
         )
     }
     val goalJ = j["goal"]

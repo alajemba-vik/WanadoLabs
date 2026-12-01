@@ -55,22 +55,22 @@
    "requires": [
     "core"
    ],
-   "bytes": 189481,
+   "bytes": 189622,
    "files": [
     {
      "path": "labs/01.json",
-     "bytes": 2521,
-     "sha256": "464cb9f18d446c8482f1df595b7db0610f14df77622666305fd554340dbb093e"
+     "bytes": 2255,
+     "sha256": "8dbd6d32494212abc117f92b4daf189c4d7efc72b56cdc76302dd118e6e64b22"
     },
     {
      "path": "labs/02.json",
-     "bytes": 2134,
-     "sha256": "f72b80e4213eff764d08da8b81b3ab6d64c32e6e4b5c4c05226cadd1b0ceaa91"
+     "bytes": 2518,
+     "sha256": "8931604114b89faf6b927b439a9a5331e16f7d7d403f3a10fc63a5e3b7d270b2"
     },
     {
      "path": "labs/03.json",
-     "bytes": 2236,
-     "sha256": "b88ed0ae7bcabf7caba5018e74d37dce713c1f82b6ba21e7fab6f5c720a6b428"
+     "bytes": 2259,
+     "sha256": "13d032551e56ba6b02796d1c5822d365bc5b18641fd76110d0e420f1692028c6"
     },
     {
      "path": "labs/04.json",
@@ -200,7 +200,7 @@
    "requires": [
     "core"
    ],
-   "bytes": 12513,
+   "bytes": 12668,
    "files": [
     {
      "path": "labs/01.json",
@@ -214,8 +214,8 @@
     },
     {
      "path": "labs/03.json",
-     "bytes": 4290,
-     "sha256": "2ffd860695510e9c58cca8c7ee07e4703c9361f2f1fe3bce31bfbf3627624810"
+     "bytes": 4445,
+     "sha256": "94fbdcb812071712288f9883e770689b24efdab63a064393b8dbe1814411bf30"
     },
     {
      "path": "labs/04.json",

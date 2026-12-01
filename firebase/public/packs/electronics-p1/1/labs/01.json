@@ -29,17 +29,10 @@
  ],
  "steps": [
   {
-   "id": "intro1",
-   "kind": "say",
-   "label": "",
-   "say": "Welcome to your first circuit! This is a breadboard. You push parts into its holes, and metal strips hidden inside join them up. Let's start by giving the board some power.",
-   "names": true
-  },
-  {
    "id": "snap",
    "kind": "do",
-   "label": "Connector",
-   "say": "Your turn! Drag the battery clip from the parts tray and press it onto the two bumps on top of the battery.",
+   "label": "Connect the battery",
+   "say": "Start here: drag the battery clip from Parts onto the two bumps at the top of the battery. The clip only fits one way.",
    "doneWhen": {
     "fact": "conn.at.cap",
     "is": "BAT"
@@ -109,9 +102,6 @@
   "Red goes beside the red line at the top. Black goes beside the blue line at the bottom."
  ],
  "solution": [
-  {
-   "next": 1
-  },
   {
    "pin": [
     "conn",

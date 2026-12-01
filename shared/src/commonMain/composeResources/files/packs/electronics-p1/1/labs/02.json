@@ -5,7 +5,7 @@
  "order": 2,
  "title": "How the holes connect",
  "activity": "identify",
- "learned": "Inside the board, each little column of five holes is joined together. The rails run along the edges, and the gap in the middle keeps the top and bottom halves apart.",
+ "learned": "Inside the board, each little column of five holes is joined together by one hidden metal strip. The centre gap separates the top and bottom groups, so power cannot cross it by itself.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -35,13 +35,13 @@
    "color": "yellow"
   }
  ],
- "showNetsOnDone": true,
+ "showNetsOnDone": false,
  "steps": [
   {
    "id": "jumper",
    "kind": "do",
-   "label": "Jumper",
-   "say": "Grab the yellow wire (it's called a jumper) and connect the top rail to hole A7. Rows have letters and columns have numbers, like squares on a map.",
+   "label": "Connect the yellow jumper",
+   "say": "Connect the yellow jumper from the top rail to A7. The red battery lead already powers the rail. Letters and numbers name each hole, like squares on a map.",
    "doneWhen": {
     "joined": [
      "T+:2",
@@ -54,7 +54,10 @@
     "w": 30,
     "h": 28
    },
-   "pointAt": "A:7"
+   "pointAt": "A:7",
+   "hints": [
+    "Start at the yellow jumper in Parts, then use the glowing A7 ring."
+   ]
   },
   {
    "id": "guess",
@@ -68,18 +71,31 @@
     "None of them"
    ],
    "answer": 0,
-   "why": "B7 is in the same column of five as A7, so it shares the same metal strip."
+   "why": "B7 is in the same column of five as A7, so it shares the same metal strip.",
+   "hints": [
+    "Picture a narrow metal strip running behind A7 through E7."
+   ]
   },
   {
    "id": "test",
    "kind": "probe",
    "label": "Test",
-   "say": "Let's test your guess. Tap holes to check them: find three holes that are connected to + and one that isn't.",
+   "say": "Now test your guess. B7, C7 and D7 share the same hidden strip as A7, so they are all connected to +. Check those three, then try G7 below the middle gap.",
    "need": {
     "live": 3,
     "dead": 1
    },
    "filter": "7",
+   "checks": [
+    "B7",
+    "C7",
+    "D7",
+    "G7"
+   ],
+   "hints": [
+    "Check B7, C7 and D7 above the centre gap first.",
+    "Then try G7 below the gap: it is not on the same strip."
+   ],
    "focus": {
     "x": 6,
     "y": 9,
@@ -91,10 +107,7 @@
  "goal": {
   "label": "Column 7 tested"
  },
- "hints": [
-  "Try the holes straight below A7.",
-  "Now try one below the groove, like G7."
- ],
+ "hints": [],
  "solution": [
   {
    "pin": [

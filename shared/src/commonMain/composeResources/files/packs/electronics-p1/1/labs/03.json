@@ -80,7 +80,8 @@
    "label": "LED",
    "say": "Put the LED in holes C12 and C13. Tap it first if you need to turn it round.",
    "doneWhen": {
-    "placed": "led1"
+    "fact": "led1.status",
+    "is": "GOOD"
    },
    "focus": {
     "x": 22,
