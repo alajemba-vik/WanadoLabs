@@ -1,5 +1,10 @@
 package com.wanadolabs.ui.screens.lab
 
+import androidx.compose.ui.semantics.contentDescription
+import com.wanadolabs.ui.bench.tint
+import com.wanadolabs.ui.bench.shade
+import com.wanadolabs.ui.theme.raisedShadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -25,6 +30,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,7 +93,12 @@ private fun reading(instrument: Instrument, facts: Map<String, Any>, goalMet: Bo
                 screen.isEmpty() -> Signal.Idle
                 else -> Signal.Warning
             }
-            Readout(number, unit, screen.ifBlank { "PC is off" }, signal)
+            val status = when {
+                instrument.fact.endsWith("temp") && !((facts["pc.running"] as? Boolean) ?: false) && value >= 95 ->
+                    "Last reading: thermal shutdown — add cooling before powering on again"
+                else -> screen.ifBlank { "PC is off" }
+            }
+            Readout(number, unit, status, signal)
         }
         "rgb" -> Readout("View", "", "Red, green, and blue", Signal.Reading)
         else -> {
@@ -104,67 +117,88 @@ private fun reading(instrument: Instrument, facts: Map<String, Any>, goalMet: Bo
         }
     }
 
+/**
+ * The lab's reading as a slim strip in the same chrome as the top bar: a status lamp, what is being estimated,
+ * the number and, for currents, a small range gauge. It is deliberately not drawn as a device: the real
+ * multimeter lives on the bench and has to be wired in to measure. Tap the chevron to tuck the strip into a
+ * small pill that keeps just the number; tap the pill to bring it back.
+ */
 @Composable
-internal fun InstrumentChip(instrument: Instrument, facts: Map<String, Any>, goalMet: Boolean, expanded: Boolean, toggle: () -> Unit) {
+internal fun InstrumentReadout(instrument: Instrument, facts: Map<String, Any>, goalMet: Boolean, modifier: Modifier = Modifier) {
     val reading = reading(instrument, facts, goalMet)
-    val shape = RoundedCornerShape(Dim.radiusMd)
+    var tucked by remember(instrument) { mutableStateOf(false) }
+    val shape = RoundedCornerShape(Dim.radiusLg)
+    val (lamp, tone) = when (reading.signal) {
+        Signal.Warning -> Ink.brandDark to Ink.brandDark
+        Signal.Ready -> Ink.mintDark to Ink.forest
+        Signal.Reading -> Ink.electricDark to Ink.ink
+        Signal.Idle -> Ink.line to Ink.ink2
+    }
+    val name = instrument.nameForDisplay()
+    val kind = name.substringBefore(' ').takeIf { it == "Simulated" || it == "Estimated" } ?: "Simulated"
+    val title = name.removePrefix("Simulated ").removePrefix("Estimated ")
+    val chrome = modifier.overBench().raisedShadow(shape).clip(shape).background(Ink.surface)
+        .border(Border.hairline, Ink.line.copy(alpha = .7f), shape)
+    val described = Modifier.semantics(mergeDescendants = true) {
+        contentDescription = "$name: ${reading.compact}. ${reading.status}"
+        stateDescription = if (tucked) "Tucked away" else "Shown"
+    }
+    if (tucked) {
+        Row(
+            chrome.then(described).clickable(role = Role.Button, onClickLabel = "Show the reading") { tucked = false }
+                .heightIn(min = Dim.touch).padding(horizontal = Space.md),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)
+        ) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(lamp))
+            Txt(if (instrument.type == "rgb") "RGB" else "≈ ${reading.compact}", Type.number, tone, maxLines = 1)
+            GlyphIcon(Glyph.ChevronDown, 16.dp, Ink.muted)
+        }
+        return
+    }
     Row(
-        Modifier.heightIn(min = Dim.touch).clip(shape).background(Ink.surface).border(Border.hairline, Ink.line, shape)
-            .clickable(role = Role.Button, onClickLabel = if (expanded) "Hide reading details" else "Show reading details", onClick = toggle)
-            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-            .padding(horizontal = Space.md, vertical = Space.sm),
+        chrome.widthIn(min = 260.dp, max = 380.dp).then(described).padding(start = Space.md, end = Space.xxs, top = Space.xs, bottom = Space.xs),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(reading.signal.indicator))
-        Txt(instrument.nameForDisplay(), Type.caption, Ink.ink)
-        Txt(reading.compact, Type.formula, Ink.forest, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).background(reading.signal.face).padding(horizontal = Space.sm, vertical = Space.xs))
-        GlyphIcon(Glyph.ChevronDown, size = 14.dp, rotation = if (expanded) 180f else 0f)
-    }
-}
-
-@Composable
-internal fun InstrumentDetails(instrument: Instrument, facts: Map<String, Any>, goalMet: Boolean, modifier: Modifier = Modifier) {
-    val reading = reading(instrument, facts, goalMet)
-    val shape = RoundedCornerShape(Dim.radiusMd)
-    Column(
-        modifier.widthIn(max = 252.dp).fillMaxWidth().clip(shape).background(Ink.surface).border(Border.hairline, Ink.line, shape)
-            .pointerInput(Unit) {
-                // Keep touches on the readout from reaching the parts behind it.
-                awaitEachGesture {
-                    awaitFirstDown()
-                    waitForUpOrCancellation()
-                }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                // The status lamp: grey when idle, blue reading, green in range, coral on a warning.
+                Box(Modifier.size(8.dp).clip(CircleShape).background(lamp))
+                Txt("${title.uppercase()} · ${kind.uppercase()}", Type.label, Ink.muted, Modifier.weight(1f), maxLines = 1)
             }
-            .padding(horizontal = Space.md, vertical = Space.sm),
-        verticalArrangement = Arrangement.spacedBy(Space.xs)
-    ) {
-        when (instrument.type) {
-            "rgb" -> RgbChannels(instrument, facts, Modifier.fillMaxWidth())
-            "pcmon" -> Txt(reading.status, Type.caption, Ink.ink2)
-            else -> {
-                Txt("Calculated by the simulator", Type.caption, Ink.ink2)
-                Txt(reading.status, Type.caption, if (reading.signal == Signal.Warning) Ink.brandDark else Ink.forest)
-                if (instrument.fact != "battery.mA" && facts["circuit.status"] != "SHORT") {
-                    CurrentRange(instrument.current(facts), Modifier.fillMaxWidth())
+            if (instrument.type == "rgb") {
+                RgbChannels(instrument, facts, Modifier.fillMaxWidth())
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Txt(if (reading.unit.isEmpty()) reading.value else "≈ ${reading.compact}", Type.number, tone, maxLines = 1)
+                    if (instrument.type != "pcmon" && instrument.fact != "battery.mA" && facts["circuit.status"] != "SHORT") {
+                        CurrentRange(instrument.current(facts), Modifier.weight(1f))
+                    } else Box(Modifier.weight(1f))
                 }
+                Txt(reading.status, Type.caption, tone, maxLines = 2)
             }
         }
+        // Put the strip away; the reading stays in a small pill.
+        Box(
+            Modifier.size(Dim.touch).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Tuck the reading away") { tucked = true },
+            contentAlignment = Alignment.Center
+        ) { GlyphIcon(Glyph.ChevronDown, 18.dp, Ink.muted, rotation = 180f) }
     }
 }
 
 @Composable
 private fun RgbChannels(instrument: Instrument, facts: Map<String, Any>, modifier: Modifier) {
+    val text = Ink.forest
     val colors = listOf("Red" to Color(0xFFC94D4B), "Green" to Color(0xFF317654), "Blue" to Color(0xFF3B5FAE))
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         for ((channel, color) in colors) {
             val current = (facts["${instrument.fact}.${channel.lowercase()}.mA"] as? Number)?.toDouble() ?: 0.0
             val fraction by animateFloatAsState((current / 20).toFloat().coerceIn(0f, 1f), tween(if (Motion.reduced) 0 else 185))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Txt(channel, Type.caption, Ink.forest, Modifier.width(48.dp))
-                Box(Modifier.weight(1f).height(7.dp).clip(CircleShape).background(Ink.forest.copy(alpha = .14f))) {
+                Txt(channel, Type.caption, text, Modifier.width(48.dp))
+                Box(Modifier.weight(1f).height(7.dp).clip(CircleShape).background(text.copy(alpha = .14f))) {
                     Box(Modifier.fillMaxWidth(fraction).height(7.dp).clip(CircleShape).background(color))
                 }
-                Txt("${fixed(current, 1)} mA", Type.formula, Ink.forest, Modifier.width(66.dp), align = TextAlign.End)
+                Txt("${fixed(current, 1)} mA", Type.formula, text, Modifier.width(66.dp), align = TextAlign.End)
             }
         }
     }
@@ -173,19 +207,17 @@ private fun RgbChannels(instrument: Instrument, facts: Map<String, Any>, modifie
 @Composable
 private fun CurrentRange(current: Double, modifier: Modifier) {
     val position by animateFloatAsState(sqrt((current / 80).coerceIn(0.0, 1.0)).toFloat(), tween(if (Motion.reduced) 0 else 185))
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(16.dp)) {
-            Row(Modifier.fillMaxWidth().height(7.dp).align(Alignment.Center).clip(CircleShape)) {
-                Box(Modifier.weight(.354f).height(7.dp).background(Ink.forest.copy(alpha = .24f)))
-                Box(Modifier.weight(.146f).height(7.dp).background(Ink.mintDark))
-                Box(Modifier.weight(.112f).height(7.dp).background(Ink.glowDark))
-                Box(Modifier.weight(.388f).height(7.dp).background(Ink.brandDark))
-            }
-            Box(Modifier.offset(x = (maxWidth - 8.dp) * position).size(8.dp, 16.dp).clip(CircleShape).background(Ink.forestEdge))
+    // Off, low, the safe 10 to 20 mA band, high, too much: the same bands Puff-Puff talks about.
+    BoxWithConstraints(modifier.height(14.dp)) {
+        Row(Modifier.fillMaxWidth().height(6.dp).align(Alignment.Center).clip(CircleShape)) {
+            Box(Modifier.weight(.354f).height(6.dp).background(Ink.line))
+            Box(Modifier.weight(.146f).height(6.dp).background(Ink.mintDark))
+            Box(Modifier.weight(.112f).height(6.dp).background(Ink.glowDark))
+            Box(Modifier.weight(.388f).height(6.dp).background(Ink.brandDark))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Txt("Low", Type.caption, Ink.forest)
-            Txt("High", Type.caption, Ink.forest)
-        }
+        Box(
+            Modifier.offset(x = (maxWidth - 6.dp) * position).size(6.dp, 14.dp).clip(CircleShape).background(Ink.ink)
+                .border(Border.hairline, Ink.surface, CircleShape)
+        )
     }
 }

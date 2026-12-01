@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.screens.lab
 
+import com.wanadolabs.ui.components.LocalExpanded
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -156,8 +157,6 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
     var attempt by remember(labId) { mutableStateOf(0) }
     var done by remember(labId) { mutableStateOf(0L) }
     var total by remember(labId) { mutableStateOf(0L) }
-    var wood by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(Unit) { wood = AppModule.content.image("core", "bench/wood.jpg") }
     // Leaving the screen cancels this effect, which stops the download; files already saved are kept,
     // so the next attempt resumes where this one stopped.
     LaunchedEffect(labId, attempt) {
@@ -170,7 +169,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
     if (model == null) {
         PlatformBackHandler(true, onBack)
         Box(Modifier.fillMaxSize()) {
-            BenchSurface(wood, Modifier.matchParentSize())
+            BenchSurface(Modifier.matchParentSize())
             PreparingLab(error, done, total, onCancel = onBack, onRetry = { attempt++ })
         }
         return
@@ -197,7 +196,6 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
     val next = labs.firstOrNull { it.order > model.info.order }
     var controlsOpen by remember(model) { mutableStateOf(false) }
     var focusWorkshop by remember(model) { mutableStateOf(false) }
-    var meterExpanded by remember(model) { mutableStateOf(false) }
     var prompt by remember(model) { mutableStateOf<LabPrompt?>(null) }
     val requestLeave = { if (ui.completed) onBack() else prompt = LabPrompt.Leave }
     // Always enabled: App's handler stands aside for labs, so anything this one ignores falls through to
@@ -208,7 +206,6 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
             prompt != null -> prompt = null
             controlsOpen -> controlsOpen = false
             model.detailOpen -> model.closeDetail()
-            meterExpanded -> meterExpanded = false
             else -> requestLeave()
         }
     }
@@ -241,15 +238,16 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
     var reserveGuide by remember(model) { mutableStateOf(false) }
     var sideGuideWidth by remember(model) { mutableStateOf(0.dp) }
     var rackEnd by remember(model) { mutableStateOf(0.dp) }
+    var toolbarHeight by remember(model) { mutableStateOf(0.dp) }
+    var guideOnSide by remember(model) { mutableStateOf(false) }
+    var guideVisible by remember(model) { mutableStateOf(false) }
+    var sideGuideCard by remember(model) { mutableStateOf(320.dp) }
 
     Box(Modifier.fillMaxSize()) {
-        BenchSurface(wood, Modifier.matchParentSize())
+        BenchSurface(Modifier.matchParentSize())
         // The bench takes the whole screen, edge to edge, so parts can be carried anywhere on the table,
         // including under the notch and the home indicator. It frames its work inside the clear area.
         BenchView(model, meterAccess, reserveGuideSpace = reserveGuide, sideGuideWidth = sideGuideWidth, safe = safe, topReserved = topReserved)
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (model.detailOpen) PartSpotlight(model, rackEnd + safe.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr))
-        }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val narrow = maxWidth < 680.dp
             val guideHeight = ((maxHeight - Dim.tray - 76.dp) * .48f).coerceAtLeast(82.dp)
@@ -257,11 +255,13 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                 Column(Modifier.onGloballyPositioned { c ->
                     topReserved = with(density) { (c.positionInRoot().y + c.size.height).toDp() }
                 }) {
+                    Column(Modifier.onGloballyPositioned { c -> toolbarHeight = with(density) { c.size.height.toDp() } }) {
                     if (!focusWorkshop) {
                         LabToolbar(
                             model.lab.title, ui, requestLeave, onMore = { controlsOpen = true },
                             zoomedIn = model.zoomedIn, onZoomOut = model::showOverview,
-                            onRestart = { prompt = LabPrompt.Restart }, roomy = !narrow
+                            onRestart = { prompt = LabPrompt.Restart }, roomy = !narrow,
+                            onZoomIn = model::zoomIn, onZoomStepOut = model::zoomOut
                         )
                     } else {
                         Row(
@@ -272,15 +272,17 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                             CircleButton("Lab options", Glyph.More, { controlsOpen = true })
                         }
                     }
+                    }
                     if (instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed) {
-                        LabTools(model, ui, instrument, meterExpanded, onToggleMeter = { meterExpanded = !meterExpanded })
+                        LabTools(model, ui, instrument)
                     }
                 }
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                     // A phone held sideways moves the parts rack to the right, so the guide sits at the bottom
                     // left and leaves the rack clear.
                     val side = com.wanadolabs.ui.bench.trayOnSide(maxWidth, maxHeight + topReserved)
-                    val sideGuide = minOf(240.dp, maxWidth * .33f)
+                    // Sideways on a phone the guide gets a proper reading width, while the bench keeps most of the screen.
+                    val sideGuide = minOf(320.dp, maxWidth * .36f)
                     SideEffect {
                         rackEnd = if (side) com.wanadolabs.ui.bench.TRAY_SIDE_WIDTH else 0.dp
                         reserveGuide = narrow && !focusWorkshop
@@ -288,29 +290,37 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                     }
                     val showGuide = !model.detailOpen && ui.text.isNotBlank() && !(ui.completed && !model.resultDismissed)
                     RotateHint(
-                        show = LocalCompact.current && maxHeight > maxWidth && model.coach == null && !ui.completed && !meterExpanded,
+                        show = LocalCompact.current && maxHeight > maxWidth && model.coach == null && !ui.completed,
                         rotated = side,
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = Space.sm)
                     )
-                    LabGuideOverlay(
+                    SideEffect { guideOnSide = side; guideVisible = showGuide; sideGuideCard = sideGuide }
+                    if (!side) LabGuideOverlay(
                         model, ui,
-                        maxCardWidth = if (side) sideGuide else if (narrow) 440.dp else 322.dp,
-                        maxCardHeight = if (side) (maxHeight - Space.xxl).coerceAtLeast(120.dp) else guideHeight,
-                        rackEnd = rackEnd, rackBottom = if (side) 0.dp else Dim.tray, visible = showGuide
+                        maxCardWidth = if (narrow) 440.dp else 380.dp,
+                        maxCardHeight = guideHeight,
+                        // Reserve the parts tray plus a deliberate gap, so the guide never looks like it
+                        // is resting on the tray.
+                        rackEnd = rackEnd, rackBottom = Dim.tray + Space.xl, visible = showGuide
                     )
-                    instrument?.let { instrument ->
-                        val duration = if (Motion.reduced) 0 else 150
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = meterExpanded,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                                .padding(start = Space.md, top = Space.hud, end = Space.md + rackEnd),
-                            enter = fadeIn(tween(duration)), exit = fadeOut(tween(duration))
-                        ) {
-                            InstrumentDetails(instrument, ui.facts, ui.goalMet)
-                        }
-                    }
                 }
             }
+            // Sideways on a phone there is little height, so the guide is laid over the readout rather than
+            // squeezed below it: it may use everything under the top bar. Reading the step matters more than
+            // the meter, which shows again as soon as the card is collapsed, moved or made shorter.
+            if (guideOnSide) BoxWithConstraints(Modifier.fillMaxSize().padding(top = toolbarHeight)) {
+                LabGuideOverlay(
+                    model, ui,
+                    maxCardWidth = sideGuideCard,
+                    maxCardHeight = (maxHeight - Space.md * 2).coerceAtLeast(120.dp),
+                    rackEnd = rackEnd, rackBottom = 0.dp, visible = guideVisible
+                )
+            }
+        }
+        // An inspection is a focused mode, not a card layered beneath the toolbar. It intentionally
+        // dims the app chrome as well as the bench, leaving only the subject and its explanation active.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (model.detailOpen) PartSpotlight(model, rackEnd + safe.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr))
         }
         val sessionPrompt = prompt
         when {
@@ -319,7 +329,6 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                 controlsOpen = false
                 when (sessionPrompt) {
                     LabPrompt.Restart -> {
-                        meterExpanded = false
                         model.restart()
                     }
                     LabPrompt.Leave -> onBack()
@@ -340,7 +349,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
         if (ui.completed && !model.resultDismissed && celebrate) {
             ResultSheet(model, ui, next?.let { { onOpenLab(it.id) } }, onBack)
         }
-        model.coach?.let { CoachOverlay(it, model::advanceCoach, model::skipCoach) }
+        model.coach?.let { CoachOverlay(it, model.coachHasMore, model::advanceCoach, model::skipCoach) }
     }
 }
 
@@ -376,45 +385,15 @@ private fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
 
 private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
 
-@Composable
-private fun LabToolbar(
-    title: String, ui: LabUi, onBack: () -> Unit, onMore: () -> Unit,
-    zoomedIn: Boolean, onZoomOut: () -> Unit, onRestart: () -> Unit, roomy: Boolean
-) {
-    val fraction = if (ui.completed) 1f else ui.step.toFloat() / ui.totalSteps
-    val shape = RoundedCornerShape(Dim.radiusCard)
-    // Space.hud below the safe area keeps the bar clear of the Dynamic Island / notch rather than touching it.
-    Box(Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud, bottom = Space.xs), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier.widthIn(max = 660.dp).fillMaxWidth()
-                .clip(shape).background(Ink.surface).border(Border.hairline, Ink.line.copy(alpha = .65f), shape)
-                .padding(horizontal = Space.sm, vertical = Space.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.sm)
-        ) {
-            CircleButton("Back", Glyph.Back, onBack, fill = Ink.canvasWarm, size = Dim.touch)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                Txt(title, Type.title, Ink.ink, maxLines = 1)
-                WorkshopProgress(fraction, Modifier.fillMaxWidth())
-            }
-            // Quick actions. Zoom out appears only while zoomed in. With room to spare (landscape, tablet,
-            // desktop), Restart joins it as an icon; everything else stays in the options menu.
-            if (zoomedIn) CircleButton("Show the whole bench", Glyph.ZoomOut, onZoomOut, fill = Ink.canvasWarm, size = Dim.touch)
-            if (roomy && !ui.completed) CircleButton("Restart lab", Glyph.Restart, onRestart, fill = Ink.canvasWarm, size = Dim.touch)
-            CircleButton("Lab options", Glyph.More, onMore, fill = Ink.canvasWarm, size = Dim.touch)
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LabTools(vm: LabViewModel, ui: LabUi, instrument: Instrument?, meterExpanded: Boolean, onToggleMeter: () -> Unit) {
+private fun LabTools(vm: LabViewModel, ui: LabUi, instrument: Instrument?) {
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
         horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
-        instrument?.let { InstrumentChip(it, ui.facts, ui.goalMet, meterExpanded, onToggleMeter) }
+        instrument?.let { InstrumentReadout(it, ui.facts, ui.goalMet) }
         // These float over the bench, not on a card: full width would cover the circuit.
         ui.recover.forEachIndexed { i, label -> QuietButton(label, { vm.recover(i) }, fillOnCompact = false) }
         if (ui.completed && vm.resultDismissed) WorkshopAction("See results", { vm.resultDismissed = false }, fillOnCompact = false)
@@ -422,7 +401,7 @@ private fun LabTools(vm: LabViewModel, ui: LabUi, instrument: Instrument?, meter
 }
 
 @Composable
-private fun CoachOverlay(prompt: CoachPrompt, advance: () -> Unit, skip: () -> Unit) {
+private fun CoachOverlay(prompt: CoachPrompt, hasMore: Boolean, advance: () -> Unit, skip: () -> Unit) {
     LabPanel(prompt.title, close = skip) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -431,8 +410,8 @@ private fun CoachOverlay(prompt: CoachPrompt, advance: () -> Unit, skip: () -> U
             Mascot(prompt.pose, 64.dp)
             Txt(prompt.text, Type.body, Ink.ink2, Modifier.weight(1f))
         }
-        WorkshopAction(prompt.action, advance)
-        QuietButton("Skip walkthrough", skip)
+        // A single tip has one button; "Skip" only appears when more tips would follow.
+        DialogActions(prompt.action, advance, secondary = if (hasMore) "Skip" else null, onSecondary = skip)
     }
 }
 
@@ -467,7 +446,7 @@ private fun BoxWithConstraintsScope.PartSpotlight(vm: LabViewModel, rackEnd: Dp)
             drawRoundRect(Ink.glow.copy(alpha = shown.value), r.topLeft, r.size, androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
             val from = if (beside) Offset(r.right, r.center.y) else Offset(r.center.x, r.bottom)
-            val to = if (beside) Offset(area.width * .52f, r.center.y.coerceIn(size.height * .2f, size.height * .8f))
+            val to = if (beside) Offset(area.width * .55f, r.center.y.coerceIn(size.height * .2f, size.height * .8f))
                 else Offset(r.center.x.coerceIn(size.width * .2f, size.width * .8f), size.height * .46f)
             drawLine(Ink.paper.copy(alpha = .9f * shown.value), from, to, 2.dp.toPx(),
                 pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
@@ -475,7 +454,9 @@ private fun BoxWithConstraintsScope.PartSpotlight(vm: LabViewModel, rackEnd: Dp)
         }
     }
 
-    val card = if (beside) Modifier.align(Alignment.CenterStart).padding(start = (maxWidth - rackEnd) * .52f, end = Space.md + rackEnd)
+    // The focused part owns the left portion of a wide bench. The explanation begins after a deliberate
+    // gap, never on top of the component; a tall view instead keeps the card below the separately framed part.
+    val card = if (beside) Modifier.align(Alignment.CenterStart).padding(start = (maxWidth - rackEnd) * .55f, end = Space.md + rackEnd)
         .widthIn(max = 420.dp).heightIn(max = maxHeight - Space.xxl)
         else Modifier.align(Alignment.BottomCenter).padding(start = Space.md, end = Space.md + rackEnd, bottom = Space.md)
         .widthIn(max = 520.dp).heightIn(max = maxHeight * .5f)
@@ -494,41 +475,92 @@ private fun BoxWithConstraintsScope.PartSpotlight(vm: LabViewModel, rackEnd: Dp)
     }
 }
 
+/**
+ * The end of a lab. It says one thing worth keeping (the lab's takeaway), shows the stars, and offers the
+ * next step. Everything else (saving, how stars are earned when all three are already won) stays out of
+ * the way. On a phone held sideways it lays out in two columns so nothing needs scrolling.
+ */
 @Composable
 private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBack: () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val still = Motion.reduced
     val amount by animateFloatAsState(if (shown || still) 1f else 0f, tween(if (still) 0 else 215))
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val expanded = LocalExpanded.current
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().background(Ink.ink.copy(alpha = 0.60f)).pointerInput(Unit) { detectTapGestures { } })
-        Column(
-            Modifier.safeDrawingPadding().padding(Space.lg).widthIn(max = 470.dp).fillMaxWidth()
-                .graphicsLayer { alpha = amount; translationY = (1f - amount) * 10.dp.toPx() }
-                .floatingShadow(RoundedCornerShape(Dim.radiusLg)).clip(RoundedCornerShape(Dim.radiusLg)).background(Ink.paper)
-                .verticalScroll(rememberScrollState()).padding(Space.xl),
-            verticalArrangement = Arrangement.spacedBy(Space.md), horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(Modifier.size(width = 180.dp, height = 114.dp), contentAlignment = Alignment.Center) {
-                WorkshopArt(WorkshopObject.Badge, Modifier.size(106.dp).align(if (vm.puffPuffOn) Alignment.CenterStart else Alignment.Center))
-                if (vm.puffPuffOn) Mascot("cheer", 88.dp, Modifier.align(Alignment.BottomEnd), celebrate = true)
+        val sideways = maxWidth > maxHeight && maxHeight < 560.dp
+        val sheet = Modifier.safeDrawingPadding().padding(Space.lg)
+            .widthIn(max = when { sideways -> 760.dp; expanded -> PANEL_WIDTH_EXPANDED; else -> 470.dp }).fillMaxWidth()
+            .heightIn(max = maxHeight)
+            .graphicsLayer { alpha = amount; translationY = (1f - amount) * 10.dp.toPx() }
+            .floatingShadow(RoundedCornerShape(Dim.radiusLg)).clip(RoundedCornerShape(Dim.radiusLg)).background(Ink.paper)
+            .verticalScroll(rememberScrollState())
+            .padding(if (sideways) Space.lg else Space.xl)
+
+        @Composable
+        fun Celebration(compact: Boolean) {
+            val art = if (compact) 84.dp else 106.dp
+            Box(Modifier.size(width = if (compact) 150.dp else 180.dp, height = if (compact) 92.dp else 114.dp), contentAlignment = Alignment.Center) {
+                // A quiet glow gives the earned badge a stage without turning the result into a game splash.
+                Box(Modifier.size(art * .9f).clip(RoundedCornerShape(50)).background(Ink.glow.copy(alpha = .20f)))
+                WorkshopArt(WorkshopObject.Badge, Modifier.size(art).align(if (vm.puffPuffOn) Alignment.CenterStart else Alignment.Center))
+                if (vm.puffPuffOn) Mascot("cheer", art * .83f, Modifier.align(Alignment.BottomEnd), celebrate = true)
             }
+        }
+
+        @Composable
+        fun Score() {
             Txt(if (ui.stars == 3) "Brilliant build!" else "Lab complete", Type.displayLg, align = TextAlign.Center)
-            StarRow(ui.stars, 34.dp, reveal = true)
             val xp by animateIntAsState(if (shown || still) ui.stars * 10 else 0, tween(if (still) 0 else 420))
-            Txt("+$xp XP · Progress saved", Type.caption, Ink.forest)
-            Txt(vm.lab.learned, Type.body, Ink.ink2, align = TextAlign.Center)
-            Txt(
-                when { ui.destroyed > 0 -> "Parts destroyed: ${ui.destroyed}. Finish without breaking anything for the second star."
-                    ui.stars < 3 -> "No hints and every guess right first time earns the third star."
-                    else -> "Three stars. Nothing broken, no hints." },
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                StarRow(ui.stars, 30.dp, reveal = true)
+                Txt("+$xp XP", Type.number.copy(color = Ink.glowDark))
+            }
+            // Only say how stars are earned when one was missed, and say which one.
+            if (ui.stars < 3) Txt(
+                if (ui.destroyed > 0) "Finish without breaking a part for the second star."
+                else "Use no hints and guess right first time for the third star.",
                 Type.caption, Ink.muted, align = TextAlign.Center
             )
-            WorkshopAction(if (onNext != null) "Next lab" else "Back to workshop", onNext ?: onBack)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally)) {
-                val half = if (com.wanadolabs.ui.components.LocalCompact.current) Modifier.weight(1f) else Modifier
-                QuietButton("Replay", { vm.restart() }, half)
-                QuietButton("Inspect build", { vm.resultDismissed = true }, half)
+        }
+
+        @Composable
+        fun Takeaway() {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.canvasWarm)
+                    .border(Border.hairline, Ink.line, RoundedCornerShape(Dim.radiusMd)).padding(Space.md),
+                verticalArrangement = Arrangement.spacedBy(Space.xs)
+            ) {
+                Txt("THE TAKEAWAY", Type.label, Ink.muted)
+                Txt(vm.lab.learned, Type.body, Ink.ink2)
+            }
+        }
+
+        @Composable
+        fun Actions() {
+            // The usual order: the one primary action full width, the secondary actions sharing a row under it.
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                WorkshopAction(if (onNext != null) "Next lab" else "Back to workshop", onNext ?: onBack, Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    QuietButton("Replay", { vm.restart() }, Modifier.weight(1f))
+                    QuietButton(if (ui.tidyLeft > 0) "Tidy up" else "Inspect build", { vm.resultDismissed = true }, Modifier.weight(1f))
+                }
+            }
+        }
+
+        if (sideways) {
+            Row(sheet, horizontalArrangement = Arrangement.spacedBy(Space.xl), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(.42f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Celebration(compact = true); Score()
+                }
+                Column(Modifier.weight(.58f), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                    Takeaway(); Actions()
+                }
+            }
+        } else {
+            Column(sheet, verticalArrangement = Arrangement.spacedBy(Space.md), horizontalAlignment = Alignment.CenterHorizontally) {
+                Celebration(compact = false); Score(); Takeaway(); Actions()
             }
         }
     }

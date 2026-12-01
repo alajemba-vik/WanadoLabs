@@ -33,10 +33,23 @@ data class LabUi(
     val options: List<String> = emptyList(),
     val canContinue: Boolean = false,
     val feedback: String = "",
+    /** What kind of news [feedback] is: "good", "bad" or "info". Comes from the reaction, not its wording. */
+    val feedbackKind: String = "",
     val pose: String = "point",
     val recover: List<String> = emptyList(),
     val facts: Map<String, Any> = emptyMap(),
-    val goalMet: Boolean = false
+    val goalMet: Boolean = false,
+    val checks: List<String> = emptyList(),
+    val testedChecks: Set<String> = emptySet(),
+    val liveChecks: Set<String> = emptySet(),
+    /** For a prediction: the option chosen (null until answered) and the right one. */
+    val chosen: Int? = null,
+    val answer: Int = -1,
+    /**
+     * After the lab: how many parts still need putting away (used parts back in their drawers, nothing left
+     * lying on the bench), or -1 when there was nothing to tidy.
+     */
+    val tidyLeft: Int = -1
 )
 
 data class CoachPrompt(val title: String, val text: String, val pose: String, val action: String)
@@ -52,7 +65,7 @@ class LabViewModel(
     val images: Map<String, ImageBitmap?>,
     private val progress: ProgressRepository
 ) {
-    val runner = LabRunner(lab, field, reactions)
+    val runner = LabRunner(lab, field, reactions, deferPredictionAdvance = true)
     val camera = Camera()
     val smoke = ArrayList<Puff>()
     val flashes = ArrayList<Flash>()
@@ -78,6 +91,9 @@ class LabViewModel(
     private var lastLabelStep = -1
     private var viewW = 0f; private var viewH = 0f; private var viewLeft = 0f; private var viewTop = 0f; private var pad = 0f
     private var recorded = false
+    /** Whether the finished bench had parts out to put away, and whether they have all gone back since. */
+    private var tidyNeeded = false
+    private var tidyDone = false
     private var entryOverview = true
     private var coachKey = ""
     private var coachScript: List<CoachPrompt> = emptyList()
@@ -90,10 +106,10 @@ class LabViewModel(
                 // newcomer's first touch is a part, within seconds. Puff-Puff only steps in for
                 // something genuinely new, like a measuring tool.
                 lab.instrument?.type == "multimeter" && !progress.hasSeenCoach("instrument-multimeter") -> startCoach("instrument-multimeter", listOf(
-                    CoachPrompt("Use the multimeter", "Tap its dial to choose a mode, then connect the probes. The reading appears on the meter itself.", "focus", "Back to the bench")
+                    CoachPrompt("Use the multimeter", "Tap its dial to choose a mode, then connect the probes. The reading appears on the meter itself.", "focus", "Got it")
                 ))
                 lab.instrument != null && !progress.hasSeenCoach("instrument-${lab.instrument.type}") -> startCoach("instrument-${lab.instrument.type}", listOf(
-                    CoachPrompt("Check your readings", "Tap the readout above the bench to see the simulated measurements.", "focus", "Back to the bench")
+                    CoachPrompt("Check your readings", "Tap the readout above the bench to see the simulated measurements.", "focus", "Got it")
                 ))
             }
         }
@@ -107,7 +123,7 @@ class LabViewModel(
 
     fun restart() {
         runner.start()
-        selected = null; detailOpen = false; showNets = false; resultDismissed = false; recorded = false
+        selected = null; detailOpen = false; spotlightPart = null; showNets = false; resultDismissed = false; recorded = false; tidyNeeded = false; tidyDone = false
         hintText = ""; hintOpen = false
         smoke.clear(); flashes.clear()
         lastSeq = runner.messageSeq; reactionAt = -100f; lastFocusKey = ""
@@ -123,6 +139,11 @@ class LabViewModel(
     var zoomedIn by mutableStateOf(false); private set
     /** For a part's spotlight: true puts the part on the left and its description on the right, false part above, text below. */
     var spotlightBeside by mutableStateOf(true); private set
+    /**
+     * The component rectangle in bench space while its explanation is open. Screen rectangles are only
+     * valid for the viewport that produced them, so keeping this lets us reframe correctly after rotation.
+     */
+    private var spotlightPart: RectMm? = null
     private var overviewScale = 0f
 
     private fun noteOverviewScale() {
@@ -137,7 +158,13 @@ class LabViewModel(
         camera.ox = left + width / 2; camera.oy = top + height / 2
         noteOverviewScale()
         lastFocusKey = ""
-        if (entryOverview) {
+        if (detailOpen && spotlightPart != null) {
+            // Rotation changes both the available bench area and whether the explanation sits beside or
+            // below the part. Never reuse the old screen-space framing.
+            entryOverview = false
+            refitDetail(snap = true)
+            lastFocusKey = "${runner.stepIndex}/${runner.completed}"
+        } else if (entryOverview) {
             camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad, snap = true)
             lastFocusKey = "overview"
         } else refocus(snap = true)
@@ -157,8 +184,12 @@ class LabViewModel(
     }
 
     fun focusTask() { entryOverview = false; lastFocusKey = ""; refocus() }
+    /** Button and wheel zoom: the same as a pinch, for people who cannot pinch and for mice and trackpads. */
+    fun zoomIn() { entryOverview = false; camera.zoomStep(1.5f) }
+    fun zoomOut() { entryOverview = false; camera.zoomStep(1f / 1.5f) }
     fun showOverview() {
         detailOpen = false
+        spotlightPart = null
         entryOverview = true
         if (viewW > 0f) camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad, snap = Motion.reduced)
         lastFocusKey = "overview"
@@ -166,6 +197,8 @@ class LabViewModel(
 
     val puffPuffOn: Boolean get() = progress.puffPuffOn && !puffPuffDismissed
     val hapticsOn: Boolean get() = progress.hapticsOn
+    /** True while more coaching tips follow the one showing, so the dialog offers to skip them. */
+    val coachHasMore: Boolean get() = coachStep in 1 until coachScript.size
     val coach: CoachPrompt? get() = if (puffPuffOn && progress.walkthroughsOn) coachScript.getOrNull(coachStep - 1) else null
 
     fun advanceCoach() {
@@ -216,8 +249,21 @@ class LabViewModel(
             hintOpen = false
         }
         refocus()
+        if (runner.completed) {
+            val left = partsOut()
+            if (!tidyNeeded && left > 0 && !tidyDone) tidyNeeded = true
+            if (tidyNeeded && left == 0 && !tidyDone) {
+                tidyDone = true
+                runner.tell("Bench tidy. Everything is back where the next person will look for it.", "good")
+            }
+        }
         ui = snapshot()
         frame++
+    }
+
+    /** Parts that came out of the cabinet and are not back in it, plus anything left lying on the bench. */
+    private fun partsOut(): Int = runner.scene.parts.count { p ->
+        !p.fixed && p.type != "meter" && ((runner.startedInTray(p.id) && !p.inTray) || p.loose())
     }
 
     private fun snapshot(): LabUi {
@@ -232,13 +278,19 @@ class LabViewModel(
             else -> "point"
         }
         return LabUi(
-            step = runner.stepIndex, totalSteps = lab.steps.size + 1, completed = runner.completed,
+            step = runner.stepIndex, totalSteps = lab.steps.size.coerceAtLeast(1), completed = runner.completed,
             stars = runner.stars, mistakes = runner.mistakes, destroyed = runner.destroyed,
             text = if (runner.completed) lab.whatIf.ifEmpty { lab.learned } else runner.instruction,
+            // A prediction keeps its question and options on screen after it is answered, locked, so the
+            // learner can see what they chose next to the explanation.
             options = step?.takeIf { it.kind == "predict" }?.options.orEmpty(),
-            canContinue = !runner.completed && step?.kind == "say",
-            feedback = if (reacting) runner.message else "", pose = pose,
-            recover = runner.recoverOptions().map { it.button }, facts = runner.facts, goalMet = runner.completed
+            chosen = if (step?.kind == "predict") runner.predictionChoice(runner.stepIndex) else null,
+            answer = step?.answer ?: -1,
+            canContinue = !runner.completed && (step?.kind == "say" || (step?.kind == "predict" && runner.predictionAnswered)),
+            feedback = if (reacting) runner.message else "", feedbackKind = runner.messageKind, pose = pose,
+            recover = runner.recoverOptions().map { it.button }, facts = runner.facts, goalMet = runner.completed,
+            checks = step?.checks.orEmpty(), testedChecks = runner.testedSockets, liveChecks = runner.liveSockets,
+            tidyLeft = if (runner.completed && tidyNeeded) partsOut() else -1
         )
     }
 
@@ -246,7 +298,13 @@ class LabViewModel(
 
     fun place(partId: String, anchor: String): Boolean = runner.place(partId, anchor).also { refresh() }
     fun setPin(partId: String, pin: String, socket: String?): Boolean = runner.setPin(partId, pin, socket).also { refresh() }
-    fun toTray(partId: String) { runner.toTray(partId); if (selected == partId) selected = null; refresh() }
+    fun rest(partId: String, at: Map<String, com.wanadolabs.core.scene.PointMm>): Boolean = runner.rest(partId, at).also { refresh() }
+    fun notice(text: String, kind: String) { runner.tell(text, kind); refresh() }
+    fun toTray(partId: String) {
+        runner.toTray(partId)
+        if (selected == partId) { selected = null; detailOpen = false; spotlightPart = null }
+        refresh()
+    }
     fun act(partId: String, action: ActionKind, value: Double = 1.0) { runner.act(partId, action, value); refresh() }
     fun answer(step: Int, option: Int) { if (runner.stepIndex == step) runner.answer(option); refresh() }
     fun pick(target: String) { runner.pick(target); refresh() }
@@ -257,7 +315,9 @@ class LabViewModel(
         refresh()
     }
 
-    val hasAnotherHint get() = runner.hintsUsed < lab.hints.size
+    val hasAnotherHint get() = runner.hintsUsedForCurrentStep() < runner.hintsForCurrentStep().size
+    val hintsUsed get() = runner.hintsUsedForCurrentStep()
+    val hintCount get() = runner.hintsForCurrentStep().size
     fun anotherHint() { if (hintOpen && hasAnotherHint) hintText = runner.hint(); refresh() }
 
     fun tapSocket(socket: String) {
@@ -282,22 +342,29 @@ class LabViewModel(
         val a = camera.toMm(r.topLeft); val b = camera.toMm(r.bottomRight)
         val w = (b.x - a.x).coerceAtLeast(4.0); val h = (b.y - a.y).coerceAtLeast(4.0)
         val part = RectMm(a.x - w * .12, a.y - h * .12, w * 1.24, h * 1.24)
-        spotlightBeside = viewW > viewH * 1.05f
+        spotlightPart = part
         // Mark this step as already framed, so the per-frame step refocus doesn't pull the camera away.
         entryOverview = false; lastFocusKey = "${runner.stepIndex}/${runner.completed}"
-        if (spotlightBeside) camera.fitInto(part, viewLeft, viewTop, viewW * .48f, viewH, pad, Motion.reduced)
-        else camera.fitInto(part, viewLeft, viewTop, viewW, viewH * .48f, pad, Motion.reduced)
+        refitDetail(snap = Motion.reduced)
+    }
+
+    /** Rebuild the inspection framing from bench coordinates for the current viewport. */
+    private fun refitDetail(snap: Boolean) {
+        val part = spotlightPart ?: return
+        spotlightBeside = viewW > viewH * 1.05f
+        if (spotlightBeside) camera.fitInto(part, viewLeft, viewTop, viewW * .48f, viewH, pad, snap || Motion.reduced)
+        else camera.fitInto(part, viewLeft, viewTop, viewW, viewH * .48f, pad, snap || Motion.reduced)
     }
 
     /** Selects a part (or "breadboard") to have it explained, or clears the selection with null. */
     fun select(id: String?) {
         selected = if (id == selected) null else id
-        if (selected == null) detailOpen = false
+        if (selected == null) { detailOpen = false; spotlightPart = null }
         refresh()
     }
 
     /** Closes the description but stays zoomed in; the top bar's zoom-out button returns to the whole bench. */
-    fun closeDetail() { detailOpen = false; refresh() }
+    fun closeDetail() { detailOpen = false; spotlightPart = null; refresh() }
 
     fun toggleNames() { namesOn = !namesOn; progress.namesOn = namesOn; refresh() }
 

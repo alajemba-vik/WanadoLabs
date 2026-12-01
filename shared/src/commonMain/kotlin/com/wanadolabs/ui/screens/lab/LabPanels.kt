@@ -1,5 +1,10 @@
 package com.wanadolabs.ui.screens.lab
 
+import com.wanadolabs.ui.components.LocalCompact
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import com.wanadolabs.ui.components.LocalExpanded
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -12,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -51,16 +57,55 @@ import com.wanadolabs.ui.theme.Type
 
 internal enum class LabPrompt { Restart, Leave }
 
+/**
+ * The buttons of every lab dialog, laid out one way everywhere. On a phone held upright they fill the
+ * panel and stack, the main action on top. Anywhere wider they share one row, equal widths, the main
+ * action on the right. Labels are a word or two: the dialog's text explains, the buttons only act.
+ */
+@Composable
+internal fun DialogActions(
+    primary: String, onPrimary: () -> Unit,
+    secondary: String? = null, onSecondary: () -> Unit = {},
+    destructive: Boolean = false
+) {
+    @Composable
+    fun Primary(modifier: Modifier) =
+        if (destructive) PushButton(primary, onPrimary, modifier, fill = Ink.brandDark, edge = Ink.ink, textColor = Ink.paper)
+        else PushButton(primary, onPrimary, modifier)
+    if (LocalCompact.current || secondary == null) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Primary(Modifier.fillMaxWidth())
+            if (secondary != null) QuietButton(secondary, onSecondary, Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            QuietButton(secondary, onSecondary, Modifier.weight(1f))
+            Primary(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Lab panels: phone width everywhere except a desktop window, where they get room to breathe. */
+internal val PANEL_WIDTH = 416.dp
+internal val PANEL_WIDTH_EXPANDED = 560.dp
+
 @Composable
 internal fun LabPanel(title: String, subtitle: String = "", close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val still = Motion.reduced
+        val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+            .let { if (it > 0.dp) it - Space.md * 2 else Dp.Infinity }
         var entered by remember { mutableStateOf(still) }
         LaunchedEffect(Unit) { entered = true }
         val amount = animateFloatAsState(if (entered || still) 1f else 0f, tween(if (still) 0 else 180))
         // A warm sheet holding white grouped lists, like a grouped table: the groups read as cards on it.
         WorkshopCard(
-            Modifier.padding(horizontal = Space.screen, vertical = Space.md).widthIn(max = 416.dp).fillMaxWidth()
+            // A phone-sized panel looks lost in a desktop window: give it a desktop width there.
+            Modifier.padding(horizontal = Space.screen, vertical = Space.md)
+                .widthIn(max = if (LocalExpanded.current) PANEL_WIDTH_EXPANDED else PANEL_WIDTH).fillMaxWidth()
+                // A dialog can be measured with no height limit while the device rotates, and a vertical
+                // scroller inside it then crashes on iOS. Cap it at the window's height.
+                .heightIn(max = windowHeight)
                 .graphicsLayer { alpha = amount.value; translationY = (1f - amount.value) * 10.dp.toPx() },
             tint = Ink.canvasWarm
         ) {
@@ -96,14 +141,18 @@ internal fun LabOptions(
             OptionSwitch("Part names", "Label components", vm.namesOn, vm::toggleNames)
         }
         OptionsSection("Camera") {
-            OptionAction("Show whole bench") { vm.showOverview(); close() }
+            OptionAction("Zoom in", Glyph.ZoomIn) { vm.zoomIn(); close() }
             OptionDivider()
-            OptionAction("Zoom to current step") { vm.focusTask(); close() }
+            OptionAction("Zoom out", Glyph.ZoomOut) { vm.zoomOut(); close() }
+            OptionDivider()
+            OptionAction("Show whole bench", Glyph.Expand) { vm.showOverview(); close() }
+            OptionDivider()
+            OptionAction("Zoom to current step", Glyph.Frame) { vm.focusTask(); close() }
         }
         OptionsSection("This lab") {
-            OptionAction("Restart lab") { onSessionAction(LabPrompt.Restart) }
+            OptionAction("Restart lab", Glyph.Restart) { onSessionAction(LabPrompt.Restart) }
             OptionDivider()
-            OptionAction("Leave lab", danger = true) { onSessionAction(LabPrompt.Leave) }
+            OptionAction("Leave lab", Glyph.Back, danger = true) { onSessionAction(LabPrompt.Leave) }
         }
     }
 }
@@ -117,14 +166,10 @@ internal fun LabConfirmation(prompt: LabPrompt, cancel: () -> Unit, confirm: () 
             else "Your current build on the bench will be lost. Any stars you already earned are kept.",
             Type.body, Ink.ink2
         )
-        // Two real buttons: a quiet one that closes the prompt, and a solid destructive one.
-        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            PushButton(
-                if (restarting) "Restart lab" else "Leave lab", confirm, Modifier.fillMaxWidth(),
-                fill = Ink.brandDark, edge = Ink.ink, textColor = Ink.paper
-            )
-            QuietButton("Keep building", cancel, Modifier.fillMaxWidth())
-        }
+        DialogActions(
+            primary = if (restarting) "Restart" else "Leave", onPrimary = confirm,
+            secondary = "Keep building", onSecondary = cancel, destructive = true
+        )
     }
 }
 
@@ -154,12 +199,15 @@ private fun OptionSwitch(title: String, detail: String, on: Boolean, toggle: () 
 }
 
 @Composable
-private fun OptionAction(title: String, danger: Boolean = false, onClick: () -> Unit) {
+private fun OptionAction(title: String, glyph: Glyph, danger: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = Dim.row).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Space.rowH, vertical = Space.rowV),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.md)
     ) {
-        // An action, not a link to another screen, so no chevron.
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(if (danger) Ink.brandLight else Ink.canvasWarm), contentAlignment = Alignment.Center) {
+            com.wanadolabs.ui.components.GlyphIcon(glyph, 15.dp, if (danger) Ink.brandDark else Ink.forest)
+        }
         Txt(title, Type.bodyStrong, if (danger) Ink.brandDark else Ink.ink, Modifier.weight(1f))
     }
 }
