@@ -42,6 +42,15 @@ class StudioTest {
         assertNull(LabAuthor.extractJson("no json here"))
     }
 
+    /** Lab Studio's "See an example" replays this answer through the real checker, so it must pass it. */
+    @Test fun studioExamplePassesTheChecker() {
+        val file = listOf("src/commonMain/composeResources/files/studio", "shared/src/commonMain/composeResources/files/studio")
+            .map { File(it, "example-electronics.txt") }.first { it.isFile }
+        val (json, problems) = LabAuthor.check(file.readText(), ElectronicsField)
+        assertTrue(problems.isEmpty(), "example: $problems")
+        assertNotNull(json)
+    }
+
     @Test fun checkerAcceptsAWorkingLabAndPinsAppOwnedFields() {
         for ((path, field) in listOf("electronics-p1/1/labs/04.json" to ElectronicsField, "hardware-p4/1/labs/15.json" to HardwareField)) {
             val (json, problems) = LabAuthor.check("Here you go.\n```json\n${lab(path)}\n```", field)
