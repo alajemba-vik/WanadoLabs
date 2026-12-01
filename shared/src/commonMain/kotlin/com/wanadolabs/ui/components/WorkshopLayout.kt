@@ -65,6 +65,9 @@ val LocalExpanded = compositionLocalOf { false }
 /** Width from which the app uses its desktop layout: sidebar, centre column and right rail. */
 val EXPANDED_WIDTH = 1024.dp
 
+/** Width of a page's main column on a wide screen. */
+val DEFAULT_PAGE_WIDTH = 1040.dp
+
 /** Width of the right-hand rail on wide pages. */
 private val ASIDE_WIDTH = 340.dp
 
@@ -78,7 +81,7 @@ private val ASIDE_WIDTH = 340.dp
  */
 @Composable
 fun WorkshopPage(
-    maxWidth: Dp = 1040.dp,
+    maxWidth: Dp = DEFAULT_PAGE_WIDTH,
     header: (@Composable () -> Unit)? = null,
     aside: (@Composable ColumnScope.() -> Unit)? = null,
     asideFirstWhenStacked: Boolean = false,
@@ -104,7 +107,11 @@ fun WorkshopPage(
                     .padding(horizontal = margin, vertical = if (wide) Space.xxl else Space.screenTop),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val pageWidth = if (side) cap + ASIDE_WIDTH else cap
+                // Every desktop page sits on the same grid: one page width, content starting at the same
+                // left edge. A page with a narrower cap (a settings form) keeps that edge instead of
+                // floating in the middle of the window.
+                val pageWidth = if (wide) DEFAULT_PAGE_WIDTH + ASIDE_WIDTH else if (side) cap + ASIDE_WIDTH else cap
+                val mainCap = if (side) Dp.Unspecified else cap
                 // The header spans the page above both columns, so a title never ends up below the rail.
                 if (header != null) Box(Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.section)) { header() }
                 if (side) {
@@ -116,13 +123,15 @@ fun WorkshopPage(
                         Column(Modifier.width(ASIDE_WIDTH), verticalArrangement = Arrangement.spacedBy(Space.lg), content = aside)
                     }
                 } else {
-                    Column(
-                        Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.xl),
-                        verticalArrangement = Arrangement.spacedBy(Space.section)
-                    ) {
-                        if (aside != null && asideFirstWhenStacked) aside()
-                        content()
-                        if (aside != null && !asideFirstWhenStacked) aside()
+                    Box(Modifier.widthIn(max = pageWidth).fillMaxWidth()) {
+                        Column(
+                            Modifier.widthIn(max = mainCap).fillMaxWidth().padding(bottom = Space.xl),
+                            verticalArrangement = Arrangement.spacedBy(Space.section)
+                        ) {
+                            if (aside != null && asideFirstWhenStacked) aside()
+                            content()
+                            if (aside != null && !asideFirstWhenStacked) aside()
+                        }
                     }
                 }
             }
