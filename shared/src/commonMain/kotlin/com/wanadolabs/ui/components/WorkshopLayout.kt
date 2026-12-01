@@ -2,6 +2,7 @@ package com.wanadolabs.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +33,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -79,10 +82,17 @@ fun WorkshopPage(
     header: (@Composable () -> Unit)? = null,
     aside: (@Composable ColumnScope.() -> Unit)? = null,
     asideFirstWhenStacked: Boolean = false,
+    /** A quiet bottom fade that appears only while more page content can be reached by scrolling. */
+    showScrollCue: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     // Inside BoxWithConstraints `maxWidth` means the space available, so keep the page's cap under its own name.
     val cap = maxWidth
+    val scroll = rememberScrollState()
+    val cueAlpha by animateFloatAsState(
+        if (showScrollCue && scroll.maxValue > 0 && scroll.value < scroll.maxValue - 2) 1f else 0f,
+        tween(if (Motion.reduced) 0 else 180), label = "scroll-cue"
+    )
     Box(Modifier.fillMaxSize().background(Ink.paper)) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val wide = LocalExpanded.current
@@ -90,7 +100,7 @@ fun WorkshopPage(
             // On a wide screen the page breathes: bigger margins, and the content column caps at a readable width.
             val margin = if (wide) Space.xxxl else Space.screen
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                Modifier.fillMaxSize().verticalScroll(scroll)
                     .padding(horizontal = margin, vertical = if (wide) Space.xxl else Space.screenTop),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -103,7 +113,7 @@ fun WorkshopPage(
                         horizontalArrangement = Arrangement.spacedBy(Space.xxxl)
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.section), content = content)
-                        Column(Modifier.width(ASIDE_WIDTH), verticalArrangement = Arrangement.spacedBy(Space.lg), content = aside!!)
+                        Column(Modifier.width(ASIDE_WIDTH), verticalArrangement = Arrangement.spacedBy(Space.lg), content = aside)
                     }
                 } else {
                     Column(
@@ -117,6 +127,23 @@ fun WorkshopPage(
                 }
             }
         }
+        // A familiar, non-interactive edge shadow says there is more below without competing with a card
+        // or a persistent “scroll” label. It vanishes at the bottom of the page.
+        if (showScrollCue) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp)
+                    .graphicsLayer { alpha = cueAlpha }
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Ink.forest.copy(alpha = 0f),
+                                Ink.forest.copy(alpha = .10f),
+                                Ink.forest.copy(alpha = .20f)
+                            )
+                        )
+                    )
+            )
+        }
     }
 }
 
@@ -129,16 +156,18 @@ fun WorkshopHeader(title: String, onBack: () -> Unit, trailing: @Composable () -
         // With the sidebar on screen, every destination is one click away, so pages skip the back button
         // and show their title large, like a desktop app.
         val wide = LocalExpanded.current
-        if (!wide) CircleButton("Back", Glyph.Back, onBack, fill = Ink.paper2)
+        if (!wide) CircleButton(
+            "Back", Glyph.Back, onBack,
+            modifier = Modifier.border(Border.hairline, Ink.line, CircleShape), fill = Ink.paper2
+        )
         Txt(title, if (wide) Type.displayLg else Type.title, modifier = Modifier.weight(1f))
         trailing()
     }
 }
 
 /**
- * A [WorkshopCard] on top of a small deck: [behind] card edges (0 to 2) peek out below it, each a little
- * narrower and darker, so it reads as the first of several waiting. Use it for "next" cards, where more
- * labs follow, and show fewer edges as fewer remain.
+ * A [WorkshopCard] on top of a small deck. Up to two backing cards peek out underneath, staggered
+ * toward the end edge. Fewer layers appear as the learner finishes the workshop.
  */
 @Composable
 fun CardStack(
@@ -149,12 +178,12 @@ fun CardStack(
 ) {
     val layers = behind.coerceIn(0, 2)
     val shape = RoundedCornerShape(Dim.radiusCard)
-    Box(modifier.padding(bottom = STACK_STEP * layers)) {
-        // Deepest card first, so each nearer one is drawn over it.
-        for (i in layers downTo 1) {
+    Box(modifier.padding(bottom = Space.sm * layers)) {
+        for (layer in layers downTo 1) {
             Box(
-                Modifier.matchParentSize().offset(y = STACK_STEP * i).padding(horizontal = Space.lg * i)
-                    .clip(shape).background(lerp(tint, Ink.line, .42f * i))
+                Modifier.matchParentSize().offset(y = Space.sm * layer)
+                    .padding(start = Space.lg * layer, end = Space.xs * layer)
+                    .clip(shape).background(lerp(tint, Ink.line, .36f * layer))
                     .border(Border.hairline, Ink.line, shape)
             )
         }
@@ -162,19 +191,18 @@ fun CardStack(
     }
 }
 
-/** How far each card in a [CardStack] shows below the one in front of it. */
-private val STACK_STEP = 10.dp
-
 /** The one card style: surface fill, [Dim.radiusCard] corners, hairline border, no shadow. Never nest one in another. */
 @Composable
 fun WorkshopCard(
     modifier: Modifier = Modifier,
     tint: Color = Ink.surface,
+    brush: Brush? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(Dim.radiusCard)
     Column(
-        modifier.clip(shape).background(tint).border(Border.hairline, Ink.line.copy(alpha = .72f), shape),
+        modifier.clip(shape).then(if (brush == null) Modifier.background(tint) else Modifier.background(brush))
+            .border(Border.hairline, Ink.line.copy(alpha = .72f), shape),
         content = content
     )
 }
@@ -183,7 +211,10 @@ fun WorkshopCard(
 fun BenchProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
     val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Txt("$done of $total labs complete", Type.caption, Ink.ink2)
+        Row(Modifier.fillMaxWidth()) {
+            Txt("$done of $total labs complete", Type.caption, Ink.ink2, Modifier.weight(1f))
+            Txt("${(fraction * 100).toInt()}%", Type.caption, Ink.forest)
+        }
         WorkshopProgress(fraction, Modifier.fillMaxWidth())
     }
 }

@@ -52,6 +52,7 @@ fun TextInput(
     placeholder: String = "",
     password: Boolean = false,
     email: Boolean = false,
+    error: String? = null,
     minLines: Int = 1,
     enabled: Boolean = true
 ) {
@@ -67,14 +68,18 @@ fun TextInput(
             singleLine = minLines == 1,
             minLines = minLines,
             textStyle = Type.body.copy(color = if (enabled) Ink.ink else Ink.muted),
-            cursorBrush = SolidColor(Ink.brandDark),
+            cursorBrush = SolidColor(Ink.forest),
             visualTransformation = if (password && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = when { password -> KeyboardType.Password; email -> KeyboardType.Email; else -> KeyboardType.Text }),
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = Dim.touch + 4.dp).clip(shape).background(Ink.paper)
-                        .border(if (focused) 2.dp else 1.5.dp, if (focused) Ink.brand else Ink.line, shape)
+                        .border(
+                            if (focused || error != null) 2.dp else 1.5.dp,
+                            when { error != null -> Ink.bad; focused -> Ink.forest; else -> Ink.line },
+                            shape
+                        )
                         .padding(start = Space.md, end = if (password) Space.xs else Space.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -91,6 +96,7 @@ fun TextInput(
                 }
             }
         )
+        if (error != null) Txt(error, Type.caption, Ink.bad)
     }
 }
 

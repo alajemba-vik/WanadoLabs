@@ -78,6 +78,27 @@ fun WorkshopArt(
     Box(modifier) {
         image?.let { bitmap ->
             Image(bitmap, description, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
+            if (powerOnKey != null && art == WorkshopObject.Circuit) {
+                // This is the settled, lit state; it remains visible in reduced-motion mode too.
+                Canvas(Modifier.matchParentSize()) {
+                    val scale = minOf(size.width / bitmap.width, size.height / bitmap.height)
+                    val width = bitmap.width * scale
+                    val height = bitmap.height * scale
+                    val origin = Offset((size.width - width) / 2, (size.height - height) / 2)
+                    val light = origin + Offset(width * .355f, height * .38f)
+                    val haloRadius = width * .27f
+                    val coreRadius = width * .105f
+                    val amber = Color(0xFF0F5A23)
+                    drawCircle(
+                        Brush.radialGradient(listOf(amber.copy(alpha = .18f), amber.copy(alpha = .055f), Color.Transparent), light, haloRadius),
+                        haloRadius, light, blendMode = BlendMode.Screen
+                    )
+                    drawCircle(
+                        Brush.radialGradient(listOf(Color(0xFFFFF7D6).copy(alpha = .35f), Color(0xFFFFF7D6).copy(alpha = .08f), Color.Transparent), light, coreRadius),
+                        coreRadius, light, blendMode = BlendMode.Plus
+                    )
+                }
+            }
             if (powerOnKey != null && !Motion.reduced) {
                 val power = remember(powerOnKey, art) { Animatable(0f) }
                 LaunchedEffect(power) {
@@ -86,15 +107,15 @@ fun WorkshopArt(
                 }
                 Canvas(Modifier.matchParentSize()) {
                     val phase = power.value
-                    if (phase <= 0f || phase >= 1f) return@Canvas
                     val scale = minOf(size.width / bitmap.width, size.height / bitmap.height)
                     val width = bitmap.width * scale
                     val height = bitmap.height * scale
                     val origin = Offset((size.width - width) / 2, (size.height - height) / 2)
                     if (art == WorkshopObject.Circuit) {
-                        val level = sin(phase * PI).toFloat()
                         val light = origin + Offset(width * .355f, height * .38f)
                         val radius = width * .16f
+                        if (phase <= 0f || phase >= 1f) return@Canvas
+                        val level = sin(phase * PI).toFloat()
                         drawCircle(
                             Brush.radialGradient(listOf(Ink.glow.copy(alpha = .82f * level), Ink.glow.copy(alpha = .26f * level), Color.Transparent), light, radius),
                             radius, light, blendMode = BlendMode.Screen

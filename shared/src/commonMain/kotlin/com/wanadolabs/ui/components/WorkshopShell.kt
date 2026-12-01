@@ -55,7 +55,7 @@ fun WorkshopSidebar(current: Screen, goTo: (Screen) -> Unit, modifier: Modifier 
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         Txt("WanadoLabs", Type.displayLg, Ink.forest, Modifier.padding(start = Space.md, bottom = Space.xxl))
-        SidebarItem("Home", current is Screen.Home, { goTo(Screen.Home) }) { GlyphIcon(Glyph.Home, 26.dp, Ink.forest) }
+        SidebarItem("Home", current is Screen.Home, { goTo(Screen.Home) }) { SidebarGlyph(Glyph.Home, Ink.goodLight) }
         fields.forEach { field ->
             val look = BenchLook.forField(field.id)
             SidebarItem(look.nameForDisplay, (current as? Screen.Pathway)?.fieldId == field.id, { goTo(Screen.Pathway(field.id)) }) {
@@ -64,9 +64,17 @@ fun WorkshopSidebar(current: Screen, goTo: (Screen) -> Unit, modifier: Modifier 
                 }
             }
         }
-        if (isWeb) SidebarItem("Lab Studio", current is Screen.Studio, { goTo(Screen.Studio) }) { GlyphIcon(Glyph.Pencil, 24.dp, Ink.forest) }
-        SidebarItem("Profile", current is Screen.Account, { goTo(Screen.Account()) }) { GlyphIcon(Glyph.Profile, 24.dp, Ink.forest) }
-        SidebarItem("Settings", current is Screen.Settings, { goTo(Screen.Settings) }) { GlyphIcon(Glyph.Settings, 24.dp, Ink.forest) }
+        SidebarItem("Lab Studio", current is Screen.Studio, { goTo(Screen.Studio) }) { SidebarGlyph(Glyph.Pencil, Ink.brandLight) }
+        SidebarItem("Profile", current is Screen.Account, { goTo(Screen.Account()) }) { SidebarGlyph(Glyph.Profile, Ink.canvasWarm) }
+        SidebarItem("Settings", current is Screen.Settings, { goTo(Screen.Settings) }) { SidebarGlyph(Glyph.Settings, Ink.surfaceMuted) }
+    }
+}
+
+/** Matches the small illustrated field tiles so navigation reads as one deliberate family. */
+@Composable
+private fun SidebarGlyph(glyph: Glyph, tint: androidx.compose.ui.graphics.Color) {
+    Box(Modifier.size(36.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(tint), contentAlignment = Alignment.Center) {
+        GlyphIcon(glyph, 19.dp, Ink.forest)
     }
 }
 
