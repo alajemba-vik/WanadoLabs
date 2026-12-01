@@ -1,8 +1,10 @@
 package com.wanadolabs.ui.screens.home
 
+import com.wanadolabs.ui.components.LocalCompact
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,9 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.isWeb
 import com.wanadolabs.data.model.FieldInfo
@@ -39,20 +45,19 @@ import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.PushButton
-import com.wanadolabs.ui.components.StarRow
+import com.wanadolabs.ui.components.SavedLabTile
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopPage
-import com.wanadolabs.ui.screens.lab.USER_LAB_PREFIX
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Dim
+import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.components.QuietButton
-import com.wanadolabs.ui.components.CardStack
 import com.wanadolabs.ui.screens.account.ProgressStats
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.BenchProgress
@@ -75,18 +80,22 @@ fun HomeScreen(
     LaunchedEffect(AppModule.auth.account?.uid) { if (signedIn) AppModule.userLabs.refresh() }
 
     val wide = LocalExpanded.current
-    val showMyLabs = isWeb || signedIn
+    // Lab Studio works on every device now, so My labs (and the way into Studio) is always on Home.
+    val showMyLabs = true
     // Desktop: progress and My labs live in the right-hand rail, the sidebar carries the name and profile.
-    WorkshopPage(aside = if (wide) ({
+    WorkshopPage(showScrollCue = true, aside = if (wide) ({
         ProgressStats()
-        if (showMyLabs) MyLabs(onOpenLab, { onOpenProfile("signin") }, onOpenStudio)
+        if (showMyLabs) MyLabs(onOpenLab, { onOpenProfile("signin") }, onOpenStudio, inRail = true)
     }) else null) {
         if (!wide) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Txt("WanadoLabs", Type.title, Ink.forest, Modifier.weight(1f))
-            CircleButton("Profile", Glyph.Profile, { onOpenProfile("") }, fill = Ink.paper2)
+            CircleButton(
+                "Profile", Glyph.Profile, { onOpenProfile("") },
+                modifier = Modifier.border(Border.hairline, Ink.line, CircleShape), fill = Ink.paper2
+            )
         }
         next?.let { (field, lab) ->
-            FeaturedBuild(field, lab) { onOpenLab(lab.id) }
+            FeaturedBuild(field, lab, onOpenLab)
         } ?: if (fields.any { it.labs.isNotEmpty() }) {
             WorkshopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -124,25 +133,56 @@ fun HomeScreen(
 }
 
 @Composable
-private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onClick: () -> Unit) {
+private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onOpenLab: (String) -> Unit) {
     val look = BenchLook.forField(field.id)
     val firstCircuit = field.id == "electronics" && lab.order == 1
-    // The next lab is the top of a deck: the edges behind it are the labs still to come in this workshop.
-    val after = field.labs.count { it.order > lab.order && !AppModule.progress.completed(it.id) }
-    CardStack(behind = after, modifier = Modifier.fillMaxWidth(), tint = look.tint) {
+    val upAfter = field.labs.sortedBy { it.order }.firstOrNull { it.order > lab.order && !AppModule.progress.completed(it.id) }
+    // Home has one unmistakable destination. The following lab is a quiet preview, not a stack of
+    // pretend cards behind it — that made the hero read as a thick, decorative base on a phone.
+    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        // A quieter, lighter hero surface gives the working illustration enough contrast without
+        // adding generic product-card shadow everywhere else in the app.
+        WorkshopCard(
+            Modifier.fillMaxWidth(), tint = look.tint.copy(alpha = .72f),
+            brush = Brush.verticalGradient(listOf(Color(0xFFF1D9A9), look.tint.copy(alpha = .82f)))
+        ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth >= 640.dp
             if (wide) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 330.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FeaturedCopy(field, lab, firstCircuit, Modifier.weight(1f).padding(Space.xxxl), onClick)
+                    FeaturedCopy(field, lab, firstCircuit, Modifier.weight(1f).padding(Space.xxxl)) { onOpenLab(lab.id) }
                     WorkshopArt(look.objectArt, Modifier.weight(1.15f).height(306.dp).padding(Space.lg), powerOnKey = lab.id)
                 }
             } else {
                 Column(Modifier.fillMaxWidth()) {
                     WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(172.dp).padding(horizontal = Space.lg, vertical = Space.sm), powerOnKey = lab.id)
-                    FeaturedCopy(field, lab, firstCircuit, Modifier.fillMaxWidth().padding(start = Space.xl, end = Space.xl, bottom = Space.lg), onClick)
+                    FeaturedCopy(field, lab, firstCircuit, Modifier.fillMaxWidth().padding(start = Space.xl, end = Space.xl, bottom = Space.lg)) { onOpenLab(lab.id) }
                 }
             }
+        }
+        }
+        upAfter?.let { next -> UpAfterThis(next) { onOpenLab(next.id) } }
+    }
+}
+
+@Composable
+private fun UpAfterThis(lab: LabInfo, onClick: () -> Unit) {
+    WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.canvasWarm) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open ${lab.title}", onClick = onClick)
+                .padding(horizontal = Space.lg, vertical = Space.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.md)
+        ) {
+            // This is a compact lesson-number badge, not a second navigation arrow.
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.paper2), contentAlignment = Alignment.Center) {
+                Txt(lab.order.toString().padStart(2, '0'), Type.label, Ink.forest)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                Txt("UP AFTER THIS", Type.label, Ink.muted)
+                Txt(lab.title, Type.bodyStrong)
+            }
+            GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.forest)
         }
     }
 }
@@ -152,13 +192,16 @@ private fun FeaturedCopy(field: FieldInfo, lab: LabInfo, firstCircuit: Boolean, 
     val project = field.projects.firstOrNull { chapter -> chapter.labs.any { it.id == lab.id } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Txt("NEXT LAB  ·  ${field.title.uppercase()}", Type.label, Ink.forest)
-        Txt(if (firstCircuit) "Make light happen." else lab.title, Type.displayXl.copy(fontSize = 39.sp, lineHeight = 42.sp))
+        Txt(
+            if (firstCircuit) "Make light happen." else lab.title,
+            Type.displayXl.copy(lineHeight = 39.sp, letterSpacing = (-0.02).em)
+        )
         if (firstCircuit) {
             Txt("Power the board and start your first circuit.", Type.body, Ink.ink2)
         } else if (project?.title != null) {
             Txt(project.title, Type.body, Ink.ink2)
         }
-        WorkshopAction("Start lab", onClick, Modifier.padding(top = Space.sm))
+        WorkshopAction("Start lab →", onClick, Modifier.padding(top = Space.sm))
     }
 }
 
@@ -198,14 +241,10 @@ private fun BenchTile(field: FieldInfo, modifier: Modifier, onClick: () -> Unit)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Txt(look.nameForDisplay, Type.title)
                 val count = field.labs.count { AppModule.progress.completed(it.id) }
-                if (LocalExpanded.current) {
-                    // Desktop has the room: show how far along the workshop is, not just its size.
-                    Txt("${field.projects.size} chapters · ${field.labs.size} labs", Type.caption, Ink.ink2)
-                    BenchProgress(count, field.labs.size, Modifier.fillMaxWidth().padding(top = Space.xs))
-                } else {
-                    val detail = if (count > 0) "$count of ${field.labs.size} labs complete" else "${field.projects.size} chapters · ${field.labs.size} labs"
-                    Txt(detail, Type.caption, Ink.ink2)
-                }
+                // Progress earns space on every device. It gives the catalogue a useful visual
+                // rhythm and means the learner does not have to parse a fraction to feel progress.
+                if (!LocalExpanded.current) Txt("${field.projects.size} chapters · ${field.labs.size} labs", Type.caption, Ink.ink2)
+                BenchProgress(count, field.labs.size, Modifier.fillMaxWidth().padding(top = Space.xs))
             }
             GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.forest)
         }
@@ -213,36 +252,36 @@ private fun BenchTile(field: FieldInfo, modifier: Modifier, onClick: () -> Unit)
 }
 
 @Composable
-private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStudio: () -> Unit) {
+private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStudio: () -> Unit, inRail: Boolean = false) {
     val repo = AppModule.userLabs
     val signedIn = AppModule.auth.signedIn
-    WorkshopCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Txt("My labs", Type.title)
-            when {
-                !signedIn -> {
+    // A heading like "Workshops" above it, then the labs as tiles of their own: made labs are labs too.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        Txt("My labs", if (inRail) Type.title else Type.displayLg)
+        when {
+            !signedIn -> WorkshopCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Txt("Create your own labs in Lab Studio. Sign in to save them across devices.", Type.body, Ink.ink2)
-                    // In the narrow desktop rail the buttons fill the card, like the rest of the rail.
-                    val full = if (LocalExpanded.current) Modifier.fillMaxWidth() else Modifier
-                    WorkshopAction("Open Lab Studio", onOpenStudio, full)
-                    if (AppConfig.accountsEnabled) QuietButton("Sign in", onSignIn, full)
-                }
-                repo.labs.isEmpty() -> {
-                    Txt(if (repo.syncing) "Loading your saved labs…" else "Your saved labs will appear here.", Type.body, Ink.ink2)
-                }
-                else -> repo.labs.forEach { lab ->
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(Dim.radiusSm))
-                            .clickable(role = Role.Button) { onOpenLab(USER_LAB_PREFIX + lab.id) }.padding(horizontal = Space.sm),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Txt(lab.title, Type.bodyStrong, modifier = Modifier.weight(1f))
-                        StarRow(AppModule.progress.stars(USER_LAB_PREFIX + lab.id), 16.dp)
+                    // Two actions: stacked and full width on a phone and in the narrow desktop rail; side by
+                    // side with equal widths anywhere in between, never two ragged widths stacked.
+                    if (LocalExpanded.current || LocalCompact.current || !AppConfig.accountsEnabled) {
+                        WorkshopAction("Open Lab Studio", onOpenStudio, Modifier.fillMaxWidth())
+                        if (AppConfig.accountsEnabled) QuietButton("Sign in", onSignIn, Modifier.fillMaxWidth())
+                    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        WorkshopAction("Open Lab Studio", onOpenStudio, Modifier.weight(1f))
+                        QuietButton("Sign in", onSignIn, Modifier.weight(1f))
                     }
                 }
             }
-            if (signedIn && isWeb) WorkshopAction("Open Lab Studio", onOpenStudio, if (LocalExpanded.current) Modifier.fillMaxWidth() else Modifier)
-            if (repo.error.isNotEmpty()) Txt(repo.error, Type.caption, Ink.brandDark)
+            repo.labs.isEmpty() -> WorkshopCard(Modifier.fillMaxWidth()) {
+                Txt(
+                    if (repo.syncing) "Loading your saved labs…" else "Labs you save in Lab Studio will appear here.",
+                    Type.body, Ink.ink2, Modifier.padding(Space.lg)
+                )
+            }
+            else -> repo.labs.forEach { lab -> SavedLabTile(lab, onOpenLab) }
         }
+        if (signedIn) WorkshopAction("Open Lab Studio", onOpenStudio, Modifier.fillMaxWidth())
+        if (repo.error.isNotEmpty()) Txt(repo.error, Type.caption, Ink.brandDark)
     }
 }

@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.screens.account
 
+import com.wanadolabs.ui.components.GlyphIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,20 @@ import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Space
 import androidx.compose.foundation.border
 import com.wanadolabs.ui.components.LocalExpanded
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.SizeTransform
+import com.wanadolabs.ui.components.SavedLabTile
+import com.wanadolabs.ui.theme.Motion
 
 /** What the profile page opens on: the overview, or straight into one of the two forms. */
 enum class ProfileMode { OVERVIEW, SIGN_UP, SIGN_IN }
@@ -70,7 +85,7 @@ enum class ProfileMode { OVERVIEW, SIGN_UP, SIGN_IN }
  * the gear at the top right.
  */
 @Composable
-fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileMode = ProfileMode.OVERVIEW) {
+fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileMode = ProfileMode.OVERVIEW, onOpenLab: (String) -> Unit = {}) {
     val auth = AppModule.auth
     val account = auth.account
     var form by remember(account) { mutableStateOf(if (account == null) mode else ProfileMode.OVERVIEW) }
@@ -78,8 +93,16 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
     // Desktop: progress sits in the rail and Settings is in the sidebar.
     WorkshopPage(
         maxWidth = if (wide) 640.dp else 600.dp,
-        header = { WorkshopHeader("Profile", onBack) { if (!wide) CircleButton("Settings", Glyph.Settings, onOpenSettings, fill = Ink.paper2) } },
-        aside = if (wide) ({ ProgressStats() }) else null
+        header = {
+            WorkshopHeader("Profile", onBack) {
+                if (!wide) CircleButton(
+                    "Settings", Glyph.Settings, onOpenSettings,
+                    modifier = Modifier.border(Border.hairline, Ink.line, CircleShape), fill = Ink.paper2
+                )
+            }
+        },
+        aside = if (wide) ({ ProgressStats() }) else null,
+        showScrollCue = true
     ) {
         WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.goodLight.copy(alpha = .40f)) {
             Row(Modifier.padding(Space.card), horizontalArrangement = Arrangement.spacedBy(Space.inline), verticalAlignment = Alignment.CenterVertically) {
@@ -93,23 +116,48 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
         if (!wide) ProgressStats()
         when {
             account != null -> {
-                val n = AppModule.userLabs.labs.size
-                Card {
-                    Txt("My labs", Type.title)
-                    Txt(if (n == 0) "Labs you save in Lab Studio will appear here." else "$n saved lab${if (n == 1) "" else "s"}", Type.body, Ink.ink2)
-                    QuietButton("Sign out", { auth.signOut(); AppModule.userLabs.clear() })
+                val labs = AppModule.userLabs.labs
+                // The same tiles as Home: a made lab is a lab, and here it opens like one.
+                Txt("My labs", Type.title, modifier = Modifier.padding(top = Space.sm))
+                if (labs.isEmpty()) Card { Txt("Labs you save in Lab Studio will appear here.", Type.body, Ink.ink2) }
+                else labs.forEach { SavedLabTile(it, onOpenLab) }
+            }
+            AppConfig.accountsEnabled -> {
+                // The account choice and form occupy the same place in the page. A short lift and settle
+                // makes that progression feel like opening a panel, rather than abruptly replacing a box.
+                AnimatedContent(
+                    targetState = form,
+                    transitionSpec = {
+                        // A short, fixed resize. The default spring on the card's height trailed on for most of a second.
+                        if (Motion.reduced) (EnterTransition.None togetherWith ExitTransition.None).using(SizeTransform { _, _ -> snap() })
+                        else {
+                            ((fadeIn(tween(140, delayMillis = 60)) + scaleIn(tween(200), initialScale = .98f)) togetherWith
+                                fadeOut(tween(90))).using(SizeTransform(clip = false) { _, _ -> tween(200) })
+                        }
+                    },
+                    label = "account-form"
+                ) { shown ->
+                    if (shown == ProfileMode.OVERVIEW) Card {
+                        Txt("WanadoLabs account", Type.title)
+                        Txt("An account keeps the labs you make in Lab Studio and shows them on every device. Your progress is saved on this device either way.", Type.body, Ink.ink2)
+                        // Equal halves of the card, so a short label like "Sign in" doesn't make a stubby button.
+                        Box {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                                WorkshopAction("Create account", { form = ProfileMode.SIGN_UP }, Modifier.weight(1f))
+                                QuietButton("Sign in", { form = ProfileMode.SIGN_IN }, Modifier.weight(1f))
+                            }
+                            WarmTextInput()
+                        }
+                    } else {
+                        SignInForm(
+                            shown == ProfileMode.SIGN_UP,
+                            onSwitch = { form = it },
+                            onClose = { form = ProfileMode.OVERVIEW },
+                            onDone = { form = ProfileMode.OVERVIEW }
+                        )
+                    }
                 }
             }
-            AppConfig.accountsEnabled && form == ProfileMode.OVERVIEW -> Card {
-                Txt("WanadoLabs account", Type.title)
-                Txt("An account keeps the labs you make in Lab Studio and shows them on every device. Your progress is saved on this device either way.", Type.body, Ink.ink2)
-                // Equal halves of the card, so a short label like "Sign in" doesn't make a stubby button.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    WorkshopAction("Create account", { form = ProfileMode.SIGN_UP }, Modifier.weight(1f))
-                    QuietButton("Sign in", { form = ProfileMode.SIGN_IN }, Modifier.weight(1f))
-                }
-            }
-            AppConfig.accountsEnabled -> SignInForm(form == ProfileMode.SIGN_UP, onSwitch = { form = it }, onDone = {})
         }
     }
 }
@@ -123,7 +171,8 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
 fun Avatar(name: String?, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, seed: String? = null) {
     val tint = remember(seed) { seed?.let { androidx.compose.ui.graphics.ColorFilter.colorMatrix(puffColour(puffHue(it))) } }
     Box(
-        modifier.size(size).clip(CircleShape).background(Ink.paper).semantics { contentDescription = name?.let { "$it's puff" } ?: "Your puff" },
+        modifier.size(size).clip(CircleShape).background(Ink.brandLight.copy(alpha = .45f))
+            .border(Border.outline, Ink.surface, CircleShape).semantics { contentDescription = name?.let { "$it's puff" } ?: "Your puff" },
         contentAlignment = Alignment.Center
     ) {
         PuffPortrait(Modifier.size(size * .96f), tint)
@@ -172,32 +221,44 @@ fun ProgressStats() {
                 Txt("Lab progress", Type.bodyStrong)
                 Txt("Finish a lab to earn your first stars.", Type.caption, Ink.ink2)
             }
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Ink.canvasWarm)
+                    .border(Border.hairline, Ink.line, RoundedCornerShape(50)).padding(horizontal = Space.sm, vertical = Space.xs)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                    Txt("0", Type.caption, Ink.glowDark); GlyphIcon(Glyph.Star, 12.dp, Ink.glowDark)
+                }
+            }
         } }
         return
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Stat("${ids.count { progress.completed(it) }}", "Builds", Modifier.weight(1f))
-        Stat("$xp", "XP", Modifier.weight(1f))
-        Stat("${ids.sumOf { progress.stars(it) }}", "Stars", Modifier.weight(1f))
+        Stat(Glyph.Wrench, "${ids.count { progress.completed(it) }}", "Builds", Ink.forest, Modifier.weight(1f))
+        Stat(Glyph.Bolt, "$xp", "XP", Ink.glowDark, Modifier.weight(1f))
+        Stat(Glyph.Star, "${ids.sumOf { progress.stars(it) }}", "Stars", Ink.glowDark, Modifier.weight(1f))
         // A zero streak reads as a failure; a dash just means "not yet".
-        Stat(progress.streak().let { if (it == 0) "–" else "$it" }, "Streak", Modifier.weight(1f))
+        Stat(Glyph.Flame, progress.streak().let { if (it == 0) "–" else "$it" }, "Streak", Ink.brandDark, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun Stat(value: String, label: String, modifier: Modifier) {
+private fun Stat(icon: Glyph, value: String, label: String, accent: androidx.compose.ui.graphics.Color, modifier: Modifier) {
     val shape = RoundedCornerShape(Dim.radiusMd)
     Column(
         modifier.clip(shape).background(Ink.surface).border(Border.hairline, Ink.line, shape).padding(vertical = Space.md, horizontal = Space.sm),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xxs)
     ) {
+        // The icon sits on a soft tint of its colour, the same treatment as the settings rows.
+        Box(Modifier.size(28.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(accent.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+            GlyphIcon(icon, 16.dp, accent)
+        }
         Txt(value, Type.number, Ink.ink, maxLines = 1)
         Txt(label.uppercase(), Type.label, Ink.muted, maxLines = 1)
     }
 }
 
 @Composable
-private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onDone: () -> Unit) {
+private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onClose: () -> Unit, onDone: () -> Unit) {
     val auth = AppModule.auth
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
@@ -210,6 +271,7 @@ private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onDone:
     fun submit() {
         if (busy) return
         if (email.isBlank() || password.isBlank()) { message = "Enter your email and a password."; good = false; return }
+        if (signUp && password.length < 6) { message = "Your password needs at least 6 characters."; good = false; return }
         busy = true; message = ""
         scope.launch {
             try {
@@ -222,21 +284,48 @@ private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onDone:
     }
 
     Card {
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Chip("Create account", signUp, { onSwitch(ProfileMode.SIGN_UP); message = "" })
-            Chip("Sign in", !signUp, { onSwitch(ProfileMode.SIGN_IN); message = "" })
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            AccountModeSwitch(signUp, onSwitch, Modifier.weight(1f)) { message = "" }
+            Txt(
+                "Cancel", Type.caption, Ink.ink2,
+                Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable { onClose() }.padding(Space.sm)
+            )
         }
         if (signUp) TextInput("Your name (optional)", name, { name = it }, Modifier.fillMaxWidth(), placeholder = "What should Puff-Puff call you?")
-        TextInput("Email", email, { email = it }, Modifier.fillMaxWidth(), email = true, placeholder = "you@example.com")
-        TextInput("Password", password, { password = it }, Modifier.fillMaxWidth(), password = true, placeholder = if (signUp) "At least 6 characters" else "")
+        TextInput("Email", email, { email = it; if (!good) message = "" }, Modifier.fillMaxWidth(), email = true, placeholder = "you@example.com")
+        TextInput(
+            "Password", password, { password = it }, Modifier.fillMaxWidth(), password = true,
+            placeholder = if (signUp) "At least 6 characters" else "Enter your password",
+            error = if (signUp && password.isNotEmpty() && password.length < 6) "Use at least 6 characters." else null
+        )
+        if (!signUp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Txt("Forgot your password?", Type.caption, Ink.electricDark, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable {
+                if (email.isBlank()) { message = "Type your email above first."; good = false; return@clickable }
+                scope.launch {
+                    message = try { auth.sendPasswordReset(email); good = true; "We sent a reset link to $email." } catch (e: Exception) { good = false; e.message ?: "Could not send the email." }
+                }
+            }.padding(Space.xs))
+        }
         if (message.isNotEmpty()) Txt(message, Type.caption, if (good) Ink.mintDark else Ink.bad)
         PushButton(if (busy) "One moment…" else if (signUp) "Create account" else "Sign in", ::submit, Modifier.fillMaxWidth(), enabled = !busy)
-        if (!signUp) Txt("Forgot your password?", Type.caption, Ink.brandDark, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable {
-            if (email.isBlank()) { message = "Type your email above first."; good = false; return@clickable }
-            scope.launch {
-                message = try { auth.sendPasswordReset(email); good = true; "We sent a reset link to $email." } catch (e: Exception) { good = false; e.message ?: "Could not send the email." }
-            }
-        }.padding(Space.xs))
+    }
+}
+
+/** A mode switch, not a second pair of competing primary buttons. */
+@Composable
+private fun AccountModeSwitch(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, modifier: Modifier = Modifier, clearMessage: () -> Unit) {
+    val track = RoundedCornerShape(Dim.radiusMd)
+    Row(modifier.clip(track).background(Ink.canvasWarm).padding(Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        listOf(true to "Create account", false to "Sign in").forEach { (selected, label) ->
+            val active = selected == signUp
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(Dim.radiusSm)).background(if (active) Ink.surface else Ink.canvasWarm)
+                    .then(if (active) Modifier.border(Border.hairline, Ink.line, RoundedCornerShape(Dim.radiusSm)) else Modifier)
+                    .clickable { onSwitch(if (selected) ProfileMode.SIGN_UP else ProfileMode.SIGN_IN); clearMessage() }
+                    .padding(vertical = Space.sm),
+                contentAlignment = Alignment.Center
+            ) { Txt(label, if (active) Type.bodyStrong else Type.caption, if (active) Ink.forest else Ink.muted.copy(alpha = .65f)) }
+        }
     }
 }
 
@@ -244,5 +333,19 @@ private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onDone:
 private fun Card(content: @Composable () -> Unit) {
     WorkshopCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.md)) { content() }
+    }
+}
+
+/**
+ * The first text field a session shows is slow to build on iOS: the text-input machinery loads then, and
+ * tapping Sign in froze the page for a moment while it did. One invisible, disabled field built just after
+ * the page appears does that work early, so the form opens straight away.
+ */
+@Composable
+private fun WarmTextInput() {
+    var warm by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { androidx.compose.runtime.withFrameNanos { }; warm = true }
+    if (warm) Box(Modifier.size(1.dp).alpha(0f).clearAndSetSemantics { }) {
+        androidx.compose.foundation.text.BasicTextField("", {}, enabled = false, textStyle = Type.body)
     }
 }

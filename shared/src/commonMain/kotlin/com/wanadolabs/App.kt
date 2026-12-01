@@ -164,7 +164,8 @@ private fun ScreenFor(screen: Screen, nav: Navigator) {
                 is Screen.Account -> AccountScreen(
                     onBack = { nav.back() },
                     onOpenSettings = { nav.open(Screen.Settings) },
-                    mode = when (screen.mode) { "signup" -> ProfileMode.SIGN_UP; "signin" -> ProfileMode.SIGN_IN; else -> ProfileMode.OVERVIEW }
+                    mode = when (screen.mode) { "signup" -> ProfileMode.SIGN_UP; "signin" -> ProfileMode.SIGN_IN; else -> ProfileMode.OVERVIEW },
+                    onOpenLab = { nav.open(Screen.Lab(it)) }
                 )
                 }
 }

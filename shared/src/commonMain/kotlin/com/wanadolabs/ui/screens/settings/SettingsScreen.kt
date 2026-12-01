@@ -1,5 +1,8 @@
 package com.wanadolabs.ui.screens.settings
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import com.wanadolabs.ui.components.GlyphIcon
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -9,6 +12,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,10 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.di.AppModule
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
@@ -39,6 +45,7 @@ import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Border
+import com.wanadolabs.ui.mascot.PuffPortrait
 
 /** A real settings home lets learners shape the coaching instead of hiding preferences in lab chrome. */
 @Composable
@@ -49,49 +56,111 @@ fun SettingsScreen(onBack: () -> Unit) {
     var hapticsOn by remember { mutableStateOf(progress.hapticsOn) }
     var namesOn by remember { mutableStateOf(progress.namesOn) }
     val reduceMotion = Motion.reduced
-    WorkshopPage(maxWidth = 680.dp) {
+    WorkshopPage(maxWidth = 680.dp, showScrollCue = true) {
         WorkshopHeader("Settings", onBack)
-        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Txt("Guidance", Type.title)
-            SettingRow("Show Puff-Puff", "Puff-Puff appears during labs and explains what is happening.", puffPuffOn) {
+        SettingsGroup("Guidance") {
+            SettingRow(null, Ink.brand, "Show Puff-Puff", "Puff-Puff appears during labs and explains what is happening.", puffPuffOn) {
                 puffPuffOn = !puffPuffOn; progress.puffPuffOn = puffPuffOn
             }
-            SettingRow("Show new controls", "Puff-Puff introduces a control the first time it appears.", walkthroughsOn, enabled = puffPuffOn) {
+            SettingDivider()
+            SettingRow(Glyph.Sparkle, Ink.glowDark, "Show new controls", "Puff-Puff introduces a control the first time it appears.", walkthroughsOn, enabled = puffPuffOn) {
                 walkthroughsOn = !walkthroughsOn; progress.walkthroughsOn = walkthroughsOn
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Txt("Lab bench", Type.title)
-            SettingRow("Show part names", "Each part on the bench shows its name, like \"LED\" or \"Resistor\".", namesOn) {
+        SettingsGroup("Lab bench") {
+            SettingRow(Glyph.Tag, Ink.electricDark, "Show part names", "Each part on the bench shows its name, like \"LED\" or \"Resistor\".", namesOn) {
                 namesOn = !namesOn; progress.namesOn = namesOn
             }
-            SettingRow("Touch feedback", "Feel connections, dial clicks, and key lab outcomes.", hapticsOn) {
+            SettingDivider()
+            SettingRow(Glyph.Vibrate, Ink.mintDark, "Touch feedback", "Feel connections, dial clicks, and key lab outcomes.", hapticsOn) {
                 hapticsOn = !hapticsOn; progress.hapticsOn = hapticsOn
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Txt("Accessibility", Type.title)
-            SettingRow("Reduce motion", "Use still poses and simpler screen transitions.", reduceMotion) {
+        SettingsGroup("Accessibility") {
+            SettingRow(Glyph.Motion, Ink.ink2, "Reduce motion", "Use still poses and simpler screen transitions.", reduceMotion) {
                 Motion.reduce(!reduceMotion)
+            }
+        }
+        // Signing out changes where a learner's saved labs live, so it belongs with account
+        // preferences rather than beside the profile summary.
+        if (AppModule.auth.signedIn) {
+            SettingsGroup("Account") {
+                // Who is signed in is information, not a setting, so it has no switch. Signing out is an
+                // action row in the same group: full width, no chevron, in the destructive colour.
+                SettingInfoRow(Glyph.Profile, Ink.mintDark, "Signed in", AppModule.auth.account?.email.orEmpty())
+                SettingDivider()
+                SettingActionRow(Glyph.SignOut, "Sign out") {
+                    AppModule.auth.signOut()
+                    AppModule.userLabs.clear()
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SettingRow(title: String, detail: String, checked: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(Dim.radiusMd)
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Txt(title.uppercase(), Type.caption, Ink.muted, Modifier.padding(start = Space.xs))
+        Column(Modifier.fillMaxWidth().clip(shape).background(Ink.surface).border(Border.hairline, Ink.line, shape), content = content)
+    }
+}
+
+@Composable
+private fun SettingDivider() = Box(Modifier.fillMaxWidth().padding(start = Space.xl).height(Border.hairline).background(Ink.line.copy(alpha = .65f)))
+
+@Composable
+private fun SettingRow(icon: Glyph?, accent: androidx.compose.ui.graphics.Color, title: String, detail: String, checked: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(if (enabled) Ink.surface else Ink.canvasWarm).border(Border.hairline, Ink.line, shape)
+        Modifier.fillMaxWidth().background(Ink.surface)
+            .then(if (enabled) Modifier else Modifier.alpha(.45f))
             // A real switch to screen readers: its role and on/off state are announced, not just its text.
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onClick() }).padding(Space.lg),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)
     ) {
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(accent.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+            if (icon == null) PuffPortrait(Modifier.size(25.dp)) else GlyphIcon(icon, 16.dp, accent)
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            Txt(title, Type.bodyStrong, if (enabled) Ink.ink else Ink.muted)
+            Txt(title, Type.bodyStrong)
             // Never cut a description short; the card grows to fit it.
             Txt(detail, Type.caption, Ink.muted)
         }
         WorkshopSwitch(checked && enabled)
+    }
+}
+
+@Composable
+private fun SettingIcon(icon: Glyph, accent: androidx.compose.ui.graphics.Color) =
+    Box(Modifier.size(30.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(accent.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+        GlyphIcon(icon, 16.dp, accent)
+    }
+
+/** A row that only shows something, like the signed-in account. */
+@Composable
+private fun SettingInfoRow(icon: Glyph, accent: androidx.compose.ui.graphics.Color, title: String, detail: String) {
+    Row(
+        Modifier.fillMaxWidth().background(Ink.surface).padding(Space.lg),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        SettingIcon(icon, accent)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Txt(title, Type.bodyStrong)
+            Txt(detail, Type.caption, Ink.muted)
+        }
+    }
+}
+
+/** An action in a settings group: the whole row is the button. Actions get no chevron. */
+@Composable
+private fun SettingActionRow(icon: Glyph, title: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dim.row).background(Ink.surface)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = Space.lg, vertical = Space.md),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        SettingIcon(icon, Ink.brandDark)
+        Txt(title, Type.bodyStrong, Ink.brandDark, Modifier.weight(1f))
     }
 }

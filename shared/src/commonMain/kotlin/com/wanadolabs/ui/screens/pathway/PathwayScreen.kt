@@ -1,5 +1,7 @@
 package com.wanadolabs.ui.screens.pathway
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -71,7 +73,8 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
     WorkshopPage(
         header = { WorkshopHeader(if (LocalExpanded.current) look.nameForDisplay else "Workshop", onBack) },
         aside = if (hasLabs) ({ BenchOverview(field!!, look, done, next, onOpenLab) }) else null,
-        asideFirstWhenStacked = true
+        asideFirstWhenStacked = true,
+        showScrollCue = true
     ) {
         if (!hasLabs) {
             Txt("No labs are available at this bench yet.", Type.body)
@@ -137,10 +140,15 @@ private fun ChapterCard(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inline)
         ) {
             val allDone = done > 0 && done == labs.size
+            val inProgress = labs.any { it.id == nextLabId }
             Box(
-                Modifier.size(32.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(if (allDone) Ink.goodLight else Ink.paper2),
+                Modifier.size(32.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(when {
+                    allDone -> Ink.goodLight
+                    inProgress -> Ink.goodLight.copy(alpha = .52f)
+                    else -> Ink.paper2
+                }),
                 contentAlignment = Alignment.Center
-            ) { Txt(if (allDone) "✓" else number.toString().padStart(2, '0'), Type.formula, Ink.forest) }
+            ) { if (allDone) GlyphIcon(Glyph.Check, 16.dp, Ink.forest) else Txt(number.toString().padStart(2, '0'), Type.formula, Ink.forest) }
             Column(Modifier.weight(1f)) {
                 Txt(chapter.title, Type.bodyStrong)
                 Txt(if (done == 0) "${labs.size} labs" else "$done of ${labs.size} complete", Type.caption, Ink.muted)
@@ -158,7 +166,7 @@ private fun ChapterCard(
                 if (download > 0) Txt("${megabytes(download)} download · available offline after download", Type.caption, Ink.muted)
                 // One grouped list with hairlines between rows, rather than a stack of separate pills.
                 val group = RoundedCornerShape(Dim.radiusMd)
-                Column(Modifier.fillMaxWidth().clip(group).background(Ink.canvasWarm)) {
+                Column(Modifier.fillMaxWidth().clip(group).background(Ink.surface)) {
                     labs.forEachIndexed { i, lab ->
                         if (i > 0) Box(Modifier.fillMaxWidth().padding(start = Space.md).height(Border.hairline).background(Ink.line.copy(alpha = .6f)))
                         val stars = progress.stars(lab.id)
@@ -170,7 +178,18 @@ private fun ChapterCard(
                                 .padding(horizontal = Space.md, vertical = Space.sm),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inline)
                         ) {
-                            Txt(lab.order.toString().padStart(2, '0'), Type.formula, Ink.forest)
+                            // A node on the chapter's path: filled with a check when done, lit when it is next.
+                            Box(
+                                Modifier.size(30.dp).clip(CircleShape).background(when {
+                                    stars > 0 -> Ink.forest
+                                    isNext -> Ink.glow
+                                    else -> Ink.canvasWarm
+                                }).border(Border.hairline, if (stars > 0 || isNext) Color.Transparent else Ink.line, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (stars > 0) GlyphIcon(Glyph.Check, 14.dp, Ink.paper)
+                                else Txt(lab.order.toString(), Type.label, if (isNext) Ink.forestEdge else Ink.muted)
+                            }
                             Txt(lab.title, Type.bodyStrong, modifier = Modifier.weight(1f))
                             when {
                                 stars > 0 -> StarRow(stars, 17.dp)
