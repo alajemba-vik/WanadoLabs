@@ -51,6 +51,8 @@ import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopObject
 import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.components.BenchProgress
+import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.mascot.PuffPortrait
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -114,6 +116,7 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
             }
         }
         if (!wide) ProgressStats()
+        WorkshopsProgress()
         when {
             account != null -> {
                 val labs = AppModule.userLabs.labs
@@ -238,6 +241,40 @@ fun ProgressStats() {
         Stat(Glyph.Star, "${ids.sumOf { progress.stars(it) }}", "Stars", Ink.glowDark, Modifier.weight(1f))
         // A zero streak reads as a failure; a dash just means "not yet".
         Stat(Glyph.Flame, progress.streak().let { if (it == 0) "–" else "$it" }, "Streak", Ink.brandDark, Modifier.weight(1f))
+    }
+}
+
+/** How far the learner is in each workshop, with the stars earned there. */
+@Composable
+private fun WorkshopsProgress() {
+    val fields = AppModule.content.catalog?.fields.orEmpty().filter { it.active && it.labs.isNotEmpty() }
+    if (fields.isEmpty()) return
+    val progress = AppModule.progress
+    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        Txt("Workshops", Type.title, modifier = Modifier.padding(top = Space.sm))
+        fields.forEach { field ->
+            val look = BenchLook.forField(field.id)
+            val done = field.labs.count { progress.completed(it.id) }
+            val stars = field.labs.sumOf { progress.stars(it.id) }
+            WorkshopCard(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.sm),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    Box(Modifier.size(64.dp, 56.dp).clip(RoundedCornerShape(Dim.radiusMd)).background(look.tint), contentAlignment = Alignment.Center) {
+                        WorkshopArt(look.objectArt, Modifier.size(56.dp, 46.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                            Txt(look.nameForDisplay, Type.bodyStrong, modifier = Modifier.weight(1f))
+                            Txt("$stars of ${field.labs.size * 3}", Type.caption, Ink.glowDark)
+                            GlyphIcon(Glyph.Star, 12.dp, Ink.glowDark)
+                        }
+                        BenchProgress(done, field.labs.size, Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
     }
 }
 

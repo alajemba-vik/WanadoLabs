@@ -38,6 +38,9 @@ import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.data.isWeb
+import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopSwitch
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -56,8 +59,11 @@ fun SettingsScreen(onBack: () -> Unit) {
     var hapticsOn by remember { mutableStateOf(progress.hapticsOn) }
     var namesOn by remember { mutableStateOf(progress.namesOn) }
     val reduceMotion = Motion.reduced
-    WorkshopPage(maxWidth = 680.dp, showScrollCue = true) {
-        WorkshopHeader("Settings", onBack)
+    val wide = LocalExpanded.current
+    WorkshopPage(
+        maxWidth = 680.dp, showScrollCue = true, header = { WorkshopHeader("Settings", onBack) },
+        aside = if (wide) ({ AboutCard() }) else null
+    ) {
         SettingsGroup("Guidance") {
             SettingRow(null, Ink.brand, "Show Puff-Puff", "Puff-Puff appears during labs and explains what is happening.", puffPuffOn) {
                 puffPuffOn = !puffPuffOn; progress.puffPuffOn = puffPuffOn
@@ -71,9 +77,12 @@ fun SettingsScreen(onBack: () -> Unit) {
             SettingRow(Glyph.Tag, Ink.electricDark, "Show part names", "Each part on the bench shows its name, like \"LED\" or \"Resistor\".", namesOn) {
                 namesOn = !namesOn; progress.namesOn = namesOn
             }
-            SettingDivider()
-            SettingRow(Glyph.Vibrate, Ink.mintDark, "Touch feedback", "Feel connections, dial clicks, and key lab outcomes.", hapticsOn) {
-                hapticsOn = !hapticsOn; progress.hapticsOn = hapticsOn
+            // A browser has nothing to vibrate, so the switch only appears on phones.
+            if (!isWeb) {
+                SettingDivider()
+                SettingRow(Glyph.Vibrate, Ink.mintDark, "Touch feedback", "Feel connections, dial clicks, and key lab outcomes.", hapticsOn) {
+                    hapticsOn = !hapticsOn; progress.hapticsOn = hapticsOn
+                }
             }
         }
         SettingsGroup("Accessibility") {
@@ -94,6 +103,22 @@ fun SettingsScreen(onBack: () -> Unit) {
                     AppModule.userLabs.clear()
                 }
             }
+        }
+        if (!wide) AboutCard()
+    }
+}
+
+/** What the app is and how it is made: the same code on Android, iOS and the web. */
+@Composable
+private fun AboutCard() {
+    WorkshopCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                PuffPortrait(Modifier.size(36.dp))
+                Txt("About WanadoLabs", Type.bodyStrong)
+            }
+            Txt("A pocket workshop for learning electronics and PC building by doing: real parts, real mistakes, nothing to buy or break.", Type.caption, Ink.ink2)
+            Txt("Built once with Kotlin Multiplatform and Compose Multiplatform. The same app runs on Android, iOS and the web.", Type.caption, Ink.ink2)
         }
     }
 }
