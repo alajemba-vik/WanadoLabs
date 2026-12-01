@@ -19,7 +19,6 @@ captures
 node_modules/
 reference
 design
-tools
 .agents
 LABS.md
 PROMPTS.md

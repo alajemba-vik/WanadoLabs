@@ -1,96 +1,75 @@
-# WanadoLabs app code
+# WanadoLabs
 
-This project's app code is written to `SPEC.md`. Read "What has and has not been checked" before anything else.
+A pocket workshop for learning electronics and PC building by doing. You pick up real parts, plug them into a breadboard or a motherboard, and see what happens: an LED lights, a fuse blows, a PC boots or shows its debug lights. Puff-Puff, your lab guide, explains each step and what went wrong when something burns out. Nothing to buy and nothing to break.
 
-## What has and has not been checked
+One Kotlin Multiplatform codebase runs on **Android**, **iOS** and the **web** (WebAssembly). About **96% of the code is shared** in `commonMain`: the circuit simulator, the lab engine, every screen and every drawing on the bench.
 
-**Compiled and tested (39 tests pass)** with the Kotlin command-line compiler:
+Live web version: https://wanadolabs.web.app
 
-- `core/`: JSON reader, scene, conditions, lab runner, lab checker.
-- `fields/electronics/` except `render/`: breadboard model, net builder, circuit solver, field definition.
-- `data/model/`, `data/repository/ProgressRepository.kt`, `utils/`.
-- All 20 lab files: each one validates, and each one's recorded solution is replayed through the lab runner and reaches its goal (including all five variants of lab 16).
-- The pack manifest matches the files on disk, and the catalog lists every lab.
+## What's inside
 
-**Written but never compiled:** everything that uses Compose or a platform API. That is `App.kt`, `Bundled.kt`, `ui/`, `fields/electronics/render/`, `data/remote/`, `data/repository/ContentRepository.kt`, `di/`, `navigation/`, `androidMain/`, `wasmJsMain/`, `iosMain/` and `shared/build.gradle.kts`. A syntax-only pass found no parse errors, but expect a round of compile fixes (wrong imports, small API differences between library versions). None of it has been run, so layout and touch behaviour are untested.
-
-## Project layout
-
-| Module | What it is |
-|---|---|
-| `shared` | The whole app: engine, labs, data and every screen, in `commonMain`. Platform code is in `androidMain`, `wasmJsMain` and `iosMain`. |
-| `androidApp` | Android entry point. `MainActivity` hands the app context to `shared` and shows `App()`. Locked to landscape. |
-| `webApp` | Web entry point. Builds for WebAssembly only, so it needs a browser with WebAssembly garbage collection (current Chrome, Edge, Firefox and Safari). |
-| `iosApp` | Xcode project. Shows `MainViewController()` from `shared`. iPhone is landscape only. The iOS code has never been compiled. |
-| `tools/` | Python scripts that generate the lab files and the pack manifest. |
-| `firebase/public/packs` | The content packs: labs, part texts, pictures. |
-
-`shared` uses no extra libraries beyond what the wizard set up: Compose runtime, foundation, UI and resources. Downloads use each platform's built-in networking. Every version comes from `gradle/libs.versions.toml`.
+- **36 hands-on labs in two workshops.**
+  - *Electronics* (20 labs): power a breadboard, light an LED, choose a resistor, read colour bands, measure voltage and current with a multimeter, find faults and mix colours with an RGB LED.
+  - *Build a PC* (16 labs): seat the CPU, fit memory in pairs, wire the power supply, read the debug lights, add a graphics card and fix a PC that won't boot.
+- **A real simulator, not a slideshow.** Circuits are solved as they are built, so a missing resistor really burns the LED and the meter shows what the circuit is actually doing.
+- **A workbench that behaves like one.** Parts can rest anywhere on the mat. The multimeter has a working dial, sockets and probes. At the end of a lab, parts go back in their own drawers, as in a shared workshop.
+- **Lab Studio.** Describe a lab in your own words and your own AI writes it (Anthropic, OpenAI, Gemini, OpenRouter or a local Ollama model). WanadoLabs then checks the lab and replays its solution on the simulator before you see it, so every lab can be finished. Give it your own title, description and picture (a photo, or one drawn by your AI), then save it to your account. A recorded example shows the whole flow without any AI set up.
+- **Works offline.** Lab content ships in versioned packs bundled with the app; only new or updated packs are downloaded.
+- **Accounts are optional.** Progress is kept on the device. An account only syncs the labs you make in Lab Studio.
+- **Designed for every screen.** One column on a phone held upright, the parts rack down the side when it is turned, and a sidebar with a right-hand rail on a desktop browser. Reduced motion, screen-reader labels and haptics are supported.
 
 ## Run it
 
-1. Open the project in Android Studio and let Gradle sync.
-2. In the run configurations, delete any left over from before the fix (`WanaDoLabs.androidApp.androidTest`, `.unitTest`, `.main`). Keep `androidApp`, `iosApp` and `webApp [wasmJs]`.
-3. Android: run `androidApp` on a landscape emulator or phone.
-4. Web: run `webApp [wasmJs]`, or `./gradlew :webApp:wasmJsBrowserDevelopmentRun`.
-5. iOS (Mac with Xcode): run `iosApp`, or open `iosApp/iosApp.xcodeproj` in Xcode.
-6. Tests: `./gradlew :shared:allTests`. `LabFilesTest` runs with the Android host tests and reads `firebase/public/packs`.
+You need JDK 17 or newer. For iOS you also need a Mac with Xcode.
 
-If sync or the build fails, copy the first error into the chat rather than the whole log.
+| Target | How |
+|---|---|
+| Android | `./gradlew :androidApp:installDebug` with a device or emulator connected, or run `androidApp` from Android Studio. |
+| iOS | Open `iosApp/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme on a simulator or an iPhone. |
+| Web | `./gradlew :webApp:wasmJsBrowserDevelopmentRun`, then open the address it prints. You need a browser with WebAssembly garbage collection (current Chrome, Edge, Firefox or Safari). |
+| Tests | `./gradlew :shared:testAndroidHostTest` |
 
-Packs are served from `https://wanadolabs.web.app/packs` (`AppConfig.PACKS_BASE_URL`), and a copy is also bundled under `composeResources/files/packs`. A pack whose version matches the bundled copy is read from the app, so nothing is downloaded and it works offline; only new or updated packs are downloaded. Blank the URL to use only the bundled copy.
+The tests check every lab file and replay each lab's solution through the lab engine, so a lab that can no longer be finished fails the build. They also check the pack manifest, the catalog and the Lab Studio example.
 
-## Changing content
+## How it is built
 
-- Electronics labs are defined in `tools/make_labs.py` and PC Hardware labs in `tools/make_hardware_labs.py`. Run all three, in this order: `python3 tools/make_labs.py && python3 tools/make_hardware_labs.py && python3 tools/build_packs.py`. `make_labs.py` rewrites the catalog with electronics only, so skipping the hardware script drops that field from the app. `build_packs.py` rebuilds `manifest.json` and refreshes the bundled copy.
-- Never edit the JSON under `firebase/public/packs` or `composeResources/files/packs` by hand; the next rebuild overwrites it.
-- New pictures and sounds go under `firebase/public/packs/<pack>/<version>/` at the paths in `PROMPTS.md`, followed by `build_packs.py`.
-- Run the tests after any content change. A lab whose solution no longer reaches its goal fails `LabFilesTest`.
-
-## Fonts
-
-The app compiles and runs with system fonts. To use the real ones, ask the owner to download them from Google Fonts and save them in `shared/src/commonMain/composeResources/font/` with these names:
-
-`gabarito_bold.ttf`, `gabarito_extrabold.ttf`, `onest_regular.ttf`, `onest_medium.ttf`, `onest_semibold.ttf`, `onest_bold.ttf`, `pixelify_sans_bold.ttf`, `jetbrains_mono_medium.ttf`
-
-Then replace `InstallBundledFonts` in `Bundled.kt` with:
-
-```kotlin
-@Composable
-fun InstallBundledFonts() {
-    Fonts.display = FontFamily(Font(Res.font.gabarito_bold, FontWeight.Bold), Font(Res.font.gabarito_extrabold, FontWeight.ExtraBold))
-    Fonts.body = FontFamily(Font(Res.font.onest_regular, FontWeight.Normal), Font(Res.font.onest_medium, FontWeight.Medium),
-        Font(Res.font.onest_semibold, FontWeight.SemiBold), Font(Res.font.onest_bold, FontWeight.Bold))
-    Fonts.readout = FontFamily(Font(Res.font.pixelify_sans_bold, FontWeight.Bold))
-    Fonts.mono = FontFamily(Font(Res.font.jetbrains_mono_medium, FontWeight.Medium))
-}
+```
+shared/src/
+  commonMain/   the whole app
+    core/       lab engine: scene, conditions, lab runner, lab checker, simulator interface
+    fields/     one folder per workshop: electronics (breadboard, net builder, circuit solver)
+                and hardware (PC case, power and boot model), each with its own renderer
+    ui/         every screen, the bench view and camera, Puff-Puff, and the design system (theme/)
+    data/       content packs, progress, accounts and saved labs (Firebase REST, no SDK)
+    studio/     Lab Studio: the AI client and LabAuthor, which writes, checks and repairs labs
+  androidMain/  iosMain/  wasmJsMain/   small platform pieces: storage, networking,
+                                        picture picker, sound, haptics
+androidApp/  iosApp/  webApp/           thin entry points that show the shared App()
 ```
 
-with imports for `org.jetbrains.compose.resources.Font`, `androidx.compose.ui.text.font.FontFamily`, `androidx.compose.ui.text.font.FontWeight`, `com.wanadolabs.ui.theme.Fonts` and the generated `font` accessors.
+- **UI:** Compose Multiplatform for every screen and for the bench, which is drawn in millimetres on a Canvas and works the same on every platform.
+- **Platform code** uses `expect`/`actual` for the little that differs: files and preferences, HTTP, the photo picker (PHPicker on iOS, the system picker on Android, a file input on the web), audio and haptics.
+- **Content** is data, not code. Labs are JSON in versioned packs, generated by the scripts in `tools/`. To change a lab, edit `tools/make_labs.py` or `tools/make_hardware_labs.py`, then run:
 
-## Accounts, My labs and Lab Studio
+  ```
+  python3 tools/make_labs.py && python3 tools/make_hardware_labs.py && python3 tools/build_packs.py
+  ```
 
-Signing up is optional. An account only exists so labs a person makes in **Lab Studio** (web only) are saved and appear under **My labs** on every device. Lab Studio uses the person's own AI: Claude (default model `claude-opus-5-5`) or any OpenAI-compatible API. Their key is stored only in their browser and sent only to that provider.
+  and run the tests. Never edit the pack JSON by hand; the next rebuild overwrites it.
+- **Lab Studio** sends the person's request to their chosen AI together with what the app knows about the workshop: its parts, sockets, the facts its simulator reports and the bundled labs as examples. The answer is validated with the same checker the bundled labs use, and its solution is replayed on the simulator. Problems go back to the AI to fix, up to three times. The person's API key stays on their device and is sent only to their provider.
+- **Accounts and saved labs** use Firebase Authentication and Firestore over their REST APIs; the rules are in `firebase/firestore.rules`. The Firebase key in `AppConfig.kt` is a public web key; access is controlled by those rules.
 
-With the two Firebase values blank, accounts and My labs are hidden; Lab Studio still works on the web without saving.
+## Project layout
 
-How a lab is made: `studio/LabAuthor.kt` builds the AI's instructions from what the app already knows (each field's part types, sockets, the facts its simulator reports, and every bundled lab of that field as examples), asks the AI, then runs `LabCheck` and replays the lab's solution. Problems go back to the AI to fix, up to three times, so a person only sees a lab that can be finished. Tests: `StudioTest`.
+| Path | What it is |
+|---|---|
+| `shared` | The app: engine, workshops, data and every screen. |
+| `androidApp` | Android entry point. |
+| `iosApp` | Xcode project for iOS. |
+| `webApp` | WebAssembly entry point for the browser. |
+| `firebase` | Hosting for the web app and content packs, and the Firestore rules. |
+| `tools` | Scripts that generate the labs, build the packs and deploy the site. |
 
-## Where this code differs from SPEC.md
+## Licence
 
-Finish or change these; do not assume they are done.
-
-- **Dependency injection, navigation and view models are hand-written** (`di/AppModule.kt`, `navigation/Navigator.kt`, plain state-holder classes) to keep the dependency list short. The package layout matches the spec, so libraries can replace them later.
-- **Parts are drawn in code**, including the resistor and LED. Only the battery and bench use photos. Photo support for other parts is not written.
-- **Puff-Puff stays at its home spot.** It changes pose, bobs and speaks, but does not glide to parts or move out of the way of a drag.
-- **Name tags do not avoid each other.**
-- **No sounds.** Haptics fire on a successful snap only.
-- **The multimeter dial changes mode on tap**, not by turning. The potentiometer turns by dragging sideways across it.
-- **No confetti or camera bloom on success**; the result sheet appears directly.
-- **"What if" prompts** appear as Puff-Puff's line after a lab is complete; nothing tracks whether they were tried.
-- **No Android system back handling**; use the on-screen back buttons.
-- **Web keeps downloaded packs in memory** for the session (see `Platform.wasmJs.kt`).
-- **The app now writes to Firebase** (accounts and each person's own labs), against section 13's "nothing in the app writes to Firebase". It uses Firebase's REST APIs, so there is still no Firebase SDK.
-- **Accessibility:** controls have labels, but the bench does not yet expose a text summary of its state.
-- **The system font scale and reduced-motion setting are not read.**
-- Lab positions follow `tools/make_labs.py`, which differs from `LABS.md` in a few holes (noted at the top of `LABS.md`).
+MIT. See [LICENSE](LICENSE).
