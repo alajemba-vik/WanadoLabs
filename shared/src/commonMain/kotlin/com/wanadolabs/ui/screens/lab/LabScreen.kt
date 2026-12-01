@@ -110,6 +110,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.runtime.SideEffect
 
+/** Width of the guide panel on a wide screen; the bench keeps this strip clear. */
+private val DESKTOP_GUIDE_WIDTH = 380.dp
+
 /** Lab ids that start with this are the person's own labs (see UserLabsRepository), not catalog labs. */
 const val USER_LAB_PREFIX = "user:"
 
@@ -197,7 +200,8 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
     var controlsOpen by remember(model) { mutableStateOf(false) }
     var focusWorkshop by remember(model) { mutableStateOf(false) }
     var prompt by remember(model) { mutableStateOf<LabPrompt?>(null) }
-    val requestLeave = { if (ui.completed) onBack() else prompt = LabPrompt.Leave }
+    // Only ask before leaving when there is something to lose.
+    val requestLeave = { if (ui.completed || !model.touched) onBack() else prompt = LabPrompt.Leave }
     // Always enabled: App's handler stands aside for labs, so anything this one ignores falls through to
     // the system and closes the app. Back peels off the topmost layer first.
     PlatformBackHandler(enabled = true) {
@@ -250,7 +254,9 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
         BenchView(model, meterAccess, reserveGuideSpace = reserveGuide, sideGuideWidth = sideGuideWidth, safe = safe, topReserved = topReserved)
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val narrow = maxWidth < 680.dp
-            val guideHeight = ((maxHeight - Dim.tray - 76.dp) * .48f).coerceAtLeast(82.dp)
+            // A question needs room for its answers and the explanation that follows; a desktop has the room.
+            val share = (if (narrow) .48f else .62f) + (if (ui.options.isNotEmpty()) .16f else 0f)
+            val guideHeight = ((maxHeight - Dim.tray - 76.dp) * share).coerceAtLeast(82.dp)
             Column(Modifier.fillMaxSize()) {
                 Column(Modifier.onGloballyPositioned { c ->
                     topReserved = with(density) { (c.positionInRoot().y + c.size.height).toDp() }
@@ -274,7 +280,8 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                     }
                     }
                     if (instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed) {
-                        LabTools(model, ui, instrument)
+                        // Sideways, the guide sits over the left of the screen: the readout moves to its right.
+                        LabTools(model, ui, instrument, Modifier.padding(start = if (guideOnSide && guideVisible) sideGuideCard + Space.md else 0.dp))
                     }
                 }
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -286,7 +293,9 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                     SideEffect {
                         rackEnd = if (side) com.wanadolabs.ui.bench.TRAY_SIDE_WIDTH else 0.dp
                         reserveGuide = narrow && !focusWorkshop
-                        sideGuideWidth = if (side) sideGuide + Space.md * 2 else 0.dp
+                        // On a desktop the guide is a panel at the left; the bench frames its work beside it, so
+                        // the card never covers the part a step is about.
+                        sideGuideWidth = if (side) sideGuide + Space.md * 2 else if (!narrow && !focusWorkshop) DESKTOP_GUIDE_WIDTH + Space.md * 2 else 0.dp
                     }
                     val showGuide = !model.detailOpen && ui.text.isNotBlank() && !(ui.completed && !model.resultDismissed)
                     RotateHint(
@@ -297,7 +306,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                     SideEffect { guideOnSide = side; guideVisible = showGuide; sideGuideCard = sideGuide }
                     if (!side) LabGuideOverlay(
                         model, ui,
-                        maxCardWidth = if (narrow) 440.dp else 380.dp,
+                        maxCardWidth = if (narrow) 440.dp else DESKTOP_GUIDE_WIDTH,
                         maxCardHeight = guideHeight,
                         // Reserve the parts tray plus a deliberate gap, so the guide never looks like it
                         // is resting on the tray.
@@ -387,9 +396,9 @@ private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LabTools(vm: LabViewModel, ui: LabUi, instrument: Instrument?) {
+private fun LabTools(vm: LabViewModel, ui: LabUi, instrument: Instrument?, modifier: Modifier = Modifier) {
     FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
+        modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
         horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
@@ -487,8 +496,10 @@ private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBa
     val still = Motion.reduced
     val amount by animateFloatAsState(if (shown || still) 1f else 0f, tween(if (still) 0 else 215))
     val expanded = LocalExpanded.current
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(Modifier.matchParentSize().background(Ink.ink.copy(alpha = 0.60f)).pointerInput(Unit) { detectTapGestures { } })
+    // The finished build stays in view behind a light veil: the lit LED or the booted PC is the reward, so
+    // the result sits at the side on a desktop and at the foot of the screen on a phone, not over the middle.
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (expanded) Alignment.CenterEnd else Alignment.BottomCenter) {
+        Box(Modifier.matchParentSize().background(Ink.ink.copy(alpha = if (expanded) .12f else .24f)).pointerInput(Unit) { detectTapGestures { } })
         val sideways = maxWidth > maxHeight && maxHeight < 560.dp
         val sheet = Modifier.safeDrawingPadding().padding(Space.lg)
             .widthIn(max = when { sideways -> 760.dp; expanded -> PANEL_WIDTH_EXPANDED; else -> 470.dp }).fillMaxWidth()

@@ -166,9 +166,11 @@ internal fun LabConfirmation(prompt: LabPrompt, cancel: () -> Unit, confirm: () 
             else "Your current build on the bench will be lost. Any stars you already earned are kept.",
             Type.body, Ink.ink2
         )
+        // The safe choice is the main button; the one that throws work away is the quiet one, so a hurried
+        // tap keeps the build.
         DialogActions(
-            primary = if (restarting) "Restart" else "Leave", onPrimary = confirm,
-            secondary = "Keep building", onSecondary = cancel, destructive = true
+            primary = "Keep building", onPrimary = cancel,
+            secondary = if (restarting) "Restart" else "Leave", onSecondary = confirm
         )
     }
 }

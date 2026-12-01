@@ -64,7 +64,11 @@ class LabRunner(
 
     val instruction: String
         get() {
-            val s = currentStep ?: return if (completed) "" else lab.goalSay
+            // Every step done but the goal not met yet (a part one hole off, so the LED stays dark): never go
+            // quiet, or the learner is left with no idea what is missing.
+            val s = currentStep ?: return if (completed) "" else lab.goalSay.ifBlank {
+                "Almost there: the bench isn't showing \"${lab.goalLabel}\" yet. Check where your last part went against the step, then adjust it."
+            }
             return if (s.kind == "pick") s.rounds.getOrNull(roundIndex)?.say ?: s.say else s.say
         }
 

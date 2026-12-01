@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.TappableMascot
@@ -139,7 +140,10 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
         if (current) review = null
         scroll.scrollTo(0)
     }
-    val text = if (current) ui.text else model.lab.steps.getOrNull(viewed)?.let { step ->
+    // Once a question is answered, bring its explanation into view.
+    LaunchedEffect(ui.step, ui.chosen) { if (ui.chosen != null) scroll.animateScrollTo(scroll.maxValue) }
+    val tryThis = if (current && ui.completed) model.lab.whatIf.takeIf { it.isNotBlank() && it != model.lab.learned } else null
+    val text = if (current && ui.completed) "Nicely done. The bench is still live, so keep experimenting." else if (current) ui.text else model.lab.steps.getOrNull(viewed)?.let { step ->
         step.say.ifBlank { step.rounds.firstOrNull()?.say.orEmpty() }
     }.orEmpty()
     val canHint = current && !ui.completed && model.hintCount > 0
@@ -150,7 +154,7 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     // outer card's maximum height to trickle down through its Column.
     // The reading area leaves room for the header row and the action row (Previous, Hint, Continue), each one
     // touch target tall, plus the card's padding and dividers, so the actions are never pushed out of the card.
-    val readingHeight = (cardMax - Dim.touch * 2 - HANDLE_STRIP - Space.xl - Space.sm).coerceAtLeast(Dim.touch)
+    val readingHeight = (cardMax - Dim.touch * 2 - HANDLE_STRIP - Space.xl - Space.sm - Space.md).coerceAtLeast(Dim.touch)
 
     Box(
         placement.width(width).then(if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier.heightIn(max = maxCardHeight))
@@ -195,6 +199,7 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                     when {
                         !current -> "Review step ${viewed + 1}"
                         ui.completed -> "Lab complete"
+                        ui.step >= ui.totalSteps -> "Almost there"
                         // Do not advertise the finish line while someone is concentrating on a
                         // physical task. The next actionable step is all they need right now.
                         else -> "Step ${viewed + 1}"
@@ -225,6 +230,12 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                     if (reviewed.why.isNotBlank()) Txt(reviewed.why, Type.caption, Ink.ink2)
                 }
                 if (current) {
+                    // The answers come straight under the question; the explanation follows them, so choosing
+                    // never pushes the answers out of the card.
+                    if (ui.options.isNotEmpty()) {
+                        Spacer(Modifier.height(Space.xs))
+                        AnswerChoices(ui.options, ui.chosen, ui.answer) { index -> model.answer(ui.step, index) }
+                    }
                     // An answered prediction keeps its explanation for as long as the step is open, instead of
                     // the five-second reaction other feedback gets.
                     val why = if (ui.chosen != null) model.lab.steps.getOrNull(ui.step)?.why.orEmpty() else ""
@@ -257,24 +268,30 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                             Txt(model.hintText, Type.caption, Ink.forest)
                         }
                     }
+                    // The lab's "what if" is an invitation, so it is labelled as one rather than read as an order.
+                    if (tryThis != null) Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.canvasWarm)
+                            .border(Border.hairline, Ink.line, RoundedCornerShape(Dim.radiusSm)).padding(Space.sm),
+                        verticalArrangement = Arrangement.spacedBy(Space.xxs)
+                    ) {
+                        Txt("TRY THIS", Type.label, Ink.forest)
+                        Txt(tryThis, Type.caption, Ink.ink)
+                    }
                     if (ui.completed && ui.tidyLeft >= 0) TidyUp(ui.tidyLeft)
                     if (ui.checks.isNotEmpty()) {
                         CheckProgress(ui.checks, ui.testedChecks, ui.liveChecks)
-                    }
-                    if (ui.options.isNotEmpty()) {
-                        Spacer(Modifier.height(Space.xs))
-                        AnswerChoices(ui.options, ui.chosen, ui.answer) { index -> model.answer(ui.step, index) }
                     }
                     // Tapping a part always offers to learn about it, even while Puff-Puff is explaining something.
                     if (info != null) GuideAction("About ${info.name}", model::openPartDetails)
                 }
             }
-            if (viewed > 0 || !current || canHint || ui.canContinue) {
+            val canGoBack = viewed > 0 && !(current && ui.completed)
+            if (canGoBack || !current || canHint || ui.canContinue) {
                 Box(Modifier.fillMaxWidth().padding(top = Space.sm).height(Border.hairline).background(Ink.line.copy(alpha = .70f)))
                 // Breathing room above and below the actions, so a filled action (Continue) never touches the
                 // divider or the card's edge.
                 Row(Modifier.fillMaxWidth().padding(top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                    if (viewed > 0) GuideAction("Previous", { review = viewed - 1 })
+                    if (canGoBack) GuideAction("Previous", { review = viewed - 1 })
                     Spacer(Modifier.weight(1f))
                     if (!current) {
                         if (viewed + 1 < ui.step) GuideAction("Next", { review = viewed + 1 })
@@ -282,9 +299,8 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                     } else if (!ui.completed) {
                         if (canHint && model.hintOpen && model.hasAnotherHint) GuideAction("Another hint", model::anotherHint)
                         if (canHint) GuideAction(if (model.hintOpen) "Hide hint" else "Hint", model::toggleHint)
-                        // Continue remains a text action so this compact card never becomes a button panel.
-                        // Its warmer treatment and right-edge position still make the next move obvious.
-                        if (ui.canContinue) GuideAction("Continue", { model.continueStep(ui.step) }, emphasized = true)
+                        // Continue is the one thing to do next, so it is the primary button, sized to its label.
+                        if (ui.canContinue) PushButton("Continue", { model.continueStep(ui.step) }, fillOnCompact = false)
                     }
                 }
             }
@@ -326,7 +342,7 @@ private val HANDLE_STRIP = 20.dp
 /** Short quiz answers become compact keys; longer answers remain easy-to-read full rows. */
 @Composable
 private fun AnswerChoices(options: List<String>, chosen: Int?, answer: Int, choose: (Int) -> Unit) {
-    val grid = options.size in 2..4 && options.all { it.length <= 20 }
+    val grid = (options.size == 2 || options.size == 4) && options.all { it.length <= 20 }
     if (grid) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             options.chunked(2).forEachIndexed { row, pair ->

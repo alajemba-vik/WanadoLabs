@@ -82,6 +82,8 @@ class LabViewModel(
     var warningFeedback by mutableStateOf(0); private set
     var hintText by mutableStateOf(""); private set
     var hintOpen by mutableStateOf(false); private set
+    /** True once the learner has done anything on this run, so leaving would lose something. */
+    var touched = false; private set
     private var puffPuffDismissed by mutableStateOf(false)
     var time = 0f; private set
 
@@ -106,10 +108,10 @@ class LabViewModel(
                 // newcomer's first touch is a part, within seconds. Puff-Puff only steps in for
                 // something genuinely new, like a measuring tool.
                 lab.instrument?.type == "multimeter" && !progress.hasSeenCoach("instrument-multimeter") -> startCoach("instrument-multimeter", listOf(
-                    CoachPrompt("Use the multimeter", "Tap its dial to choose a mode, then connect the probes. The reading appears on the meter itself.", "focus", "Got it")
+                    CoachPrompt("Use the multimeter", "Tap the dial to choose what to measure, then drag each probe by its tip onto the circuit. The reading shows on the meter's screen.", "focus", "Got it")
                 ))
                 lab.instrument != null && !progress.hasSeenCoach("instrument-${lab.instrument.type}") -> startCoach("instrument-${lab.instrument.type}", listOf(
-                    CoachPrompt("Check your readings", "Tap the readout above the bench to see the simulated measurements.", "focus", "Got it")
+                    CoachPrompt("Watch the readout", "The strip above the bench shows what the build is doing as you work. Tap its arrow to tuck it away.", "focus", "Got it")
                 ))
             }
         }
@@ -124,7 +126,7 @@ class LabViewModel(
     fun restart() {
         runner.start()
         selected = null; detailOpen = false; spotlightPart = null; showNets = false; resultDismissed = false; recorded = false; tidyNeeded = false; tidyDone = false
-        hintText = ""; hintOpen = false
+        hintText = ""; hintOpen = false; touched = false
         smoke.clear(); flashes.clear()
         lastSeq = runner.messageSeq; reactionAt = -100f; lastFocusKey = ""
         lastLabelStep = -1
@@ -170,17 +172,29 @@ class LabViewModel(
         } else refocus(snap = true)
     }
 
-    private fun focusRect(): RectMm = when {
-        runner.completed -> lab.overview
-        else -> runner.currentStep?.focus ?: lab.overview
-    } ?: renderer.workspaceBounds
+    private fun focusRect(): RectMm {
+        val r = when {
+            runner.completed -> lab.overview
+            else -> runner.currentStep?.focus ?: lab.overview
+        } ?: renderer.workspaceBounds
+        // Keep what must stay readable (the meter's display) inside the frame.
+        val keep = renderer.keepInView(runner.scene) ?: return r
+        val x0 = minOf(r.x, keep.x); val y0 = minOf(r.y, keep.y)
+        return RectMm(x0, y0, maxOf(r.x + r.w, keep.x + keep.w) - x0, maxOf(r.y + r.h, keep.y + keep.h) - y0)
+    }
+
+    /**
+     * How far a step may zoom in on its own. Close enough to see the holes it is about, never so close that
+     * the learner loses where they are on the bench: zooming further is theirs to choose.
+     */
+    private fun stepZoomCap(): Float = if (overviewScale > 0f) overviewScale * 2.6f else Float.MAX_VALUE
 
     private fun refocus(snap: Boolean = false) {
         if (entryOverview) return
         val key = "${runner.stepIndex}/${runner.completed}"
         if (key == lastFocusKey || viewW <= 0f) return
         lastFocusKey = key
-        camera.fit(focusRect(), viewW, viewH, pad, snap || Motion.reduced)
+        camera.fit(focusRect(), viewW, viewH, pad, snap || Motion.reduced, cap = stepZoomCap())
     }
 
     fun focusTask() { entryOverview = false; lastFocusKey = ""; refocus() }
@@ -296,18 +310,19 @@ class LabViewModel(
 
     // ---- Events from the screen --------------------------------------------------------------
 
-    fun place(partId: String, anchor: String): Boolean = runner.place(partId, anchor).also { refresh() }
-    fun setPin(partId: String, pin: String, socket: String?): Boolean = runner.setPin(partId, pin, socket).also { refresh() }
-    fun rest(partId: String, at: Map<String, com.wanadolabs.core.scene.PointMm>): Boolean = runner.rest(partId, at).also { refresh() }
+    fun place(partId: String, anchor: String): Boolean { touched = true; return runner.place(partId, anchor).also { refresh() } }
+    fun setPin(partId: String, pin: String, socket: String?): Boolean { touched = true; return runner.setPin(partId, pin, socket).also { refresh() } }
+    fun rest(partId: String, at: Map<String, com.wanadolabs.core.scene.PointMm>): Boolean { touched = true; return runner.rest(partId, at).also { refresh() } }
     fun notice(text: String, kind: String) { runner.tell(text, kind); refresh() }
     fun toTray(partId: String) {
+        touched = true
         runner.toTray(partId)
         if (selected == partId) { selected = null; detailOpen = false; spotlightPart = null }
         refresh()
     }
-    fun act(partId: String, action: ActionKind, value: Double = 1.0) { runner.act(partId, action, value); refresh() }
-    fun answer(step: Int, option: Int) { if (runner.stepIndex == step) runner.answer(option); refresh() }
-    fun pick(target: String) { runner.pick(target); refresh() }
+    fun act(partId: String, action: ActionKind, value: Double = 1.0) { touched = true; runner.act(partId, action, value); refresh() }
+    fun answer(step: Int, option: Int) { touched = true; if (runner.stepIndex == step) runner.answer(option); refresh() }
+    fun pick(target: String) { touched = true; runner.pick(target); refresh() }
     fun recover(index: Int) { runner.recoverOptions().getOrNull(index)?.let { runner.recover(it) }; refresh() }
     fun toggleHint() {
         hintOpen = !hintOpen
