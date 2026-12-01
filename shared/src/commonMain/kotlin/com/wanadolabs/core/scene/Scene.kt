@@ -9,15 +9,22 @@ class Part(val id: String, val type: String) {
     /** Connector name to the socket it sits in, or null when that connector is free. */
     val pins: MutableMap<String, String?> = LinkedHashMap()
     var inTray: Boolean = true
+    /**
+     * Where connectors that are in no socket lie on the bench, in millimetres. A part put down on the mat
+     * (not in a socket and not in the tray) keeps its place here, like a part left lying on a real bench.
+     */
+    val loose: MutableMap<String, PointMm> = LinkedHashMap()
     /** Fixed parts cannot be moved by the learner (the battery). */
     var fixed: Boolean = false
 
     fun flag(key: String): Boolean = (num[key] ?: 0.0) != 0.0
     fun allPinsSet(): Boolean = pins.values.all { it != null }
     fun placed(): Boolean = !inTray && allPinsSet()
+    /** Out of the tray but in no socket at all: lying on the bench. */
+    fun loose(): Boolean = !inTray && pins.isNotEmpty() && pins.values.all { it == null }
 
     fun copy(): Part = Part(id, type).also {
-        it.num.putAll(num); it.str.putAll(str); it.pins.putAll(pins); it.inTray = inTray; it.fixed = fixed
+        it.num.putAll(num); it.str.putAll(str); it.pins.putAll(pins); it.inTray = inTray; it.fixed = fixed; it.loose.putAll(loose)
     }
 }
 

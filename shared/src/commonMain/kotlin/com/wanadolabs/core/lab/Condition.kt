@@ -76,7 +76,8 @@ fun Cond.eval(c: CondContext): Boolean = when (this) {
     is Cond.Placed -> c.scene.parts.any { p ->
         (p.id == what || p.type == what) && p.placed() && (at.isEmpty() || p.pins.values.filterNotNull().toSet() == at.toSet())
     }
-    is Cond.Removed -> c.scene.part(id)?.inTray ?: true
+    // Off the board counts as removed, whether it went back to the tray or is lying on the bench.
+    is Cond.Removed -> c.scene.part(id)?.let { it.inTray || it.pins.values.all { pin -> pin == null } } ?: true
     is Cond.Joined -> c.field.joined(c.scene, a, b)
     is Cond.Event -> name in c.events
     is Cond.ProbesOn -> {

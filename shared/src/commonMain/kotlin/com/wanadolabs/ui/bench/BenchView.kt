@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.bench
 
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -77,6 +79,7 @@ private class DragState {
     var trayScroll = 0f
     var trayScrollAtDown = 0f
     var trayScrolling = false
+    var trayPrimed = false
     var placement: Grab? = null
     var placementStep: Int = -1
     var snap: PlacementSnap? = null
@@ -101,14 +104,15 @@ internal fun trayOnSide(width: Dp, height: Dp): Boolean = width > height && heig
  * (scrolls up and down). Everything that asks "is this point in the tray?" or "where does part i sit?"
  * goes through here, so both layouts behave the same.
  */
-private class Tray(val size: Size, val side: Boolean, val thickness: Float, val dp: Float) {
+private class Tray(val size: Size, val side: Boolean, val thickness: Float, val dp: Float, val lead: Float = 0f) {
+    // [lead]: down the side, the rack starts below the lab's top bar so none of it hides behind it.
     /** Space each part gets along the rack. */
     val slot = if (side) 92 * dp else 112 * dp
-    val length get() = if (side) size.height else size.width
+    val length get() = if (side) size.height - lead else size.width
     /** The part of the canvas the bench itself can use. */
     val work get() = if (side) Size(size.width - thickness, size.height) else Size(size.width, size.height - thickness)
     fun contains(p: Offset) = if (side) p.x >= size.width - thickness else p.y >= size.height - thickness
-    fun along(p: Offset) = if (side) p.y else p.x
+    fun along(p: Offset) = if (side) p.y - lead else p.x
     fun cross(p: Offset) = if (side) p.x else p.y
     /** True when a drag that started in the rack is moving along it, so it scrolls the rack. */
     fun isScroll(pos: Offset, down: Offset) = contains(pos) && abs(along(pos) - along(down)) > abs(cross(pos) - cross(down))
@@ -120,11 +124,17 @@ private class Tray(val size: Size, val side: Boolean, val thickness: Float, val 
         val end = if (side) size.width else size.height
         return cross(p) >= end - rackDepth(count) - 6 * dp && abs(along(p) - length / 2) <= rackLength(count) / 2
     }
+    /** Which compartment a point over the rack is in (the nearest one when it is between two). */
+    fun slotAt(p: Offset, count: Int, scroll: Float): Int {
+        val content = slot * count
+        val start = if (content <= length - 32 * dp) (length - content) / 2 else 16 * dp - scroll
+        return kotlin.math.floor((along(p) - start) / slot).toInt().coerceIn(0, max(0, count - 1))
+    }
     fun slotCenter(i: Int, count: Int, scroll: Float): Offset {
         val content = slot * count
         val start = if (content <= length - 32 * dp) (length - content) / 2 else 16 * dp - scroll
         val a = start + slot * (i + 0.5f)
-        return if (side) Offset(size.width - thickness / 2, a - 6 * dp) else Offset(a, size.height - thickness / 2 + 1 * dp)
+        return if (side) Offset(size.width - thickness / 2, lead + a - 4 * dp) else Offset(a, size.height - thickness / 2 - 4 * dp)
     }
 }
 
@@ -152,12 +162,16 @@ fun BenchView(
     val endPx = with(density) { safe.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr).toPx() }
     val bottomPx = with(density) { safe.calculateBottomPadding().toPx() }
     val topPx = with(density) { maxOf(topReserved, safe.calculateTopPadding()).toPx() }
+    // The touch handler below lives as long as the lab, so it reads the insets through this, not the
+    // values from the first frame: a stale top inset put the rack's touch targets far from where it is drawn.
+    val insets = androidx.compose.runtime.rememberUpdatedState(floatArrayOf(endPx, bottomPx, topPx))
     fun tray(size: Size): Tray {
-        val inner = Size(size.width - endPx, size.height - bottomPx)
+        val (end, bottom, top) = insets.value
+        val inner = Size(size.width - end, size.height - bottom)
         val side = trayOnSide((inner.width / dp).dp, (inner.height / dp).dp)
-        return Tray(inner, side, if (side) sidePx else trayPx, dp)
+        return Tray(inner, side, if (side) sidePx else trayPx, dp, lead = if (side) top else 0f)
     }
-    fun trayCount() = vm.runner.scene.parts.count { it.inTray && !it.fixed }
+    fun trayCount() = homes(vm).size
     fun views(size: Size): List<PartView> = buildViews(vm, tray(size), dp, drag)
 
     fun commit(grab: Grab, socket: String) {
@@ -183,6 +197,21 @@ fun BenchView(
     }
     Canvas(
         modifier.fillMaxSize().clipToBounds().onSizeChanged { canvasSize = it }
+            // Mouse wheel and trackpad pinch (which browsers report as a wheel) zoom around the pointer.
+            .pointerInput(vm) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type != PointerEventType.Scroll) continue
+                        val change = event.changes.firstOrNull() ?: continue
+                        val dy = change.scrollDelta.y
+                        if (dy != 0f && dy.isFinite()) {
+                            vm.camera.zoomBy(kotlin.math.exp(-dy.coerceIn(-10f, 10f) * 0.12f), change.position)
+                            change.consume()
+                        }
+                    }
+                }
+            }
             .pointerInput(vm) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -279,16 +308,29 @@ fun BenchView(
                                 drag.placementStep = vm.runner.stepIndex
                             }
                         }
-                        else when (g) {
+                        else if (!drag.trayScrolling) when (g) {
                             is Grab.Whole -> {
                                 val c = drag.candidate
-                                if (!g.fromTray && t.canDrop(drag.pos, trayCount())) vm.toTray(g.part.id)
-                                else if (c != null) commit(g, c)
+                                val overRack = t.canDrop(drag.pos, trayCount())
+                                when {
+                                    overRack && !g.fromTray -> putAway(vm, g.part, t, drag)
+                                    overRack -> {}
+                                    c != null -> commit(g, c)
+                                    // Nowhere to plug in: it is put down on the bench where it was let go.
+                                    else -> restWhole(vm, g, drag.pos)
+                                }
                             }
                             is Grab.Pin -> {
                                 val c = drag.candidate
-                                if (!g.fromTray && g.part.type != "meter" && t.canDrop(drag.pos, trayCount())) vm.toTray(g.part.id)
-                                else if (c != null) commit(g, c)
+                                val overRack = t.canDrop(drag.pos, trayCount())
+                                when {
+                                    overRack && !g.fromTray && g.part.type != "meter" -> {
+                                        if (!putAway(vm, g.part, t, drag)) lifted?.let { (lead, socket) -> vm.setPin(lead.part.id, lead.pin, socket) }
+                                    }
+                                    overRack || t.contains(drag.pos) -> lifted?.let { (lead, socket) -> vm.setPin(lead.part.id, lead.pin, socket) }
+                                    c != null -> commit(g, c)
+                                    else -> restLead(vm, g, drag.pos)
+                                }
                             }
                             else -> {}
                         }
@@ -314,6 +356,7 @@ fun BenchView(
             ?.takeIf { vm.field.socketPos(scene.workspace, it) != null }
 
         fun drawBase(camera: Camera) {
+            drawMatGrid(camera)
             with(vm.renderer) {
                 drawWorkspace(camera, scene, ctx)
                 if (vm.showNets) drawConnections(camera, scene, ctx)
@@ -352,7 +395,7 @@ fun BenchView(
 
         if (vm.namesOn) {
             val occupied = mutableListOf<Rect>()
-            for (v in placed) tag(vm.renderer.tagName(v.part, vm.lab.hideValues), v.bounds, ctx, dp, occupied)
+            for (v in placed) tag(vm.renderer.tagName(v.part, vm.lab.hideValues), v.bounds, ctx, dp, occupied, topPx + 4 * dp)
         }
 
         // The parts rack has its own surface without creating a full-width screen bar.
@@ -368,7 +411,7 @@ fun BenchView(
                 val radius = 48 * dp
                 val lens = Camera().also { it.copyFrom(cam); it.scale = cam.scale * 2f; val mm = cam.toMm(focus); it.cx = mm.x.toFloat(); it.cy = mm.y.toFloat(); it.ox = center.x; it.oy = center.y }
                 clipPath(Path().apply { addOval(Rect(center, radius)) }) {
-                    drawRect(BenchWoodColor)
+                    drawRect(BenchMat)
                     drawBase(lens)
                     with(vm.renderer) {
                         for (layer in renderLayers) for (o in placed) if (partRenderLayer(o.part) == layer) {
@@ -391,6 +434,73 @@ private fun Grab?.partForPlacement(): Part? = when (this) {
     is Grab.Whole -> part
     is Grab.Pin -> part
     else -> null
+}
+
+/**
+ * The parts cabinet: a drawer for every part that began the lab in it, and for anything put away since,
+ * grouped by kind (all resistors together, then LEDs, then wires...) the way a workshop sorts its stock.
+ */
+private fun homes(vm: LabViewModel): List<Part> {
+    val parts = vm.runner.scene.parts.filter { !it.fixed && it.type != "meter" && (it.inTray || vm.runner.startedInTray(it.id)) }
+    // Kinds the lab started with keep their place; a kind put away later gets new drawers at the end,
+    // so nothing already in the cabinet moves.
+    val rank = LinkedHashMap<String, Int>()
+    parts.filter { vm.runner.startedInTray(it.id) }.forEach { rank.getOrPut(it.type) { rank.size } }
+    parts.forEach { rank.getOrPut(it.type) { rank.size } }
+    return parts.sortedBy { rank.getValue(it.type) }
+}
+
+/** What a drawer of [type] holds, as it would be written on its label. */
+internal fun drawerName(type: String): String = when (type) {
+    "resistor" -> "resistors"; "led" -> "LEDs"; "rgb" -> "RGB LEDs"; "jumper" -> "jumper wires"
+    "connector" -> "battery snaps"; "switch" -> "switches"; "button" -> "push buttons"; "pot" -> "potentiometers"
+    "cpu" -> "processors"; "ram" -> "memory sticks"; "gpu" -> "graphics cards"; "cable" -> "cables"; "fan" -> "fans"
+    "paste" -> "thermal paste"; "cooler" -> "coolers"; "ssd" -> "drives"; "psu" -> "power supplies"
+    else -> type + "s"
+}
+
+/**
+ * Puts a carried part back in the cabinet, but only in a drawer for its own kind, as in a shared workshop
+ * where the next person looks for resistors in the resistor drawer. A wrong drawer is refused with a word
+ * from Puff-Puff, and the part stays where it was. Returns true when the part went in.
+ */
+private fun putAway(vm: LabViewModel, part: Part, t: Tray, drag: DragState): Boolean {
+    val hs = homes(vm)
+    val target = hs.getOrNull(t.slotAt(drag.pos, hs.size, drag.trayScroll))
+    if (target == null || target.type == part.type || hs.none { it.type == part.type }) { vm.toTray(part.id); return true }
+    vm.notice("That drawer is for ${drawerName(target.type)}. Put ${drawerName(part.type)} back with the ${drawerName(part.type)}.", "bad")
+    return false
+}
+
+/** Lays a one-piece part down on the bench where it was dropped, keeping its shape. */
+private fun restWhole(vm: LabViewModel, g: Grab.Whole, at: Offset) {
+    val cam = vm.camera
+    val natural = vm.renderer.naturalPins(g.part)
+    val anchor = natural[g.anchorPin] ?: return
+    val origin = at + g.anchorOffset
+    val spots = natural.mapValues { (_, mm) ->
+        cam.toMm(origin + Offset(((mm.x - anchor.x) * cam.scale).toFloat(), ((mm.y - anchor.y) * cam.scale).toFloat()))
+    }
+    vm.rest(g.part.id, spots)
+}
+
+/**
+ * Lays a lead end down where it was dropped. A wire carried whole (from the cabinet, or picked up off the bench)
+ * is laid down whole; a wire with another end still plugged in keeps that end where it is.
+ */
+private fun restLead(vm: LabViewModel, g: Grab.Pin, at: Offset) {
+    val cam = vm.camera
+    val here = cam.toMm(at)
+    val spots = LinkedHashMap<String, com.wanadolabs.core.scene.PointMm>()
+    spots[g.pin] = here
+    if (g.part.inTray || g.part.pins.values.all { it == null }) {
+        val natural = vm.renderer.naturalPins(g.part)
+        val a = natural[g.pin]
+        if (a != null) for ((name, mm) in natural) if (name != g.pin) {
+            spots[name] = com.wanadolabs.core.scene.PointMm(here.x + (mm.x - a.x), here.y + (mm.y - a.y) + 6.0)
+        }
+    }
+    vm.rest(g.part.id, spots)
 }
 
 private fun DragState.currentPlacement(vm: LabViewModel): Grab? {
@@ -433,48 +543,78 @@ private fun DrawScope.drawPartsRack(
     ctx: RenderCtx
 ) {
     val dp = ctx.density
-    val count = vm.runner.scene.parts.count { it.inTray && !it.fixed }
+    val hs = homes(vm)
+    val count = hs.size
     val carried = drag.grab.partForPlacement()?.takeIf { drag.moved && !drag.trayScrolling && !it.inTray && it.type != "meter" }
     if (count == 0 && carried == null) return
     val returning = carried != null && t.canDrop(drag.pos, count)
-    val corner = CornerRadius(16 * dp)
+    val corner = CornerRadius(18 * dp)
     val rackLength = t.rackLength(count)
     if (rackLength <= 0f) return
     val rackDepth = t.rackDepth(count)
-    val origin = if (t.side) Offset(t.size.width - rackDepth - 6 * dp, (t.size.height - rackLength) / 2)
+    val origin = if (t.side) Offset(t.size.width - rackDepth - 6 * dp, t.lead + (t.length - rackLength) / 2)
         else Offset((t.size.width - rackLength) / 2, t.size.height - rackDepth - 6 * dp)
     val rack = if (t.side) Size(rackDepth, rackLength) else Size(rackLength, rackDepth)
-    drawRoundRect(Ink.forest.copy(alpha = .10f), origin + Offset(0f, 3 * dp), rack, corner)
-    drawRoundRect(if (returning) Ink.goodLight else Ink.canvasWarm, origin, rack, corner)
-    drawRoundRect(if (returning) Ink.forest else Ink.line, origin, rack, corner,
-        style = if (count == 0 && !returning) Stroke(dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * dp, 3 * dp))) else Stroke(dp))
-
-    val label = when {
-        carried != null -> "Return part"
-        else -> "Parts"
+    // Which drawer the carried part is over, and whether it belongs there.
+    val target = if (returning && count > 0) hs[t.slotAt(drag.pos, count, drag.trayScroll)] else null
+    val fits = carried != null && (target == null || target.type == carried.type || hs.none { it.type == carried.type })
+    // A parts cabinet resting on the mat: a warm moulded body with a drawer per part, grouped by kind.
+    softShadow(origin, rack, 18 * dp, 5f, dp)
+    drawRoundRect(Ink.surface, origin, rack, corner)
+    drawRoundRect(Color.White.copy(alpha = .6f), origin + Offset(dp, dp), Size(rack.width - 2 * dp, rack.height - 2 * dp), corner, style = Stroke(dp))
+    drawRoundRect(if (returning) (if (fits) Ink.mintDark else Ink.brandDark) else Ink.line, origin, rack, corner, style = Stroke(dp))
+    if (carried != null) {
+        val words = when {
+            !returning -> "BACK IN ITS DRAWER"
+            fits -> "LET GO TO PUT IT AWAY"
+            else -> "WRONG DRAWER: ${drawerName(target!!.type).uppercase()}"
+        }
+        val tab = ctx.measurer.measure(words, TextStyle(color = if (returning) Ink.paper else Ink.forest, fontSize = 10.sp, fontFamily = Fonts.body, fontWeight = FontWeight.Bold, letterSpacing = 1.sp))
+        val tabSize = Size(tab.size.width + 20 * dp, tab.size.height + 10 * dp)
+        val tabX = (origin.x + (rack.width - tabSize.width) / 2).coerceIn(4 * dp, max(4 * dp, size.width - tabSize.width - 4 * dp))
+        val tabAt = Offset(tabX, origin.y - tabSize.height - 6 * dp)
+        drawRoundRect(if (returning) (if (fits) Ink.mintDark else Ink.brandDark) else Ink.surface, tabAt, tabSize, CornerRadius(tabSize.height / 2))
+        drawText(tab, topLeft = tabAt + Offset((tabSize.width - tab.size.width) / 2, (tabSize.height - tab.size.height) / 2))
     }
-    val chip = ctx.measurer.measure(label, TextStyle(color = Ink.forest, fontSize = 11.sp, fontFamily = Fonts.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center))
-    val chipX = origin.x + (rack.width - chip.size.width) / 2
-    val chipY = if (count == 0) origin.y + (rack.height - chip.size.height) / 2 else origin.y + 5 * dp
-    drawText(chip, topLeft = Offset(chipX, chipY))
 
-    with(vm.renderer) {
-        for (v in parts) {
-            val c = v.bounds.center
-            val pocket = if (t.side) Size(rack.width - 12 * dp, t.slot - 18 * dp) else Size(88 * dp, t.thickness - 36 * dp)
-            val at = if (t.side) Offset(origin.x + 6 * dp, c.y - t.slot / 2 + 11 * dp)
-                else Offset(c.x - pocket.width / 2, t.size.height - t.thickness + 25 * dp)
-            val selected = v.part.id == vm.selected
-            drawRoundRect(if (selected) Ink.goodLight else Ink.surface, at, pocket, CornerRadius(10 * dp))
-            drawRoundRect(if (selected) Ink.mintDark else Ink.line, at, pocket, CornerRadius(10 * dp), style = Stroke(dp))
-            drawPart(v.part, v.pins, v.s, null, ctx)
+    val kinds = hs.map { it.type }.distinct()
+    val stripes = listOf(Ink.glowDark, Ink.electricDark, Ink.mintDark, Ink.brandDark, Ink.forest)
+    val pocket = if (t.side) Size(rack.width - 14 * dp, t.slot - 14 * dp) else Size(t.slot - 14 * dp, t.thickness - 22 * dp)
+    val pr = CornerRadius(12 * dp)
+    clipRect(origin.x, origin.y, origin.x + rack.width, origin.y + rack.height) {
+        hs.forEachIndexed { i, home ->
+            val c = t.slotCenter(i, count, drag.trayScroll)
+            val at = if (t.side) Offset(origin.x + 7 * dp, c.y - pocket.height / 2 + 8 * dp) else Offset(c.x - pocket.width / 2, origin.y + 7 * dp)
+            val empty = !home.inTray || home === carried
+            val lit = home === target
+            val fill = when {
+                lit && fits -> Ink.goodLight
+                lit -> Ink.brandLight
+                home.id == vm.selected -> Ink.goodLight
+                else -> Ink.canvasWarm
+            }
+            // Each drawer is pressed into the cabinet: shaded along its top wall, lit along its lower lip.
+            drawRoundRect(fill, at, pocket, pr)
+            drawRoundRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .09f), Color.Transparent), at.y, at.y + 10 * dp), at, pocket, pr)
+            drawRoundRect(if (lit) (if (fits) Ink.mintDark else Ink.brandDark) else Ink.line.copy(alpha = .8f), at, pocket, pr, style = Stroke(dp))
+            // A coloured label strip per kind, so the drawers read as groups at a glance.
+            val stripe = stripes[kinds.indexOf(home.type) % stripes.size]
+            drawRoundRect(stripe, at + Offset(10 * dp, 4 * dp), Size(pocket.width - 20 * dp, 3 * dp), CornerRadius(1.5f * dp))
+            if (empty) {
+                // An empty drawer keeps the outline of what lives there, like a tool's shape on a pegboard.
+                val inner = Size(pocket.width - 24 * dp, pocket.height - 36 * dp)
+                drawRoundRect(
+                    Ink.line, at + Offset(12 * dp, 12 * dp), inner, CornerRadius(8 * dp),
+                    style = Stroke(1.2f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * dp, 3 * dp)))
+                )
+            }
             if (!vm.lab.hideValues || vm.namesOn) {
-                val name = tagName(v.part, vm.lab.hideValues).removePrefix("Resistor ").ifEmpty { "Resistor" }
-                val line = ctx.measurer.measure(name, TextStyle(color = Ink.ink2, fontSize = 10.sp, fontFamily = Fonts.body, fontWeight = FontWeight.SemiBold))
-                val y = if (t.side) v.bounds.center.y + t.slot / 2 - 12 * dp - line.size.height / 2 else t.size.height - 10 * dp - line.size.height
-                drawText(line, topLeft = Offset(v.bounds.center.x - line.size.width / 2f, y))
+                val name = vm.renderer.tagName(home, vm.lab.hideValues).removePrefix("Resistor ").ifEmpty { "Resistor" }
+                val line = ctx.measurer.measure(name.uppercase(), TextStyle(color = Ink.muted.copy(alpha = if (empty) .6f else 1f), fontSize = 9.sp, fontFamily = Fonts.body, fontWeight = FontWeight.Bold, letterSpacing = .8.sp))
+                drawText(line, topLeft = Offset(at.x + (pocket.width - line.size.width) / 2f, at.y + pocket.height - line.size.height - 6 * dp))
             }
         }
+        with(vm.renderer) { for (v in parts) drawPart(v.part, v.pins, v.s, null, ctx) }
     }
     val scrollLimit = t.maxScroll(count)
     if (scrollLimit > 0f && t.length > 80 * dp) {
@@ -482,8 +622,8 @@ private fun DrawScope.drawPartsRack(
         val thumb = (track * (t.length - 32 * dp) / (count * t.slot)).coerceIn(20 * dp, track)
         val at = 28 * dp + (track - thumb) * (drag.trayScroll / scrollLimit).coerceIn(0f, 1f)
         if (t.side) {
-            drawRoundRect(Ink.forest.copy(alpha = .22f), Offset(t.size.width - 7 * dp, 28 * dp), Size(2 * dp, track), CornerRadius(dp))
-            drawRoundRect(Ink.forest, Offset(t.size.width - 7 * dp, at), Size(2 * dp, thumb), CornerRadius(dp))
+            drawRoundRect(Ink.forest.copy(alpha = .22f), Offset(t.size.width - 7 * dp, t.lead + 28 * dp), Size(2 * dp, track), CornerRadius(dp))
+            drawRoundRect(Ink.forest, Offset(t.size.width - 7 * dp, t.lead + at), Size(2 * dp, thumb), CornerRadius(dp))
         } else {
             drawRoundRect(Ink.forest.copy(alpha = .22f), Offset(28 * dp, t.size.height - 7 * dp), Size(track, 2 * dp), CornerRadius(dp))
             drawRoundRect(Ink.forest, Offset(at, t.size.height - 7 * dp), Size(thumb, 2 * dp), CornerRadius(dp))
@@ -528,10 +668,13 @@ private fun DrawScope.drawSocketGuidance(vm: LabViewModel, camera: Camera, targe
     val at = camera.toPx(vm.field.socketPos(workspace, target) ?: return)
     val radius = 2.2f * camera.scale + 4 * dp
     val ready = target in candidates
-    val color = if (ready) Ink.forest else Ink.glowDark
-    val halo = if (ready) Ink.mint.copy(alpha = .48f) else Ink.glow.copy(alpha = .23f + .22f * pulse)
-    drawCircle(halo, radius * 1.3f, at)
-    ring(at, radius, color, (if (ready) 3 else 2) * dp)
+    // Coral-pink is reserved for the live placement target. It reads cleanly on both pale boards and
+    // the green mat, while red remains reserved for an actual electrical mistake or burnout.
+    val color = Ink.pop
+    val halo = Ink.pop.copy(alpha = if (ready) .28f else .15f + .16f * pulse)
+    drawCircle(halo, radius * 1.42f, at)
+    ring(at, radius + 1.25f * dp, Ink.paper.copy(alpha = .96f), 3.5f * dp)
+    ring(at, radius, color, (if (ready) 3f else 2.25f) * dp)
     if (ready) {
         val middle = at + Offset(-radius * .12f, radius * .29f)
         drawLine(color, at + Offset(-radius * .46f, 0f), middle, 2 * dp, StrokeCap.Round)
@@ -543,16 +686,17 @@ private fun DrawScope.outline(r: Rect, color: Color, width: Float, radius: Float
     drawRoundRect(color, r.topLeft - Offset(width, width), Size(r.width + 2 * width, r.height + 2 * width), CornerRadius(radius),
         style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * width, 2.5f * width))))
 
-private fun DrawScope.tag(text: String, bounds: Rect, ctx: RenderCtx, dp: Float, occupied: MutableList<Rect>) {
+private fun DrawScope.tag(text: String, bounds: Rect, ctx: RenderCtx, dp: Float, occupied: MutableList<Rect>, top: Float) {
     if (text.isEmpty() || bounds.isEmpty) return
-    val l = ctx.measurer.measure(text, TextStyle(color = Ink.paper, fontSize = (12 * dp).toSp(), fontWeight = FontWeight.Medium, fontFamily = Fonts.mono))
+    val l = ctx.measurer.measure(text, TextStyle(color = Ink.paper, fontSize = (12 * dp).toSp(), fontWeight = FontWeight.SemiBold, fontFamily = Fonts.body))
     val w = l.size.width + 14 * dp; val h = l.size.height + 6 * dp
     val x = (bounds.center.x - w / 2).coerceIn(4 * dp, max(4 * dp, size.width - w - 4 * dp))
-    val start = max(4 * dp, bounds.top - h - 8 * dp)
+    // Tags stay below the lab's top bar and readout; one that cannot fit without overlapping is left out.
+    val start = max(top, bounds.top - h - 8 * dp)
     var y = start
     var label = Rect(x, y, x + w, y + h)
-    while (y > 4 * dp && occupied.any { it.inflate(2 * dp).overlaps(label) }) {
-        y = max(4 * dp, y - h - 3 * dp)
+    while (y > top && occupied.any { it.inflate(2 * dp).overlaps(label) }) {
+        y = max(top, y - h - 3 * dp)
         label = Rect(x, y, x + w, y + h)
     }
     if (occupied.any { it.overlaps(label) }) return
@@ -572,10 +716,17 @@ private fun buildViews(vm: LabViewModel, t: Tray, dp: Float, drag: DragState): L
     val cam = vm.camera
     val scene = vm.runner.scene
     val out = ArrayList<PartView>()
-    val inTray = scene.parts.filter { it.inTray && !it.fixed }
+    val inTray = homes(vm)
+    // The first time the cabinet overflows, open it at the first drawer that holds something.
+    if (!drag.trayPrimed && inTray.isNotEmpty()) {
+        drag.trayPrimed = true
+        val first = inTray.indexOfFirst { it.inTray }
+        if (first > 0) drag.trayScroll = (first * t.slot).coerceIn(0f, t.maxScroll(inTray.size))
+    }
     // How big a part may be drawn in its slot: wide and short along the bottom, narrower down the side.
     val fitW = if (t.side) t.thickness - 30 * dp else t.slot - 14 * dp
-    val fitH = if (t.side) t.slot - 40 * dp else 40 * dp
+    // Leaves a strip at the bottom of each compartment for the part's printed name.
+    val fitH = if (t.side) t.slot - 50 * dp else 36 * dp
     val grab = drag.grab
     // Loose lead ends move like real wire: they lag behind and settle rather than teleporting.
     val dt = if (drag.trailTime < 0f) 0f else (vm.time - drag.trailTime).coerceIn(0f, .1f)
@@ -616,10 +767,13 @@ private fun buildViews(vm: LabViewModel, t: Tray, dp: Float, drag: DragState): L
                         // the way a lead dangles from a clip you're holding; otherwise it rests on the table.
                         val natural = vm.renderer.naturalPins(p)
                         val held = (grab as? Grab.Pin)?.takeIf { it.part === p && drag.moved && !drag.trayScrolling }
-                        val target = if (held != null && natural[name] != null && natural[held.pin] != null) {
+                        // An end lying on the bench stays where it was put down.
+                        val lying = p.loose[name]
+                        // A wire picked up off the bench comes along whole; one with an end still plugged in stretches from it.
+                        val target = if (held != null && (lying == null || p.pins.values.all { it == null }) && natural[name] != null && natural[held.pin] != null) {
                             val a = natural.getValue(held.pin); val b = natural.getValue(name)
                             drag.pos + Offset(((b.x - a.x) * cam.scale * .6).toFloat(), ((b.y - a.y) * cam.scale * .4).toFloat() + 10f * cam.scale)
-                        } else cam.toPx(vm.renderer.restPin(p, name, scene))
+                        } else cam.toPx(lying ?: vm.renderer.restPin(p, name, scene))
                         val key = p.id + "." + name
                         val was = drag.trail[key] ?: if (held != null) drag.pos else target
                         (was + (target - was) * follow).also { drag.trail[key] = it }

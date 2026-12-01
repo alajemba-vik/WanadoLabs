@@ -5,6 +5,7 @@ import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.scene.Part
+import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import com.wanadolabs.utils.fixed
@@ -17,7 +18,13 @@ import kotlin.random.Random
  * happened, chooses what the coach says, and decides when steps and the goal are done.
  * No UI and no field-specific code.
  */
-class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions: Map<String, String> = emptyMap()) {
+class LabRunner(
+    val lab: LabSpec,
+    val field: Field,
+    private val defaultReactions: Map<String, String> = emptyMap(),
+    /** The bench UI pauses after a quiz answer; the validator keeps its efficient immediate advance. */
+    private val deferPredictionAdvance: Boolean = false
+) {
 
     val scene = Scene(lab.workspace)
     var result: SimResult = SimResult(emptyMap()); private set
@@ -30,6 +37,8 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
     var destroyed = 0; private set
     var hintsUsed = 0; private set
     var predictWrong = 0; private set
+    /** A prediction stays visible with its feedback until the learner deliberately continues. */
+    var predictionAnswered = false; private set
     var variantName = ""; private set
 
     /** The coach's latest reaction. [messageSeq] goes up every time it changes. */
@@ -41,9 +50,12 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
     private val initial = LinkedHashMap<String, Part>()
     private val eventsAll = LinkedHashSet<String>()
     private val stepState = LinkedHashMap<Int, Double>()
+    private val hintsUsedByStep = LinkedHashMap<Int, Int>()
     private val goalState = LinkedHashMap<Int, Double>()
     private val probeLive = LinkedHashSet<String>()
     private val probeDead = LinkedHashSet<String>()
+    /** The option chosen for each answered prediction, by step index, so the question can be reviewed later. */
+    private val predictChoices = LinkedHashMap<Int, Int>()
     private var prevStatus: Map<String, String> = emptyMap()
     private var started = false
 
@@ -59,9 +71,9 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
     val stars: Int get() = if (!completed) 0 else 1 + (if (destroyed == 0) 1 else 0) + (if (hintsUsed == 0 && predictWrong == 0) 1 else 0)
 
     fun start(variant: Int = if (lab.variants.isEmpty()) -1 else Random.nextInt(lab.variants.size)) {
-        scene.parts.clear(); initial.clear(); eventsAll.clear(); stepState.clear(); goalState.clear()
-        probeLive.clear(); probeDead.clear(); pendingEvents.clear()
-        stepIndex = 0; roundIndex = 0; completed = false; mistakes = 0; destroyed = 0; hintsUsed = 0; predictWrong = 0
+        scene.parts.clear(); initial.clear(); eventsAll.clear(); stepState.clear(); goalState.clear(); hintsUsedByStep.clear()
+        probeLive.clear(); probeDead.clear(); predictChoices.clear(); pendingEvents.clear()
+        stepIndex = 0; roundIndex = 0; completed = false; mistakes = 0; destroyed = 0; hintsUsed = 0; predictWrong = 0; predictionAnswered = false
         message = ""; messageKind = ""; started = false
         var auto = 0
         fun add(spec: J, inTray: Boolean) {
@@ -109,6 +121,20 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
         val p = scene.part(partId)!!
         for ((pin, socket) in pins) p.pins[pin] = socket
         p.inTray = false
+        p.loose.clear()
+        update(0.0)
+        return true
+    }
+
+    /**
+     * Puts a part down on the bench, out of any socket, with each connector at the given spot (millimetres).
+     * Connectors not listed stay where they are. Returns false for a part that cannot be moved.
+     */
+    fun rest(partId: String, at: Map<String, PointMm>): Boolean {
+        val p = scene.part(partId) ?: return false
+        if (p.fixed) return false
+        for ((pin, mm) in at) if (pin in p.pins) { p.pins[pin] = null; p.loose[pin] = mm }
+        p.inTray = false
         update(0.0)
         return true
     }
@@ -132,6 +158,7 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
         if (socket != null && !canSetPin(partId, pin, socket)) return false
         if (socket == null && (p.fixed || pin !in p.pins)) return false
         p.pins[pin] = socket
+        if (socket != null) p.loose.remove(pin)
         p.inTray = false
         update(0.0)
         return true
@@ -141,6 +168,7 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
         val p = scene.part(partId) ?: return false
         if (p.fixed) return false
         for (k in p.pins.keys.toList()) p.pins[k] = null
+        p.loose.clear()
         p.inTray = true
         update(0.0)
         return true
@@ -153,21 +181,24 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
         return true
     }
 
-    /** Submitting a listed prediction moves on. A wrong answer costs the third star. */
+    /** Submitting a listed prediction shows its explanation; the learner chooses when to continue. */
     fun answer(option: Int): Boolean {
         val s = currentStep ?: return false
-        if (s.kind != "predict" || option !in s.options.indices) return false
+        if (s.kind != "predict" || predictionAnswered || option !in s.options.indices) return false
         val right = option == s.answer
+        predictChoices[stepIndex] = option
         if (!right) { predictWrong++; mistakes++ }
         say((if (right) "Right. " else "Not quite. ") + s.why, if (right) "good" else "bad")
-        advance()
+        predictionAnswered = deferPredictionAdvance
+        if (!deferPredictionAdvance) advance()
         update(0.0)
         return right
     }
 
     /** Continues past a say step. */
     fun next(): Boolean {
-        if (currentStep?.kind != "say") return false
+        if (currentStep?.kind !in listOf("say", "predict")) return false
+        if (currentStep?.kind == "predict" && (!deferPredictionAdvance || !predictionAnswered)) return false
         advance(); update(0.0)
         return true
     }
@@ -203,11 +234,23 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
         return live
     }
 
-    /** Returns the next hint and records that one was used. */
+    /** Returns a hint for this exact task, never a spoiler for a later task. */
     fun hint(): String {
+        val hints = currentStep?.hints?.takeIf { it.isNotEmpty() } ?: lab.hints
+        val usedHere = hintsUsedByStep[stepIndex] ?: 0
         hintsUsed++
-        return lab.hints.getOrNull(hintsUsed - 1) ?: lab.hints.lastOrNull() ?: instruction
+        hintsUsedByStep[stepIndex] = usedHere + 1
+        return hints.getOrNull(usedHere) ?: hints.lastOrNull() ?: instruction
     }
+
+    fun hintsForCurrentStep(): List<String> = currentStep?.hints?.takeIf { it.isNotEmpty() } ?: lab.hints
+    fun hintsUsedForCurrentStep(): Int = (hintsUsedByStep[stepIndex] ?: 0).coerceAtMost(hintsForCurrentStep().size)
+    val testedSockets: Set<String> get() = probeLive + probeDead
+    /** Tested sockets that turned out to be live, so a dead result is never shown as a pass. */
+    val liveSockets: Set<String> get() = probeLive
+
+    /** The option the learner chose for the prediction at [step], or null if it has not been answered. */
+    fun predictionChoice(step: Int): Int? = predictChoices[step]
 
     fun recoverOptions(): List<Recover> = lab.recover.filter { it.after in eventsAll && isDamaged(it.replace) }
 
@@ -226,9 +269,15 @@ class LabRunner(val lab: LabSpec, val field: Field, private val defaultReactions
 
     private fun isDamaged(id: String): Boolean = scene.part(id)?.num?.keys?.any { it.startsWith("dead") } == true
 
+    /** Whether a part began this lab in the parts tray (so it has a drawer to go back to). */
+    fun startedInTray(partId: String): Boolean = initial[partId]?.inTray == true
+
+    /** A remark from Puff-Puff about something on the bench that is not part of a step (a wrong drawer, a tidy bench). */
+    fun tell(text: String, kind: String) = say(text, kind)
+
     private fun say(text: String, kind: String) { message = text.trim(); messageKind = kind; messageSeq++ }
 
-    private fun advance() { stepIndex++; roundIndex = 0; stepState.clear() }
+    private fun advance() { stepIndex++; roundIndex = 0; predictionAnswered = false; stepState.clear() }
 
     private fun refresh(dtMs: Double) {
         result = field.simulator.solve(scene)
