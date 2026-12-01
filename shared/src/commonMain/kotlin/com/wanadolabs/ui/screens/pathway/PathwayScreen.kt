@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.LabGrid
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Space
@@ -71,7 +72,7 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
     // The workshop card (progress and next lab) is the page's rail: beside the chapters when there is room,
     // above them on a phone.
     WorkshopPage(
-        header = { WorkshopHeader(if (LocalExpanded.current) look.nameForDisplay else "Workshop", onBack) },
+        header = { WorkshopHeader(look.nameForDisplay, onBack) },
         aside = if (hasLabs) ({ BenchOverview(field!!, look, done, next, onOpenLab) }) else null,
         asideFirstWhenStacked = true,
         showScrollCue = true
@@ -79,7 +80,11 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
         if (!hasLabs) {
             Txt("No labs are available at this bench yet.", Type.body)
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.stack)) {
+            // On a wide screen every chapter is open and its labs are cards: there is room for the whole
+            // path, and hiding most of it behind accordions is a phone habit. Phones keep the accordions.
+            if (LocalExpanded.current) Column(verticalArrangement = Arrangement.spacedBy(Space.section)) {
+                chapters.forEachIndexed { index, chapter -> ChapterSection(chapter, index + 1, next?.id, onOpenLab) }
+            } else Column(verticalArrangement = Arrangement.spacedBy(Space.stack)) {
                 Txt("Chapters", Type.displayLg)
                 chapters.forEachIndexed { index, chapter ->
                     ChapterCard(chapter, index + 1, chapter.id == openChapter, next?.id, onOpenLab) {
@@ -116,6 +121,23 @@ private fun BenchOverview(field: FieldInfo, look: BenchLook, done: Int, next: La
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ChapterSection(chapter: ProjectInfo, number: Int, nextLabId: String?, onOpenLab: (String) -> Unit) {
+    val labs = chapter.labs.sortedBy { it.order }
+    val done = labs.count { AppModule.progress.completed(it.id) }
+    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                Txt("CHAPTER $number", Type.label, Ink.muted)
+                Txt(chapter.title, Type.title)
+                Txt(chapter.blurb, Type.caption, Ink.ink2)
+            }
+            Txt(if (done == 0) "${labs.size} labs" else "$done of ${labs.size} done", Type.caption, if (done == labs.size) Ink.forest else Ink.ink2)
+        }
+        LabGrid(labs, nextLabId, onOpenLab)
     }
 }
 
