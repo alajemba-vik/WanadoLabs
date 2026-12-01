@@ -35,6 +35,8 @@ import com.wanadolabs.studio.canDraw
 import com.wanadolabs.studio.pictureModel
 import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.LocalExpanded
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import com.wanadolabs.di.AppModule
@@ -75,26 +77,26 @@ fun StudioScreen(onBack: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount:
         if (session.fieldId.isEmpty()) session.fieldId = fields.firstOrNull()?.id.orEmpty()
         if (AppModule.auth.signedIn) AppModule.userLabs.refresh()
     }
-    WorkshopPage(showScrollCue = true) {
-        WorkshopHeader("Lab Studio", onBack)
-        run {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth >= 820.dp) Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-                        Conversation(session, fields.map { it.id to it.title })
-                        AiCard(session)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-                        ResultCard(session, onOpenLab, onOpenAccount)
-                        MyLabsCard(session, onOpenLab, onOpenAccount)
-                    }
-                } else Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-                    Conversation(session, fields.map { it.id to it.title })
-                    AiCard(session)
-                    ResultCard(session, onOpenLab, onOpenAccount)
-                    MyLabsCard(session, onOpenLab, onOpenAccount)
-                }
-            }
+    val wide = LocalExpanded.current
+    val names = fields.map { it.id to BenchLook.forField(it.id).nameForDisplay }
+    // Desktop: the lab being made is the page's centre (request, then the lab itself as a large stage), and
+    // the AI connection and saved labs sit in the rail, like the inspector of an authoring tool.
+    WorkshopPage(
+        showScrollCue = true,
+        header = { WorkshopHeader("Lab Studio", onBack) },
+        aside = if (wide) ({
+            AiCard(session)
+            MyLabsCard(session, onOpenLab, onOpenAccount)
+        }) else null
+    ) {
+        if (wide) {
+            Conversation(session, names)
+            ResultCard(session, onOpenLab, onOpenAccount)
+        } else {
+            Conversation(session, names)
+            AiCard(session)
+            ResultCard(session, onOpenLab, onOpenAccount)
+            MyLabsCard(session, onOpenLab, onOpenAccount)
         }
     }
 }
@@ -112,7 +114,7 @@ private fun AiCard(session: StudioSession) {
                     Txt("AI SETUP", Type.label, Ink.muted)
                     Txt(if (s.ready) "${s.preset.label} · ${s.model}" else "Not connected yet. You'll connect your own AI once.", Type.caption, Ink.ink2, maxLines = 2)
                 }
-                Txt(if (s.ready) "Change" else "Set up", Type.caption, Ink.brandDark, Modifier.padding(Space.sm))
+                Txt(if (s.ready) "Change" else "Set up", Type.bodyStrong, Ink.forest, Modifier.padding(Space.sm))
             }
             return@Card
         }
@@ -122,7 +124,7 @@ private fun AiCard(session: StudioSession) {
         var baseUrl by remember { mutableStateOf(s.baseUrl) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Txt("AI SETUP", Type.label, Ink.muted, Modifier.weight(1f))
-            Txt("Close", Type.caption, Ink.brandDark, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable { session.editingSettings = false; session.createAfterSetup = false }.padding(Space.sm))
+            Txt("Close", Type.bodyStrong, Ink.forest, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable { session.editingSettings = false; session.createAfterSetup = false }.padding(Space.sm))
         }
         if (session.createAfterSetup) Txt("One-time step: connect an AI, and your lab starts building right after.", Type.bodyStrong, Ink.ink)
         Txt("Lab Studio uses an AI account you already have, or a free model on your computer. You pay your provider directly for what you use.", Type.caption, Ink.ink2)
@@ -212,7 +214,7 @@ private fun Conversation(session: StudioSession, fields: List<Pair<String, Strin
             Txt(session.status.ifBlank { "Working…" }, Type.body, Ink.ink2)
         }
         TextInput(
-            "", session.request, { session.request = it }, Modifier.fillMaxWidth(), minLines = 3, enabled = !session.busy,
+            "", session.request, { session.request = it }, Modifier.fillMaxWidth(), minLines = if (LocalExpanded.current) 5 else 3, enabled = !session.busy,
             placeholder = if (editing) "e.g. Make the fault harder to find, or add a question about why it happened."
             else if (session.fieldId == "hardware") "e.g. A lab where the PC boots but there's no picture, and the child has to find out why."
             else "e.g. A lab about why two LEDs in a row are dimmer than one."
@@ -240,7 +242,13 @@ private fun Conversation(session: StudioSession, fields: List<Pair<String, Strin
             }
         }
         PushButton(
-            if (session.busy) "Working…" else if (editing) "Change the lab" else "Create the lab",
+            when {
+                session.busy -> "Working…"
+                editing -> "Change the lab"
+                // Say up front that the first lab needs an AI, rather than only after the press.
+                !session.settings.ready -> "Connect an AI and create"
+                else -> "Create the lab"
+            },
             {
                 if (session.settings.ready) scope.launch { session.send() }
                 else { session.createAfterSetup = true; session.editingSettings = true }
@@ -277,6 +285,29 @@ private fun ResultCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 Mascot("point", 64.dp)
                 Txt("Describe a lab and it will appear here. Every lab is tested on the bench before you see it.", Type.body, Ink.ink2, Modifier.weight(1f))
+            }
+            if (LocalExpanded.current) {
+                // On a wide screen the empty stage shows how a lab gets made, instead of a blank box.
+                val look = BenchLook.forField(session.fieldId)
+                Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(Dim.radiusMd)).background(look.tint), contentAlignment = Alignment.Center) {
+                    WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(196.dp).padding(horizontal = Space.xxl))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                    listOf(
+                        "Describe it" to "Say what you want to teach, in your own words.",
+                        "Your AI writes it" to "Steps, parts and questions for the bench.",
+                        "WanadoLabs tests it" to "A simulated run checks it can be finished.",
+                        "Play and share" to "Try it, give it a picture, save it to your labs."
+                    ).forEachIndexed { i, (title, detail) ->
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                            Box(Modifier.size(26.dp).clip(RoundedCornerShape(50)).background(Ink.goodLight), contentAlignment = Alignment.Center) {
+                                Txt("${i + 1}", Type.label, Ink.forest)
+                            }
+                            Txt(title, Type.bodyStrong)
+                            Txt(detail, Type.caption, Ink.ink2)
+                        }
+                    }
+                }
             }
             return@Card
         }
@@ -369,7 +400,7 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
         Txt("MY LABS", Type.label, Ink.muted)
         if (!AppModule.auth.signedIn) {
             Txt("Sign in to keep your labs and play them on your phone.", Type.body, Ink.ink2)
-            QuietButton("Sign in or create an account", onOpenAccount)
+            QuietButton("Sign in or create an account", onOpenAccount, Modifier.fillMaxWidth())
             return@Card
         }
         if (repo.error.isNotEmpty()) Txt(repo.error, Type.caption, Ink.bad)
@@ -381,7 +412,7 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
             ) {
                 Column(Modifier.weight(1f)) {
                     Txt(lab.title, Type.bodyStrong, Ink.ink, maxLines = 1)
-                    Txt((AppModule.content.catalog?.field(lab.field)?.title ?: lab.field).uppercase(), Type.label, Ink.muted, maxLines = 1)
+                    Txt(BenchLook.forField(lab.field).nameForDisplay.uppercase(), Type.label, Ink.muted, maxLines = 1)
                 }
                 Link("Play") { onOpenLab(USER_LAB_PREFIX + lab.id) }
                 Link("Edit") { session.edit(lab) }
@@ -400,7 +431,7 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
 
 @Composable
 private fun Link(text: String, danger: Boolean = false, onClick: () -> Unit) =
-    Txt(text, Type.caption, if (danger) Ink.bad else Ink.brandDark, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable(onClick = onClick).padding(horizontal = Space.sm, vertical = Space.sm), maxLines = 1)
+    Txt(text, Type.caption, if (danger) Ink.bad else Ink.forest, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable(onClick = onClick).padding(horizontal = Space.sm, vertical = Space.sm), maxLines = 1)
 
 @Composable
 private fun Tag(text: String, good: Boolean = false) =
