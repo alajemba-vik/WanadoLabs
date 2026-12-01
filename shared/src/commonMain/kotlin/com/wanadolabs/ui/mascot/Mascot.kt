@@ -181,31 +181,37 @@ fun TappableMascot(pose: String, size: Dp, onClick: () -> Unit, modifier: Modifi
 }
 
 /**
- * Puff-Puff thrilled to see you, for welcome moments: two happy hops with a squash on each landing, a
- * wiggle, and sparkles popping around him, on a loop. Tapping him makes him spin. With reduced motion he
- * simply holds his cheer pose.
+ * Puff-Puff's welcome is a small performance rather than a repeating sticker. He notices the learner,
+ * gathers himself, does one warm hello-hop, then settles into a quiet breathing pose. The second welcome
+ * page is calmer and leans toward the explanation. Tapping him gets a quick wave, never a distracting spin.
  */
 @Composable
 fun ExcitedMascot(size: Dp, modifier: Modifier = Modifier, mood: Int = 0, onTap: () -> Unit = {}) {
-    val spin = remember { Animatable(0f) }
+    val greeting = remember { Animatable(1f) }
     var taps by remember { mutableIntStateOf(0) }
-    LaunchedEffect(taps) { if (taps > 0 && !Motion.reduced) { spin.snapTo(0f); spin.animateTo(1f, tween(700)) } }
+    LaunchedEffect(taps) {
+        if (taps > 0 && !Motion.reduced) {
+            greeting.snapTo(0f)
+            greeting.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .54f, stiffness = 360f))
+        }
+    }
     val tapModifier = modifier.size(size * 1.5f).clickable(role = Role.Button, onClickLabel = "Say hello") { taps++; onTap() }
         .semantics { contentDescription = "Puff-Puff, waving hello" }
     if (Motion.reduced) {
         Box(tapModifier, contentAlignment = androidx.compose.ui.Alignment.Center) { PuffSprite(PuffPose.Cheer, Modifier.size(size)) }
         return
     }
-    val loop = rememberInfiniteTransition(label = "Puff excited")
-    // One 1.6 s cycle: hop, land, hop, land, wiggle, rest.
-    val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "Excited cycle")
+    val loop = rememberInfiniteTransition(label = "Puff welcome")
+    // A longer cycle leaves real stillness between gestures. The first moment reads as a greeting; the
+    // remaining time feels like a companion patiently waiting beside the learner.
+    val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "Welcome cycle")
     Box(tapModifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
-        // Sparkles: four little stars that pop and fade at different moments in the cycle.
+        // One short burst belongs to the hello. Repeating confetti makes an instructional surface restless.
         androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
             val c = center
             val r = this.size.minDimension
-            listOf(0f to -.38f, .25f to .36f, .5f to -.1f, .75f to .62f).forEachIndexed { i, (start, angleTurns) ->
-                val life = ((t - start + 1f) % 1f) / .35f
+            listOf(.14f to -.38f, .18f to .36f, .23f to -.1f).forEachIndexed { i, (start, angleTurns) ->
+                val life = ((t - start + 1f) % 1f) / .18f
                 if (life in 0f..1f) {
                     val a = (angleTurns * 2 * PI).toFloat() + i
                     val dist = r * (.36f + .1f * life)
@@ -218,39 +224,37 @@ fun ExcitedMascot(size: Dp, modifier: Modifier = Modifier, mood: Int = 0, onTap:
                 }
             }
         }
-        // His face changes through the cycle: beaming in the air, a happy rest between, and on the second
-        // page a curious look towards his speech bubble, so he never holds one expression.
+        // The cheerful face arrives with the hello, then Puff-Puff returns to a neutral, attentive look.
+        // The second page remains thoughtful rather than treating instruction as a celebration.
         val face = when (mood) {
-            0 -> if (t < .5f || t in .5f..0.8f) PuffPose.Cheer else PuffPose.Calm
-            else -> when { t < .35f -> PuffPose.Calm; t < .7f -> PuffPose.Focus; else -> PuffPose.Cheer }
+            0 -> if (t in .10f.. .36f) PuffPose.Cheer else PuffPose.Calm
+            else -> if (t in .28f.. .42f) PuffPose.Cheer else PuffPose.Calm
         }
         if (mood != 0) {
-            // A calmer guide: sways, leans towards the bubble and nods, rather than bouncing.
+            // A calmer guide: an occasional lean and nod towards the bubble, then stillness for reading.
             Box(Modifier.size(size).graphicsLayer {
                 val sway = sin((t * 2 * PI).toFloat())
-                val nod = (sin((t * 4 * PI).toFloat()).coerceAtLeast(0f))
-                translationY = -4.dp.toPx() * nod
-                rotationZ = 5f + 4f * sway
-                scaleY = 1f + .04f * nod
-                scaleX = 1f - .02f * nod
-                rotationY = 360f * spin.value
-                cameraDistance = 14.dp.toPx()
+                val attentive = (1f - kotlin.math.abs(t - .34f) / .16f).coerceIn(0f, 1f)
+                val tap = sin((greeting.value * PI).toFloat())
+                translationY = -4.dp.toPx() * attentive - 7.dp.toPx() * tap
+                rotationZ = 4f + 2.5f * sway * attentive - 7f * sin((greeting.value * 2 * PI).toFloat()) * (1f - greeting.value)
+                scaleY = 1f + .035f * attentive - .06f * tap
+                scaleX = 1f - .02f * attentive + .07f * tap
                 transformOrigin = TransformOrigin(.5f, .85f)
             }) { PuffSprite(face, Modifier.fillMaxSize()) }
             return@Box
         }
         Box(Modifier.size(size).graphicsLayer {
             fun hop(from: Float, to: Float): Float = ((t - from) / (to - from)).let { if (it in 0f..1f) sin((it * PI).toFloat()) else 0f }
-            fun land(at: Float): Float = (1f - kotlin.math.abs(t - at) / .05f).coerceAtLeast(0f)
-            val lift = hop(0f, .22f) * 22f + hop(.26f, .46f) * 14f
-            val squash = land(.22f) + land(.46f) * .7f
-            val wiggle = if (t in 0.5f..0.8f) sin(((t - .5f) / .3f * 4 * PI).toFloat()) * (1f - (t - .5f) / .3f) else 0f
-            translationY = -lift.dp.toPx() + 2.dp.toPx() * squash
-            scaleX = 1f + .14f * squash - .04f * (lift / 22f)
-            scaleY = 1f - .16f * squash + .06f * (lift / 22f)
-            rotationZ = 10f * wiggle
-            rotationY = 360f * spin.value
-            cameraDistance = 14.dp.toPx()
+            fun landing(at: Float): Float = (1f - kotlin.math.abs(t - at) / .045f).coerceAtLeast(0f)
+            val helloHop = hop(.08f, .31f)
+            val settle = landing(.31f)
+            val breathe = ((sin((t * 2 * PI).toFloat()) + 1f) / 2f) * if (t > .42f) 1f else 0f
+            val tap = sin((greeting.value * PI).toFloat())
+            translationY = -20.dp.toPx() * helloHop + 2.dp.toPx() * settle - 7.dp.toPx() * tap - 1.5.dp.toPx() * breathe
+            scaleX = 1f + .13f * settle - .045f * helloHop + .08f * tap
+            scaleY = 1f - .15f * settle + .055f * helloHop - .07f * tap + .02f * breathe
+            rotationZ = -6f * helloHop + 4f * sin((greeting.value * 2 * PI).toFloat()) * (1f - greeting.value)
             transformOrigin = TransformOrigin(.5f, .85f)
         }) {
             PuffSprite(face, Modifier.fillMaxSize())

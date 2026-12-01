@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,6 +72,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import com.wanadolabs.ui.components.TalkBubble
 import com.wanadolabs.ui.mascot.ExcitedMascot
@@ -86,7 +90,7 @@ private val STEPS = listOf(
     Step(
         "I'll be right beside you. Stuck? Just tap me for a hint.",
         "How a lab works",
-        "Each lab is a small project on a workbench. Pick up a part, plug it in, and see what happens. If something burns out, that's fine. You learn, and you try again.",
+        "Each lab is a small project. Pick up a part, plug it in, and see what happens. If something burns out, we learn from it and try again.",
         WorkshopObject.Meter, "Start my first lab"
     )
 )
@@ -108,10 +112,18 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
     val still = Motion.reduced
 
     Column(Modifier.fillMaxSize().background(Ink.paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        TopBar(index, onBack = { index-- }, onSkip = onExploreWorkshop)
+        TopBar(index, onSkip = onExploreWorkshop)
         // The page runs all the way to the bottom edge. The button floats over it on a transparent row,
         // so art is never cut off by a hard band above the button.
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(
+            Modifier.weight(1f).fillMaxWidth().pointerInput(index) {
+                var horizontalDistance = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, amount -> horizontalDistance += amount },
+                    onDragEnd = { if (horizontalDistance > 96f && index > 0) index-- }
+                )
+            }
+        ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // Short and wide (a phone on its side): art beside the words, so nothing has to scroll.
                 val sideBySide = maxWidth > maxHeight * 1.2f && maxHeight < 560.dp
@@ -226,7 +238,7 @@ private fun Arrive(delayMs: Int, still: Boolean, from: Arrival, content: @Compos
 }
 
 @Composable
-private fun TopBar(index: Int, onBack: () -> Unit, onSkip: () -> Unit) {
+private fun TopBar(index: Int, onSkip: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -237,17 +249,10 @@ private fun TopBar(index: Int, onBack: () -> Unit, onSkip: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.md)
         ) {
-            // The name turns into a back button as you move on, rather than swapping abruptly.
-            AnimatedContent(
-                index > 0,
-                transitionSpec = {
-                    if (Motion.reduced) EnterTransition.None togetherWith ExitTransition.None
-                    else (fadeIn(tween(200)) + scaleIn(tween(220), initialScale = .7f)) togetherWith (fadeOut(tween(140)) + scaleOut(tween(160), targetScale = .7f))
-                },
-                label = "welcome-back"
-            ) { canGoBack ->
-                if (canGoBack) CircleButton("Back", Glyph.Back, onBack, fill = Ink.paper2, size = Dim.touch)
-                else Txt("WanadoLabs", Type.title, Ink.forest)
+            // The wordmark is stable throughout onboarding; a rightward swipe returns to the prior page.
+            // The fixed slot also keeps the progress track in exactly one position across the sequence.
+            Box(Modifier.width(132.dp), contentAlignment = Alignment.CenterStart) {
+                Txt("WanadoLabs", Type.title, Ink.forest)
             }
             WorkshopProgress((index + 1f) / STEPS.size, Modifier.weight(1f))
             Txt(
@@ -262,12 +267,30 @@ private fun TopBar(index: Int, onBack: () -> Unit, onSkip: () -> Unit) {
 /** An excited Puff-Puff with a real speech bubble pointing at him. Tapping him makes him spin and say hello. */
 @Composable
 private fun PuffSays(text: String, modifier: Modifier, mood: Int = 0, size: androidx.compose.ui.unit.Dp = 84.dp) {
-    var greeted by rememberSaveable { mutableStateOf(false) }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-        ExcitedMascot(size, mood = mood, onTap = { greeted = true })
+    val replies = if (mood == 0) listOf("Hee hee! Hello to you too!", "Let’s make something bright!")
+    else listOf("I’m right here when you need a hint.", "We’ll figure it out together.")
+    var reply by rememberSaveable(mood) { mutableStateOf(-1) }
+    // A reaction is a small moment, not replacement copy. It returns to the useful onboarding message.
+    LaunchedEffect(reply) {
+        if (reply >= 0) {
+            kotlinx.coroutines.delay(3600)
+            reply = -1
+        }
+    }
+    // The tail starts at the bubble edge, so an 8pt row gap leaves its point close to Puff-Puff without
+    // crowding his fins. Keeping the pair centered makes it read as one conversation, not two columns.
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally)
+    ) {
+        ExcitedMascot(size, mood = mood, onTap = { reply = (reply + 1) % replies.size })
         TalkBubble(
-            if (greeted) "Hee hee! Hello to you too!" else text,
-            Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }
+            if (reply >= 0) replies[reply] else text,
+            // Puff-Puff's illustrated fin sits inset from his layout bounds; pull the bubble back so its
+            // tail lands near the visible fin rather than leaving a blank, detached-looking gutter.
+            Modifier.offset(x = (-14).dp).weight(1f, fill = false).align(Alignment.CenterVertically)
+                .semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
 }
