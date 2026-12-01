@@ -44,7 +44,7 @@ enum class AiPreset(
     GEMINI(
         "Gemini", AiProvider.OPENAI_COMPATIBLE, "https://generativelanguage.googleapis.com/v1beta/openai",
         keyUrl = "https://aistudio.google.com/apikey",
-        modelsUrl = "https://aistudio.google.com/docs/openai",
+        modelsUrl = "https://aistudio.google.com/docs/models",
         modelHint = "Copy a Gemini model name from Google's guide"
     ),
     OPENROUTER(
@@ -94,6 +94,24 @@ data class AiSettings(val preset: AiPreset, val apiKey: String, val model: Strin
 }
 
 class AiException(message: String) : Exception(message)
+
+/**
+ * Whether the connected AI can draw a lab's picture. Claude writes but doesn't draw, and OpenRouter and Ollama
+ * don't offer the standard picture endpoint; OpenAI, Gemini and other OpenAI-style services do.
+ */
+val AiSettings.canDraw: Boolean get() = preset == AiPreset.OPENAI || preset == AiPreset.GEMINI || preset == AiPreset.CUSTOM
+
+/**
+ * A picture model to suggest for the connected AI; the person can type another from their provider's list.
+ * Checked against the providers' docs on 1 Dec 2026: OpenAI documents gpt-image-2.5-flare for fast everyday
+ * pictures (gpt-image-1 was shut down in October 2026); Google documents gemini-2.5-flash-image for its
+ * OpenAI-compatible images endpoint (the Imagen models were shut down in August 2026).
+ */
+val AiPreset.pictureModel: String get() = when (this) {
+    AiPreset.OPENAI -> "gpt-image-2.5-flare"
+    AiPreset.GEMINI -> "gemini-2.5-flash-image"
+    else -> ""
+}
 
 /** One request, one text answer. The lab author drives the conversation; this only talks to the provider. */
 object AiClient {
@@ -159,6 +177,32 @@ object AiClient {
         return choice["message"]?.get("content").str().ifBlank { throw AiException("The AI sent back an empty answer. Try again.") }
     }
 
+    /**
+     * Draws a picture with the person's own AI, through the OpenAI-style images endpoint. Returns the image
+     * file's bytes (PNG or JPEG), whether the service sends them inline or as a link.
+     */
+    suspend fun draw(settings: AiSettings, pictureModel: String, prompt: String): ByteArray {
+        if (!settings.canDraw) throw AiException("${settings.preset.label} can't draw pictures. Add a photo instead.")
+        // Gemini's compatible endpoint is documented with response_format; OpenAI's GPT Image models always
+        // answer in base64 and don't list the parameter, so it is only sent where it is documented.
+        val body = if (settings.preset == AiPreset.GEMINI)
+            jsonOf("model" to pictureModel, "prompt" to prompt, "n" to 1, "response_format" to "b64_json")
+        else jsonOf("model" to pictureModel, "prompt" to prompt, "n" to 1, "size" to "1024x1024")
+        val r = httpRequest(
+            "POST", settings.baseUrl.trimEnd('/') + "/images/generations",
+            mapOf("Content-Type" to "application/json") + (if (settings.apiKey.isNotBlank()) mapOf("Authorization" to "Bearer ${settings.apiKey}") else emptyMap()),
+            body.toJson()
+        )
+        val j = runCatching { parseJson(r.body) }.getOrNull()
+        if (!r.ok || j == null) throw AiException(errorText(j, r.status))
+        val first = j["data"]?.items?.firstOrNull() ?: throw AiException("The AI sent back no picture. Try again.")
+        val inline = first["b64_json"].str()
+        if (inline.isNotEmpty()) return com.wanadolabs.data.base64Decode(inline)
+        val link = first["url"].str()
+        if (link.isNotEmpty()) return com.wanadolabs.data.httpGet(link)
+        throw AiException("The AI sent back no picture. Try again.")
+    }
+
     private fun errorText(j: J?, status: Int): String {
         val msg = j?.get("error")?.let { e -> e["message"].str(e.str("")) }.orEmpty()
         // Some Anthropic organizations (zero data retention, Compliance API) refuse any call made from a browser.
@@ -169,7 +213,10 @@ object AiClient {
             401, 403 -> "The AI rejected the key. Check that it is correct and active."
             404 -> "The AI couldn't find that model or address. ${msg}".trim()
             429 -> "The AI says you're sending too many requests or are out of credit. Wait a moment and try again."
-            in 500..599 -> "The AI service is having trouble ($status). Try again in a minute."
+            // The provider's own message is often the only useful explanation: for example,
+            // an unavailable model, account entitlement, or temporary capacity issue. It is
+            // already a response to the user's own request, so retain it instead of masking it.
+            in 500..599 -> "The AI service returned $status. ${msg.ifBlank { "Try again in a minute." }}"
             else -> msg.ifBlank { "The AI request failed ($status)." }
         }
     }

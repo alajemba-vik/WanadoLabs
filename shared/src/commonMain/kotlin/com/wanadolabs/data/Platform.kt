@@ -32,5 +32,5 @@ expect suspend fun httpRequest(method: String, url: String, headers: Map<String,
 /** Milliseconds since 1 January 1970. */
 expect fun nowMillis(): Long
 
-/** True in the browser build. Lab Studio is only offered there: writing a lab needs a keyboard and room. */
+/** True in the browser build (where words like "this browser" apply, and a local Ollama can be reached). */
 expect val isWeb: Boolean

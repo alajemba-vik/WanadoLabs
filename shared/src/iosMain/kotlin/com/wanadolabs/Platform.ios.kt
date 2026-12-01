@@ -44,7 +44,7 @@ private fun root(): String =
     (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String) + "/packs"
 
 @OptIn(ExperimentalForeignApi::class)
-private fun NSData.toBytes(): ByteArray {
+internal fun NSData.toBytes(): ByteArray {
     val size = length.toInt()
     val out = ByteArray(size)
     if (size > 0) out.usePinned { memcpy(it.addressOf(0), bytes, length) }

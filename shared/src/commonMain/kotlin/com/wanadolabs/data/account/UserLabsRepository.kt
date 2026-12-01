@@ -15,8 +15,14 @@ import com.wanadolabs.data.prefGet
 import com.wanadolabs.data.prefSet
 import kotlin.random.Random
 
-/** One lab a person made. [json] is the whole lab file, exactly as the lab runner reads it. */
-data class UserLab(val id: String, val title: String, val field: String, val activity: String, val json: String, val updatedAt: Long)
+/**
+ * One lab a person made. [json] is the whole lab file, exactly as the lab runner reads it. [blurb] is the
+ * person's own description for its card and [picture] its card picture (base64 JPEG), both optional.
+ */
+data class UserLab(
+    val id: String, val title: String, val field: String, val activity: String, val json: String, val updatedAt: Long,
+    val blurb: String = "", val picture: String = ""
+)
 
 /**
  * A signed-in person's own labs, kept in Cloud Firestore at users/{uid}/labs/{labId} (the rules in
@@ -65,7 +71,8 @@ class UserLabsRepository(private val auth: AuthRepository) {
         val saved = lab.copy(id = lab.id.ifBlank { newId() }, updatedAt = nowMillis())
         val doc = jsonOf("fields" to jsonOf(
             "title" to str(saved.title), "field" to str(saved.field), "activity" to str(saved.activity),
-            "json" to str(saved.json), "updatedAt" to jsonOf("integerValue" to saved.updatedAt.toString())
+            "json" to str(saved.json), "updatedAt" to jsonOf("integerValue" to saved.updatedAt.toString()),
+            "blurb" to str(saved.blurb), "picture" to str(saved.picture)
         ))
         val r = httpRequest("PATCH", "${base(a.uid)}/${saved.id}", headers() + ("Content-Type" to "application/json"), doc.toJson())
         if (!r.ok) throw AuthException(firestoreError(r.body, r.status))
@@ -95,18 +102,19 @@ class UserLabsRepository(private val auth: AuthRepository) {
         if (id.isBlank() || json.isBlank()) return null
         return UserLab(
             id, f["title"]?.get("stringValue").str("Untitled lab"), f["field"]?.get("stringValue").str(),
-            f["activity"]?.get("stringValue").str("build"), json, f["updatedAt"]?.get("integerValue").str("0").toLongOrNull() ?: 0L
+            f["activity"]?.get("stringValue").str("build"), json, f["updatedAt"]?.get("integerValue").str("0").toLongOrNull() ?: 0L,
+            f["blurb"]?.get("stringValue").str(), f["picture"]?.get("stringValue").str()
         )
     }
 
     private fun readCache(uid: String): List<UserLab> = runCatching {
         parseJson(prefGet("userlabs.$uid") ?: return emptyList()).items.map {
-            UserLab(it["id"].str(), it["title"].str(), it["field"].str(), it["activity"].str(), it["json"].str(), it["updatedAt"].str("0").toLong())
+            UserLab(it["id"].str(), it["title"].str(), it["field"].str(), it["activity"].str(), it["json"].str(), it["updatedAt"].str("0").toLong(), it["blurb"].str(), it["picture"].str())
         }
     }.getOrDefault(emptyList())
 
     private fun writeCache(uid: String, list: List<UserLab>) = prefSet("userlabs.$uid", J.Arr(list.map {
-        jsonOf("id" to it.id, "title" to it.title, "field" to it.field, "activity" to it.activity, "json" to it.json, "updatedAt" to it.updatedAt.toString())
+        jsonOf("id" to it.id, "title" to it.title, "field" to it.field, "activity" to it.activity, "json" to it.json, "updatedAt" to it.updatedAt.toString(), "blurb" to it.blurb, "picture" to it.picture)
     }).toJson())
 
     private fun firestoreError(body: String, status: Int): String {
