@@ -26,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +51,7 @@ import com.wanadolabs.ui.components.SavedLabTile
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.LivingScienceHero
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.theme.Ink
@@ -61,10 +64,12 @@ import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.screens.account.ProgressStats
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.BenchProgress
+import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.LabGrid
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 
 @Composable
 fun HomeScreen(
@@ -86,12 +91,12 @@ fun HomeScreen(
     // Lab Studio works on every device now, so My labs (and the way into Studio) is always on Home.
     val showMyLabs = true
     // Desktop: progress and My labs live in the right-hand rail, the sidebar carries the name and profile.
-    WorkshopPage(showScrollCue = true, aside = if (wide) ({
+    WorkshopPage(aside = if (wide) ({
         ProgressStats()
         if (showMyLabs) MyLabs(onOpenLab, { onOpenProfile("signin") }, onOpenStudio, inRail = true)
     }) else null) {
         if (!wide) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Txt("WanadoLabs", Type.title, Ink.forest, Modifier.weight(1f))
+            com.wanadolabs.ui.components.BrandLockup(Modifier.weight(1f))
             CircleButton(
                 "Profile", Glyph.Profile, { onOpenProfile("") },
                 modifier = Modifier.border(Border.hairline, Ink.line, CircleShape), fill = Ink.paper2
@@ -132,8 +137,17 @@ fun HomeScreen(
                         }
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                        fields.forEach { field -> BenchTile(field, Modifier.fillMaxWidth()) { onOpenField(field.id) } }
+                    // The approved phone composition introduces the two workshops as illustrated
+                    // objects side by side. Keep a single column only at truly narrow widths, where
+                    // two titles would become less legible than the discovery action above them.
+                    if (maxWidth < 320.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                            fields.forEach { field -> BenchTile(field, Modifier.fillMaxWidth()) { onOpenField(field.id) } }
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                            fields.forEach { field -> WorkshopCompactCard(field, Modifier.weight(1f).fillMaxHeight()) { onOpenField(field.id) } }
+                        }
                     }
                 }
             }
@@ -145,7 +159,9 @@ fun HomeScreen(
 @Composable
 private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onOpenLab: (String) -> Unit) {
     val look = BenchLook.forField(field.id)
-    val firstCircuit = field.id == "electronics" && lab.order == 1
+    // The approved Electronics hero is a lilac studio scene. Workshop colours still distinguish the
+    // catalogue cards below it, but should not turn this primary discovery moment honey-coloured.
+    val heroTint = if (field.id == "electronics") Ink.brandLight else look.tint
     val upAfter = field.labs.sortedBy { it.order }.firstOrNull { it.order > lab.order && !AppModule.progress.completed(it.id) }
     // Home has one unmistakable destination. The following lab is a quiet preview, not a stack of
     // pretend cards behind it — that made the hero read as a thick, decorative base on a phone.
@@ -153,20 +169,24 @@ private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onOpenLab: (String) ->
         // A quieter, lighter hero surface gives the working illustration enough contrast without
         // adding generic product-card shadow everywhere else in the app.
         WorkshopCard(
-            Modifier.fillMaxWidth(), tint = look.tint.copy(alpha = .72f),
-            brush = Brush.verticalGradient(listOf(Color(0xFFF1D9A9), look.tint.copy(alpha = .82f)))
+            Modifier.fillMaxWidth(), tint = heroTint,
+            brush = Brush.verticalGradient(listOf(heroTint, heroTint.copy(alpha = .86f)))
         ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth >= 640.dp
+            // Desktop pages may have a narrow content column beside the persistent progress rail.
+            // They still need a generous illustration rather than the phone's compressed art height.
+            val stackedArtHeight = if (LocalExpanded.current) 250.dp else 204.dp
             if (wide) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 330.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FeaturedCopy(field, lab, firstCircuit, Modifier.weight(1f).padding(Space.xxxl)) { onOpenLab(lab.id) }
-                    WorkshopArt(look.objectArt, Modifier.weight(1.15f).height(306.dp).padding(Space.lg), powerOnKey = lab.id)
+                    FeaturedCopy(field, lab, Modifier.weight(1f).padding(Space.xxxl)) { onOpenLab(lab.id) }
+                    if (field.id == "electronics") LivingScienceHero(Modifier.weight(1.15f).height(306.dp).padding(Space.lg)) else WorkshopArt(look.objectArt, Modifier.weight(1.15f).height(306.dp).padding(Space.lg), powerOnKey = lab.id)
                 }
             } else {
                 Column(Modifier.fillMaxWidth()) {
-                    WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(172.dp).padding(horizontal = Space.lg, vertical = Space.sm), powerOnKey = lab.id)
-                    FeaturedCopy(field, lab, firstCircuit, Modifier.fillMaxWidth().padding(start = Space.xl, end = Space.xl, bottom = Space.lg)) { onOpenLab(lab.id) }
+                    Txt("NEXT LAB · ${lab.order.toString().padStart(2, '0')}  /  ${look.nameForDisplay.uppercase()}", Type.label, Ink.brandDark, Modifier.padding(start = Space.lg, end = Space.lg, top = Space.lg))
+                    if (field.id == "electronics") LivingScienceHero(Modifier.fillMaxWidth().height(stackedArtHeight).padding(horizontal = Space.lg, vertical = Space.sm)) else WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(stackedArtHeight).padding(horizontal = Space.lg, vertical = Space.sm), powerOnKey = lab.id)
+                    FeaturedCopy(field, lab, Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg, bottom = Space.lg), showLabel = false) { onOpenLab(lab.id) }
                 }
             }
         }
@@ -178,7 +198,7 @@ private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onOpenLab: (String) ->
 
 @Composable
 private fun UpAfterThis(lab: LabInfo, onClick: () -> Unit) {
-    WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.canvasWarm) {
+    WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.paper2) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open ${lab.title}", onClick = onClick)
                 .padding(horizontal = Space.lg, vertical = Space.md),
@@ -186,11 +206,11 @@ private fun UpAfterThis(lab: LabInfo, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(Space.md)
         ) {
             // This is a compact lesson-number badge, not a second navigation arrow.
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.paper2), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.brandLight), contentAlignment = Alignment.Center) {
                 Txt(lab.order.toString().padStart(2, '0'), Type.label, Ink.forest)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                Txt("UP AFTER THIS", Type.label, Ink.muted)
+                Txt("UP NEXT · LAB ${lab.order.toString().padStart(2, '0')}", Type.label, Ink.muted)
                 Txt(lab.title, Type.bodyStrong)
             }
             GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.forest)
@@ -199,20 +219,15 @@ private fun UpAfterThis(lab: LabInfo, onClick: () -> Unit) {
 }
 
 @Composable
-private fun FeaturedCopy(field: FieldInfo, lab: LabInfo, firstCircuit: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun FeaturedCopy(field: FieldInfo, lab: LabInfo, modifier: Modifier, showLabel: Boolean = true, onClick: () -> Unit) {
     val project = field.projects.firstOrNull { chapter -> chapter.labs.any { it.id == lab.id } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Txt("NEXT LAB  ·  ${BenchLook.forField(field.id).nameForDisplay.uppercase()}", Type.label, Ink.forest)
-        Txt(
-            if (firstCircuit) "Make light happen." else lab.title,
-            Type.displayXl.copy(lineHeight = 39.sp, letterSpacing = (-0.02).em)
-        )
-        if (firstCircuit) {
-            Txt("Power the board and start your first circuit.", Type.body, Ink.ink2)
-        } else if (project != null) {
+        if (showLabel) Txt("NEXT LAB · ${lab.order.toString().padStart(2, '0')}  /  ${BenchLook.forField(field.id).nameForDisplay.uppercase()}", Type.label, Ink.forest)
+        Txt(lab.title, Type.displayXl.copy(lineHeight = 38.sp, letterSpacing = (-0.02).em))
+        if (project != null) {
             Txt(project.blurb.ifBlank { project.title }, Type.body, Ink.ink2)
         }
-        WorkshopAction("Start lab", onClick, Modifier.padding(top = Space.sm))
+        PushButton("Start lab", onClick, Modifier.fillMaxWidth().padding(top = Space.sm), trailing = Glyph.ChevronRight)
     }
 }
 
@@ -253,7 +268,7 @@ private fun WorkshopShowcase(field: FieldInfo, modifier: Modifier, onClick: () -
                     translationY = -4.dp.toPx() * lift
                     scaleX = 1f + .04f * lift
                     scaleY = scaleX
-                })
+                }, powerOnKey = field.id)
             }
             Column(Modifier.fillMaxWidth().padding(Space.cardLg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -265,6 +280,36 @@ private fun WorkshopShowcase(field: FieldInfo, modifier: Modifier, onClick: () -
                 val count = field.labs.count { AppModule.progress.completed(it.id) }
                 BenchProgress(count, field.labs.size, Modifier.fillMaxWidth().padding(top = Space.xs))
             }
+        }
+    }
+}
+
+/** Phone-sized workshop cards preserve the illustrated two-column discovery moment from the approved home. */
+@Composable
+private fun WorkshopCompactCard(field: FieldInfo, modifier: Modifier, onClick: () -> Unit) {
+    val look = BenchLook.forField(field.id)
+    val progress = AppModule.progress
+    val done = field.labs.count { progress.completed(it.id) }
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val lift by animateFloatAsState(if (!Motion.reduced && (hovered || focused)) 1f else 0f, tween(if (Motion.reduced) 0 else 165))
+    WorkshopCard(modifier.graphicsLayer { translationY = -2.dp.toPx() * lift }, tint = look.tint) {
+        Column(
+            Modifier.fillMaxWidth().clickable(
+                interactionSource = interaction, indication = null, role = Role.Button,
+                onClickLabel = "Open ${look.nameForDisplay}", onClick = onClick
+            ).padding(Space.md),
+            verticalArrangement = Arrangement.spacedBy(Space.xs)
+        ) {
+            WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(96.dp).padding(horizontal = Space.xs), powerOnKey = field.id)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                Txt(look.nameForDisplay, Type.title, modifier = Modifier.weight(1f))
+                GlyphIcon(Glyph.ChevronRight, 16.dp, Ink.forest)
+            }
+            Txt("${field.projects.size} chapters · ${field.labs.size} labs", Type.caption, Ink.ink2, maxLines = 2)
+            WorkshopProgress(done.toFloat() / field.labs.size.coerceAtLeast(1), Modifier.fillMaxWidth().padding(top = Space.xxs))
+            Txt(if (done > 0) "$done of ${field.labs.size} complete" else "Explore labs", Type.caption, if (done > 0) Ink.forest else Ink.mintDark)
         }
     }
 }
@@ -325,7 +370,8 @@ private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStud
         when {
             !signedIn -> WorkshopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    Txt("Create your own labs in Lab Studio. Sign in to save them across devices.", Type.body, Ink.ink2)
+                    Txt("Your ideas, ready to experiment.", Type.title)
+                    Txt("Create a lab in Studio. Sign in to save it across devices.", Type.caption, Ink.ink2)
                     // Two actions: stacked and full width on a phone and in the narrow desktop rail; side by
                     // side with equal widths anywhere in between, never two ragged widths stacked.
                     if (LocalExpanded.current || LocalCompact.current || !AppConfig.accountsEnabled) {
