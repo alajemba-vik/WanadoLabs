@@ -10,25 +10,26 @@ import org.jetbrains.compose.resources.Font
 // <rootProject.name lower-cased>.shared.generated.resources (the module that holds this file is "shared"). If the build cannot
 // find "Res", open any generated file under build/generated/compose/resourceGenerator and copy its package.
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.gabarito
 import wanadolabs.shared.generated.resources.onest
 import wanadolabs.shared.generated.resources.pixelify_sans
 import wanadolabs.shared.generated.resources.jetbrains_mono
+import wanadolabs.shared.generated.resources.sora
 
 /** The only file that touches generated resources. Everything else asks for bundled files through here. */
 @OptIn(ExperimentalResourceApi::class)
 suspend fun bundledBytes(path: String): ByteArray = Res.readBytes(path)
 
 /**
- * Called once at start-up to install the app's typefaces, per SPEC.md section 15: Gabarito for display text,
+ * Called once at start-up to install the app's typefaces: Sora for display text,
  * Onest for body text, Pixelify Sans for the pocket meter's digits, JetBrains Mono for formulas. Each is a
  * single variable font file referenced at several weights.
  */
 @Composable
 fun InstallBundledFonts() {
     Fonts.display = FontFamily(
-        Font(Res.font.gabarito, FontWeight.Bold),
-        Font(Res.font.gabarito, FontWeight.ExtraBold),
+        Font(Res.font.sora, FontWeight.SemiBold),
+        Font(Res.font.sora, FontWeight.Bold),
+        Font(Res.font.sora, FontWeight.ExtraBold),
     )
     Fonts.body = FontFamily(
         Font(Res.font.onest, FontWeight.Normal),

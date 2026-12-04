@@ -155,6 +155,8 @@ suspend fun loadLab(labId: String, onDownload: (Long, Long) -> Unit = { _, _ -> 
 
 @Composable
 fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
+    // The bench is dark, so the clock and battery icons above it are drawn light.
+    com.wanadolabs.ui.LightSystemBarIcons()
     var vm by remember(labId) { mutableStateOf<LabViewModel?>(null) }
     var error by remember(labId) { mutableStateOf("") }
     var attempt by remember(labId) { mutableStateOf(0) }
@@ -255,7 +257,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val narrow = maxWidth < 680.dp
             // A question needs room for its answers and the explanation that follows; a desktop has the room.
-            val share = (if (narrow) .48f else .62f) + (if (ui.options.isNotEmpty()) .16f else 0f)
+            val share = (if (narrow) .42f else .62f) + (if (ui.options.isNotEmpty()) .16f else 0f)
             val guideHeight = ((maxHeight - Dim.tray - 76.dp) * share).coerceAtLeast(82.dp)
             Column(Modifier.fillMaxSize()) {
                 Column(Modifier.onGloballyPositioned { c ->
@@ -310,7 +312,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                         maxCardHeight = guideHeight,
                         // Reserve the parts tray plus a deliberate gap, so the guide never looks like it
                         // is resting on the tray.
-                        rackEnd = rackEnd, rackBottom = Dim.tray + Space.xl, visible = showGuide
+                        rackEnd = rackEnd, rackBottom = Dim.tray + Space.md, visible = showGuide
                     )
                 }
             }
