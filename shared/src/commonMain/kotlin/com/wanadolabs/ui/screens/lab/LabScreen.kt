@@ -245,6 +245,8 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
     var reserveGuide by remember(model) { mutableStateOf(false) }
     var sideGuideWidth by remember(model) { mutableStateOf(0.dp) }
     var rackEnd by remember(model) { mutableStateOf(0.dp) }
+    var rackStart by remember(model) { mutableStateOf(0.dp) }
+    var rackBottom by remember(model) { mutableStateOf(0.dp) }
     var toolbarHeight by remember(model) { mutableStateOf(0.dp) }
     var guideOnSide by remember(model) { mutableStateOf(false) }
     var guideVisible by remember(model) { mutableStateOf(false) }
@@ -294,10 +296,15 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                     // A phone held sideways moves the parts rack to the right, so the guide sits at the bottom
                     // left and leaves the rack clear.
                     val side = com.wanadolabs.ui.bench.trayOnSide(maxWidth, maxHeight + topReserved)
+                    // The rack sits at whichever edge the learner carried it to; overlays keep clear of that edge.
+                    val dock = com.wanadolabs.ui.bench.trayDockFor(model.trayDock, maxWidth, maxHeight + topReserved)
                     // Sideways on a phone the guide gets a proper reading width, while the bench keeps most of the screen.
                     val sideGuide = minOf(320.dp, maxWidth * .36f)
                     SideEffect {
-                        rackEnd = if (side) com.wanadolabs.ui.bench.TRAY_SIDE_WIDTH else 0.dp
+                        rackEnd = if (dock == com.wanadolabs.ui.bench.TrayDock.End) com.wanadolabs.ui.bench.TRAY_SIDE_WIDTH else 0.dp
+                        rackStart = if (dock == com.wanadolabs.ui.bench.TrayDock.Start) com.wanadolabs.ui.bench.TRAY_SIDE_WIDTH else 0.dp
+                        // Keep a deliberate gap above a rack at the bottom, so the guide never looks like it rests on it.
+                        rackBottom = if (dock == com.wanadolabs.ui.bench.TrayDock.Bottom) Dim.tray + Space.md else 0.dp
                         reserveGuide = narrow && !focusWorkshop
                         // On a desktop the guide is a panel at the left; the bench frames its work beside it, so
                         // the card never covers the part a step is about.
@@ -314,9 +321,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                         model, ui,
                         maxCardWidth = if (narrow) 440.dp else DESKTOP_GUIDE_WIDTH,
                         maxCardHeight = guideHeight,
-                        // Reserve the parts tray plus a deliberate gap, so the guide never looks like it
-                        // is resting on the tray.
-                        rackEnd = rackEnd, rackBottom = Dim.tray + Space.md, visible = showGuide
+                        rackEnd = rackEnd, rackBottom = rackBottom, visible = showGuide, rackStart = rackStart
                     )
                 }
             }
@@ -328,7 +333,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                     model, ui,
                     maxCardWidth = sideGuideCard,
                     maxCardHeight = (maxHeight - Space.md * 2).coerceAtLeast(120.dp),
-                    rackEnd = rackEnd, rackBottom = 0.dp, visible = guideVisible
+                    rackEnd = rackEnd, rackBottom = rackBottom, visible = guideVisible, rackStart = rackStart
                 )
             }
         }
@@ -408,7 +413,8 @@ private fun LabTools(vm: LabViewModel, ui: LabUi, instrument: Instrument?, modif
         horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
-        instrument?.let { InstrumentReadout(it, ui.facts, ui.goalMet) }
+        // The reading can be dragged anywhere on the bench, out of the way of the part being worked on.
+        instrument?.let { InstrumentReadout(it, ui.facts, ui.goalMet, Modifier.movable(vm.readoutShift) { vm.readoutShift = it }) }
         // These float over the bench, not on a card: full width would cover the circuit.
         ui.recover.forEachIndexed { i, label -> QuietButton(label, { vm.recover(i) }, fillOnCompact = false) }
         if (ui.completed && vm.resultDismissed) WorkshopAction("See results", { vm.resultDismissed = false }, fillOnCompact = false)

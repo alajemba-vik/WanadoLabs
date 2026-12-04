@@ -139,6 +139,11 @@ internal fun LabOptions(
             OptionSwitch("Focus mode", focusMode) { onFocusChange(!focusMode) }
             OptionDivider()
             OptionSwitch("Label components", vm.namesOn, vm::toggleNames)
+            // Only offered once something has been moved: the guide, the reading or the parts rack.
+            if (vm.layoutMoved) {
+                OptionDivider()
+                OptionAction("Reset layout", Glyph.Frame) { vm.resetLayout(); close() }
+            }
         }
         OptionsSection("Camera") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {

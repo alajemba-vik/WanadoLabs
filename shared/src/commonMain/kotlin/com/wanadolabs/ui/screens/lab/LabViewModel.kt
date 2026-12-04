@@ -85,6 +85,25 @@ class LabViewModel(
     /** True once the learner has done anything on this run, so leaving would lose something. */
     var touched = false; private set
     private var puffPuffDismissed by mutableStateOf(false)
+
+    // Where the learner has moved the lab's floating pieces. They stay put from step to step and on a restart;
+    // "Reset layout" in Lab options puts everything back in its own place.
+    /** Puff-Puff's centre in the guide's overlay, in pixels; null keeps the guide card in its default corner. */
+    var guidePin by mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
+    /** True while the guide card is tucked into Puff-Puff. */
+    var guideTucked by mutableStateOf(false)
+    /** How far the reading strip has been dragged from its place under the top bar, in pixels. */
+    var readoutShift by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+    /** The edge the parts rack is docked to; null lets the bench choose (the bottom, or the right on a phone held sideways). */
+    // The rack's edge is a habit of the hand (left-handed people often want it on the left), so it is kept for every lab.
+    var trayDock by mutableStateOf(com.wanadolabs.data.prefGet(TRAY_DOCK_KEY)?.let { saved -> com.wanadolabs.ui.bench.TrayDock.entries.firstOrNull { it.name == saved } })
+        private set
+    fun dockTray(dock: com.wanadolabs.ui.bench.TrayDock) { trayDock = dock; com.wanadolabs.data.prefSet(TRAY_DOCK_KEY, dock.name) }
+    val layoutMoved: Boolean get() = guidePin != null || readoutShift != androidx.compose.ui.geometry.Offset.Zero || trayDock != null
+    fun resetLayout() {
+        guidePin = null; readoutShift = androidx.compose.ui.geometry.Offset.Zero; trayDock = null
+        com.wanadolabs.data.prefSet(TRAY_DOCK_KEY, "")
+    }
     var time = 0f; private set
 
     private var lastSeq = 0
@@ -386,3 +405,5 @@ class LabViewModel(
     val pickHighlight: String get() = runner.currentStep?.takeIf { it.kind == "pick" }?.rounds?.getOrNull(runner.roundIndex)?.highlight ?: ""
     val selectedText: PartText? get() = selected?.let { id -> runner.scene.part(id)?.type ?: id }?.let { partTexts[it] }
 }
+
+private const val TRAY_DOCK_KEY = "bench.tray.dock.v1"

@@ -19,6 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
@@ -104,3 +113,55 @@ private fun StepTrack(step: Int, total: Int, completed: Boolean, modifier: Modif
  * that has no handler of its own (its padding, a title, a pinned question) fell through and panned the bench.
  */
 internal fun Modifier.overBench(): Modifier = pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+
+/**
+ * Lets a piece of the lab's chrome (the reading strip) be dragged anywhere over the bench. [shift] is how far
+ * it has moved from where the layout puts it. It always stays whole inside the safe area, however far it is
+ * dragged or however the screen turns, and lifts a touch while it is held.
+ */
+@androidx.compose.runtime.Composable
+internal fun Modifier.movable(shift: androidx.compose.ui.geometry.Offset, onShift: (androidx.compose.ui.geometry.Offset) -> Unit): Modifier {
+    val home = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val room = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val current = androidx.compose.runtime.rememberUpdatedState(shift)
+    val set = androidx.compose.runtime.rememberUpdatedState(onShift)
+    val held = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val lift = androidx.compose.animation.core.animateFloatAsState(if (held.value && !com.wanadolabs.ui.theme.Motion.reduced) 1.03f else 1f)
+    val insets = androidx.compose.foundation.layout.WindowInsets.safeDrawing
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val margin = with(density) { Space.sm.toPx() }
+    fun clamp(o: androidx.compose.ui.geometry.Offset): androidx.compose.ui.geometry.Offset {
+        val h = home.value; val r = room.value
+        if (h.isEmpty || r.isEmpty) return o
+        val x = o.x.coerceIn(r.left - h.left, kotlin.math.max(r.left - h.left, r.right - h.right))
+        val y = o.y.coerceIn(r.top - h.top, kotlin.math.max(r.top - h.top, r.bottom - h.bottom))
+        return androidx.compose.ui.geometry.Offset(x, y)
+    }
+    return this
+        // Measured before the offset, so this is where the layout puts it, not where it was dragged to.
+        .onGloballyPositioned { c ->
+            home.value = c.boundsInRoot()
+            val size = c.findRootCoordinates().size
+            room.value = androidx.compose.ui.geometry.Rect(
+                insets.getLeft(density, androidx.compose.ui.unit.LayoutDirection.Ltr) + margin, insets.getTop(density) + margin,
+                size.width - insets.getRight(density, androidx.compose.ui.unit.LayoutDirection.Ltr) - margin, size.height - insets.getBottom(density) - margin
+            )
+        }
+        .offset { clamp(current.value).let { androidx.compose.ui.unit.IntOffset(it.x.toInt(), it.y.toInt()) } }
+        .graphicsLayer { scaleX = lift.value; scaleY = lift.value }
+        .pointerInput(Unit) {
+            // Tracked here during the drag: the state passed in only catches up at the next recomposition,
+            // which can come after several pointer events.
+            var at = androidx.compose.ui.geometry.Offset.Zero
+            detectDragGestures(
+                onDragStart = { held.value = true; at = clamp(current.value) },
+                onDragEnd = { held.value = false },
+                onDragCancel = { held.value = false }
+            ) { change, delta -> change.consume(); at = clamp(at + delta); set.value(at) }
+        }
+        .semantics {
+            customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("Put the reading back in its place") {
+                set.value(androidx.compose.ui.geometry.Offset.Zero); true
+            })
+        }
+}

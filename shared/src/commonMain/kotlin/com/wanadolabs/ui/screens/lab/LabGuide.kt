@@ -62,6 +62,21 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.raisedShadow
 import kotlin.math.roundToInt
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import kotlinx.coroutines.launch
+import kotlin.math.max
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -73,6 +88,15 @@ import com.wanadolabs.ui.theme.Motion
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 
+/**
+ * The guide card floats over the bench and can be moved anywhere by its grab bar or header, like a
+ * floating window. The cross in its corner tucks it away: the card is drawn back into Puff-Puff, who gulps
+ * and stays where the card was, a little bigger, as a button. Tap Puff-Puff (or drag Puff-Puff somewhere
+ * else first) and the card pops back out of Puff-Puff, wherever Puff-Puff is.
+ *
+ * Everything hangs off one point, Puff-Puff's centre ([LabViewModel.guidePin]): the open card is placed so its
+ * Puff-Puff sits there, and the tucked Puff-Puff sits there too. So the two states always line up.
+ */
 @Composable
 internal fun BoxWithConstraintsScope.LabGuideOverlay(
     model: LabViewModel,
@@ -81,63 +105,186 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     maxCardHeight: Dp,
     rackEnd: Dp,
     rackBottom: Dp,
-    visible: Boolean
+    visible: Boolean,
+    rackStart: Dp = 0.dp
 ) {
-    var cardHeight by remember(model) { mutableStateOf(0) }
     var review by remember(model) { mutableStateOf<Int?>(null) }
-    var collapsed by remember(model) { mutableStateOf(false) }
-    // The height the learner dragged the sheet to (null: as tall as its text needs), and which side it rests on.
-    var sheetHeight by remember(model) { mutableStateOf<Dp?>(null) }
-    var dockEnd by remember(model) { mutableStateOf(false) }
-    // Which step was showing when the card was tucked away, so the bubble can show a dot for anything new.
-    var seenStep by remember(model) { mutableStateOf(-1) }
+    // Which step was showing when the card was tucked away, so Puff-Puff can show a dot for anything new.
+    var seenStep by remember(model) { mutableStateOf(if (model.guideTucked) ui.step else -1) }
+    // 1: the card is out. 0: it is inside Puff-Puff. The spring that brings it out may carry it a touch past 1.
+    val open = remember(model) { Animatable(if (model.guideTucked) 0f else 1f) }
+    // Puff-Puff's swell: the gulp as the card goes in, and the wind-up before it comes back out.
+    val gulp = remember(model) { Animatable(0f) }
+    var dragging by remember(model) { mutableStateOf(false) }
+    val lift by animateFloatAsState(if (dragging && !Motion.reduced) 1.02f else 1f, spring(stiffness = 600f))
+    val geo = remember(model) { GuideGeometry() }
+    val scope = rememberCoroutineScope()
     if (!visible) return
-    if (collapsed) {
-        GuideBubble(
-            pose = ui.pose, unread = ui.step != seenStep,
-            modifier = Modifier.align(if (dockEnd) Alignment.BottomEnd else Alignment.BottomStart)
-                .padding(start = Space.md, end = Space.md + rackEnd, bottom = Space.md + rackBottom)
-        ) { collapsed = false }
-        return
-    }
 
-    val roomW = (maxWidth - rackEnd - Space.md * 2).coerceAtLeast(0.dp)
-    val roomH = (maxHeight - rackBottom - Space.md * 2).coerceAtLeast(Dim.touch * 3)
-    val width = minOf(maxCardWidth, roomW)
-    // There is only somewhere to slide the sheet to when it leaves real room beside it.
-    val canSlide = roomW - width > 120.dp
-    val end = dockEnd && canSlide
-    val fixedHeight = sheetHeight?.coerceIn(minOf(GUIDE_MIN_HEIGHT, roomH), roomH)
-    val cardMax = fixedHeight ?: maxCardHeight
     val density = LocalDensity.current
-    val placement = Modifier.align(if (end) Alignment.BottomEnd else Alignment.BottomStart)
-        .padding(start = Space.md, end = Space.md + rackEnd, bottom = Space.md + rackBottom)
-    val cardDp = with(density) { cardHeight.toDp() }
-    // The sheet behaves like a standard bottom sheet: drag its handle up to make it taller (the text reflows
-    // into the new height), down to make it shorter, and far enough down to tuck it away. Sideways, where
-    // there is room, it slides to rest on the other side. A tap on the handle returns it to its own height.
-    var dragH by remember(model) { mutableStateOf<Dp?>(null) }
-    var dragX by remember(model) { mutableStateOf(0f) }
-    val onHandleDrag by rememberUpdatedState<(Offset) -> Unit>({ delta ->
-        val dy = with(density) { delta.y.toDp() }
-        val start = dragH ?: fixedHeight ?: cardDp
-        dragH = (start - dy).coerceIn(GUIDE_MIN_HEIGHT * .6f, roomH)
-        sheetHeight = dragH!!.coerceAtLeast(minOf(GUIDE_MIN_HEIGHT, roomH))
-        dragX += delta.x
+    val px = { d: Dp -> with(density) { d.toPx() } }
+    val margin = px(Space.md)
+    val bounds = Rect(margin + px(rackStart), margin, px(maxWidth) - margin - px(rackEnd), px(maxHeight) - margin - px(rackBottom))
+    val mascotLocal = Offset(px(Space.md + PUFF_IN_CARD / 2), px(Space.xs + HANDLE_STRIP + Dim.touch / 2))
+    val bubbleRadius = px(PUFF_DISC) / 2f
+    geo.bounds = bounds; geo.mascotLocal = mascotLocal; geo.bubbleRadius = bubbleRadius
+    val width = minOf(maxCardWidth, with(density) { bounds.width.coerceAtLeast(0f).toDp() })
+    val cardMax = minOf(maxCardHeight, with(density) { bounds.height.coerceAtLeast(0f).toDp() })
+
+    val tuck: () -> Unit = {
+        model.guidePin = geo.mascot
+        model.guideTucked = true
+        seenStep = ui.step
+        scope.launch {
+            if (Motion.reduced) { open.snapTo(0f); return@launch }
+            // Puff-Puff swallows as the card arrives, not after it is gone.
+            launch { kotlinx.coroutines.delay(230); gulp.animateTo(1f, tween(110)); gulp.animateTo(0f, spring(dampingRatio = .38f, stiffness = 520f)) }
+            open.animateTo(0f, tween(340, easing = SUCK_IN))
+        }
+    }
+    val spitOut: () -> Unit = {
+        model.guideTucked = false
+        scope.launch {
+            if (Motion.reduced) { open.snapTo(1f); return@launch }
+            gulp.animateTo(1f, tween(120))
+            launch { gulp.animateTo(0f, spring(dampingRatio = .45f, stiffness = 420f)) }
+            open.animateTo(1f, spring(dampingRatio = .62f, stiffness = 380f))
+            // Where the card actually came to rest (it is kept on screen) is where Puff-Puff now lives.
+            model.guidePin = geo.mascot
+        }
+    }
+    // Moves the card (or the tucked Puff-Puff) with the finger, never past the edges of the bench.
+    val moveBy by rememberUpdatedState<(Offset) -> Unit>({ delta ->
+        val from = model.guidePin ?: geo.mascot
+        model.guidePin = if (model.guideTucked) geo.clampBubble(from + delta) else geo.clampPin(from + delta)
     })
-    val onHandleEnd by rememberUpdatedState({
-        val h = dragH
-        if (h != null && h < GUIDE_MIN_HEIGHT * .8f) { seenStep = ui.step; collapsed = true; sheetHeight = null }
-        val slide = with(density) { dragX.toDp() }
-        if (canSlide && slide > 64.dp && !dockEnd) dockEnd = true
-        if (canSlide && slide < (-64).dp && dockEnd) dockEnd = false
-        dragH = null; dragX = 0f
+    // A card let go near an edge settles against it, so it lines up with the bench's margins.
+    val settle by rememberUpdatedState({
+        dragging = false
+        val from = model.guidePin
+        if (from != null) {
+            val to = if (model.guideTucked) geo.snapBubble(from, px(SNAP)) else geo.snapPin(from, px(SNAP))
+            if (to != from) scope.launch {
+                androidx.compose.animation.core.Animatable(from, Offset.VectorConverter)
+                    .animateTo(to, if (Motion.reduced) snap() else spring(dampingRatio = .8f, stiffness = 700f)) { model.guidePin = value }
+            }
+        }
     })
+    val unread = model.guideTucked && ui.step != seenStep
+
+    Layout(
+        content = {
+            GuideCard(model, ui, width, cardMax, review, { review = it }, open, onTuck = tuck,
+                dragModifier = Modifier.pointerInput(model) {
+                    detectDragGestures(
+                        onDragStart = { dragging = true }, onDragEnd = { settle() }, onDragCancel = { settle() }
+                    ) { change, delta -> change.consume(); moveBy(delta) }
+                }.semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction("Move the guide to the top") { model.guidePin = geo.clampPin(Offset(geo.mascot.x, Float.NEGATIVE_INFINITY)); true },
+                        CustomAccessibilityAction("Move the guide to the bottom") { model.guidePin = geo.clampPin(Offset(geo.mascot.x, Float.POSITIVE_INFINITY)); true }
+                    )
+                }
+            )
+            PuffBubble(
+                pose = ui.pose, showMascot = model.puffPuffOn, unread = unread,
+                discAlpha = { (1f - open.value).coerceIn(0f, 1f) },
+                onOpen = spitOut,
+                dragModifier = Modifier.pointerInput(model) {
+                    detectDragGestures(
+                        onDragStart = { dragging = true }, onDragEnd = { settle() }, onDragCancel = { settle() }
+                    ) { change, delta -> change.consume(); moveBy(delta) }
+                }
+            )
+        },
+        modifier = Modifier.matchParentSize()
+    ) { measurables, constraints ->
+        // Read here, not only in composition: the layout must run again whenever the room around the card changes
+        // (the rack moving, the screen turning), or the card would keep a stale position.
+        geo.bounds = bounds; geo.mascotLocal = mascotLocal; geo.bubbleRadius = bubbleRadius
+        val cardW = with(density) { width.roundToPx() }
+        val card = measurables[0].measure(Constraints(minWidth = cardW, maxWidth = cardW, maxHeight = with(density) { cardMax.roundToPx() }))
+        val puff = measurables[1].measure(Constraints())
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            geo.cardSize = Size(card.width.toFloat(), card.height.toFloat())
+            val topLeft = geo.cardTopLeft(model.guidePin)
+            geo.mascot = topLeft + geo.mascotLocal
+            val p = open.value
+            if (p > .001f) card.placeWithLayer(topLeft.x.roundToInt(), topLeft.y.roundToInt()) {
+                // Drawn into Puff-Puff: the card shrinks towards Puff-Puff's spot in its header and fades as it arrives.
+                val s = (.06f + .94f * p) * lift
+                scaleX = s; scaleY = s
+                alpha = (p * 2.4f).coerceIn(0f, 1f)
+                transformOrigin = TransformOrigin(geo.mascotLocal.x / card.width, geo.mascotLocal.y / card.height)
+            }
+            if (p < .999f) {
+                val t = p.coerceIn(0f, 1f)
+                val home = geo.clampBubble(model.guidePin ?: geo.mascot)
+                val c = Offset(home.x + (geo.mascot.x - home.x) * t, home.y + (geo.mascot.y - home.y) * t)
+                puff.placeWithLayer((c.x - puff.width / 2f).roundToInt(), (c.y - puff.height / 2f).roundToInt()) {
+                    // Inside the card Puff-Puff is header-sized; tucked, a little bigger, with a swell as it gulps.
+                    val s = (1f - (1f - PUFF_IN_CARD / PUFF_TUCKED) * t) * (1f + .14f * gulp.value) * (if (t == 0f) lift else 1f)
+                    scaleX = s; scaleY = s
+                }
+            }
+        }
+    }
+}
+
+/** The geometry the guide's layout and its gestures share. Plain fields: it is written during layout. */
+private class GuideGeometry {
+    var bounds = Rect.Zero
+    var cardSize = Size.Zero
+    /** Where Puff-Puff sits inside the open card, from its top-left corner. */
+    var mascotLocal = Offset.Zero
+    /** Puff-Puff's centre this frame, in the overlay. */
+    var mascot = Offset.Zero
+    var bubbleRadius = 0f
+
+    fun cardTopLeft(pin: Offset?): Offset {
+        val raw = if (pin == null) Offset(bounds.left, bounds.bottom - cardSize.height) else pin - mascotLocal
+        return Offset(
+            raw.x.coerceIn(bounds.left, max(bounds.left, bounds.right - cardSize.width)),
+            raw.y.coerceIn(bounds.top, max(bounds.top, bounds.bottom - cardSize.height))
+        )
+    }
+    fun clampPin(pin: Offset) = cardTopLeft(pin) + mascotLocal
+    fun clampBubble(c: Offset) = Offset(
+        c.x.coerceIn(bounds.left + bubbleRadius, max(bounds.left + bubbleRadius, bounds.right - bubbleRadius)),
+        c.y.coerceIn(bounds.top + bubbleRadius, max(bounds.top + bubbleRadius, bounds.bottom - bubbleRadius))
+    )
+    private fun snap(v: Float, lo: Float, hi: Float, reach: Float) = when { v - lo < reach -> lo; hi - v < reach -> hi; else -> v }
+    fun snapPin(pin: Offset, reach: Float): Offset {
+        val tl = cardTopLeft(pin)
+        val x = snap(tl.x, bounds.left, max(bounds.left, bounds.right - cardSize.width), reach)
+        val y = snap(tl.y, bounds.top, max(bounds.top, bounds.bottom - cardSize.height), reach)
+        return Offset(x, y) + mascotLocal
+    }
+    fun snapBubble(c: Offset, reach: Float): Offset {
+        val r = bubbleRadius
+        val at = clampBubble(c)
+        return Offset(snap(at.x, bounds.left + r, bounds.right - r, reach), snap(at.y, bounds.top + r, bounds.bottom - r, reach))
+    }
+}
+
+/** The open guide card: the step, its answers and feedback, and the actions. [dragModifier] goes on its title bar. */
+@Composable
+private fun GuideCard(
+    model: LabViewModel,
+    ui: LabUi,
+    width: Dp,
+    cardMax: Dp,
+    review: Int?,
+    setReview: (Int?) -> Unit,
+    open: Animatable<Float, AnimationVector1D>,
+    onTuck: () -> Unit,
+    dragModifier: Modifier
+) {
     val viewed = review?.takeIf { it < ui.step } ?: ui.step
     val current = viewed == ui.step
     val scroll = rememberScrollState()
     LaunchedEffect(ui.step, viewed) {
-        if (current) review = null
+        if (current) setReview(null)
         scroll.scrollTo(0)
     }
     // Once a question is answered, bring its explanation into view.
@@ -156,44 +303,29 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     // touch target tall, plus the card's padding and dividers, so the actions are never pushed out of the card.
     val readingHeight = (cardMax - Dim.touch * 2 - HANDLE_STRIP - Space.xl - Space.sm - Space.md).coerceAtLeast(Dim.touch)
 
-    Box(
-        placement.width(width).then(if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier.heightIn(max = maxCardHeight))
-            .onSizeChanged { cardHeight = it.height }.raisedShadow(surface)
-    ) {
+    Box(Modifier.width(width).heightIn(max = cardMax).raisedShadow(surface)) {
     // A drag anywhere on the card scrolls its reading area (and never reaches the bench below), so the
     // learner doesn't have to find the one strip that scrolls. Inner handlers, like the grab bar, go first.
     WorkshopCard(
-        Modifier.fillMaxWidth().then(if (fixedHeight != null) Modifier.fillMaxHeight() else Modifier)
-            .overBench().scrollable(scroll, Orientation.Vertical, reverseDirection = true)
+        Modifier.fillMaxWidth().overBench().scrollable(scroll, Orientation.Vertical, reverseDirection = true)
     ) {
         // New text grows or shrinks the card smoothly, with a soft settle, instead of snapping.
-        Column(Modifier.then(if (fixedHeight != null) Modifier.fillMaxHeight() else Modifier.animateContentSize(if (Motion.reduced) snap() else spring(dampingRatio = .85f, stiffness = 380f)))
+        Column(Modifier.animateContentSize(if (Motion.reduced) snap() else spring(dampingRatio = .85f, stiffness = 380f))
             .padding(horizontal = Space.md, vertical = Space.xs)) {
-            // The sheet's one handle, as on any bottom sheet. Everything it does is also offered to screen readers.
-            Box(
-                Modifier.fillMaxWidth().height(HANDLE_STRIP)
-                    .pointerInput(Unit) {
-                        detectDragGestures(onDragEnd = { onHandleEnd() }, onDragCancel = { onHandleEnd() }) { change, delta -> change.consume(); onHandleDrag(delta) }
-                    }
-                    .pointerInput(Unit) { detectTapGestures(onTap = { sheetHeight = null }) }
-                    .semantics {
-                        contentDescription = "Guide sheet handle"
-                        customActions = listOf(
-                            CustomAccessibilityAction("Make the guide taller") { sheetHeight = roomH; true },
-                            CustomAccessibilityAction("Return the guide to its own size") { sheetHeight = null; true },
-                            CustomAccessibilityAction("Hide the guide") { seenStep = ui.step; collapsed = true; true }
-                        )
-                    },
-                contentAlignment = Alignment.Center
-            ) { Box(Modifier.size(36.dp, 5.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.line)) }
+            // The grab bar and the header are the card's title bar: drag either to move the card.
+            Column(dragModifier) {
+            Box(Modifier.fillMaxWidth().height(HANDLE_STRIP), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(36.dp, 5.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.line))
+            }
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().heightIn(min = Dim.touch),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.xs)
             ) {
-                if (model.puffPuffOn) {
-                    if (canHint) TappableMascot(ui.pose, 30.dp, model::toggleHint, milestone = ui.step)
-                    else Mascot(if (current) ui.pose else "focus", 30.dp)
+                // While the card goes into Puff-Puff or comes back out, the travelling Puff-Puff stands in for this one.
+                if (model.puffPuffOn) Box(Modifier.graphicsLayer { alpha = if (open.value >= .999f) 1f else 0f }) {
+                    if (canHint) TappableMascot(ui.pose, PUFF_IN_CARD, model::toggleHint, milestone = ui.step)
+                    else Mascot(if (current) ui.pose else "focus", PUFF_IN_CARD)
                 }
                 Txt(
                     when {
@@ -209,6 +341,14 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                 // The hint is the sheet's secondary action, so it sits at the header's trailing edge, as on any
                 // sheet, rather than taking a whole row of its own at the foot of the card.
                 if (current && !ui.completed && canHint) GuideAction(if (model.hintOpen) "Hide hint" else "Hint", model::toggleHint)
+                // Close tucks the card into Puff-Puff. A bare cross: it is the quietest thing on the card.
+                Box(
+                    Modifier.size(Dim.touch).clip(CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = "Tuck the guide into Puff-Puff", onClick = onTuck)
+                        .semantics { contentDescription = "Close the guide" },
+                    contentAlignment = Alignment.Center
+                ) { GlyphIcon(Glyph.Close, 16.dp, Ink.muted) }
+            }
             }
 
             Box(Modifier.fillMaxWidth().padding(top = Space.xxs).height(Border.hairline).background(Ink.line.copy(alpha = .65f)))
@@ -218,10 +358,8 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
             if (pinQuestion) Txt(text, Type.bubble, modifier = Modifier.padding(top = Space.sm).semantics { liveRegion = LiveRegionMode.Polite })
             Column(
                 // A card the learner sized gives all its spare height to the reading area, with the actions kept at the foot.
-                Modifier.then(
-                    if (fixedHeight != null) Modifier.weight(1f)
-                    else Modifier.heightIn(max = if (pinQuestion) (readingHeight - 56.dp).coerceAtLeast(Dim.touch) else readingHeight)
-                ).verticalScroll(scroll).padding(top = Space.sm),
+                Modifier.heightIn(max = if (pinQuestion) (readingHeight - 56.dp).coerceAtLeast(Dim.touch) else readingHeight)
+                    .verticalScroll(scroll).padding(top = Space.sm),
                 verticalArrangement = Arrangement.spacedBy(Space.xs)
             ) {
                 if (!pinQuestion) Txt(text, Type.bubble, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -295,11 +433,11 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                 // Breathing room above and below the actions, so a filled action (Continue) never touches the
                 // divider or the card's edge.
                 Row(Modifier.fillMaxWidth().padding(top = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                    if (canGoBack) GuideAction("Previous", { review = viewed - 1 })
+                    if (canGoBack) GuideAction("Previous", { setReview(viewed - 1) })
                     Spacer(Modifier.weight(1f))
                     if (!current) {
-                        if (viewed + 1 < ui.step) GuideAction("Next", { review = viewed + 1 })
-                        GuideAction("Current step", { review = null })
+                        if (viewed + 1 < ui.step) GuideAction("Next", { setReview(viewed + 1) })
+                        GuideAction("Current step", { setReview(null) })
                     } else if (!ui.completed) {
                         if (anotherHint) GuideAction("Another hint", model::anotherHint)
                         // Continue is the one thing to do next, so it is the primary button, sized to its label.
@@ -338,7 +476,6 @@ private fun TidyUp(left: Int) {
     }
 }
 
-private val GUIDE_MIN_HEIGHT = 144.dp
 private val HANDLE_STRIP = 14.dp
 
 
@@ -447,24 +584,36 @@ private fun GuideAction(
 }
 
 /**
- * The guide tucked away: Puff-Puff in a round bubble in the corner. A dot means there's something new to
- * read. Tapping it opens the guide again, with a little pop.
+ * The guide tucked away: Puff-Puff on a small disc, a little bigger than in the card's header, wherever the card
+ * was. A dot means there is something new to read. Tap to bring the card back out; drag to move Puff-Puff.
  */
 @Composable
-private fun GuideBubble(pose: String, unread: Boolean, modifier: Modifier, open: () -> Unit) {
-    val appear = remember { androidx.compose.animation.core.Animatable(if (Motion.reduced) 1f else .6f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = .5f, stiffness = 380f)) }
-    Box(modifier.graphicsLayer { scaleX = appear.value; scaleY = appear.value }) {
+private fun PuffBubble(pose: String, showMascot: Boolean, unread: Boolean, discAlpha: () -> Float, onOpen: () -> Unit, dragModifier: Modifier) {
+    Box(Modifier.size(PUFF_DISC)) {
         Box(
-            Modifier.size(60.dp).raisedShadow(androidx.compose.foundation.shape.CircleShape)
-                .clip(androidx.compose.foundation.shape.CircleShape).background(Ink.surface)
-                .clickable(role = Role.Button, onClickLabel = "Open the guide", onClick = open)
+            Modifier.matchParentSize().graphicsLayer { alpha = discAlpha() }.raisedShadow(CircleShape).clip(CircleShape).background(Ink.surface)
+        )
+        Box(
+            Modifier.matchParentSize().clip(CircleShape).then(dragModifier)
+                .clickable(role = Role.Button, onClickLabel = "Open the guide", onClick = onOpen)
                 .semantics { contentDescription = if (unread) "Puff-Puff has something new to tell you" else "Open the guide" },
             contentAlignment = Alignment.Center
-        ) { Mascot(pose, 46.dp) }
+        ) {
+            if (showMascot) Mascot(pose, PUFF_TUCKED)
+            else Box(Modifier.graphicsLayer { alpha = discAlpha() }) { GlyphIcon(Glyph.ChevronDown, 22.dp, Ink.forest, rotation = 180f) }
+        }
         if (unread) Box(
-            Modifier.align(Alignment.TopEnd).size(14.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                .background(Ink.brand).border(Border.outline, Ink.surface, androidx.compose.foundation.shape.CircleShape)
+            Modifier.align(Alignment.TopEnd).size(14.dp).graphicsLayer { alpha = discAlpha() }.clip(CircleShape)
+                .background(Ink.brand).border(Border.outline, Ink.surface, CircleShape)
         )
     }
 }
+
+/** Puff-Puff in the card's header, and tucked away: only a little bigger, so it reads as the same Puff-Puff. */
+private val PUFF_IN_CARD = 30.dp
+private val PUFF_TUCKED = 38.dp
+private val PUFF_DISC = 52.dp
+/** How close to an edge a card or Puff-Puff must be let go to settle against it. */
+private val SNAP = 28.dp
+/** Accelerates into Puff-Puff, like something being drawn in. */
+private val SUCK_IN = CubicBezierEasing(.55f, 0f, .8f, .25f)
