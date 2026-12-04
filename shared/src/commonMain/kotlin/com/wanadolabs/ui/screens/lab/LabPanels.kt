@@ -151,9 +151,8 @@ internal fun LabOptions(
             }
         }
         OptionsSection("This lab") {
+            // Leaving is the back button's job, which every lab screen shows; the menu only acts on the lab itself.
             OptionAction("Restart lab", Glyph.Restart) { onSessionAction(LabPrompt.Restart) }
-            OptionDivider()
-            OptionAction("Leave lab", Glyph.Back, danger = true) { onSessionAction(LabPrompt.Leave) }
         }
     }
 }

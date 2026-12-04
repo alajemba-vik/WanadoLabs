@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -272,10 +273,13 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
                             onZoomIn = model::zoomIn, onZoomStepOut = model::zoomOut
                         )
                     } else {
+                        // Focus mode hides the title and steps, never the way out: back stays where it always is.
                         Row(
                             Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud),
-                            horizontalArrangement = Arrangement.End
+                            horizontalArrangement = Arrangement.spacedBy(Space.sm)
                         ) {
+                            CircleButton("Back", Glyph.Back, requestLeave)
+                            Spacer(Modifier.weight(1f))
                             if (model.zoomedIn) CircleButton("Show the whole bench", Glyph.ZoomOut, model::showOverview)
                             CircleButton("Lab options", Glyph.More, { controlsOpen = true })
                         }
