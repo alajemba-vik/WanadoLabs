@@ -50,6 +50,7 @@ import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopObject
+import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.BenchLook
@@ -76,6 +77,11 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.SizeTransform
 import com.wanadolabs.ui.components.SavedLabTile
 import com.wanadolabs.ui.theme.Motion
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.animation.core.animateFloatAsState
 
 /** What the profile page opens on: the overview, or straight into one of the two forms. */
 enum class ProfileMode { OVERVIEW, SIGN_UP, SIGN_IN }
@@ -96,27 +102,30 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
     WorkshopPage(
         maxWidth = if (wide) 640.dp else 600.dp,
         header = {
-            WorkshopHeader("Profile", onBack) {
-                if (!wide) CircleButton(
+            WorkshopHeader(if (account == null && form != ProfileMode.OVERVIEW) "Account" else "Profile", onBack) {
+                if (!wide && (account != null || form == ProfileMode.OVERVIEW)) CircleButton(
                     "Settings", Glyph.Settings, onOpenSettings,
                     modifier = Modifier.border(Border.hairline, Ink.line, CircleShape), fill = Ink.paper2
                 )
             }
         },
-        aside = if (wide) ({ ProgressStats() }) else null,
-        showScrollCue = true
+        aside = if (wide && (account != null || form == ProfileMode.OVERVIEW)) ({ ProgressStats() }) else null,
     ) {
-        WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.goodLight.copy(alpha = .40f)) {
+        if (account != null || form == ProfileMode.OVERVIEW) {
+        WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.surfaceMuted) {
             Row(Modifier.padding(Space.card), horizontalArrangement = Arrangement.spacedBy(Space.inline), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(account?.name?.ifBlank { account.email }, 74.dp, seed = account?.uid)
-                Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Txt(account?.name?.ifBlank { "Builder" } ?: "Your workshop", Type.displayLg)
                     Txt(account?.email ?: "Your lab progress is saved on this device.", Type.body, Ink.ink2)
                 }
             }
         }
         if (!wide) ProgressStats()
-        WorkshopsProgress()
+        if (AppModule.content.catalog?.fields.orEmpty().any { field -> field.labs.any { AppModule.progress.completed(it.id) } }) {
+            WorkshopsProgress()
+        }
+        }
         when {
             account != null -> {
                 val labs = AppModule.userLabs.labs
@@ -145,9 +154,9 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
                         Txt("An account keeps the labs you make in Lab Studio and shows them on every device. Your progress is saved on this device either way.", Type.body, Ink.ink2)
                         // Equal halves of the card, so a short label like "Sign in" doesn't make a stubby button.
                         Box {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                WorkshopAction("Create account", { form = ProfileMode.SIGN_UP }, Modifier.weight(1f))
-                                QuietButton("Sign in", { form = ProfileMode.SIGN_IN }, Modifier.weight(1f))
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                                WorkshopAction("Create account", { form = ProfileMode.SIGN_UP }, Modifier.fillMaxWidth())
+                                QuietButton("Sign in", { form = ProfileMode.SIGN_IN }, Modifier.fillMaxWidth())
                             }
                             WarmTextInput()
                         }
@@ -235,12 +244,19 @@ fun ProgressStats() {
         } }
         return
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Stat(Glyph.Wrench, "${ids.count { progress.completed(it) }}", "Builds", Ink.forest, Modifier.weight(1f))
-        Stat(Glyph.Bolt, "$xp", "XP", Ink.glowDark, Modifier.weight(1f))
-        Stat(Glyph.Star, "${ids.sumOf { progress.stars(it) }}", "Stars", Ink.glowDark, Modifier.weight(1f))
-        // A zero streak reads as a failure; a dash just means "not yet".
-        Stat(Glyph.Flame, progress.streak().let { if (it == 0) "–" else "$it" }, "Streak", Ink.brandDark, Modifier.weight(1f))
+    WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.brandLight) {
+        Column(Modifier.fillMaxWidth().padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            Txt("Your learning journey", Type.caption, Ink.brandDark)
+            Txt("$builds of ${ids.size}", Type.displayXl)
+            Txt("Labs completed", Type.body, Ink.ink2)
+            WorkshopProgress(builds.toFloat() / ids.size.coerceAtLeast(1), Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                Column(Modifier.weight(1f)) { Txt("$xp XP", Type.title); Txt("Experience", Type.caption, Ink.ink2) }
+                Column(Modifier.weight(1f)) { Txt("${ids.sumOf { progress.stars(it) }} stars", Type.title); Txt("Achievements", Type.caption, Ink.ink2) }
+            }
+            val streak = progress.streak()
+            if (streak > 0) Txt("$streak-day streak", Type.caption, Ink.brandDark)
+        }
     }
 }
 
@@ -250,28 +266,39 @@ private fun WorkshopsProgress() {
     val fields = AppModule.content.catalog?.fields.orEmpty().filter { it.active && it.labs.isNotEmpty() }
     if (fields.isEmpty()) return
     val progress = AppModule.progress
-    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        Txt("Workshops", Type.title, modifier = Modifier.padding(top = Space.sm))
-        fields.forEach { field ->
+    var open by remember { mutableStateOf(false) }
+    // One card: a header row that opens and closes it, then one row per workshop below hairlines.
+    WorkshopCard(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Dim.row)
+                .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
+                .clickable(role = Role.Button, onClickLabel = if (open) "Hide workshop progress" else "Show workshop progress") { open = !open }
+                .padding(horizontal = Space.rowH, vertical = Space.rowV),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Txt("Workshop progress", Type.bodyStrong, modifier = Modifier.weight(1f))
+            val turn by animateFloatAsState(if (open) 180f else 0f, tween(if (Motion.reduced) 0 else 200))
+            GlyphIcon(Glyph.ChevronDown, 20.dp, Ink.forest, rotation = turn)
+        }
+        if (open) fields.forEach { field ->
             val look = BenchLook.forField(field.id)
             val done = field.labs.count { progress.completed(it.id) }
             val stars = field.labs.sumOf { progress.stars(it.id) }
-            WorkshopCard(Modifier.fillMaxWidth()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.sm),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)
-                ) {
-                    Box(Modifier.size(64.dp, 56.dp).clip(RoundedCornerShape(Dim.radiusMd)).background(look.tint), contentAlignment = Alignment.Center) {
-                        WorkshopArt(look.objectArt, Modifier.size(56.dp, 46.dp))
+            Box(Modifier.fillMaxWidth().padding(start = Space.rowH).height(Border.hairline).background(Ink.line.copy(alpha = .6f)))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Space.rowH, vertical = Space.sm),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)
+            ) {
+                Box(Modifier.size(64.dp, 56.dp).clip(RoundedCornerShape(Dim.radiusMd)).background(look.tint), contentAlignment = Alignment.Center) {
+                    WorkshopArt(look.objectArt, Modifier.size(56.dp, 46.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        Txt(look.nameForDisplay, Type.bodyStrong, modifier = Modifier.weight(1f))
+                        Txt("$stars of ${field.labs.size * 3}", Type.caption, Ink.glowDark)
+                        GlyphIcon(Glyph.Star, 12.dp, Ink.glowDark)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                            Txt(look.nameForDisplay, Type.bodyStrong, modifier = Modifier.weight(1f))
-                            Txt("$stars of ${field.labs.size * 3}", Type.caption, Ink.glowDark)
-                            GlyphIcon(Glyph.Star, 12.dp, Ink.glowDark)
-                        }
-                        BenchProgress(done, field.labs.size, Modifier.fillMaxWidth())
-                    }
+                    BenchProgress(done, field.labs.size, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -322,12 +349,14 @@ private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onClose
 
     Card {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            AccountModeSwitch(signUp, onSwitch, Modifier.weight(1f)) { message = "" }
+            Txt(if (signUp) "Create account" else "Welcome back", Type.displayLg, modifier = Modifier.weight(1f))
             Txt(
                 "Cancel", Type.caption, Ink.ink2,
                 Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable { onClose() }.padding(Space.sm)
             )
         }
+        Txt(if (signUp) "Save and revisit your own experiments." else "Sign in to find your saved labs.", Type.caption, Ink.ink2)
+        AccountModeSwitch(signUp, onSwitch, Modifier.fillMaxWidth()) { message = "" }
         if (signUp) TextInput("Your name (optional)", name, { name = it }, Modifier.fillMaxWidth(), placeholder = "What should Puff-Puff call you?")
         TextInput("Email", email, { email = it; if (!good) message = "" }, Modifier.fillMaxWidth(), email = true, placeholder = "you@example.com")
         TextInput(

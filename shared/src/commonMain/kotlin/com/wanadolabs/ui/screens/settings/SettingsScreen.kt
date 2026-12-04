@@ -61,32 +61,32 @@ fun SettingsScreen(onBack: () -> Unit) {
     val reduceMotion = Motion.reduced
     val wide = LocalExpanded.current
     WorkshopPage(
-        maxWidth = 680.dp, showScrollCue = true, header = { WorkshopHeader("Settings", onBack) },
+        maxWidth = 680.dp, header = { WorkshopHeader("Settings", onBack) },
         aside = if (wide) ({ AboutCard() }) else null
     ) {
         SettingsGroup("Guidance") {
-            SettingRow(null, Ink.brand, "Show Puff-Puff", "Puff-Puff appears during labs and explains what is happening.", puffPuffOn) {
+            SettingRow(null, Ink.brand, "Show Puff-Puff", "Your lab guide explains each step.", puffPuffOn) {
                 puffPuffOn = !puffPuffOn; progress.puffPuffOn = puffPuffOn
             }
             SettingDivider()
-            SettingRow(Glyph.Sparkle, Ink.glowDark, "Show new controls", "Puff-Puff introduces a control the first time it appears.", walkthroughsOn, enabled = puffPuffOn) {
+            SettingRow(Glyph.Sparkle, Ink.glowDark, "Introduce new controls", "Puff-Puff shows a control the first time it appears.", walkthroughsOn, enabled = puffPuffOn) {
                 walkthroughsOn = !walkthroughsOn; progress.walkthroughsOn = walkthroughsOn
             }
         }
         SettingsGroup("Lab bench") {
-            SettingRow(Glyph.Tag, Ink.electricDark, "Show part names", "Each part on the bench shows its name, like \"LED\" or \"Resistor\".", namesOn) {
+            SettingRow(Glyph.Tag, Ink.electricDark, "Label components", "Names like \"LED\" or \"Resistor\" on the bench.", namesOn) {
                 namesOn = !namesOn; progress.namesOn = namesOn
             }
             // A browser has nothing to vibrate, so the switch only appears on phones.
             if (!isWeb) {
                 SettingDivider()
-                SettingRow(Glyph.Vibrate, Ink.mintDark, "Touch feedback", "Feel connections, dial clicks, and key lab outcomes.", hapticsOn) {
+                SettingRow(Glyph.Vibrate, Ink.mintDark, "Haptic feedback", "Feel connections and dial clicks.", hapticsOn) {
                     hapticsOn = !hapticsOn; progress.hapticsOn = hapticsOn
                 }
             }
         }
         SettingsGroup("Accessibility") {
-            SettingRow(Glyph.Motion, Ink.ink2, "Reduce motion", "Use still poses and simpler screen transitions.", reduceMotion) {
+            SettingRow(Glyph.Motion, Ink.ink2, "Reduce motion", "Still illustrations and simpler transitions.", reduceMotion) {
                 Motion.reduce(!reduceMotion)
             }
         }
@@ -141,7 +141,7 @@ private fun SettingRow(icon: Glyph?, accent: androidx.compose.ui.graphics.Color,
         Modifier.fillMaxWidth().background(Ink.surface)
             .then(if (enabled) Modifier else Modifier.alpha(.45f))
             // A real switch to screen readers: its role and on/off state are announced, not just its text.
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onClick() }).padding(Space.lg),
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onClick() }).heightIn(min = Dim.row).padding(horizontal = Space.lg, vertical = Space.md),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         Box(Modifier.size(30.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(accent.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
@@ -150,7 +150,7 @@ private fun SettingRow(icon: Glyph?, accent: androidx.compose.ui.graphics.Color,
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             Txt(title, Type.bodyStrong)
             // Never cut a description short; the card grows to fit it.
-            Txt(detail, Type.caption, Ink.muted)
+            if (detail.isNotBlank()) Txt(detail, Type.caption, Ink.muted)
         }
         WorkshopSwitch(checked && enabled)
     }

@@ -37,6 +37,7 @@ import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.LocalExpanded
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import com.wanadolabs.di.AppModule
@@ -82,7 +83,6 @@ fun StudioScreen(onBack: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount:
     // Desktop: the lab being made is the page's centre (request, then the lab itself as a large stage), and
     // the AI connection and saved labs sit in the rail, like the inspector of an authoring tool.
     WorkshopPage(
-        showScrollCue = true,
         header = { WorkshopHeader("Lab Studio", onBack) },
         aside = if (wide) ({
             AiCard(session)
@@ -201,10 +201,11 @@ private fun DocLink(text: String, url: String) {
 private fun Conversation(session: StudioSession, fields: List<Pair<String, String>>) {
     val scope = rememberCoroutineScope()
     val editing = session.lab != null
-    Card {
-        Txt(if (editing) "CHANGE YOUR LAB" else "WHAT DO YOU WANT TO TEACH?", Type.label, Ink.muted)
+    Card(tint = Ink.brandLight) {
+        Txt(if (editing) "Refine your experiment" else "What will you build?", Type.displayLg)
         if (!editing) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Txt("Turn your curiosity into an experiment.", Type.caption, Ink.ink2)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 fields.forEach { (id, title) -> Chip(title, session.fieldId == id, { session.fieldId = id }) }
             }
         }
@@ -229,8 +230,8 @@ private fun Conversation(session: StudioSession, fields: List<Pair<String, Strin
             val play = { scope.launch { session.playExample() }; Unit }
             val words: @Composable (Modifier) -> Unit = { m ->
                 Column(m, verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                    Txt("No AI connected? See an example", Type.bodyStrong, Ink.ink)
-                    Txt("Watch a lab get written, checked and ready to play, from a recorded run. Nothing to set up.", Type.caption, Ink.ink2)
+                    Txt("See how it works", Type.bodyStrong, Ink.ink)
+                    Txt("Watch a recorded experiment come together. No setup needed.", Type.caption, Ink.ink2)
                 }
             }
             val box = Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd)).background(Ink.canvasWarm).padding(Space.md)
@@ -246,7 +247,7 @@ private fun Conversation(session: StudioSession, fields: List<Pair<String, Strin
                 session.busy -> "Working…"
                 editing -> "Change the lab"
                 // Say up front that the first lab needs an AI, rather than only after the press.
-                !session.settings.ready -> "Connect an AI and create"
+                !session.settings.ready -> "Connect AI to create"
                 else -> "Create the lab"
             },
             {
@@ -406,14 +407,15 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
         if (repo.error.isNotEmpty()) Txt(repo.error, Type.caption, Ink.bad)
         if (repo.labs.isEmpty()) Txt(if (repo.syncing) "Loading…" else "Nothing saved yet.", Type.body, Ink.ink2)
         repo.labs.forEach { lab ->
-            Row(
+            Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd)).background(if (lab.id == session.savedId) Ink.brandLight else Ink.canvasWarm).padding(Space.md),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)
+                verticalArrangement = Arrangement.spacedBy(Space.sm)
             ) {
-                Column(Modifier.weight(1f)) {
-                    Txt(lab.title, Type.bodyStrong, Ink.ink, maxLines = 1)
+                Column(Modifier.fillMaxWidth()) {
+                    Txt(lab.title, Type.bodyStrong, Ink.ink)
                     Txt(BenchLook.forField(lab.field).nameForDisplay.uppercase(), Type.label, Ink.muted, maxLines = 1)
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Link("Play") { onOpenLab(USER_LAB_PREFIX + lab.id) }
                 Link("Edit") { session.edit(lab) }
                 Link(if (confirmDelete == lab.id) "Really delete?" else "Delete", danger = true) {
@@ -424,6 +426,7 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
                         confirmDelete = ""
                     }
                 }
+                }
             }
         }
     }
@@ -431,7 +434,7 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
 
 @Composable
 private fun Link(text: String, danger: Boolean = false, onClick: () -> Unit) =
-    Txt(text, Type.caption, if (danger) Ink.bad else Ink.forest, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable(onClick = onClick).padding(horizontal = Space.sm, vertical = Space.sm), maxLines = 1)
+    Txt(text, Type.caption, if (danger) Ink.bad else Ink.forest, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable(onClick = onClick).heightIn(min = Dim.touch).padding(horizontal = Space.sm, vertical = Space.sm), maxLines = 1)
 
 @Composable
 private fun Tag(text: String, good: Boolean = false) =
@@ -440,8 +443,8 @@ private fun Tag(text: String, good: Boolean = false) =
     }
 
 @Composable
-private fun Card(content: @Composable () -> Unit) {
-    WorkshopCard(Modifier.fillMaxWidth()) {
+private fun Card(tint: androidx.compose.ui.graphics.Color = Ink.surface, content: @Composable () -> Unit) {
+    WorkshopCard(Modifier.fillMaxWidth(), tint = tint) {
         Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) { content() }
     }
 }

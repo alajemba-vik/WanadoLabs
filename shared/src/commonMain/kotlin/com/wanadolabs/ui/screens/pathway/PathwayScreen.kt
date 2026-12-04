@@ -75,7 +75,6 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
         header = { WorkshopHeader(look.nameForDisplay, onBack) },
         aside = if (hasLabs) ({ BenchOverview(field!!, look, done, next, onOpenLab) }) else null,
         asideFirstWhenStacked = true,
-        showScrollCue = true
     ) {
         if (!hasLabs) {
             Txt("No labs are available at this bench yet.", Type.body)
@@ -100,13 +99,9 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
 private fun BenchOverview(field: FieldInfo, look: BenchLook, done: Int, next: LabInfo?, onOpenLab: (String) -> Unit) {
     WorkshopCard(Modifier.fillMaxWidth(), tint = look.tint) {
         Column(Modifier.padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inline)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Txt(look.nameForDisplay, Type.displayLg)
-                    Txt(field.blurb, Type.caption, Ink.ink2)
-                }
-                WorkshopArt(look.objectArt, Modifier.weight(.65f).height(95.dp))
-            }
+            WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(140.dp), powerOnKey = field.id)
+            // The page title already names the workshop, so the card leads with what you do in it.
+            Txt(field.blurb, Type.body, Ink.ink2)
             BenchProgress(done, field.labs.size, Modifier.fillMaxWidth())
             // The next lab sits in the same card below a hairline, not in a second card nested inside it.
             if (next != null) {
@@ -166,7 +161,7 @@ private fun ChapterCard(
             Box(
                 Modifier.size(32.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(when {
                     allDone -> Ink.goodLight
-                    inProgress -> Ink.goodLight.copy(alpha = .52f)
+                    inProgress -> Ink.brandLight
                     else -> Ink.paper2
                 }),
                 contentAlignment = Alignment.Center
@@ -195,7 +190,7 @@ private fun ChapterCard(
                         val isNext = lab.id == nextLabId
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .background(if (isNext) Ink.goodLight.copy(alpha = .57f) else Color.Transparent)
+                                .background(if (isNext) Ink.brandLight.copy(alpha = .6f) else Color.Transparent)
                                 .clickable(role = Role.Button, onClickLabel = if (stars > 0) "Replay lab" else "Open lab") { onOpenLab(lab.id) }
                                 .padding(horizontal = Space.md, vertical = Space.sm),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inline)

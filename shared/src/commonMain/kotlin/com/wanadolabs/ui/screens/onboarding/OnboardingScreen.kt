@@ -48,6 +48,7 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopProgress
+import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.WorkshopObject
 import com.wanadolabs.ui.mascot.TappableMascot
 import com.wanadolabs.ui.theme.Border
@@ -151,7 +152,7 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
                     }
                     val art: @Composable () -> Unit = {
                         Arrive(delayMs = 60, still = still, from = Arrival.Drop) {
-                            WorkshopArt(s.art, Modifier.widthIn(max = 640.dp).fillMaxWidth().height(artHeight))
+                            WorkshopArt(s.art, Modifier.widthIn(max = 640.dp).fillMaxWidth().height(artHeight), powerOnKey = "welcome-$shown")
                         }
                     }
                     val words: @Composable () -> Unit = {
@@ -193,7 +194,7 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
                             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                                 .padding(start = Space.screen, end = Space.screen, top = Space.xl, bottom = BAR_SPACE),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Space.xl, Alignment.CenterVertically)
+                            verticalArrangement = Arrangement.spacedBy(Space.lg, Alignment.CenterVertically)
                         ) { bubble(); art(); words() }
                     }
                 }
@@ -249,11 +250,10 @@ private fun TopBar(index: Int, onSkip: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.md)
         ) {
-            // The wordmark is stable throughout onboarding; a rightward swipe returns to the prior page.
-            // The fixed slot also keeps the progress track in exactly one position across the sequence.
-            Box(Modifier.width(132.dp), contentAlignment = Alignment.CenterStart) {
-                Txt("WanadoLabs", Type.title, Ink.forest)
-            }
+            // The brand stays put throughout onboarding, and the progress bar keeps one position across the
+            // sequence. A phone shows the mark alone so the bar keeps a useful length beside Skip.
+            if (LocalCompact.current) com.wanadolabs.ui.components.BrandMark()
+            else com.wanadolabs.ui.components.BrandLockup()
             WorkshopProgress((index + 1f) / STEPS.size, Modifier.weight(1f))
             Txt(
                 "Skip", Type.bodyStrong, Ink.forest,
