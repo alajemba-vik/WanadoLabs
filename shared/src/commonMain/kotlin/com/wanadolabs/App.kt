@@ -67,6 +67,10 @@ fun App() {
     // abandon the experiment the person is in the middle of.
     var savedRoute by rememberSaveable { mutableStateOf("home") }
     val nav = remember { Navigator(Screen.fromRoute(savedRoute)) { savedRoute = it } }
+    // Each page in the back stack keeps its saved state (above all its scroll position) while a screen is on
+    // top of it, so going back from a lab lands exactly where the list was left. A page that is popped
+    // forgets its state, so opening it again later starts at the top.
+    val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf("loading") }
     var onboardingSeen by remember { mutableStateOf(prefGet("onboarding.workshop.v1") == "seen") }
@@ -135,12 +139,18 @@ fun App() {
                 },
                 label = "screens"
             ) { stack -> val screen = stack.last()
+              val key = "${stack.size}:${screen.route()}"
+              pages.SaveableStateProvider(key) {
+              androidx.compose.runtime.DisposableEffect(key) {
+                  onDispose { if (nav.stack.size < stack.size || nav.stack.getOrNull(stack.size - 1) != screen) pages.removeState(key) }
+              }
               // Desktop: every screen but a lab sits beside the sidebar.
               if (expanded && screen !is Screen.Lab) androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
                   com.wanadolabs.ui.components.WorkshopSidebar(screen, { nav.goTo(it) })
                   com.wanadolabs.ui.components.SidebarDivider()
                   Box(Modifier.weight(1f).fillMaxSize()) { ScreenFor(screen, nav) }
               } else ScreenFor(screen, nav)
+              }
             }
         } }
       }
