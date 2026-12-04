@@ -192,8 +192,8 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                 horizontalArrangement = Arrangement.spacedBy(Space.xs)
             ) {
                 if (model.puffPuffOn) {
-                    if (canHint) TappableMascot(ui.pose, 36.dp, model::toggleHint, milestone = ui.step)
-                    else Mascot(if (current) ui.pose else "focus", 36.dp)
+                    if (canHint) TappableMascot(ui.pose, 30.dp, model::toggleHint, milestone = ui.step)
+                    else Mascot(if (current) ui.pose else "focus", 30.dp)
                 }
                 Txt(
                     when {
@@ -206,9 +206,12 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                     },
                     Type.bodyStrong, Ink.forest, Modifier.weight(1f), maxLines = 1
                 )
+                // The hint is the sheet's secondary action, so it sits at the header's trailing edge, as on any
+                // sheet, rather than taking a whole row of its own at the foot of the card.
+                if (current && !ui.completed && canHint) GuideAction(if (model.hintOpen) "Hide hint" else "Hint", model::toggleHint)
             }
 
-            Box(Modifier.fillMaxWidth().padding(top = Space.xs).height(Border.hairline).background(Ink.line.copy(alpha = .65f)))
+            Box(Modifier.fillMaxWidth().padding(top = Space.xxs).height(Border.hairline).background(Ink.line.copy(alpha = .65f)))
 
             // A question stays pinned above its answers, so scrolling the answers never hides what is asked.
             val pinQuestion = current && ui.options.isNotEmpty()
@@ -286,19 +289,19 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                 }
             }
             val canGoBack = viewed > 0 && !(current && ui.completed)
-            if (canGoBack || !current || canHint || ui.canContinue) {
+            val anotherHint = current && !ui.completed && canHint && model.hintOpen && model.hasAnotherHint
+            if (canGoBack || !current || anotherHint || (ui.canContinue && !ui.completed)) {
                 Box(Modifier.fillMaxWidth().padding(top = Space.sm).height(Border.hairline).background(Ink.line.copy(alpha = .70f)))
                 // Breathing room above and below the actions, so a filled action (Continue) never touches the
                 // divider or the card's edge.
-                Row(Modifier.fillMaxWidth().padding(top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                Row(Modifier.fillMaxWidth().padding(top = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                     if (canGoBack) GuideAction("Previous", { review = viewed - 1 })
                     Spacer(Modifier.weight(1f))
                     if (!current) {
                         if (viewed + 1 < ui.step) GuideAction("Next", { review = viewed + 1 })
                         GuideAction("Current step", { review = null })
                     } else if (!ui.completed) {
-                        if (canHint && model.hintOpen && model.hasAnotherHint) GuideAction("Another hint", model::anotherHint)
-                        if (canHint) GuideAction(if (model.hintOpen) "Hide hint" else "Hint", model::toggleHint)
+                        if (anotherHint) GuideAction("Another hint", model::anotherHint)
                         // Continue is the one thing to do next, so it is the primary button, sized to its label.
                         if (ui.canContinue) PushButton("Continue", { model.continueStep(ui.step) }, fillOnCompact = false)
                     }
@@ -335,8 +338,8 @@ private fun TidyUp(left: Int) {
     }
 }
 
-private val GUIDE_MIN_HEIGHT = 160.dp
-private val HANDLE_STRIP = 20.dp
+private val GUIDE_MIN_HEIGHT = 144.dp
+private val HANDLE_STRIP = 14.dp
 
 
 /** Short quiz answers become compact keys; longer answers remain easy-to-read full rows. */

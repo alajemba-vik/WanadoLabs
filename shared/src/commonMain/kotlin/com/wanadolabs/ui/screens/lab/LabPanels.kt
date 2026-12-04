@@ -107,7 +107,7 @@ internal fun LabPanel(title: String, subtitle: String = "", close: () -> Unit, c
                 // scroller inside it then crashes on iOS. Cap it at the window's height.
                 .heightIn(max = windowHeight)
                 .graphicsLayer { alpha = amount.value; translationY = (1f - amount.value) * 10.dp.toPx() },
-            tint = Ink.canvasWarm
+            tint = Ink.paper
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
                 Row(
@@ -115,7 +115,7 @@ internal fun LabPanel(title: String, subtitle: String = "", close: () -> Unit, c
                     horizontalArrangement = Arrangement.spacedBy(Space.inline)
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                        Txt(title, Type.displayLg, modifier = Modifier.semantics { heading() })
+                        Txt(title, Type.title, modifier = Modifier.semantics { heading() })
                         if (subtitle.isNotBlank()) Txt(subtitle, Type.caption, Ink.ink2)
                     }
                     CircleButton("Close", Glyph.Close, close, fill = Ink.surface, size = Dim.touch)
@@ -134,20 +134,21 @@ internal fun LabOptions(
     close: () -> Unit,
     onSessionAction: (LabPrompt) -> Unit
 ) {
-    LabPanel("Lab options", vm.lab.title, close = close) {
+    LabPanel("Lab options", close = close) {
         OptionsSection("Display") {
-            OptionSwitch("Focus mode", "Show more of the bench", focusMode) { onFocusChange(!focusMode) }
+            OptionSwitch("Focus mode", focusMode) { onFocusChange(!focusMode) }
             OptionDivider()
-            OptionSwitch("Part names", "Label components", vm.namesOn, vm::toggleNames)
+            OptionSwitch("Label components", vm.namesOn, vm::toggleNames)
         }
         OptionsSection("Camera") {
-            OptionAction("Zoom in", Glyph.ZoomIn) { vm.zoomIn(); close() }
-            OptionDivider()
-            OptionAction("Zoom out", Glyph.ZoomOut) { vm.zoomOut(); close() }
-            OptionDivider()
-            OptionAction("Show whole bench", Glyph.Expand) { vm.showOverview(); close() }
-            OptionDivider()
-            OptionAction("Zoom to current step", Glyph.Frame) { vm.focusTask(); close() }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                CameraControl("Zoom in", Glyph.ZoomIn, Modifier.weight(1f)) { vm.zoomIn(); close() }
+                CameraControl("Zoom out", Glyph.ZoomOut, Modifier.weight(1f)) { vm.zoomOut(); close() }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                CameraControl("Fit bench", Glyph.Expand, Modifier.weight(1f)) { vm.showOverview(); close() }
+                CameraControl("Current step", Glyph.Frame, Modifier.weight(1f)) { vm.focusTask(); close() }
+            }
         }
         OptionsSection("This lab") {
             OptionAction("Restart lab", Glyph.Restart) { onSessionAction(LabPrompt.Restart) }
@@ -185,7 +186,7 @@ private fun OptionsSection(title: String, content: @Composable ColumnScope.() ->
 }
 
 @Composable
-private fun OptionSwitch(title: String, detail: String, on: Boolean, toggle: () -> Unit) {
+private fun OptionSwitch(title: String, on: Boolean, toggle: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = Dim.row).toggleable(on, role = Role.Switch, onValueChange = { toggle() })
             .padding(horizontal = Space.rowH, vertical = Space.rowV),
@@ -194,7 +195,6 @@ private fun OptionSwitch(title: String, detail: String, on: Boolean, toggle: () 
     ) {
         Column(Modifier.weight(1f)) {
             Txt(title, Type.bodyStrong)
-            Txt(detail, Type.caption, Ink.ink2)
         }
         WorkshopSwitch(on)
     }
@@ -217,4 +217,12 @@ private fun OptionAction(title: String, glyph: Glyph, danger: Boolean = false, o
 @Composable
 private fun OptionDivider() {
     Box(Modifier.fillMaxWidth().padding(start = Space.rowH).height(Border.hairline).background(Ink.line.copy(alpha = .60f)))
+}
+
+@Composable
+private fun CameraControl(title: String, glyph: Glyph, modifier: Modifier, action: () -> Unit) {
+    Column(modifier.heightIn(min = Dim.row).clip(RoundedCornerShape(Dim.radiusSm)).clickable(role = Role.Button, onClick = action).padding(Space.sm), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        com.wanadolabs.ui.components.GlyphIcon(glyph, 20.dp, Ink.brand)
+        Txt(title, Type.caption, Ink.ink, align = androidx.compose.ui.text.style.TextAlign.Center)
+    }
 }

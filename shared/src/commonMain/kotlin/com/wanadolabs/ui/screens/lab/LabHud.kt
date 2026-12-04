@@ -59,7 +59,7 @@ internal fun LabToolbar(
                 Modifier.weight(1f).hud(capsule).padding(horizontal = Space.md, vertical = Space.sm),
                 verticalArrangement = Arrangement.spacedBy(Space.xs)
             ) {
-                Txt(title, Type.bodyStrong, Ink.ink, maxLines = 1)
+                Txt(title, Type.bodyStrong, Ink.ink, maxLines = 2)
                 StepTrack(ui.step, ui.totalSteps, ui.completed, Modifier.fillMaxWidth())
             }
             Row(

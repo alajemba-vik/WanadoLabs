@@ -107,7 +107,7 @@ internal fun trayOnSide(width: Dp, height: Dp): Boolean = width > height && heig
 private class Tray(val size: Size, val side: Boolean, val thickness: Float, val dp: Float, val lead: Float = 0f) {
     // [lead]: down the side, the rack starts below the lab's top bar so none of it hides behind it.
     /** Space each part gets along the rack. */
-    val slot = if (side) 92 * dp else 112 * dp
+    val slot = if (side) 92 * dp else 102 * dp
     val length get() = if (side) size.height - lead else size.width
     /** The part of the canvas the bench itself can use. */
     val work get() = if (side) Size(size.width - thickness, size.height) else Size(size.width, size.height - thickness)
@@ -708,7 +708,7 @@ private fun DrawScope.tag(text: String, bounds: Rect, ctx: RenderCtx, dp: Float,
     val w = l.size.width + 14 * dp; val h = l.size.height + 6 * dp
     val x = (bounds.center.x - w / 2).coerceIn(4 * dp, max(4 * dp, size.width - w - 4 * dp))
     // A spot is free when it touches no other name and no part except, at its edge, its own.
-    fun free(r: Rect) = occupied.none { it.inflate(2 * dp).overlaps(r) } && bodies.none { it !== bounds && it.overlaps(r) }
+    fun free(r: Rect) = occupied.none { it.inflate(2 * dp).overlaps(r) } && !bounds.inflate(3 * dp).overlaps(r) && bodies.none { it.overlaps(r) }
     // Tags stay below the lab's top bar and readout. Try above the part first, climbing past anything in
     // the way, then below it; a name with no free spot is left out rather than drawn over something.
     var y = max(top, bounds.top - h - 8 * dp)
@@ -727,7 +727,8 @@ private fun DrawScope.tag(text: String, bounds: Rect, ctx: RenderCtx, dp: Float,
         below = true
     }
     occupied.add(label)
-    val from = if (below) Offset(bounds.center.x, y) else Offset(bounds.center.x, y + h)
+    val labelX = bounds.center.x.coerceIn(x + 4 * dp, x + w - 4 * dp)
+    val from = if (below) Offset(labelX, y) else Offset(labelX, y + h)
     val to = if (below) Offset(bounds.center.x, bounds.bottom) else Offset(bounds.center.x, bounds.top)
     drawLine(Ink.ink.copy(alpha = 0.85f), from, to, 1.5f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * dp, 3 * dp)))
     drawRoundRect(Ink.ink.copy(alpha = 0.85f), Offset(x, y), Size(w, h), CornerRadius(h / 2))

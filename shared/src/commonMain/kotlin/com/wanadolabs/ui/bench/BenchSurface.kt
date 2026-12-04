@@ -13,11 +13,12 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * The worktop is a green self-healing cutting mat, the surface real electronics benches use. Its printed
+ * The worktop is a self-healing cutting mat, the surface real electronics benches use, in deep plum so the
+ * bench belongs to the same product as every other screen. Its printed
  * grid is drawn by [drawMatGrid] with the bench camera, so it moves with the parts when the bench pans.
  */
-internal val BenchMat = Color(0xFF3E6B58)
-private val MatLine = Color(0xFFD8EEDD)
+internal val BenchMat = Color(0xFF4A4066)
+private val MatLine = Color(0xFFE5D6F7)
 
 /** The mat, with soft light from a lamp above and to the upper left; the same surface fills behind the system bars. */
 @Composable
