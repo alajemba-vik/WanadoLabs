@@ -85,17 +85,11 @@ fun WorkshopPage(
     header: (@Composable () -> Unit)? = null,
     aside: (@Composable ColumnScope.() -> Unit)? = null,
     asideFirstWhenStacked: Boolean = false,
-    /** A quiet bottom fade that appears only while more page content can be reached by scrolling. */
-    showScrollCue: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     // Inside BoxWithConstraints `maxWidth` means the space available, so keep the page's cap under its own name.
     val cap = maxWidth
     val scroll = rememberScrollState()
-    val cueAlpha by animateFloatAsState(
-        if (showScrollCue && scroll.maxValue > 0 && scroll.value < scroll.maxValue - 2) 1f else 0f,
-        tween(if (Motion.reduced) 0 else 180), label = "scroll-cue"
-    )
     Box(Modifier.fillMaxSize().background(Ink.paper)) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val wide = LocalExpanded.current
@@ -136,23 +130,7 @@ fun WorkshopPage(
                 }
             }
         }
-        // A familiar, non-interactive edge shadow says there is more below without competing with a card
-        // or a persistent “scroll” label. It vanishes at the bottom of the page.
-        if (showScrollCue) {
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp)
-                    .graphicsLayer { alpha = cueAlpha }
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Ink.forest.copy(alpha = 0f),
-                                Ink.forest.copy(alpha = .10f),
-                                Ink.forest.copy(alpha = .20f)
-                            )
-                        )
-                    )
-            )
-        }
+
     }
 }
 

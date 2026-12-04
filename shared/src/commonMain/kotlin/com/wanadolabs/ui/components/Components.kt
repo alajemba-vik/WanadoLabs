@@ -77,20 +77,26 @@ fun Txt(text: String, style: TextStyle, color: Color = Ink.ink, modifier: Modifi
 @Composable
 fun PushButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    fill: Color = Ink.forest, edge: Color = Ink.forestEdge, textColor: Color = Ink.paper, enabled: Boolean = true,
-    fillOnCompact: Boolean = true
+    fill: Color = Ink.apricot, edge: Color = Ink.apricotDark, textColor: Color = Ink.ink, enabled: Boolean = true,
+    fillOnCompact: Boolean = true, trailing: Glyph? = null
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val down = if (pressed && enabled) Border.buttonPress else 0.dp
-    Box(modifier.compactFill(fillOnCompact).width(IntrinsicSize.Max).height(BUTTON_FACE + Border.buttonEdge + 1.dp)) {
-        Box(Modifier.fillMaxWidth().height(BUTTON_FACE).offset(y = Border.buttonEdge).clip(RoundedCornerShape(Dim.radiusMd)).background(if (enabled) edge else Ink.line))
+    val shape = RoundedCornerShape(Dim.radiusMd)
+    Box(modifier.compactFill(fillOnCompact).width(IntrinsicSize.Max).clip(shape).background(if (enabled) edge else Ink.line)) {
         Box(
-            Modifier.fillMaxWidth().height(BUTTON_FACE).offset(y = down).clip(RoundedCornerShape(Dim.radiusMd))
-                .background(if (enabled) fill else Ink.line)
-                .clickable(source, null, enabled = enabled, role = Role.Button, onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) { Txt(text, Type.button, if (enabled) textColor else Ink.muted, Modifier.padding(horizontal = Space.lg), maxLines = 1) }
+            Modifier.fillMaxWidth().padding(bottom = Border.buttonEdge).offset(y = down).heightIn(min = BUTTON_FACE)
+                .clip(shape).background(if (enabled) fill else Ink.line)
+                .clickable(source, null, enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = Space.lg, vertical = Space.sm), contentAlignment = Alignment.Center
+        ) {
+            if (trailing == null) Txt(text, Type.button, if (enabled) textColor else Ink.muted, align = TextAlign.Center)
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Txt(text, Type.button, if (enabled) textColor else Ink.muted, Modifier.weight(1f))
+                GlyphIcon(trailing, 20.dp, textColor)
+            }
+        }
     }
 }
 
@@ -109,21 +115,18 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val shape = RoundedCornerShape(Dim.radiusMd)
-    Box(modifier.compactFill(fillOnCompact).width(IntrinsicSize.Max).height(BUTTON_FACE + Border.buttonEdge + 1.dp)) {
-        Box(
-            // As tall as a PushButton's face plus its lower edge, so the two look the same height side by side.
-            Modifier.fillMaxWidth().height(BUTTON_FACE + Border.buttonEdge).clip(shape)
-                .background(if (pressed && enabled) Ink.canvasWarm else Ink.surface)
-                .border(Border.outline, if (enabled) Ink.forest.copy(alpha = .55f) else Ink.line, shape)
-                .clickable(source, null, enabled = enabled, role = Role.Button, onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) { Txt(text, Type.button, if (enabled) Ink.forest else Ink.muted, Modifier.padding(horizontal = Space.lg), maxLines = 1) }
-    }
+    Box(
+        modifier.compactFill(fillOnCompact).width(IntrinsicSize.Max).heightIn(min = BUTTON_FACE + Border.buttonEdge)
+            .clip(shape).background(if (pressed && enabled) Ink.canvasWarm else Ink.surface)
+            .border(Border.outline, if (enabled) Ink.forest.copy(alpha = .55f) else Ink.line, shape)
+            .clickable(source, null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = Space.lg, vertical = Space.sm), contentAlignment = Alignment.Center
+    ) { Txt(text, Type.button, if (enabled) Ink.forest else Ink.muted, align = TextAlign.Center) }
 }
 
 /** Icons drawn with strokes rather than Unicode glyphs, so they render crisp and identical on every platform. */
 enum class Glyph {
-    Back, Close, Restart, More, Profile, Settings, ChevronDown, ChevronRight, Home, Pencil, Rotate, Grip, ZoomOut, ZoomIn,
+    Back, Close, Restart, Play, Pause, More, Profile, Settings, ChevronDown, ChevronRight, Home, Pencil, Rotate, Grip, ZoomOut, ZoomIn,
     // Stats and settings
     Wrench, Bolt, Star, Flame, Sparkle, Tag, Vibrate, Motion, Check, SignOut,
     // Camera
@@ -218,6 +221,13 @@ private fun DrawScope.drawGlyph(glyph: Glyph, color: Color, fill: Color) {
                 },
                 color
             )
+        }
+        Glyph.Play -> drawPath(Path().apply {
+            moveTo(s * .32f, s * .18f); lineTo(s * .79f, s * .5f); lineTo(s * .32f, s * .82f); close()
+        }, color)
+        Glyph.Pause -> {
+            drawLine(color, Offset(s * .34f, s * .22f), Offset(s * .34f, s * .78f), s * .16f, cap = StrokeCap.Round)
+            drawLine(color, Offset(s * .66f, s * .22f), Offset(s * .66f, s * .78f), s * .16f, cap = StrokeCap.Round)
         }
         Glyph.More -> {
             repeat(3) { i -> drawCircle(color, s * 0.1f, Offset(s * (0.25f + i * 0.25f), s * 0.5f)) }
@@ -351,29 +361,26 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
 fun WorkshopProgress(fraction: Float, modifier: Modifier = Modifier) {
     val value = fraction.coerceIn(0f, 1f)
     val progress = animateFloatAsState(value, tween(if (Motion.reduced) 0 else 260))
-    Canvas(modifier.height(14.dp).progressSemantics(value)) {
-        val radius = 5.dp.toPx().coerceAtMost(size.width / 2)
-        // Keep the pale marker fully inside the component at both endpoints instead of letting its
-        // outer ring hang off the 0% edge.
-        val markerRadius = radius + 2.dp.toPx()
-        val trackStart = markerRadius.coerceAtMost(size.width / 2)
-        val trackEnd = (size.width - markerRadius).coerceAtLeast(trackStart)
-        // At completion, snap exactly to the physical end of the track rather than leaving an optical
-        // hairline gap beside the brass marker.
-        val x = if (progress.value >= .995f) trackEnd - 3.dp.toPx() else trackStart + (trackEnd - trackStart).coerceAtLeast(0f) * progress.value
-        val y = size.height / 2
-        val left = Offset(trackStart, y)
-        val width = 8.dp.toPx()
-        drawLine(Ink.line, left, Offset(trackEnd, y), width, StrokeCap.Round)
-        if (x > radius) {
-            drawLine(Ink.forest, left, Offset(x, y), width, StrokeCap.Round)
-            drawLine(Ink.mint.copy(alpha = .45f), left - Offset(0f, 1.dp.toPx()), Offset(x, y - 1.dp.toPx()), 1.dp.toPx(), StrokeCap.Round)
-        }
-        // It is a progress marker, not a draggable slider thumb: the pale ring separates it from the track.
-        drawCircle(Ink.surface, radius + 2.dp.toPx(), Offset(x, y))
-        drawCircle(Ink.forestEdge, radius, Offset(x, y))
-        drawCircle(Ink.glow, radius * .73f, Offset(x, y))
-        drawLine(Ink.forestEdge, Offset(x - radius * .35f, y), Offset(x + radius * .35f, y), 1.dp.toPx(), StrokeCap.Round)
+    Canvas(modifier.height(18.dp).progressSemantics(value)) {
+        val y = size.height / 2f
+        val track = 6.dp.toPx()
+        // The marker is the brand's amber diamond, the spark at the centre of the app icon. The track is inset
+        // by half its width so it sits fully inside the bar at 0% and at 100%.
+        val half = 8.dp.toPx().coerceAtMost(size.width / 2f)
+        val start = half
+        val end = (size.width - half).coerceAtLeast(start)
+        val x = start + (end - start) * progress.value
+        val corner = androidx.compose.ui.geometry.CornerRadius(track / 2f, track / 2f)
+        drawRoundRect(Ink.line, Offset(start - track / 2f, y - track / 2f), androidx.compose.ui.geometry.Size(end - start + track, track), corner)
+        if (x > start) drawRoundRect(Ink.brand, Offset(start - track / 2f, y - track / 2f), androidx.compose.ui.geometry.Size(x - start + track, track), corner)
+        fun diamond(r: Float) = Path().apply { moveTo(x, y - r); lineTo(x + r, y); lineTo(x, y + r); lineTo(x - r, y); close() }
+        // A pale halo separates it from the track; it is a marker, not a draggable slider thumb.
+        drawPath(diamond(half), Ink.surface)
+        drawPath(diamond(half - 1.5.dp.toPx()), Ink.brandDark)
+        drawPath(diamond(half - 3.dp.toPx()), Ink.apricot)
+        // A glint on the upper-left facet, as on a lit bead.
+        val g = half * .38f
+        drawLine(Color.White.copy(alpha = .75f), Offset(x - g, y - g * .35f), Offset(x - g * .35f, y - g), 1.4.dp.toPx(), StrokeCap.Round)
     }
 }
 

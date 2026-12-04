@@ -15,48 +15,52 @@ import androidx.compose.ui.unit.sp
 /**
  * Colour tokens. Roles, so every screen uses them the same way:
  * - Page background: `paper`. Cards and rows: `surface` with a `line` hairline. Quiet fills: `canvasWarm`, `paper2`.
- * - Primary action: `forest` face, `forestEdge` lower edge. Destructive action: `brandDark`.
+ * - Primary action: `apricot` face, `apricotDark` lower edge. Destructive action: `brandDark`.
  * - Text: `ink`, then `ink2` for secondary, `muted` for captions and labels.
  * - Accents with a meaning: `glow`/`star` progress and reward, `electricDark` tools and hints, `goodLight` success, `bad` danger.
+ * - Selected, current and up next: `brandLight`. Never `goodLight`, which says "done".
+ * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for Build a PC.
  */
 object Ink {
-    // Sunny workshop palette: warm cream and cocoa as the canvas, deep forest for actions, and coral,
-    // aqua, marigold and garden green kept for game-state accents.
-    val brand = Color(0xFFF27E68)       // coral accent
-    val brandLight = Color(0xFFFFDED2)
-    val brandDark = Color(0xFFAA4E40)
-    val electric = Color(0xFF35BDB9)    // aqua: tools, signals, interactive technical moments
-    val electricDark = Color(0xFF117773)
-    val forest = Color(0xFF234B40)
-    val forestEdge = Color(0xFF16332B)
-    val lcd = Color(0xFFE5EDCF)        // backlit instrument display
-    val glow = Color(0xFFF6C94C)        // marigold: progress and celebration
-    val glowDark = Color(0xFFB77A17)
-    val mint = Color(0xFF78C79B)        // garden green: healthy / completed
-    val mintDark = Color(0xFF347A55)
-    val apricot = Color(0xFFFFA85C)
-    val pop = Color(0xFFF47D9C)
-    val ink = Color(0xFF40372E)         // cocoa rather than blue-black
-    val ink2 = Color(0xFF66584B)
-    val night = Color(0xFF3D443E)       // workshop charcoal, reserved for physical lab chrome
-    val nightRaised = Color(0xFF535D54)
-    val nightLine = Color(0xFF768173)
-    val canvas = Color(0xFFFFF0C8)
-    val canvasWarm = Color(0xFFF8F1E3)
-    val surface = Color(0xFFFFFDF8)
-    val surfaceMuted = Color(0xFFF6E3B7)
-    val surfaceLine = Color(0xFFE3C887)
-    val navy = Color(0xFF3C514C)
-    val muted = Color(0xFF796D5E)
-    val line = Color(0xFFD9CDB7)
-    val paper2 = Color(0xFFFFEDC9)
-    val paper = Color(0xFFFFFCF3)
-    val good = Color(0xFF52B878)
-    val goodLight = Color(0xFFBEEBCF)
-    val warn = Color(0xFFEEA149)
-    val bad = Color(0xFFE56D5E)
-    val badLight = Color(0xFFFFB9AF)
-    val star = Color(0xFFF6C94C)
+    // Living Science: a quiet paper field lets the lilac objects, amber glass and mint casings do
+    // the expressive work. These roles are shared by every platform rather than recolouring one page.
+    val brand = Color(0xFF6547A8)       // plum accent
+    val brandLight = Color(0xFFE5D6F7)
+    val brandDark = Color(0xFF4A347C)
+    val electric = Color(0xFF8A6BC2)    // technical moments without a competing blue system
+    val electricDark = Color(0xFF5B4389)
+    val forest = Color(0xFF6547A8)      // retained role name: primary interactive ink
+    val forestEdge = Color(0xFF4A347C)
+    val lcd = Color(0xFFF5F0C8)         // backlit instrument display
+    val glow = Color(0xFFFFC477)        // warm illumination and progress
+    val glowDark = Color(0xFFC98D51)
+    val mint = Color(0xFF8ECAB4)
+    val mintDark = Color(0xFF3C7364)
+    val mintLight = Color(0xFFDDEFEA)   // Build a PC's workshop tint, cooler than goodLight so it never reads as "done"
+    val apricot = Color(0xFFFFC477)
+    val apricotDark = Color(0xFFC98D51)
+    val pop = Color(0xFFE78BA8)
+    val ink = Color(0xFF30254B)
+    val ink2 = Color(0xFF514561)
+    val night = Color(0xFF30254B)       // physical lab chrome remains purposefully dark
+    val nightRaised = Color(0xFF494060)
+    val nightLine = Color(0xFF7C728C)
+    val canvas = Color(0xFFFAF8F4)
+    val canvasWarm = Color(0xFFFFE6C1)
+    val surface = Color(0xFFFFFDFA)
+    val surfaceMuted = Color(0xFFF0E9F5)
+    val surfaceLine = Color(0xFFD9CBEA)
+    val navy = Color(0xFF40375E)
+    val muted = Color(0xFF62596F)
+    val line = Color(0xFFE1DCE6)
+    val paper2 = Color(0xFFF0E9F5)
+    val paper = Color(0xFFFAF8F4)
+    val good = Color(0xFF5B9B7B)
+    val goodLight = Color(0xFFDAEEE4)
+    val warn = Color(0xFFF0A95A)
+    val bad = Color(0xFFC65D68)
+    val badLight = Color(0xFFF9CCD1)
+    val star = Color(0xFFFFC477)
 }
 
 /** Typefaces. They start as system fonts and are replaced by InstallBundledFonts once the font files are added. */
@@ -68,10 +72,10 @@ object Fonts {
 }
 
 object Type {
-    val displayXl get() = TextStyle(fontFamily = Fonts.display, fontSize = 40.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.01).em)
-    val displayLg get() = TextStyle(fontFamily = Fonts.display, fontSize = 28.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.01).em)
-    val title get() = TextStyle(fontFamily = Fonts.display, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
-    val button get() = TextStyle(fontFamily = Fonts.display, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.ExtraBold)
+    val displayXl get() = TextStyle(fontFamily = Fonts.display, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
+    val displayLg get() = TextStyle(fontFamily = Fonts.display, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
+    val title get() = TextStyle(fontFamily = Fonts.display, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+    val button get() = TextStyle(fontFamily = Fonts.display, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
     val body get() = TextStyle(fontFamily = Fonts.body, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal)
     val bodyStrong get() = TextStyle(fontFamily = Fonts.body, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
     val bubble get() = TextStyle(fontFamily = Fonts.body, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
@@ -79,7 +83,7 @@ object Type {
     val label get() = TextStyle(fontFamily = Fonts.body, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.em)
     val reading get() = TextStyle(fontFamily = Fonts.readout, fontSize = 36.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
     /** Any number that changes or sits in a column (lab numbers, XP, stars, counts): equal-width digits. */
-    val number get() = TextStyle(fontFamily = Fonts.display, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+    val number get() = TextStyle(fontFamily = Fonts.display, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
     val formula get() = TextStyle(fontFamily = Fonts.mono, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
 }
 
@@ -104,7 +108,7 @@ object Space {
     /** Space above a screen's content, below the safe area. */
     val screenTop = lg
     /** Between the sections of a screen (header, cards, lists). */
-    val section = xxl
+    val section = xl
     /** Between a section heading and its content, and between stacked rows or cards in a list. */
     val stack = sm
     /** Inside a card or panel. */
@@ -125,7 +129,7 @@ object Border {
     val hairline = 1.dp
     val outline = 1.5.dp
     /** How far the darker lower edge of a PushButton shows beneath its face. */
-    val buttonEdge = 5.dp
+    val buttonEdge = 4.dp
     val buttonPress = 3.dp
 }
 
@@ -140,7 +144,7 @@ object Dim {
     val radiusLg = 28.dp
     /** Minimum height of a tappable list row. */
     val row = 56.dp
-    val tray = 88.dp
+    val tray = 80.dp
     val touch = 44.dp
     /** Minimum hit target for a standalone icon button (Material: 48dp, Apple HIG: 44pt) — bigger than SPEC.md's 42dp. */
     val iconButton = 48.dp

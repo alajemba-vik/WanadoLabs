@@ -73,7 +73,7 @@ fun LabTile(lab: LabInfo, isNext: Boolean, onOpen: (String) -> Unit, modifier: M
         modifier.heightIn(min = 132.dp)
             .graphicsLayer { translationY = -2.dp.toPx() * lift }
             .clip(shape)
-            .background(if (isNext) Ink.goodLight.copy(alpha = .62f) else Ink.surface)
+            .background(if (isNext) Ink.brandLight.copy(alpha = .6f) else Ink.surface)
             .border(if (isNext) Border.outline else Border.hairline, if (isNext) Ink.forest.copy(alpha = .5f) else Ink.line.copy(alpha = .72f), shape)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button,
                 onClickLabel = if (stars > 0) "Replay ${lab.title}" else "Open ${lab.title}") { onOpen(lab.id) }

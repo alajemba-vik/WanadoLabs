@@ -54,8 +54,8 @@ fun WorkshopSidebar(current: Screen, goTo: (Screen) -> Unit, modifier: Modifier 
             .padding(horizontal = Space.lg, vertical = Space.xxl),
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
-        Txt("WanadoLabs", Type.displayLg, Ink.forest, Modifier.padding(start = Space.md, bottom = Space.xxl))
-        SidebarItem("Home", current is Screen.Home, { goTo(Screen.Home) }) { SidebarGlyph(Glyph.Home, Ink.goodLight) }
+        BrandLockup(Modifier.padding(start = Space.xs, bottom = Space.xxl))
+        SidebarItem("Home", current is Screen.Home, { goTo(Screen.Home) }) { SidebarGlyph(Glyph.Home, Ink.brandLight) }
         fields.forEach { field ->
             val look = BenchLook.forField(field.id)
             SidebarItem(look.nameForDisplay, (current as? Screen.Pathway)?.fieldId == field.id, { goTo(Screen.Pathway(field.id)) }) {
@@ -87,7 +87,7 @@ private fun SidebarItem(label: String, selected: Boolean, onClick: () -> Unit, i
         Modifier.fillMaxWidth().heightIn(min = Dim.row).clip(shape)
             .background(
                 when {
-                    selected -> Ink.goodLight.copy(alpha = .45f)
+                    selected -> Ink.brandLight.copy(alpha = .6f)
                     hovered -> Ink.canvasWarm
                     else -> Ink.paper
                 }
