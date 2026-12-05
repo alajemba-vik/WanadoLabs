@@ -147,7 +147,7 @@ class StudioSession(
             usePicture(shrinkPicture(ai.draw(settings, pictureModel.trim(), prompt)))
         } catch (error: Exception) {
             if (error is CancellationException) throw error
-            pictureError = UiText.of(error, Res.string.studio_draw_failed)
+            pictureError = error.problemWords(Res.string.studio_draw_failed)
         } finally {
             drawing = false
         }
@@ -224,7 +224,7 @@ class StudioSession(
             publishDraft()
         } catch (error: Exception) {
             if (error is CancellationException) throw error
-            sayProblem(UiText.of(error, Res.string.studio_error_generic))
+            sayProblem(error.problemWords(Res.string.studio_error_generic))
             if (lab == null) request = text // nothing was made: give the words back to edit
         } finally {
             busy = false

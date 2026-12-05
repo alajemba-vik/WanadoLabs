@@ -1,12 +1,32 @@
 package com.wanadolabs.ui.screens.studio
 
 import com.wanadolabs.data.model.SavedLabPart
+import com.wanadolabs.studio.AiException
+import com.wanadolabs.studio.AiProblem
 import com.wanadolabs.studio.AuthorStep
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.ui.components.UiText
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.studio_ai_browser_blocked
+import wanadolabs.shared.generated.resources.studio_ai_claude_declined
+import wanadolabs.shared.generated.resources.studio_ai_claude_empty
+import wanadolabs.shared.generated.resources.studio_ai_cut_off
+import wanadolabs.shared.generated.resources.studio_ai_empty
+import wanadolabs.shared.generated.resources.studio_ai_key_rejected
+import wanadolabs.shared.generated.resources.studio_ai_model_not_found
+import wanadolabs.shared.generated.resources.studio_ai_model_not_found_detail
+import wanadolabs.shared.generated.resources.studio_ai_no_answer
+import wanadolabs.shared.generated.resources.studio_ai_no_picture
+import wanadolabs.shared.generated.resources.studio_ai_no_working_lab
+import wanadolabs.shared.generated.resources.studio_ai_ollama_unreachable
+import wanadolabs.shared.generated.resources.studio_ai_request_failed
+import wanadolabs.shared.generated.resources.studio_ai_service_failed
+import wanadolabs.shared.generated.resources.studio_ai_service_failed_detail
+import wanadolabs.shared.generated.resources.studio_ai_too_many_requests
+import wanadolabs.shared.generated.resources.studio_ai_unreachable
 import wanadolabs.shared.generated.resources.studio_status_fixing
 import wanadolabs.shared.generated.resources.studio_status_reading
 import wanadolabs.shared.generated.resources.studio_status_testing
@@ -49,6 +69,44 @@ internal fun SavedLabPart.saveRefusal(): UiText =
         SavedLabPart.PICTURE -> UiText.Resource(Res.string.studio_too_large_picture)
         SavedLabPart.LAB_FILE -> UiText.Resource(Res.string.studio_too_large_lab)
     }
+
+/**
+ * Why a Studio call failed: the AI's problem in words, otherwise the error's own message, otherwise
+ * [fallback].
+ */
+internal fun Throwable.problemWords(fallback: StringResource): UiText =
+    if (this is AiException) words() else UiText.of(this, fallback)
+
+/** What went wrong with the person's AI. The provider's own explanation is kept where it helps. */
+private fun AiException.words(): UiText {
+    val explained = detail.isNotBlank()
+    // Every failed HTTP reply carries its status; only the statuses below are shown.
+    val code = status ?: 0
+    return when (problem) {
+        AiProblem.CLAUDE_DECLINED -> UiText.Resource(Res.string.studio_ai_claude_declined)
+        AiProblem.CLAUDE_EMPTY_ANSWER -> UiText.Resource(Res.string.studio_ai_claude_empty)
+        AiProblem.CUT_OFF -> UiText.Resource(Res.string.studio_ai_cut_off)
+        AiProblem.NO_ANSWER -> UiText.Resource(Res.string.studio_ai_no_answer)
+        AiProblem.EMPTY_ANSWER -> UiText.Resource(Res.string.studio_ai_empty)
+        AiProblem.NO_PICTURE -> UiText.Resource(Res.string.studio_ai_no_picture)
+        AiProblem.OLLAMA_UNREACHABLE -> UiText.Resource(Res.string.studio_ai_ollama_unreachable)
+        AiProblem.UNREACHABLE -> UiText.Resource(Res.string.studio_ai_unreachable)
+        AiProblem.BROWSER_CALLS_BLOCKED -> UiText.Resource(Res.string.studio_ai_browser_blocked)
+        AiProblem.KEY_REJECTED -> UiText.Resource(Res.string.studio_ai_key_rejected)
+        AiProblem.MODEL_NOT_FOUND ->
+            if (explained) UiText.Resource(Res.string.studio_ai_model_not_found_detail, detail)
+            else UiText.Resource(Res.string.studio_ai_model_not_found)
+        AiProblem.TOO_MANY_REQUESTS -> UiText.Resource(Res.string.studio_ai_too_many_requests)
+        AiProblem.SERVICE_FAILED ->
+            if (explained) UiText.Resource(Res.string.studio_ai_service_failed_detail, code, detail)
+            else UiText.Resource(Res.string.studio_ai_service_failed, code)
+        AiProblem.REQUEST_FAILED ->
+            if (explained) UiText.Plain(detail)
+            else UiText.Resource(Res.string.studio_ai_request_failed, code)
+        AiProblem.NO_WORKING_LAB ->
+            UiText.Resource(Res.string.studio_ai_no_working_lab, LabAuthor.MAX_ATTEMPTS, detail)
+    }
+}
 
 /**
  * What the AI is asked to draw for a lab called [name] about [about]. An AI prompt, not UI text.

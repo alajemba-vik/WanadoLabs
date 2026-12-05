@@ -91,6 +91,25 @@
     <string name="studio_too_large_lab">This lab is too large to save. Ask your AI for a shorter lab.</string>
     <string name="studio_draw_failed">Couldn’t draw a picture.</string>
 
+    <!-- Why the person's AI failed (AiProblem) -->
+    <string name="studio_ai_claude_declined">Claude declined this request. Try describing the lab differently.</string>
+    <string name="studio_ai_claude_empty">Claude sent back an empty answer. Try again.</string>
+    <string name="studio_ai_cut_off">The answer was cut off because it got too long. Ask for a smaller lab.</string>
+    <string name="studio_ai_no_answer">The AI sent back no answer.</string>
+    <string name="studio_ai_empty">The AI sent back an empty answer. Try again.</string>
+    <string name="studio_ai_no_picture">The AI sent back no picture. Try again.</string>
+    <string name="studio_ai_ollama_unreachable">Couldn’t reach Ollama. Check it’s running, and that OLLAMA_ORIGINS allows this website.</string>
+    <string name="studio_ai_unreachable">Could not reach the AI. Check the address and your connection.</string>
+    <string name="studio_ai_browser_blocked">Your Anthropic organization doesn’t allow use from a web page. Create a key in a personal Anthropic account, or use another provider.</string>
+    <string name="studio_ai_key_rejected">The AI rejected the key. Check that it is correct and active.</string>
+    <string name="studio_ai_model_not_found">The AI couldn’t find that model or address.</string>
+    <string name="studio_ai_model_not_found_detail">The AI couldn’t find that model or address. %1$s</string>
+    <string name="studio_ai_too_many_requests">The AI says you’re sending too many requests or are out of credit. Wait a moment and try again.</string>
+    <string name="studio_ai_service_failed">The AI service returned %1$d. Try again in a minute.</string>
+    <string name="studio_ai_service_failed_detail">The AI service returned %1$d. %2$s</string>
+    <string name="studio_ai_request_failed">The AI request failed (%1$d).</string>
+    <string name="studio_ai_no_working_lab">The AI couldn’t produce a working lab after %1$d tries. Last problems: %2$s</string>
+
     <!-- The result -->
     <string name="studio_your_lab">YOUR LAB</string>
     <string name="studio_empty">Describe a lab and it will appear here. Every lab is tested on the bench before you see it.</string>

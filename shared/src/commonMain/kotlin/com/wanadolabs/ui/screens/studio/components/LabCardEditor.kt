@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.data.rememberPicturePicker
-import com.wanadolabs.studio.canDraw
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.QuietButton

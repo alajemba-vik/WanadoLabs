@@ -17,15 +17,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlin.io.encoding.Base64
-import org.jetbrains.compose.resources.getString
-
-/** An AI call failed; the message is a sentence to show as is. */
-class AiException(message: String) : Exception(message)
 
 /**
  * One request, one text answer, through the person's own AI. The lab author drives the
- * conversation; this only talks to the provider. Failures throw [AiException] with a sentence
- * people can read.
+ * conversation; this only talks to the provider. Failures throw [AiException] naming the problem.
  */
 class AiClient(private val http: HttpClient) {
     suspend fun complete(settings: AiSettings, system: String, user: String): String =
@@ -58,15 +53,10 @@ class AiClient(private val http: HttpClient) {
                 }
                 .reply<ClaudeReplyDto>()
         when (reply.stopReason) {
-            "refusal" ->
-                throw AiException(
-                    "Claude declined this request. Try describing the lab differently."
-                )
-            "max_tokens" -> throw AiException(CUT_OFF)
+            "refusal" -> throw AiException(AiProblem.CLAUDE_DECLINED)
+            "max_tokens" -> throw AiException(AiProblem.CUT_OFF)
         }
-        return reply.text.ifBlank {
-            throw AiException("Claude sent back an empty answer. Try again.")
-        }
+        return reply.text.ifBlank { throw AiException(AiProblem.CLAUDE_EMPTY_ANSWER) }
     }
 
     private suspend fun openAiCompatible(
@@ -84,22 +74,20 @@ class AiClient(private val http: HttpClient) {
             )
         val reply =
             post(settings, "/chat/completions", request) { bearer(settings) }.reply<ChatReplyDto>()
-        val choice = reply.choices.firstOrNull() ?: throw AiException("The AI sent back no answer.")
-        if (choice.finishReason == "length") throw AiException(CUT_OFF)
+        val choice = reply.choices.firstOrNull() ?: throw AiException(AiProblem.NO_ANSWER)
+        if (choice.finishReason == "length") throw AiException(AiProblem.CUT_OFF)
         return choice.message?.content.orEmpty().ifBlank {
-            throw AiException("The AI sent back an empty answer. Try again.")
+            throw AiException(AiProblem.EMPTY_ANSWER)
         }
     }
 
     /**
      * Draws a picture with the person's own AI, through the OpenAI-style images endpoint. Returns
-     * the image file's bytes (PNG or JPEG), whether the service sends them inline or as a link.
+     * the image file's bytes (PNG or JPEG), whether the service sends them inline or as a link. Lab
+     * Studio offers drawing only where [AiSettings.canDraw].
      */
     suspend fun draw(settings: AiSettings, pictureModel: String, prompt: String): ByteArray {
-        if (!settings.canDraw)
-            throw AiException(
-                "${getString(settings.preset.providerName)} can't draw pictures. Add a photo instead."
-            )
+        require(settings.canDraw) { "${settings.preset} has no images endpoint" }
         // Gemini's compatible endpoint is documented with response_format; OpenAI's GPT Image
         // models always answer in base64 and don't list the parameter, so it is only sent where it
         // is documented.
@@ -115,7 +103,7 @@ class AiClient(private val http: HttpClient) {
         return when {
             !picture?.base64.isNullOrEmpty() -> Base64.decode(picture.base64)
             !picture?.url.isNullOrEmpty() -> download(settings, picture.url)
-            else -> throw AiException(NO_PICTURE)
+            else -> throw AiException(AiProblem.NO_PICTURE)
         }
     }
 
@@ -140,57 +128,55 @@ class AiClient(private val http: HttpClient) {
                     setBody(request)
                 }
             }
-        if (!response.status.isSuccess())
-            throw AiException(errorText(response.errorMessage(), response.status))
+        if (!response.status.isSuccess()) throw failure(response.errorMessage(), response.status)
         return response
     }
 
     private suspend inline fun <reified T> HttpResponse.reply(): T = bodyOr {
-        AiException("The AI request failed (${status.value}).")
+        AiException(AiProblem.REQUEST_FAILED, status.value)
     }
 
     /** A picture the provider sent as a link. */
     private suspend fun download(settings: AiSettings, url: String): ByteArray {
         val response = reach(settings) { http.send(url) { method = HttpMethod.Get } }
-        if (!response.status.isSuccess()) throw AiException(NO_PICTURE)
+        if (!response.status.isSuccess()) throw AiException(AiProblem.NO_PICTURE)
         return response.bodyAsBytes()
     }
 
-    /** Runs [call], turning an unreachable server into a sentence about the provider. */
+    /** Runs [call], turning an unreachable server into a problem about the provider. */
     private inline fun <T> reach(settings: AiSettings, call: () -> T): T =
         try {
             call()
-        } catch (e: NetworkException) {
+        } catch (_: NetworkException) {
             throw AiException(
-                if (settings.preset == AiPreset.OLLAMA)
-                    "Couldn't reach Ollama. Check it's running, and that OLLAMA_ORIGINS allows this website."
-                else "Could not reach the AI. Check the address and your connection."
+                if (settings.preset == AiPreset.OLLAMA) AiProblem.OLLAMA_UNREACHABLE
+                else AiProblem.UNREACHABLE
             )
         }
 
-    private fun errorText(message: String, status: HttpStatusCode): String {
+    /**
+     * The problem behind a failed reply. The provider's own [message] travels with it, because it
+     * is often the only useful explanation (an unavailable model, an account limit, a capacity
+     * issue).
+     */
+    private fun failure(message: String, status: HttpStatusCode): AiException {
         // Some Anthropic organizations (zero data retention, Compliance API) refuse any call made
         // from a browser.
         if (message.contains("CORS requests are not allowed", ignoreCase = true))
-            return "Your Anthropic organization doesn't allow use from a web page. Create a key in a personal Anthropic account, or use another provider."
-        return when (status.value) {
-            401,
-            403 -> "The AI rejected the key. Check that it is correct and active."
-            404 -> "The AI couldn't find that model or address. $message".trim()
-            429 ->
-                "The AI says you're sending too many requests or are out of credit. Wait a moment and try again."
-            // The provider's own message is often the only useful explanation: for example,
-            // an unavailable model, account entitlement, or temporary capacity issue. It is
-            // already a response to the user's own request, so retain it instead of masking it.
-            in 500..599 ->
-                "The AI service returned ${status.value}. ${message.ifBlank { "Try again in a minute." }}"
-            else -> message.ifBlank { "The AI request failed (${status.value})." }
-        }
+            return AiException(AiProblem.BROWSER_CALLS_BLOCKED, status.value)
+        val problem =
+            when (status.value) {
+                401,
+                403 -> AiProblem.KEY_REJECTED
+                404 -> AiProblem.MODEL_NOT_FOUND
+                429 -> AiProblem.TOO_MANY_REQUESTS
+                in 500..599 -> AiProblem.SERVICE_FAILED
+                else -> AiProblem.REQUEST_FAILED
+            }
+        return AiException(problem, status.value, message)
     }
 
     private companion object {
         const val CLAUDE_MAX_TOKENS = 16_000
-        const val CUT_OFF = "The answer was cut off because it got too long. Ask for a smaller lab."
-        const val NO_PICTURE = "The AI sent back no picture. Try again."
     }
 }

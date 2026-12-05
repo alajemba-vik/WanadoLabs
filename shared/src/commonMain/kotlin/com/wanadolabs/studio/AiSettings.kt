@@ -139,6 +139,10 @@ data class AiSettings(
     val provider: AiProvider
         get() = preset.provider
 
+    /** Whether the connected AI can draw a lab's picture. */
+    val canDraw: Boolean
+        get() = preset.canDraw
+
     val ready: Boolean
         get() =
             (apiKey.isNotBlank() || !preset.needsKey) && model.isNotBlank() && baseUrl.isNotBlank()
@@ -175,7 +179,3 @@ data class AiSettings(
         }
     }
 }
-
-/** Whether the connected AI can draw a lab's picture. */
-val AiSettings.canDraw: Boolean
-    get() = preset.canDraw

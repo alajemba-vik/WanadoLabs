@@ -52,7 +52,7 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
         current: String?,
         onStep: suspend (AuthorStep) -> Unit,
     ): AuthoredLab {
-        val field = FieldRegistry.get(fieldId) ?: throw AiException("Unknown field '$fieldId'.")
+        val field = requireNotNull(FieldRegistry.get(fieldId)) { "Unknown field '$fieldId'." }
         val workshopTitle = workshopTitle(fieldId)
         onStep(AuthorStep.Reading(workshopTitle))
         val system = prompts.getOrPut(fieldId) { StudioPrompt.build(content, field, workshopTitle) }
@@ -86,8 +86,8 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
                     else "\n\nThe change requested was:\n$request")
         }
         throw AiException(
-            "The AI couldn't produce a working lab after $MAX_ATTEMPTS tries. Last problems: " +
-                lastProblems.take(3).joinToString("; ")
+            AiProblem.NO_WORKING_LAB,
+            detail = lastProblems.take(PROBLEMS_SHOWN).joinToString("; "),
         )
     }
 
@@ -101,6 +101,9 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
         private const val AUTHORED_ID_PREFIX = "user/"
         private const val AUTHORED_PROJECT = "mine"
         private const val DRAFT_SLUG = "draft"
+
+        /** How many of the last try's problems a failed run shows. */
+        private const val PROBLEMS_SHOWN = 3
 
         /** How much of an unreadable answer goes back to the AI to fix. */
         private const val ANSWER_ECHO_LIMIT = 60_000
