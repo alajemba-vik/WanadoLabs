@@ -78,9 +78,6 @@ data class ChapterInfo(
 /** Labs in the order a learner meets them on the path. */
 fun List<LabInfo>.inPathOrder(): List<LabInfo> = sortedBy { it.order }
 
-/** Old name of [WorkshopInfo], kept until navigation and ui/components switch to the new name. */
-typealias FieldInfo = WorkshopInfo
-
 /** One lab. [pack] is the chapter's pack, filled in when the catalog is read. */
 @Serializable
 data class LabInfo(

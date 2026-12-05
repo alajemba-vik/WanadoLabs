@@ -7,6 +7,7 @@ import com.wanadolabs.core.json.items
 import com.wanadolabs.core.json.number
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.string
+import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.parseLab
@@ -15,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 class LabRunnerTest {
     private val reactions =
@@ -94,11 +96,11 @@ class LabRunnerTest {
         val run = runner()
         run.answer(1)
         assertTrue(run.place("r100", "D:7"))
-        assertEquals("Far too much current!", run.message)
+        assertEquals("Far too much current!", run.words)
         assertFalse(run.completed)
-        repeat(14) { run.tick(50.0) }
+        repeat(14) { run.tick(50.milliseconds) }
         assertEquals("BURNED", run.facts["led1.status"])
-        assertEquals("70 mA is 3.5 times the limit.", run.message)
+        assertEquals("70 mA is 3.5 times the limit.", run.words)
         assertEquals(1, run.recoverOptions().size)
         assertTrue(run.toTray("r100"))
         assertTrue(run.recover(run.recoverOptions().first()))
@@ -114,7 +116,7 @@ class LabRunnerTest {
         val run = runner()
         run.answer(1)
         run.place("r2200", "D:7")
-        assertEquals("Safe but dim.", run.message)
+        assertEquals("Safe but dim.", run.words)
         assertFalse(run.completed)
         assertTrue(run.stepsDone)
     }
@@ -137,7 +139,7 @@ class LabRunnerTest {
     @Test
     fun hintsCostTheThirdStar() {
         val run = runner()
-        run.hint()
+        run.takeHint()
         run.answer(1)
         run.place("r470", "D:7")
         assertEquals(2, run.stars)
@@ -152,3 +154,7 @@ class LabRunnerTest {
         assertEquals("REVERSED", run.facts["led1.status"])
     }
 }
+
+/** What Puff-Puff said last, when the lab or the workshop wrote the words. */
+private val LabRunner.words: String
+    get() = (coachMessage as? CoachMessage.Text)?.text.orEmpty()

@@ -6,6 +6,7 @@ import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.members
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
+import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.parseLab
@@ -14,6 +15,7 @@ import com.wanadolabs.data.model.parseManifest
 import com.wanadolabs.data.model.parsePartTexts
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.hardware.HardwareField
+import com.wanadolabs.fields.hardware.PcFacts
 import com.wanadolabs.utils.Sha256
 import java.io.File
 import kotlin.test.Test
@@ -81,9 +83,9 @@ class LabFilesTest {
         val cable = checkNotNull(runner.scene.part("cpcie"))
         assertTrue(runner.setPin(cable.id, "a", "PSU_PCIE"))
         assertTrue(runner.setPin(cable.id, "b", "GPU1_PWR"))
-        assertEquals(true, HardwareField.simulator.solve(runner.scene).facts["gpu.powered"])
-        cable.str["kind"] = "pcie8"
-        assertEquals(false, HardwareField.simulator.solve(runner.scene).facts["gpu.powered"])
+        assertEquals(true, HardwareField.simulator.solve(runner.scene).facts[PcFacts.GPU_POWERED])
+        cable.texts["kind"] = "pcie8"
+        assertEquals(false, HardwareField.simulator.solve(runner.scene).facts[PcFacts.GPU_POWERED])
     }
 
     @Test
@@ -93,7 +95,7 @@ class LabFilesTest {
 
         assertFalse(runner.next())
         assertFalse(runner.answer(0))
-        assertTrue(runner.hint().isNotBlank())
+        assertTrue((runner.takeHint() as? CoachMessage.Text)?.text.orEmpty().isNotBlank())
         assertEquals(0, runner.stepIndex)
 
         assertTrue(runner.act("meter", ActionKind.TURN))

@@ -47,11 +47,3 @@ enum class WorkshopLook(
             entries.firstOrNull { it.fieldId == id } ?: Electronics
     }
 }
-
-/** The catalogue id of the Build a PC workshop. */
-@Deprecated("Use HardwareField.ID", ReplaceWith("HardwareField.ID"))
-const val HARDWARE_FIELD = HardwareField.ID
-
-/** The catalogue id of the Electronics workshop. */
-@Deprecated("Use ElectronicsField.ID", ReplaceWith("ElectronicsField.ID"))
-const val ELECTRONICS_FIELD = ElectronicsField.ID

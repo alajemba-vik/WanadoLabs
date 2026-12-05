@@ -11,7 +11,6 @@ import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import kotlin.random.Random
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -75,11 +74,6 @@ class LabRunner(
      */
     val coachMessage: CoachMessage?
         get() = coach.message
-
-    /** The words of [coachMessage] when they come from the lab or the workshop, otherwise empty. */
-    @Deprecated("Use coachMessage, which also carries the runner's own lines")
-    val message: String
-        get() = (coach.message as? CoachMessage.Text)?.text.orEmpty()
 
     /** What kind of news [coachMessage] is; null before the first message. */
     val messageKind: FeedbackKind?
@@ -359,13 +353,6 @@ class LabRunner(
             ?: guidance
     }
 
-    /** [takeHint]'s words when the lab wrote them, otherwise empty. */
-    @Deprecated(
-        "Use takeHint, which also carries the runner's own lines",
-        ReplaceWith("takeHint()"),
-    )
-    fun hint(): String = (takeHint() as? CoachMessage.Text)?.text.orEmpty()
-
     fun hintsForCurrentStep(): List<String> =
         currentStep?.hints?.takeIf { it.isNotEmpty() } ?: lab.hints
 
@@ -406,10 +393,6 @@ class LabRunner(
     fun tick(elapsed: Duration) {
         if (started && !completed) update(elapsed) else if (started) refresh(elapsed)
     }
-
-    /** For callers that still count in milliseconds. */
-    @Deprecated("Pass a Duration", ReplaceWith("tick(elapsedMs.milliseconds)"))
-    fun tick(elapsedMs: Double) = tick(elapsedMs.milliseconds)
 
     /** Whether a part began this lab in the parts tray (so it has a drawer to go back to). */
     fun startedInTray(partId: String): Boolean = initial[partId]?.inTray == true

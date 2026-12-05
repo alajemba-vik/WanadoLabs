@@ -3,6 +3,7 @@ package com.wanadolabs
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.bench.RackStyle
 import com.wanadolabs.ui.bench.Tray
 import com.wanadolabs.ui.bench.TrayDock
 import com.wanadolabs.ui.bench.trayDockFor
@@ -26,7 +27,7 @@ class PartsStorageLayoutTest {
 
     @Test
     fun storageHitTestingMatchesSlotGeometryAcrossOrientationsAndPositions() {
-        for (hardware in listOf(false, true)) {
+        for (style in RackStyle.entries) {
             for (density in listOf(1f, 2f, 3f)) {
                 val upright = Size(390f * density, 800f * density)
                 val sideways = Size(760f * density, 340f * density)
@@ -38,7 +39,7 @@ class PartsStorageLayoutTest {
                             80f * density,
                             density,
                             inset = 12f * density,
-                            hardware = hardware,
+                            style = style,
                         ),
                         Tray(
                             sideways,
@@ -46,7 +47,7 @@ class PartsStorageLayoutTest {
                             116f * density,
                             density,
                             lead = 94f * density,
-                            hardware = hardware,
+                            style = style,
                         ),
                         // Moved by the learner: to the centre and to each corner of the bench.
                         Tray(
@@ -56,7 +57,7 @@ class PartsStorageLayoutTest {
                             density,
                             lead = 60f * density,
                             at = Offset(100f, 300f) * density,
-                            hardware = hardware,
+                            style = style,
                         ),
                         Tray(
                             sideways,
@@ -65,7 +66,7 @@ class PartsStorageLayoutTest {
                             density,
                             lead = 94f * density,
                             at = Offset.Zero,
-                            hardware = hardware,
+                            style = style,
                         ),
                         Tray(
                             sideways,
@@ -74,7 +75,7 @@ class PartsStorageLayoutTest {
                             density,
                             lead = 94f * density,
                             at = Offset(1e6f, 1e6f),
-                            hardware = hardware,
+                            style = style,
                         ),
                     )
                 for (tray in layouts) {
@@ -146,7 +147,8 @@ class PartsStorageLayoutTest {
 
     @Test
     fun scrollRemainsBoundedAfterRotation() {
-        val tray = Tray(Size(760f, 340f), TrayDock.End, 116f, 1f, lead = 100f, hardware = true)
+        val tray =
+            Tray(Size(760f, 340f), TrayDock.End, 116f, 1f, lead = 100f, style = RackStyle.Mat)
         val limit = tray.maxScroll(12)
         assertTrue(limit > 0f)
         assertEquals(0f, tray.scrolled(0f, Offset(700f, 400f), Offset(700f, 200f), 12))

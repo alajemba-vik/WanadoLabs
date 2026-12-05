@@ -5,7 +5,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.wanadolabs.data.model.FieldInfo
+import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.navigation.NavDestinations
 import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.navigation.ProfileModeNavType
@@ -19,7 +19,7 @@ import com.wanadolabs.ui.screens.studio.StudioScreen
 import kotlin.reflect.typeOf
 
 /** Home and the pages reached from it. On a desktop each sits beside the sidebar. */
-fun NavGraphBuilder.homeGraph(navController: NavController, fields: List<FieldInfo>) {
+fun NavGraphBuilder.homeGraph(navController: NavController, fields: List<WorkshopInfo>) {
     @Composable
     fun Page(current: NavDestinations, content: @Composable () -> Unit) =
         WithSidebar(current, fields, { navController.goToTopLevel(it) }, content)

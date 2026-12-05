@@ -68,31 +68,6 @@ internal class Tray(
     val style: RackStyle = RackStyle.Case,
     val at: Offset? = null,
 ) {
-    /** For callers that still say whether the organiser holds PC hardware. */
-    @Deprecated(
-        "Pass the renderer's rackStyle",
-        ReplaceWith("Tray(size, dock, thickness, dp, lead, inset, style, at)"),
-    )
-    constructor(
-        size: Size,
-        dock: TrayDock,
-        thickness: Float,
-        dp: Float,
-        lead: Float = 0f,
-        inset: Float = 0f,
-        hardware: Boolean,
-        at: Offset? = null,
-    ) : this(
-        size,
-        dock,
-        thickness,
-        dp,
-        lead,
-        inset,
-        if (hardware) RackStyle.Mat else RackStyle.Case,
-        at,
-    )
-
     val side
         get() = dock != TrayDock.Bottom
 

@@ -12,6 +12,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 class CircuitSolverTest {
     private val field = ElectronicsField
@@ -263,7 +265,7 @@ class CircuitSolverTest {
                 power,
                 """{"id":"meter","type":"meter","mode":"mA","red":"T+:3","black":"B-:3"}""",
             )
-        val events = field.tick(circuit, field.simulator.solve(circuit), 0.0)
+        val events = field.tick(circuit, field.simulator.solve(circuit), Duration.ZERO)
         assertEquals(listOf("fuse.blown"), events)
         assertEquals("FUSE", facts(circuit)["meter.text"])
         field.act(circuit.part("meter")!!, ActionKind.TURN, 1.0)
@@ -338,13 +340,15 @@ class CircuitSolverTest {
     fun ledBurnsOutAfterDelay() {
         val circuit = scene(power, feed, res(100), led, ret)
         var events = emptyList<String>()
-        repeat(12) { events = events + field.tick(circuit, field.simulator.solve(circuit), 50.0) }
+        repeat(12) {
+            events = events + field.tick(circuit, field.simulator.solve(circuit), 50.milliseconds)
+        }
         assertEquals(listOf("led1.burned"), events)
         val x = facts(circuit)
         assertEquals("BURNED", x["led1.status"])
         assertEquals("OPEN", x["circuit.status"])
-        near(70.0, circuit.part("led1")!!.num["peakmA"])
-        near(3.5, circuit.part("led1")!!.num["peakTimes"])
+        near(70.0, circuit.part("led1")!!.numbers["peakmA"])
+        near(3.5, circuit.part("led1")!!.numbers["peakTimes"])
     }
 
     @Test

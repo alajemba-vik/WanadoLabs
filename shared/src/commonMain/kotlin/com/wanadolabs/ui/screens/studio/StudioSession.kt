@@ -15,12 +15,12 @@ import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.data.shrinkPicture
+import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.studio.AiClient
 import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.studio.AuthorStep
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
-import com.wanadolabs.ui.components.ELECTRONICS_FIELD
 import com.wanadolabs.ui.components.UiText
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -175,18 +175,18 @@ class StudioSession(
         if (busy) return
         startOver()
         example = true
-        fieldId = ELECTRONICS_FIELD
+        fieldId = ElectronicsField.ID
         busy = true
         say(UiText.Resource(Res.string.studio_example_request), fromPerson = true)
         try {
-            show(AuthorStep.Reading(author.workshopTitle(ELECTRONICS_FIELD)))
+            show(AuthorStep.Reading(author.workshopTitle(ElectronicsField.ID)))
             delay(EXAMPLE_READING)
             show(AuthorStep.Writing)
             delay(EXAMPLE_WRITING)
             val answer = bundledBytes(EXAMPLE_FILE).decodeToString()
             show(AuthorStep.Testing)
             delay(EXAMPLE_TESTING)
-            val field = FieldRegistry.get(ELECTRONICS_FIELD)
+            val field = FieldRegistry.get(ElectronicsField.ID)
             if (field == null) {
                 sayProblem(UiText.Resource(Res.string.studio_example_unavailable))
                 return

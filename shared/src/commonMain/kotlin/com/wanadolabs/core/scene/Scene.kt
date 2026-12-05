@@ -32,14 +32,6 @@ class Part(val id: String, val type: String) {
     /** Out of the tray but in no socket at all: lying on the bench. */
     fun isLying(): Boolean = !inTray && pins.isNotEmpty() && pins.values.all { it == null }
 
-    @Deprecated("Renamed", ReplaceWith("numbers"))
-    val num: MutableMap<String, Double>
-        get() = numbers
-
-    @Deprecated("Renamed", ReplaceWith("texts"))
-    val str: MutableMap<String, String>
-        get() = texts
-
     fun copy(): Part =
         Part(id, type).also {
             it.numbers.putAll(numbers)

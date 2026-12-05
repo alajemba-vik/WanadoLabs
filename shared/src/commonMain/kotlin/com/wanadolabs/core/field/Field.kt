@@ -7,7 +7,6 @@ import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import com.wanadolabs.core.sim.Simulator
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonElement
 
 /** The gestures every field can use. Implemented once by the bench UI. */
@@ -100,11 +99,6 @@ interface Field {
      * broke ("led1.burned").
      */
     fun tick(scene: Scene, result: SimResult, elapsed: Duration): List<String>
-
-    /** For callers that still count in milliseconds. */
-    @Deprecated("Pass a Duration", ReplaceWith("tick(scene, result, elapsedMs.milliseconds)"))
-    fun tick(scene: Scene, result: SimResult, elapsedMs: Double): List<String> =
-        tick(scene, result, elapsedMs.milliseconds)
 
     /**
      * Sockets outside [allSockets] that one free connector may also go to (a battery clip goes on

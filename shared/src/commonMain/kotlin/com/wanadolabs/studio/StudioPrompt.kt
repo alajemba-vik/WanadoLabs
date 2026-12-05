@@ -3,6 +3,7 @@ package com.wanadolabs.studio
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.toJson
+import com.wanadolabs.core.lab.LabActivity
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
@@ -45,7 +46,7 @@ object StudioPrompt {
 
         return buildString {
             appendLine(INTRO.replace("{FIELD}", fieldTitle))
-            appendLine(FORMAT)
+            appendLine(FORMAT.replace("{ACTIVITIES}", LabActivity.entries.joinToString { it.tag }))
             appendLine("# The $fieldTitle field (id \"${field.id}\")")
             appendLine()
             appendLine("## Part types")
@@ -127,7 +128,7 @@ object StudioPrompt {
         # Lab file format
 
         Top level keys:
-        - "id" (any short slug), "field", "title", "activity" (one of build, choose, identify, measure, tune, predict, fix, free), "learned" (one sentence: the takeaway).
+        - "id" (any short slug), "field", "title", "activity" (one of {ACTIVITIES}), "learned" (one sentence: the takeaway).
         - "workspace": {"type": <workspace>} and "overview": {"x","y","w","h"} in bench millimetres (copy from an example with the same workspace).
         - "instrument" (optional): {"type": <instrument type from the examples>, "fact": <fact it shows>}.
         - "preplaced": parts already on the bench. Each has "id", "type", type-specific settings, and either "at": <socket> (one-piece parts) or one key per pin naming its socket (free-pin parts). A part without sockets sits in the tray area.

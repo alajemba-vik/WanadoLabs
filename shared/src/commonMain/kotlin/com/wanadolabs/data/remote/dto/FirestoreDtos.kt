@@ -1,5 +1,6 @@
 package com.wanadolabs.data.remote.dto
 
+import com.wanadolabs.core.lab.LabActivity
 import com.wanadolabs.data.model.UserLab
 import kotlinx.serialization.Serializable
 
@@ -62,7 +63,7 @@ fun FirestoreDocumentDto.toUserLab(): UserLab? {
         id = id,
         title = text(LabField.TITLE, "Untitled lab"),
         field = text(LabField.FIELD),
-        activity = text(LabField.ACTIVITY, "build"),
+        activity = text(LabField.ACTIVITY, LabActivity.DEFAULT.tag),
         json = json,
         updatedAt = fields[LabField.UPDATED_AT]?.integerValue?.toLongOrNull() ?: 0L,
         blurb = text(LabField.BLURB),

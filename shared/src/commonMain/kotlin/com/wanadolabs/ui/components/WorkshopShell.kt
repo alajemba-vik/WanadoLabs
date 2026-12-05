@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.data.model.FieldInfo
+import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.navigation.NavDestinations
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
@@ -55,7 +55,7 @@ private val SIDEBAR_WIDTH = 248.dp
 @Composable
 private fun WorkshopSidebar(
     current: NavDestinations?,
-    fields: List<FieldInfo>,
+    fields: List<WorkshopInfo>,
     goTo: (NavDestinations) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -178,7 +178,7 @@ private fun SidebarDivider() {
 @Composable
 fun WithSidebar(
     current: NavDestinations,
-    fields: List<FieldInfo>,
+    fields: List<WorkshopInfo>,
     goTo: (NavDestinations) -> Unit,
     content: @Composable () -> Unit,
 ) {

@@ -48,7 +48,7 @@ fun App() {
             // The loading screen fades into the app rather than cutting to it.
             Crossfade(
                 state.phase == ContentPhase.READY,
-                animationSpec = Motion.tween(SPLASH_FADE.inWholeMilliseconds.toInt()),
+                animationSpec = Motion.tween(SPLASH_FADE),
                 label = "app-state",
             ) { ready ->
                 if (!ready) SplashScreen(state.phase, splash::load)

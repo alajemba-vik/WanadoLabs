@@ -37,6 +37,7 @@ import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.utils.megabytes
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.pathway_download
@@ -62,7 +63,7 @@ fun ChapterCard(
 ) {
     val labs = chapter.labs
     val done = progress.doneIn(labs)
-    WorkshopCard(Modifier.fillMaxWidth().animateContentSize(Motion.tween(RESIZE_MILLIS))) {
+    WorkshopCard(Modifier.fillMaxWidth().animateContentSize(Motion.tween(RESIZE))) {
         ExpandableHeader(
             expanded,
             onToggle,
@@ -151,7 +152,7 @@ private fun LabRow(lab: LabInfo, stars: Int, isNext: Boolean, onOpenLab: (String
     }
 }
 
-private const val RESIZE_MILLIS = 200
+private val RESIZE = 200.milliseconds
 private val CHAPTER_BADGE = 32.dp
 private val LAB_ROW = 48.dp
 private val STARS = 17.dp

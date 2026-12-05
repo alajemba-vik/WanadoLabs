@@ -5,7 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
-import com.wanadolabs.data.model.FieldInfo
+import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.navigation.graphs.homeGraph
 import com.wanadolabs.navigation.graphs.labGraph
 import com.wanadolabs.navigation.graphs.onboardingGraph
@@ -18,7 +18,7 @@ import com.wanadolabs.ui.components.LocalExpanded
  */
 @Composable
 fun AppNavHost(
-    fields: List<FieldInfo>,
+    fields: List<WorkshopInfo>,
     onboardingSeen: Boolean,
     firstLabId: String?,
     onOnboardingFinished: () -> Unit,
