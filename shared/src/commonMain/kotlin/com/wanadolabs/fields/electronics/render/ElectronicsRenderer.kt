@@ -6,8 +6,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.wanadolabs.core.json.get
-import com.wanadolabs.core.json.str
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.RectMm
@@ -22,13 +20,13 @@ import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.Pin
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.fields.electronics.sim.Nets
+import com.wanadolabs.fields.electronics.sim.netOf
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.utils.ohmsLabel
-import kotlin.math.max
 import kotlin.math.sin
 import kotlinx.serialization.json.JsonElement
 
@@ -70,20 +68,31 @@ object ElectronicsRenderer : FieldRenderer {
 
     // ---------------------------------------------------------------- workspace
 
-    override fun DrawScope.drawWorkspace(cam: Camera, scene: Scene, ctx: RenderCtx) {
+    override fun DrawScope.drawWorkspace(
+        cam: Camera,
+        scene: Scene,
+        ctx: RenderCtx,
+    ) {
         val s = cam.scale
         drawBattery(cam, ctx, s)
         drawBoard(cam, ctx, s)
     }
 
     /** The metal strips under the holes, highlighted when they are joined to the battery's +. */
-    override fun DrawScope.drawConnections(cam: Camera, scene: Scene, ctx: RenderCtx) {
+    override fun DrawScope.drawConnections(
+        cam: Camera,
+        scene: Scene,
+        ctx: RenderCtx,
+    ) {
         val nets = Nets.build(scene)
-        val live = nets.find(Breadboard.BATTERY_PLUS)
-        fun strip(row1: String, row2: String, col1: Int, col2: Int) {
-            val color =
-                if (nets.find(Breadboard.group(Breadboard.name(row1, col1))) == live) Ink.pop
-                else Ink.brand
+        val live = nets.netOf(Breadboard.BATTERY_PLUS)
+        fun strip(
+            row1: String,
+            row2: String,
+            col1: Int,
+            col2: Int,
+        ) {
+            val color = if (nets.netOf(Breadboard.name(row1, col1)) == live) Ink.pop else Ink.brand
             drawLine(
                 color.copy(alpha = 0.55f),
                 cam.toPx(checkNotNull(Breadboard.pos(Breadboard.name(row1, col1)))),
@@ -149,13 +158,13 @@ object ElectronicsRenderer : FieldRenderer {
             }
             Type.RGB -> {
                 val (red, green, blue) = rgbBrightness(ctx, part)
-                glow(center(pins), max(red, max(green, blue)), mix(red, green * 0.9f, blue), s)
+                glow(center(pins.values), maxOf(red, green, blue), rgbLight(red, green, blue), s)
             }
         }
     }
 
     override fun cardTargets(card: JsonElement, rect: Rect): List<Pair<String, Rect>> =
-        if (card["type"].str() == CARD_DIAGRAM) cells(card, rect) else emptyList()
+        if (CardKind.of(card) == CardKind.DIAGRAM) cells(card, rect) else emptyList()
 
     override fun DrawScope.drawCard(
         card: JsonElement,
@@ -165,7 +174,12 @@ object ElectronicsRenderer : FieldRenderer {
     ) = drawReferenceCard(card, rect, highlight, ctx)
 
     /** The colour to match, as "red,green,blue" brightnesses, on a paper disc. */
-    override fun DrawScope.drawChip(spec: String, center: Offset, radius: Float, ctx: RenderCtx) {
+    override fun DrawScope.drawChip(
+        spec: String,
+        center: Offset,
+        radius: Float,
+        ctx: RenderCtx,
+    ) {
         val channels = spec.split(',').mapNotNull { it.trim().toFloatOrNull() }
         if (channels.size != 3) return
         drawCircle(
@@ -174,7 +188,7 @@ object ElectronicsRenderer : FieldRenderer {
             center + Offset(radius * 0.1f, radius * 0.18f),
         )
         drawCircle(Ink.paper, radius * 1.25f, center)
-        drawCircle(mix(channels[0], channels[1] * 0.9f, channels[2]), radius, center)
+        drawCircle(rgbLight(channels[0], channels[1], channels[2]), radius, center)
         benchText(ctx, "TARGET", center + Offset(0f, radius * 1.9f), radius * 0.55f, Ink.paper)
     }
 
@@ -186,14 +200,18 @@ object ElectronicsRenderer : FieldRenderer {
             return names.mapIndexed { i, name -> name to PointMm(start + i * step, 0.0) }.toMap()
         }
         return when (part.type) {
-            Type.RESISTOR -> row(listOf(Pin.A, Pin.B), 5 * Breadboard.PITCH)
+            Type.RESISTOR ->
+                row(listOf(Pin.A, Pin.B), ElectronicsField.RESISTOR_SPAN * Breadboard.PITCH)
             Type.LED -> row(ElectronicsField.ledPins(part), Breadboard.PITCH)
-            Type.SWITCH -> row(Pin.THREE, Breadboard.PITCH)
+            Type.SWITCH -> row(Pin.THREE_LEGS, Breadboard.PITCH)
             Type.POT ->
-                row(Pin.THREE, Breadboard.PITCH).mapValues { PointMm(it.value.x, Cal.POT_LIFT) }
+                row(Pin.THREE_LEGS, Breadboard.PITCH).mapValues {
+                    PointMm(it.value.x, Cal.POT_LIFT)
+                }
             Type.RGB -> row(Pin.RGB, Breadboard.PITCH)
             Type.BUTTON -> {
-                val half = Breadboard.PITCH
+                val half = ElectronicsField.BUTTON_SPAN * Breadboard.PITCH / 2
+                // The rows either side of the centre channel are three hole pitches apart.
                 val rows = 1.5 * Breadboard.PITCH
                 mapOf(
                     Pin.A1 to PointMm(-half, -rows),
@@ -213,17 +231,24 @@ object ElectronicsRenderer : FieldRenderer {
         }
     }
 
-    override fun restPin(part: Part, pin: String, scene: Scene): PointMm =
+    override fun restPin(
+        part: Part,
+        pin: String,
+        scene: Scene,
+    ): PointMm =
         when (part.type) {
             Type.CONNECTOR ->
                 when (pin) {
-                    Pin.CAP -> PointMm(Breadboard.BAT_CAP.x, Breadboard.BAT_Y - 9.0)
+                    Pin.CAP -> PointMm(Breadboard.BATTERY_CAP_AT.x, Breadboard.BATTERY_Y - 9.0)
                     Pin.RED ->
-                        PointMm(Breadboard.BAT_X + Breadboard.BAT_W + 4.0, Breadboard.BAT_Y + 5.0)
+                        PointMm(
+                            Breadboard.BATTERY_X + Breadboard.BATTERY_W + 4.0,
+                            Breadboard.BATTERY_Y + 5.0,
+                        )
                     else ->
                         PointMm(
-                            Breadboard.BAT_X + Breadboard.BAT_W + 4.0,
-                            Breadboard.BAT_Y + Breadboard.BAT_H - 5.0,
+                            Breadboard.BATTERY_X + Breadboard.BATTERY_W + 4.0,
+                            Breadboard.BATTERY_Y + Breadboard.BATTERY_H - 5.0,
                         )
                 }
             Type.METER -> if (pin == Pin.RED) Cal.PROBE_REST_RED else Cal.PROBE_REST_BLACK
@@ -255,8 +280,8 @@ object ElectronicsRenderer : FieldRenderer {
     ): Rect {
         if (part.type == Type.BATTERY && !inTray)
             return Rect(
-                cam.toPx(Breadboard.BAT_X, Breadboard.BAT_Y),
-                Size(Breadboard.BAT_W.toFloat() * s, Breadboard.BAT_H.toFloat() * s),
+                cam.toPx(Breadboard.BATTERY_X, Breadboard.BATTERY_Y),
+                Size(Breadboard.BATTERY_W.toFloat() * s, Breadboard.BATTERY_H.toFloat() * s),
             )
         if (part.type == Type.METER && !inTray) {
             val body = Cal.METER_BODY
@@ -288,10 +313,14 @@ object ElectronicsRenderer : FieldRenderer {
         return Rect(left - pad, top - pad - up, right + pad, bottom + pad)
     }
 
-    override fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean =
+    override fun hitsFixedDial(
+        part: Part,
+        at: Offset,
+        camera: Camera,
+    ): Boolean =
         part.type == Type.METER &&
             (at - camera.toPx(Cal.METER_DIAL)).getDistance() <=
-                (Cal.METER_DIAL_R + 5).toFloat() * camera.scale
+                (Cal.METER_DIAL_RADIUS + Cal.METER_DIAL_TOUCH_MARGIN).toFloat() * camera.scale
 
     /** The field's label, capitalised; a resistor shows its value unless the lab hides it. */
     override fun tagName(part: Part, hideValues: Boolean): String =

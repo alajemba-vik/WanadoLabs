@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import com.wanadolabs.core.scene.Part
+import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
 import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.fields.electronics.MeterMode
@@ -114,25 +115,48 @@ private fun DrawScope.drawMeterBody(cam: Camera, s: Float) {
     )
 }
 
+/** One input jack: where it is, its printed name, its collar, and whether it is fused. */
+private class Jack(
+    val at: PointMm,
+    val name: String,
+    val collar: Color,
+    val fused: Boolean,
+)
+
+private val RED_COLLAR = Color(0xFFB8322A)
+
+private val JACKS =
+    listOf(
+        Jack(Cal.METER_SOCKET_10A, "10A", RED_COLLAR, fused = true),
+        Jack(Cal.METER_SOCKET_MA, "mA", RED_COLLAR, fused = true),
+        Jack(Cal.METER_SOCKET_BLACK, "COM", Color(0xFF3A3D3B), fused = false),
+        Jack(Cal.METER_SOCKET_RED, "VΩ", RED_COLLAR, fused = false),
+    )
+
 /** The jacks: 10A and mA (fused), COM, and VΩ, each labelled above. */
-private fun DrawScope.drawMeterJacks(cam: Camera, s: Float, ctx: RenderCtx) {
-    for ((jack, name, red) in
-        listOf(
-            Triple(Cal.METER_SOCKET_10A, "10A", true),
-            Triple(Cal.METER_SOCKET_MA, "mA", true),
-            Triple(Cal.METER_SOCKET_BLACK, "COM", false),
-            Triple(Cal.METER_SOCKET_RED, "VΩ", true),
-        )) {
-        val c = cam.toPx(jack)
-        benchText(ctx, name, cam.toPx(jack.x, jack.y - 7.5), 3.4f * s, Color.White, FontWeight.Bold)
-        drawCircle(if (red) Color(0xFFB8322A) else Color(0xFF3A3D3B), 4.0f * s, c)
+private fun DrawScope.drawMeterJacks(
+    cam: Camera,
+    s: Float,
+    ctx: RenderCtx,
+) {
+    for (jack in JACKS) {
+        val c = cam.toPx(jack.at)
+        benchText(
+            ctx,
+            jack.name,
+            cam.toPx(jack.at.x, jack.at.y - 7.5),
+            3.4f * s,
+            Color.White,
+            FontWeight.Bold,
+        )
+        drawCircle(jack.collar, 4.0f * s, c)
         drawCircle(Color(0xFF070808), 2.7f * s, c)
         drawCircle(metalBrush(c - Offset(s, s), c + Offset(s, s)), 1.0f * s, c)
-        if (jack == Cal.METER_SOCKET_10A || jack == Cal.METER_SOCKET_MA)
+        if (jack.fused)
             benchText(
                 ctx,
                 "FUSED",
-                cam.toPx(jack.x, jack.y + 6.4),
+                cam.toPx(jack.at.x, jack.at.y + 6.4),
                 2.6f * s,
                 Color.White.copy(alpha = .6f),
                 FontWeight.SemiBold,
@@ -158,7 +182,7 @@ private fun DrawScope.drawProbeLeads(
         val toSocket = socket - tipAt
         val length = max(1f, toSocket.getDistance())
         val along = toSocket / length
-        val handleEnd = tipAt + along * min(length * 0.7f, Cal.PROBE_HANDLE.toFloat() * s)
+        val handleEnd = tipAt + along * min(length * 0.7f, Cal.PROBE_HANDLE_LENGTH.toFloat() * s)
         wire(arc(handleEnd, socket, s), color, 1.6f * s, s)
         // Plug shroud standing in the jack.
         drawCircle(color.shade(.35f), 3.3f * s, socket)

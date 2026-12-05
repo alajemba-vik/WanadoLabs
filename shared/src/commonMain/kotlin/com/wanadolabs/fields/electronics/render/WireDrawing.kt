@@ -23,7 +23,7 @@ internal fun DrawScope.drawJumper(
     val to = pins[Pin.B] ?: return
     val color = wireColor(WireColor.of(part.texts[PartKey.COLOR]))
     val cable = arc(from, to, s)
-    wire(cable, color, Cal.WIRE.toFloat() * s, s)
+    wire(cable, color, Cal.JUMPER_WIDTH.toFloat() * s, s)
     leadEnd(from, cable.c1, s, color, !inTray && part.pins[Pin.A] != null)
     leadEnd(to, cable.c2, s, color, !inTray && part.pins[Pin.B] != null)
 }
@@ -36,8 +36,8 @@ internal fun DrawScope.drawConnector(
     inTray: Boolean,
 ) {
     val cap = pins[Pin.CAP] ?: return
-    val w = Cal.CAP_W.toFloat() * s
-    val h = Cal.CAP_H.toFloat() * s
+    val w = Cal.SNAP_W.toFloat() * s
+    val h = Cal.SNAP_H.toFloat() * s
     for ((pin, wire, y) in
         listOf(Triple(Pin.RED, WireColor.RED, -.2f), Triple(Pin.BLACK, WireColor.BLACK, .2f))) {
         val end = pins[pin] ?: continue

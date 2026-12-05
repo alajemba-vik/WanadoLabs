@@ -22,12 +22,16 @@ import com.wanadolabs.ui.bench.tint
  * channel down the middle, printed rails and labels, and square holes with a glint of the spring
  * clip inside.
  */
-internal fun DrawScope.drawBoard(cam: Camera, ctx: RenderCtx, s: Float) {
+internal fun DrawScope.drawBoard(
+    cam: Camera,
+    ctx: RenderCtx,
+    s: Float,
+) {
     val tl = cam.toPx(0.0, 0.0)
     val size = Size(Breadboard.WIDTH.toFloat() * s, Breadboard.HEIGHT.toFloat() * s)
-    val r = CornerRadius(1.6f * s)
+    val corner = CornerRadius(1.6f * s)
     softShadow(tl, size, 1.6f * s, 6f, s)
-    drawRoundRect(BOARD.shade(.20f), tl + Offset(0f, 1.6f * s), size, r)
+    drawRoundRect(BOARD.shade(.20f), tl + Offset(0f, 1.6f * s), size, corner)
     drawRoundRect(
         Brush.verticalGradient(
             listOf(BOARD.tint(.45f), BOARD, BOARD.shade(.035f)),
@@ -36,13 +40,13 @@ internal fun DrawScope.drawBoard(cam: Camera, ctx: RenderCtx, s: Float) {
         ),
         tl,
         size,
-        r,
+        corner,
     )
     drawRoundRect(
         Color.White.copy(alpha = .55f),
         tl + Offset(.2f * s, .2f * s),
         Size(size.width - .4f * s, size.height - .4f * s),
-        r,
+        corner,
         style = Stroke(.3f * s),
     )
     // The centre channel: a groove, shadowed at its upper wall and lit along its lower lip.
@@ -89,9 +93,12 @@ internal fun DrawScope.drawBoard(cam: Camera, ctx: RenderCtx, s: Float) {
         )
     }
     // The printing is too small to read until the bench is zoomed in.
-    if (s > 3.2f) {
-        fun print(text: String, x: Double, y: Double) =
-            benchText(ctx, text, cam.toPx(x, y), 1.7f * s, PRINT, FontWeight.Medium)
+    if (s > READABLE_PRINT_SCALE) {
+        fun print(
+            text: String,
+            x: Double,
+            y: Double,
+        ) = benchText(ctx, text, cam.toPx(x, y), 1.7f * s, PRINT, FontWeight.Medium)
         for (col in listOf(1, 5, 10, 15, 20, 25, 30)) {
             print(col.toString(), Breadboard.colX(col), 10.9)
             print(col.toString(), Breadboard.colX(col), 44.1)
@@ -102,7 +109,7 @@ internal fun DrawScope.drawBoard(cam: Camera, ctx: RenderCtx, s: Float) {
             print(row, Breadboard.WIDTH - 1.7, y)
         }
         for (rail in Breadboard.RAILS) {
-            val plus = rail.endsWith("+")
+            val plus = rail in Breadboard.PLUS_RAILS
             benchText(
                 ctx,
                 if (plus) "+" else "−",

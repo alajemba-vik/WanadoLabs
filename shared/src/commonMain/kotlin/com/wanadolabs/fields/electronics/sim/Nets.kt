@@ -34,22 +34,31 @@ class UnionFind {
     }
 }
 
+/** The net a board hole (or battery terminal) belongs to: the set its metal strip is in. */
+fun UnionFind.netOf(socket: String): String = find(Breadboard.group(socket))
+
 /** Works out which breadboard strips are joined by wires, leads and closed contacts. */
 object Nets {
-    fun connectorOn(scene: Scene): Boolean =
-        scene.parts.any { it.type == Type.CONNECTOR && it.pins[Pin.CAP] == Breadboard.BATTERY }
+    /** Whether the snap connector is on the battery, so the circuit is powered. */
+    fun connectorOn(scene: Scene): Boolean = scene.parts.any(::snapped)
+
+    private fun snapped(part: Part): Boolean =
+        part.type == Type.CONNECTOR && part.pins[Pin.CAP] == Breadboard.BATTERY
 
     fun build(scene: Scene): UnionFind {
         val nets = UnionFind()
         fun strip(part: Part, pin: String): String? = part.pins[pin]?.let { Breadboard.group(it) }
         // Switch and button contacts are only joined once every pin is in the board.
-        fun join(part: Part, from: String, to: String) =
-            nets.union(checkNotNull(strip(part, from)), checkNotNull(strip(part, to)))
+        fun join(
+            part: Part,
+            from: String,
+            to: String,
+        ) = nets.union(checkNotNull(strip(part, from)), checkNotNull(strip(part, to)))
         for (part in scene.parts) {
             if (part.inTray) continue
             when (part.type) {
                 Type.CONNECTOR ->
-                    if (part.pins[Pin.CAP] == Breadboard.BATTERY) {
+                    if (snapped(part)) {
                         strip(part, Pin.RED)?.let { nets.union(Breadboard.BATTERY_PLUS, it) }
                         strip(part, Pin.BLACK)?.let { nets.union(Breadboard.BATTERY_MINUS, it) }
                     }

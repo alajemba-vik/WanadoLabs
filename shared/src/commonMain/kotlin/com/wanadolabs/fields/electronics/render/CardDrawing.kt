@@ -23,9 +23,19 @@ import kotlinx.serialization.json.JsonElement
  * The reference card beside the bench: the colour code or the circuit symbols.
  */
 
-/** The card "type" values lab files use. */
-internal const val CARD_DIAGRAM = "diagram"
-internal const val CARD_COLOR_CODE = "colorcode"
+/** The reference cards a lab file can lay beside the bench, by their "type" [label]. */
+internal enum class CardKind(val label: String) {
+    /** The circuit's symbols, which pick steps ask about. */
+    DIAGRAM("diagram"),
+    /** The resistor colour code. */
+    COLOR_CODE("colorcode");
+
+    companion object {
+        fun of(card: JsonElement): CardKind? = entries.firstOrNull {
+            it.label == card["type"].str()
+        }
+    }
+}
 
 /** A pick step names a symbol on the card as "symbol:<name>", e.g. "symbol:led". */
 private const val SYMBOL_PREFIX = "symbol:"
@@ -64,40 +74,60 @@ internal fun DrawScope.drawReferenceCard(
         CornerRadius(rect.width * 0.05f),
     )
     drawRoundRect(Ink.paper, rect.topLeft, rect.size, CornerRadius(rect.width * 0.05f))
-    val u = rect.width / 40f // the card is 40 units wide
-    if (card["type"].str() == CARD_COLOR_CODE) {
-        benchText(
-            ctx,
-            "COLOUR CODE",
-            Offset(rect.center.x, rect.top + 3.5f * u),
-            2.6f * u,
-            Ink.muted,
-        )
-        for (i in 0..9) {
-            val x = rect.left + (if (i < 5) 5f else 23f) * u
-            val y = rect.top + (9f + (i % 5) * 7.4f) * u
-            drawRoundRect(BANDS[i], Offset(x, y), Size(7f * u, 5f * u), CornerRadius(u))
-            if (i == 9 || i == 4)
-                drawRoundRect(
-                    Ink.line,
-                    Offset(x, y),
-                    Size(7f * u, 5f * u),
-                    CornerRadius(u),
-                    style = Stroke(0.3f * u),
-                )
-            benchText(ctx, i.toString(), Offset(x + 10.5f * u, y + 2.5f * u), 4f * u, Ink.ink)
-        }
-        return
+    val unit = rect.width / 40f // the card is 40 units wide
+    if (CardKind.of(card) == CardKind.COLOR_CODE) drawColorCode(rect, unit, ctx)
+    else drawSymbols(card, rect, unit, highlight, ctx)
+}
+
+/** The ten band colours in two columns, each with its digit. */
+private fun DrawScope.drawColorCode(
+    rect: Rect,
+    unit: Float,
+    ctx: RenderCtx,
+) {
+    benchText(
+        ctx,
+        "COLOUR CODE",
+        Offset(rect.center.x, rect.top + 3.5f * unit),
+        2.6f * unit,
+        Ink.muted,
+    )
+    for (i in 0..9) {
+        val x = rect.left + (if (i < 5) 5f else 23f) * unit
+        val y = rect.top + (9f + (i % 5) * 7.4f) * unit
+        val swatch = Size(7f * unit, 5f * unit)
+        drawRoundRect(BANDS[i], Offset(x, y), swatch, CornerRadius(unit))
+        // Yellow and white would vanish into the paper without an outline.
+        if (i == 9 || i == 4)
+            drawRoundRect(
+                Ink.line,
+                Offset(x, y),
+                swatch,
+                CornerRadius(unit),
+                style = Stroke(0.3f * unit),
+            )
+        benchText(ctx, i.toString(), Offset(x + 10.5f * unit, y + 2.5f * unit), 4f * unit, Ink.ink)
     }
-    benchText(ctx, "CIRCUIT", Offset(rect.center.x, rect.top + 3.5f * u), 2.6f * u, Ink.muted)
+}
+
+/** The diagram card's symbols, each named under it. */
+private fun DrawScope.drawSymbols(
+    card: JsonElement,
+    rect: Rect,
+    unit: Float,
+    highlight: String,
+    ctx: RenderCtx,
+) {
+    benchText(ctx, "CIRCUIT", Offset(rect.center.x, rect.top + 3.5f * unit), 2.6f * unit, Ink.muted)
     for ((id, cell) in cells(card, rect)) {
         val symbol = id.removePrefix(SYMBOL_PREFIX)
         drawSymbol(symbol, cell, ringed = id == highlight)
+        val cellUnit = min(cell.width, cell.height) / 16f
         benchText(
             ctx,
             symbol.uppercase(),
-            Offset(cell.center.x, cell.bottom - 2.2f * min(cell.width, cell.height) / 16f),
-            1.9f * min(cell.width, cell.height) / 16f,
+            Offset(cell.center.x, cell.bottom - 2.2f * cellUnit),
+            1.9f * cellUnit,
             Ink.muted,
         )
     }
@@ -107,7 +137,11 @@ internal fun DrawScope.drawReferenceCard(
  * One circuit symbol in [cell]. Symbols are named after the part they stand for. Drawn on a 16-unit
  * grid; [ringed] marks the one asked about.
  */
-private fun DrawScope.drawSymbol(symbol: String, cell: Rect, ringed: Boolean) {
+private fun DrawScope.drawSymbol(
+    symbol: String,
+    cell: Rect,
+    ringed: Boolean,
+) {
     val center = cell.center
     val unit = min(cell.width, cell.height) / 16f
     if (ringed)
@@ -118,7 +152,12 @@ private fun DrawScope.drawSymbol(symbol: String, cell: Rect, ringed: Boolean) {
             CornerRadius(2 * unit),
             style = Stroke(0.9f * unit),
         )
-    fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
+    fun line(
+        x1: Float,
+        y1: Float,
+        x2: Float,
+        y2: Float,
+    ) =
         drawLine(
             Ink.ink,
             center + Offset(x1 * unit, y1 * unit),
@@ -141,9 +180,10 @@ private fun DrawScope.drawSymbol(symbol: String, cell: Rect, ringed: Boolean) {
             drawCircle(Ink.ink, 0.6f * unit, center + Offset(3f * unit, 0f))
         }
         Type.RESISTOR -> {
-            val xs = listOf(-3f, -2.25f, -0.75f, 0.75f, 2.25f, 3f)
-            val ys = listOf(0f, -2f, 2f, -2f, 2f, 0f)
-            for (i in 0 until 5) line(xs[i], ys[i], xs[i + 1], ys[i + 1])
+            // A zigzag between the two leads.
+            val corners =
+                listOf(-3f to 0f, -2.25f to -2f, -.75f to 2f, .75f to -2f, 2.25f to 2f, 3f to 0f)
+            corners.zipWithNext { (x1, y1), (x2, y2) -> line(x1, y1, x2, y2) }
         }
         Type.LED -> {
             line(-3f, 0f, -1.6f, 0f)

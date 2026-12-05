@@ -42,7 +42,7 @@ internal val METER_PRINT_YELLOW = Color(0xFFF5C518) // ranges and the selector p
 
 internal val METAL = Color(0xFFC3C8D0)
 
-internal val BODY = Color(0xFF22262D)
+internal val BLACK_PLASTIC = Color(0xFF22262D) // a switch knob, a push button body
 
 /** Wire insulation, by its colour name. */
 internal fun wireColor(color: WireColor): Color =

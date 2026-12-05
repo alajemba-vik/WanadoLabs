@@ -31,13 +31,17 @@ import kotlin.math.sin
  * A 9 V battery lying on the mat, terminals up the screen: the small round stud is + and the larger
  * hexagonal socket is −, exactly as on a real one, so learners can tell them apart on sight.
  */
-internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
-    val tl = cam.toPx(Breadboard.BAT_X, Breadboard.BAT_Y)
-    val w = Breadboard.BAT_W.toFloat() * s
-    val h = Breadboard.BAT_H.toFloat() * s
-    val r = CornerRadius(2.4f * s)
+internal fun DrawScope.drawBattery(
+    cam: Camera,
+    ctx: RenderCtx,
+    s: Float,
+) {
+    val tl = cam.toPx(Breadboard.BATTERY_X, Breadboard.BATTERY_Y)
+    val w = Breadboard.BATTERY_W.toFloat() * s
+    val h = Breadboard.BATTERY_H.toFloat() * s
+    val corner = CornerRadius(2.4f * s)
     softShadow(tl, Size(w, h), 2.4f * s, 9f, s)
-    drawRoundRect(BATTERY.shade(.5f), tl + Offset(0f, 2.2f * s), Size(w, h), r)
+    drawRoundRect(BATTERY.shade(.5f), tl + Offset(0f, 2.2f * s), Size(w, h), corner)
     drawRoundRect(
         Brush.horizontalGradient(
             listOf(BATTERY.tint(.20f), BATTERY.tint(.07f), BATTERY, BATTERY.shade(.30f)),
@@ -46,7 +50,7 @@ internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
         ),
         tl,
         Size(w, h),
-        r,
+        corner,
     )
     // The printed label band, wrapping the body.
     val bandTop = tl.y + h * .40f
@@ -67,7 +71,7 @@ internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
     )
     // The crimped metal top plate that carries the terminals.
     val plateH = 5.4f * s
-    drawRoundRect(metalBrush(tl, tl + Offset(w, 0f)), tl, Size(w, plateH), r)
+    drawRoundRect(metalBrush(tl, tl + Offset(w, 0f)), tl, Size(w, plateH), corner)
     drawRect(
         metalBrush(tl, tl + Offset(w, 0f)),
         tl + Offset(0f, plateH * .5f),
@@ -86,7 +90,7 @@ internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
         .25f * s,
     )
     // + : small round stud.
-    val plus = cam.toPx(Breadboard.BAT_PLUS)
+    val plus = cam.toPx(Breadboard.BATTERY_PLUS_AT)
     softShadowOval(plus, 2.1f * s, 2.1f * s, 1.2f, s)
     drawCircle(
         Brush.radialGradient(
@@ -99,7 +103,7 @@ internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
     )
     drawCircle(Color.Black.copy(alpha = .25f), 2.05f * s, plus, style = Stroke(.25f * s))
     // − : larger hexagonal socket.
-    val minus = cam.toPx(Breadboard.BAT_MINUS)
+    val minus = cam.toPx(Breadboard.BATTERY_MINUS_AT)
     val hex =
         Path().apply {
             for (i in 0 until 6) {
@@ -122,17 +126,11 @@ internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
         minus,
     )
     // Polarity printed under each terminal, as real batteries carry it.
-    benchText(
+    for ((sign, terminal) in
+        listOf("+" to Breadboard.BATTERY_PLUS_AT, "−" to Breadboard.BATTERY_MINUS_AT)) benchText(
         ctx,
-        "+",
-        cam.toPx(Breadboard.BAT_PLUS.x, Breadboard.BAT_Y + 8.4),
-        3.4f * s,
-        Ink.paper.copy(alpha = .9f),
-    )
-    benchText(
-        ctx,
-        "−",
-        cam.toPx(Breadboard.BAT_MINUS.x, Breadboard.BAT_Y + 8.4),
+        sign,
+        cam.toPx(terminal.x, Breadboard.BATTERY_Y + 8.4),
         3.4f * s,
         Ink.paper.copy(alpha = .9f),
     )
@@ -165,11 +163,16 @@ internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
  * A 9 V battery snap in moulded black plastic. Its two press-studs line up with the battery's
  * terminals; the one over the small + stud is smaller, the one over the large − socket larger.
  */
-internal fun DrawScope.drawSnap(c: Offset, w: Float, h: Float, s: Float) {
+internal fun DrawScope.drawSnap(
+    c: Offset,
+    w: Float,
+    h: Float,
+    s: Float,
+) {
     val tl = c - Offset(w / 2, h / 2)
-    val r = CornerRadius(h * .42f)
+    val corner = CornerRadius(h * .42f)
     softShadow(tl, Size(w, h), h * .42f, 3.5f, s)
-    drawRoundRect(SNAP.shade(.45f), tl + Offset(0f, 1.0f * s), Size(w, h), r)
+    drawRoundRect(SNAP.shade(.45f), tl + Offset(0f, 1.0f * s), Size(w, h), corner)
     // A flat moulded top: an even matte face with a crisp lit bevel, not a rounded capsule.
     drawRoundRect(
         Brush.linearGradient(
@@ -179,13 +182,13 @@ internal fun DrawScope.drawSnap(c: Offset, w: Float, h: Float, s: Float) {
         ),
         tl,
         Size(w, h),
-        r,
+        corner,
     )
     drawRoundRect(
         Color.White.copy(alpha = .16f),
         tl + Offset(.25f * s, .25f * s),
         Size(w - .5f * s, h - .5f * s),
-        r,
+        corner,
         style = Stroke(.3f * s),
     )
     drawRoundRect(
@@ -195,18 +198,18 @@ internal fun DrawScope.drawSnap(c: Offset, w: Float, h: Float, s: Float) {
         CornerRadius(h * .30f),
         style = Stroke(.25f * s),
     )
-    for ((dx, rad) in listOf(-.27f to 2.2f, .25f to 2.9f)) {
-        val stud = c + Offset(w * dx, 0f)
+    for ((along, radius) in listOf(-.27f to 2.2f, .25f to 2.9f)) {
+        val stud = c + Offset(w * along, 0f)
         // The back of each press-stud shows as a low, slightly raised disc.
-        drawCircle(Color.Black.copy(alpha = .30f), rad * s, stud + Offset(.18f * s, .26f * s))
-        drawCircle(SNAP.tint(.07f), rad * s, stud)
+        drawCircle(Color.Black.copy(alpha = .30f), radius * s, stud + Offset(.18f * s, .26f * s))
+        drawCircle(SNAP.tint(.07f), radius * s, stud)
         drawArc(
             Color.White.copy(alpha = .20f),
             180f,
             90f,
             false,
-            stud - Offset(rad * s, rad * s),
-            Size(2 * rad * s, 2 * rad * s),
+            stud - Offset(radius * s, radius * s),
+            Size(2 * radius * s, 2 * radius * s),
             style = Stroke(.25f * s),
         )
     }

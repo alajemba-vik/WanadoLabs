@@ -14,13 +14,23 @@ object Breadboard {
     const val FIRST_X = 4.17
     const val COLUMNS = 30
 
-    val RAILS = listOf("T+", "T-", "B+", "B-")
+    /** The power rails along the top and bottom edges. */
+    const val TOP_PLUS = "T+"
+    const val TOP_MINUS = "T-"
+    const val BOTTOM_PLUS = "B+"
+    const val BOTTOM_MINUS = "B-"
+    val RAILS = listOf(TOP_PLUS, TOP_MINUS, BOTTOM_PLUS, BOTTOM_MINUS)
+    val PLUS_RAILS = setOf(TOP_PLUS, BOTTOM_PLUS)
+
+    /** The terminal-strip rows above and below the centre channel. */
     val UPPER = listOf("A", "B", "C", "D", "E")
     val LOWER = listOf("F", "G", "H", "I", "J")
+
+    /** Every row, top to bottom, with its distance from the board's top edge. */
     val ROW_Y: Map<String, Double> =
         linkedMapOf(
-            "T+" to 4.53,
-            "T-" to 7.07,
+            TOP_PLUS to 4.53,
+            TOP_MINUS to 7.07,
             "A" to 13.53,
             "B" to 16.07,
             "C" to 18.61,
@@ -31,8 +41,8 @@ object Breadboard {
             "H" to 36.39,
             "I" to 38.93,
             "J" to 41.47,
-            "B+" to 47.93,
-            "B-" to 50.47,
+            BOTTOM_PLUS to 47.93,
+            BOTTOM_MINUS to 50.47,
         )
 
     /** The battery's sockets: the snap's cap, and the + and − terminals the leads hang from. */
@@ -40,14 +50,14 @@ object Breadboard {
     const val BATTERY_PLUS = "BAT+"
     const val BATTERY_MINUS = "BAT-"
 
-    // The battery sits to the left of the board.
-    const val BAT_X = -38.0
-    const val BAT_Y = 3.0
-    const val BAT_W = 26.5
-    const val BAT_H = 48.5
-    val BAT_PLUS = PointMm(BAT_X + 0.21 * BAT_W, BAT_Y + 1.7)
-    val BAT_MINUS = PointMm(BAT_X + 0.72 * BAT_W, BAT_Y + 1.7)
-    val BAT_CAP = PointMm(BAT_X + 0.465 * BAT_W, BAT_Y + 1.7)
+    // The battery sits to the left of the board; its terminals are where the snap's studs land.
+    const val BATTERY_X = -38.0
+    const val BATTERY_Y = 3.0
+    const val BATTERY_W = 26.5
+    const val BATTERY_H = 48.5
+    val BATTERY_PLUS_AT = PointMm(BATTERY_X + 0.21 * BATTERY_W, BATTERY_Y + 1.7)
+    val BATTERY_MINUS_AT = PointMm(BATTERY_X + 0.72 * BATTERY_W, BATTERY_Y + 1.7)
+    val BATTERY_CAP_AT = PointMm(BATTERY_X + 0.465 * BATTERY_W, BATTERY_Y + 1.7)
 
     /** Lab files may write the minus sign as "−"; sockets use "-". */
     fun normalise(socket: String): String = socket.replace('−', '-').trim()
@@ -75,9 +85,9 @@ object Breadboard {
 
     fun pos(socket: String): PointMm? =
         when (normalise(socket)) {
-            BATTERY -> BAT_CAP
-            BATTERY_PLUS -> BAT_PLUS
-            BATTERY_MINUS -> BAT_MINUS
+            BATTERY -> BATTERY_CAP_AT
+            BATTERY_PLUS -> BATTERY_PLUS_AT
+            BATTERY_MINUS -> BATTERY_MINUS_AT
             else -> parse(socket)?.let { (row, col) -> PointMm(colX(col), ROW_Y.getValue(row)) }
         }
 
@@ -95,10 +105,10 @@ object Breadboard {
     fun all(): List<String> =
         ROW_Y.keys.flatMap { row -> (1..COLUMNS).map { col -> name(row, col) } }.filter(::exists)
 
-    /** The socket [dCol] columns to the right in the same row, if it is a terminal-strip hole. */
-    fun shift(socket: String, dCol: Int): String? {
+    /** The socket [columns] to the right in the same row, if it is a terminal-strip hole. */
+    fun shift(socket: String, columns: Int): String? {
         val (row, col) = parse(socket) ?: return null
         if (row in RAILS) return null
-        return name(row, col + dCol).takeIf(::exists)
+        return name(row, col + columns).takeIf(::exists)
     }
 }

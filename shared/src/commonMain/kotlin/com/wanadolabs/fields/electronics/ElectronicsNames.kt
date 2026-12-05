@@ -45,7 +45,8 @@ object Pin {
     /** An RGB LED's colour channels, each an anode pin. */
     val RGB_CHANNELS = listOf(RED, GREEN, BLUE)
 
-    val THREE = listOf(P1, P2, P3)
+    /** A slide switch's or potentiometer's legs, left to right: [P2] is the common or wiper. */
+    val THREE_LEGS = listOf(P1, P2, P3)
 }
 
 /**
@@ -93,8 +94,20 @@ object PartKey {
     const val FLIPPED = "flip"
     const val DEAD = "dead"
 
-    /** "dead" for a plain LED, "dead.red" and so on for one RGB channel. */
+    /**
+     * "dead" for a plain LED, "dead.red" and so on for one RGB channel. The lab runner finds a
+     * broken part by a value whose name starts with "dead", so the channel goes after it.
+     */
     fun dead(channel: String?) = if (channel == null) DEAD else "$DEAD.$channel"
+
+    /** How long an LED has been over its maximum current, in milliseconds. */
+    const val BURN_MS = "burnMs"
+    /** The highest current an overdriven LED reached, and that as a multiple of its rating. */
+    const val PEAK_MA = "peakmA"
+    const val PEAK_TIMES = "peakTimes"
+
+    /** [key] for a plain LED, "red.[key]" and so on for one RGB channel. */
+    fun ofChannel(key: String, channel: String?) = if (channel == null) key else "$channel.$key"
 
     const val MODE = "mode"
     const val DEAD_FUSE = "deadFuse"
@@ -151,6 +164,9 @@ object MeterText {
     /** "Open loop": nothing connects the probes. */
     const val OPEN = "OL"
     const val IDLE = "0.00"
+
+    /** The words that warn rather than read: the display is tinted while one shows. */
+    val WARNINGS = setOf(FUSE, OVER, POWERED)
 }
 
 /** Fact and event names. Per-part facts are keyed by the part's id (or "id.channel"). */

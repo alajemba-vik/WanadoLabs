@@ -19,7 +19,6 @@ import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.tint
 import com.wanadolabs.ui.theme.Fonts
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -42,8 +41,7 @@ internal fun DrawScope.drawMeterDisplay(
     val glass =
         when {
             mode == MeterMode.OFF -> Color(0xFF7D8676)
-            reading in listOf(MeterText.FUSE, MeterText.OVER, MeterText.POWERED) ->
-                Color(0xFFD9B4A4)
+            reading in MeterText.WARNINGS -> Color(0xFFD9B4A4)
             else -> Color(0xFFB9C4A6)
         }
     drawRoundRect(
@@ -70,7 +68,7 @@ internal fun DrawScope.drawMeterDisplay(
     if (mode != MeterMode.OFF) {
         benchText(
             ctx,
-            if (mode == MeterMode.CONTINUITY) "•)))" else "DC",
+            if (mode == MeterMode.CONTINUITY) CONTINUITY_MARK else "DC",
             cam.toPx(lcd.x + 5.5, lcd.y + 3.6),
             3.2f * s,
             LCD_INK,
@@ -118,18 +116,24 @@ private val DETENT_ANGLE =
         MeterMode.CONTINUITY to 78f,
     )
 
-private fun toRadians(degrees: Float) = degrees * PI.toFloat() / 180f
+/** The sound-wave mark printed for continuity, on the dial and on the display. */
+private const val CONTINUITY_MARK = "•)))"
 
 /**
  * The rotary selector. Only four detents work here (OFF, V DC, mA, continuity); the other ranges
  * are printed so the face reads like a real meter.
  */
-internal fun DrawScope.drawMeterDial(cam: Camera, s: Float, ctx: RenderCtx, mode: MeterMode) {
-    val dc = cam.toPx(Cal.METER_DIAL)
-    val dr = Cal.METER_DIAL_R.toFloat() * s
-    val ring = dr + 6.6f * s
+internal fun DrawScope.drawMeterDial(
+    cam: Camera,
+    s: Float,
+    ctx: RenderCtx,
+    mode: MeterMode,
+) {
+    val dialCenter = cam.toPx(Cal.METER_DIAL)
+    val dialRadius = Cal.METER_DIAL_RADIUS.toFloat() * s
+    val ring = dialRadius + 6.6f * s
     fun at(degrees: Float, radius: Float = ring) =
-        dc + Offset(cos(toRadians(degrees)), sin(toRadians(degrees))) * radius
+        dialCenter + Offset(cos(radians(degrees)), sin(radians(degrees))) * radius
     val printed =
         listOf(
             -168f to "600",
@@ -147,8 +151,8 @@ internal fun DrawScope.drawMeterDial(cam: Camera, s: Float, ctx: RenderCtx, mode
     for ((degrees, text) in printed) {
         drawLine(
             Color.White.copy(alpha = .55f),
-            at(degrees, dr * 1.04f),
-            at(degrees, dr * 1.16f),
+            at(degrees, dialRadius * 1.04f),
+            at(degrees, dialRadius * 1.16f),
             .45f * s,
         )
         benchText(
@@ -161,11 +165,18 @@ internal fun DrawScope.drawMeterDial(cam: Camera, s: Float, ctx: RenderCtx, mode
         )
     }
     // Each group's heading sits in a corner of the face, clear of the numbers around the dial.
-    benchText(ctx, "V⎓", dc + Offset(-22f * s, -21f * s), 4.4f * s, Color.White, FontWeight.Bold)
+    benchText(
+        ctx,
+        "V⎓",
+        dialCenter + Offset(-22f * s, -21f * s),
+        4.4f * s,
+        Color.White,
+        FontWeight.Bold,
+    )
     benchText(
         ctx,
         "V~",
-        dc + Offset(22f * s, -22f * s),
+        dialCenter + Offset(22f * s, -22f * s),
         4.4f * s,
         METER_PRINT_YELLOW,
         FontWeight.Bold,
@@ -173,19 +184,26 @@ internal fun DrawScope.drawMeterDial(cam: Camera, s: Float, ctx: RenderCtx, mode
     benchText(
         ctx,
         "Ω",
-        dc + Offset(24f * s, 22f * s),
+        dialCenter + Offset(24f * s, 22f * s),
         4.4f * s,
         METER_PRINT_YELLOW,
         FontWeight.Bold,
     )
-    benchText(ctx, "mA", dc + Offset(-23f * s, 14f * s), 3.8f * s, Color.White, FontWeight.Bold)
+    benchText(
+        ctx,
+        "mA",
+        dialCenter + Offset(-23f * s, 14f * s),
+        3.8f * s,
+        Color.White,
+        FontWeight.Bold,
+    )
     // The working detents, each lit when the knob points at it. V and mA print with the ranges.
     for ((detent, degrees) in DETENT_ANGLE) {
         val lit = detent == mode
         val name =
             when (detent) {
                 MeterMode.OFF -> "OFF"
-                MeterMode.CONTINUITY -> "•)))"
+                MeterMode.CONTINUITY -> CONTINUITY_MARK
                 else -> null
             }
         if (name != null)
@@ -197,54 +215,58 @@ internal fun DrawScope.drawMeterDial(cam: Camera, s: Float, ctx: RenderCtx, mode
                 if (lit) METER_PRINT_YELLOW else Color.White.copy(alpha = .82f),
                 FontWeight.Bold,
             )
-        if (lit) drawCircle(METER_PRINT_YELLOW, .9f * s, at(degrees, dr * 1.1f))
+        if (lit) drawCircle(METER_PRINT_YELLOW, .9f * s, at(degrees, dialRadius * 1.1f))
     }
-    drawKnob(dc, dr, s, DETENT_ANGLE.getValue(mode), ::at)
+    drawKnob(dialCenter, dialRadius, s, DETENT_ANGLE.getValue(mode), ::at)
 }
 
 /** The knob: a ridged black disc with a raised yellow pointer at [degrees]. */
 private fun DrawScope.drawKnob(
-    dc: Offset,
-    dr: Float,
+    dialCenter: Offset,
+    dialRadius: Float,
     s: Float,
     degrees: Float,
     at: (Float, Float) -> Offset,
 ) {
-    drawCircle(Color.Black.copy(alpha = .45f), dr * 1.02f, dc + Offset(.6f * s, 1.2f * s))
+    drawCircle(
+        Color.Black.copy(alpha = .45f),
+        dialRadius * 1.02f,
+        dialCenter + Offset(.6f * s, 1.2f * s),
+    )
     drawCircle(
         Brush.radialGradient(
             listOf(Color(0xFF3A3F3C), Color(0xFF101211)),
-            dc - Offset(dr * .3f, dr * .3f),
-            dr * 1.3f,
+            dialCenter - Offset(dialRadius * .3f, dialRadius * .3f),
+            dialRadius * 1.3f,
         ),
-        dr,
-        dc,
+        dialRadius,
+        dialCenter,
     )
     for (i in 0 until 24) {
         val ridge = i * 15f
         drawLine(
             Color.White.copy(alpha = .07f),
-            at(ridge, dr * .86f),
-            at(ridge, dr * .98f),
+            at(ridge, dialRadius * .86f),
+            at(ridge, dialRadius * .98f),
             .5f * s,
         )
     }
-    val dir = Offset(cos(toRadians(degrees)), sin(toRadians(degrees)))
+    val dir = Offset(cos(radians(degrees)), sin(radians(degrees)))
     val normal = Offset(-dir.y, dir.x)
-    val tip = dc + dir * (dr * .88f)
-    val tail = dc - dir * (dr * .62f)
-    val shoulder = dc + dir * (dr * .40f)
+    val tip = dialCenter + dir * (dialRadius * .88f)
+    val tail = dialCenter - dir * (dialRadius * .62f)
+    val shoulder = dialCenter + dir * (dialRadius * .40f)
     val pointer =
         Path().apply {
             moveTo(tip.x, tip.y)
             for (corner in
                 listOf(
-                    shoulder + normal * (dr * .30f),
-                    shoulder + normal * (dr * .13f),
-                    tail + normal * (dr * .13f),
-                    tail - normal * (dr * .13f),
-                    shoulder - normal * (dr * .13f),
-                    shoulder - normal * (dr * .30f),
+                    shoulder + normal * (dialRadius * .30f),
+                    shoulder + normal * (dialRadius * .13f),
+                    tail + normal * (dialRadius * .13f),
+                    tail - normal * (dialRadius * .13f),
+                    shoulder - normal * (dialRadius * .13f),
+                    shoulder - normal * (dialRadius * .30f),
                 )) lineTo(corner.x, corner.y)
             close()
         }
@@ -264,7 +286,12 @@ private val DIGIT_SEGMENTS = intArrayOf(63, 6, 91, 79, 102, 109, 125, 7, 127, 11
 private const val MINUS_SEGMENTS = 64
 
 /** Draws [reading] in seven-segment digits across the LCD; a '.' takes a third of a digit. */
-private fun DrawScope.meterDigits(reading: String, origin: Offset, lcd: Size, s: Float) {
+private fun DrawScope.meterDigits(
+    reading: String,
+    origin: Offset,
+    lcd: Size,
+    s: Float,
+) {
     val slots = reading.sumOf { if (it == '.') 0.36 else 1.0 }.toFloat()
     val step = min(7.5f * s, (lcd.width - 15f * s) / slots)
     val y = origin.y + 5f * s
@@ -280,7 +307,11 @@ private fun DrawScope.meterDigits(reading: String, origin: Offset, lcd: Size, s:
         val middle = y + height / 2
         val bottom = y + height
         val bits = if (char == '-') MINUS_SEGMENTS else DIGIT_SEGMENTS[char - '0']
-        fun segment(bit: Int, from: Offset, to: Offset) {
+        fun segment(
+            bit: Int,
+            from: Offset,
+            to: Offset,
+        ) {
             if ((bits and (1 shl bit)) != 0) drawLine(LCD_INK, from, to, 1.5f * s, StrokeCap.Round)
         }
         segment(0, Offset(x, y), Offset(x + w, y))

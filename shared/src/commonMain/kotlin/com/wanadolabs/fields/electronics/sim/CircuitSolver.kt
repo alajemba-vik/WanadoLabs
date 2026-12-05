@@ -27,7 +27,27 @@ import kotlin.math.pow
  * A DC nodal solver for breadboard circuits: resistors, a battery, LEDs (as a forward drop that
  * conducts one way), and a multimeter.
  */
-class CircuitSolver : Simulator {
+object CircuitSolver : Simulator {
+    const val BATTERY_V = 9.0
+    /** LED currents: rated, the most it survives, fully bright, dim, and barely glowing. */
+    const val RATED_MA = 20.0
+    const val MAX_MA = 30.0
+    private const val GOOD_MA = 10.0
+    private const val DIM_MA = 2.0
+    /** Below this a current is noise: an LED stays dark and the battery reads an open circuit. */
+    const val TRACE_MA = 0.05
+    const val RESISTOR_RATING_W = 0.25
+    /** 0.01 ohm in series with every source. A numerical guard, not a teaching value. */
+    const val SOURCE_G = 100.0
+    /** A tiny conductance from every node to ground, so no node floats. */
+    const val LEAK = 1.0e-12
+    /** The most resistance the meter's continuity mode still beeps at. */
+    const val CONTINUITY_OHMS = 100.0
+    /** The meter's input resistance on volts, and its current shunt on mA. */
+    private const val METER_VOLTS_OHMS = 1.0e7
+    private const val METER_SHUNT_OHMS = 0.1
+    /** An RGB LED's channels differ from single LEDs of the same colour. */
+    val RGB_FORWARD_VOLTS = mapOf(Pin.RED to 2.0, Pin.GREEN to 3.0, Pin.BLUE to 3.0)
 
     override fun solve(scene: Scene): SimResult {
         val facts = LinkedHashMap<String, Any>()
@@ -52,9 +72,13 @@ class CircuitSolver : Simulator {
     }
 
     /** Turns every placed part into resistances and diodes. */
-    private fun collect(scene: Scene, circuit: Circuit, facts: MutableMap<String, Any>) {
+    private fun collect(
+        scene: Scene,
+        circuit: Circuit,
+        facts: MutableMap<String, Any>,
+    ) {
         for (part in scene.parts) {
-            if (part.inTray || !part.allPinsSet()) {
+            if (!part.placed()) {
                 reportUnplaced(part, circuit, facts)
                 continue
             }
@@ -69,15 +93,11 @@ class CircuitSolver : Simulator {
                         )
                     )
                 Type.POT -> {
-                    val total = part.numbers[PartKey.OHMS] ?: DEFAULT_POT_OHMS
-                    val wiper =
-                        (part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION).coerceIn(0.0, 1.0)
-                    val (p1, p2, p3) = Pin.THREE.map { circuit.net(part, it) }
-                    circuit.resistances.add(Resistance(p1, p2, maxOf(1.0, wiper * total), null))
-                    circuit.resistances.add(
-                        Resistance(p2, p3, maxOf(1.0, (1 - wiper) * total), null)
-                    )
-                    facts[Facts.ohms(part.id)] = maxOf(1.0, wiper * total)
+                    val (p1, p2, p3) = Pin.THREE_LEGS.map { circuit.net(part, it) }
+                    val (toWiper, fromWiper) = potHalves(part)
+                    circuit.resistances.add(Resistance(p1, p2, toWiper, null))
+                    circuit.resistances.add(Resistance(p2, p3, fromWiper, null))
+                    facts[Facts.ohms(part.id)] = toWiper
                 }
                 Type.LED ->
                     circuit.diodes.add(
@@ -122,7 +142,11 @@ class CircuitSolver : Simulator {
     }
 
     /** Parts not fully placed still report, so labs can refer to them from the start. */
-    private fun reportUnplaced(part: Part, circuit: Circuit, facts: MutableMap<String, Any>) {
+    private fun reportUnplaced(
+        part: Part,
+        circuit: Circuit,
+        facts: MutableMap<String, Any>,
+    ) {
         when (part.type) {
             Type.METER -> circuit.meter = part
             Type.LED -> idle(facts, part.id, part.flag(PartKey.DEAD))
@@ -136,14 +160,18 @@ class CircuitSolver : Simulator {
                 facts[Facts.watts(part.id)] = 0.0
                 facts[Facts.overheating(part.id)] = false
             }
-            Type.POT ->
-                facts[Facts.ohms(part.id)] =
-                    maxOf(
-                        1.0,
-                        (part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION) *
-                            (part.numbers[PartKey.OHMS] ?: DEFAULT_POT_OHMS),
-                    )
+            Type.POT -> facts[Facts.ohms(part.id)] = potHalves(part).first
         }
+    }
+
+    /**
+     * A potentiometer's resistance from p1 to the wiper and from the wiper to p3. Neither is ever
+     * quite 0, so the wiper at an end does not short the equations.
+     */
+    private fun potHalves(part: Part): Pair<Double, Double> {
+        val total = part.numbers[PartKey.OHMS] ?: DEFAULT_POT_OHMS
+        val wiper = (part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION).coerceIn(0.0, 1.0)
+        return maxOf(1.0, wiper * total) to maxOf(1.0, (1 - wiper) * total)
     }
 
     private fun reportDiodes(circuit: Circuit, facts: MutableMap<String, Any>) {
@@ -215,8 +243,13 @@ class CircuitSolver : Simulator {
         facts[Facts.meterBeep(meter.id)] = reading.beep
     }
 
-    private fun read(scene: Scene, circuit: Circuit, meter: Part, mode: MeterMode): Reading {
-        val ready = !meter.inTray && meter.allPinsSet()
+    private fun read(
+        scene: Scene,
+        circuit: Circuit,
+        meter: Part,
+        mode: MeterMode,
+    ): Reading {
+        val ready = meter.placed()
         fun across() =
             circuit.voltage(circuit.net(meter, Pin.RED)) -
                 circuit.voltage(circuit.net(meter, Pin.BLACK))
@@ -251,7 +284,11 @@ class CircuitSolver : Simulator {
         }
     }
 
-    private fun idle(facts: MutableMap<String, Any>, key: String, dead: Boolean) {
+    private fun idle(
+        facts: MutableMap<String, Any>,
+        key: String,
+        dead: Boolean,
+    ) {
         facts[Facts.milliamps(key)] = 0.0
         facts[Facts.status(key)] = (if (dead) LedStatus.BURNED else LedStatus.OFF).name
         facts[Facts.brightness(key)] = 0.0
@@ -259,24 +296,4 @@ class CircuitSolver : Simulator {
 
     /** Rounds numerical noise to zero, so an open circuit reads exactly 0. */
     private fun clean(x: Double): Double = if (abs(x) < 1e-6) 0.0 else x
-
-    companion object {
-        const val BATTERY_V = 9.0
-        /** LED currents: rated, the most it survives, fully bright, dim, and barely glowing. */
-        const val RATED_MA = 20.0
-        const val MAX_MA = 30.0
-        private const val GOOD_MA = 10.0
-        private const val DIM_MA = 2.0
-        private const val TRACE_MA = 0.05
-        const val RESISTOR_RATING_W = 0.25
-        /** 0.01 ohm in series with every source. A numerical guard, not a teaching value. */
-        const val SOURCE_G = 100.0
-        const val LEAK = 1.0e-12
-        const val CONTINUITY_OHMS = 100.0
-        /** The meter's input resistance on volts, and its current shunt on mA. */
-        private const val METER_VOLTS_OHMS = 1.0e7
-        private const val METER_SHUNT_OHMS = 0.1
-        /** An RGB LED's channels differ from single LEDs of the same colour. */
-        val RGB_FORWARD_VOLTS = mapOf(Pin.RED to 2.0, Pin.GREEN to 3.0, Pin.BLUE to 3.0)
-    }
 }

@@ -16,6 +16,7 @@ import com.wanadolabs.fields.electronics.ElectronicsPart as Type
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.fields.electronics.sim.CircuitSolver
 import com.wanadolabs.fields.electronics.sim.Nets
+import com.wanadolabs.fields.electronics.sim.netOf
 import com.wanadolabs.utils.ohmsLabel
 import kotlin.math.abs
 import kotlin.math.max
@@ -31,7 +32,7 @@ object ElectronicsField : Field {
     const val ID = "electronics"
 
     override val id = ID
-    override val simulator: Simulator = CircuitSolver()
+    override val simulator: Simulator = CircuitSolver
 
     /** A short is the worst news, then a burning or reversed LED; a dim LED is the mildest. */
     override val statusScale =
@@ -74,14 +75,14 @@ object ElectronicsField : Field {
                     false,
                     setOf(PLACE, FLIP, SELECT),
                 ),
-                PartType(Type.SWITCH, Pin.THREE, false, setOf(PLACE, TOGGLE, SELECT)),
+                PartType(Type.SWITCH, Pin.THREE_LEGS, false, setOf(PLACE, TOGGLE, SELECT)),
                 PartType(
                     Type.BUTTON,
                     listOf(Pin.A1, Pin.A2, Pin.B1, Pin.B2),
                     false,
                     setOf(PLACE, PRESS, SELECT),
                 ),
-                PartType(Type.POT, Pin.THREE, false, setOf(PLACE, TURN, SELECT)),
+                PartType(Type.POT, Pin.THREE_LEGS, false, setOf(PLACE, TURN, SELECT)),
                 PartType(Type.RGB, Pin.RGB, false, setOf(PLACE, SELECT)),
                 PartType(
                     Type.METER,
@@ -106,7 +107,11 @@ object ElectronicsField : Field {
     override fun socketGroup(socket: String): String = Breadboard.group(socket)
 
     /** Only the snap connector's cap goes on the battery; everything else goes in the board. */
-    override fun pinAllowed(part: Part, pin: String, socket: String): Boolean {
+    override fun pinAllowed(
+        part: Part,
+        pin: String,
+        socket: String,
+    ): Boolean {
         val onBattery = Breadboard.normalise(socket) == Breadboard.BATTERY
         return if (part.type == Type.CONNECTOR && pin == Pin.CAP) onBattery else !onBattery
     }
@@ -115,7 +120,11 @@ object ElectronicsField : Field {
      * Where each pin of a part dropped on [anchor] lands: along the anchor's row, one hole apart (a
      * resistor spans five). A push button straddles the centre channel from row E.
      */
-    override fun pinsFor(part: Part, anchor: String, workspace: String): Map<String, String>? {
+    override fun pinsFor(
+        part: Part,
+        anchor: String,
+        workspace: String,
+    ): Map<String, String>? {
         val start = Breadboard.normalise(anchor)
         val startRow = Breadboard.parse(start)?.first
         fun holeAt(columns: Int): String? =
@@ -130,19 +139,20 @@ object ElectronicsField : Field {
             Type.RESISTOR -> along(listOf(Pin.A, Pin.B), RESISTOR_SPAN)
             Type.LED -> along(ledPins(part))
             Type.SWITCH,
-            Type.POT -> along(Pin.THREE)
+            Type.POT -> along(Pin.THREE_LEGS)
             Type.RGB -> along(Pin.RGB)
             Type.BUTTON -> {
                 val (row, col) = Breadboard.parse(start) ?: return null
                 // The rows either side of the centre channel.
                 val above = Breadboard.UPPER.last()
                 val below = Breadboard.LOWER.first()
-                if (row != above || col + 2 > Breadboard.COLUMNS) return null
+                val right = col + BUTTON_SPAN
+                if (row != above || right > Breadboard.COLUMNS) return null
                 linkedMapOf(
                     Pin.A1 to Breadboard.name(above, col),
                     Pin.A2 to Breadboard.name(below, col),
-                    Pin.B1 to Breadboard.name(above, col + 2),
-                    Pin.B2 to Breadboard.name(below, col + 2),
+                    Pin.B1 to Breadboard.name(above, right),
+                    Pin.B2 to Breadboard.name(below, right),
                 )
             }
             else -> null
@@ -154,7 +164,11 @@ object ElectronicsField : Field {
         if (part.flag(PartKey.FLIPPED)) listOf(Pin.CATHODE, Pin.ANODE)
         else listOf(Pin.ANODE, Pin.CATHODE)
 
-    override fun newPart(id: String, type: String, spec: JsonElement): Part =
+    override fun newPart(
+        id: String,
+        type: String,
+        spec: JsonElement,
+    ): Part =
         buildPart(
             id,
             type,
@@ -182,7 +196,11 @@ object ElectronicsField : Field {
             }
         }
 
-    override fun act(part: Part, action: ActionKind, value: Double): Boolean {
+    override fun act(
+        part: Part,
+        action: ActionKind,
+        value: Double,
+    ): Boolean {
         when (part.type to action) {
             Type.SWITCH to TOGGLE -> part.toggle(PartKey.SWITCH_SIDE)
             Type.BUTTON to PRESS -> part.numbers[PartKey.PRESSED] = if (value != 0.0) 1.0 else 0.0
@@ -214,21 +232,22 @@ object ElectronicsField : Field {
      * Runs time-based damage: an LED (or RGB channel) that stays above its maximum current for
      * [BURN_TIME] burns out, and a meter on mA blows its fuse above [FUSE_MA].
      */
-    override fun tick(scene: Scene, result: SimResult, elapsed: Duration): List<String> {
+    override fun tick(
+        scene: Scene,
+        result: SimResult,
+        elapsed: Duration,
+    ): List<String> {
         val events = ArrayList<String>()
-        val elapsedMs = elapsed.toDouble(DurationUnit.MILLISECONDS)
         for (part in scene.parts) {
             when (part.type) {
-                Type.LED -> burn(part, part.id, null, result, elapsedMs)?.let(events::add)
+                Type.LED -> burn(part, part.id, null, result, elapsed)?.let(events::add)
                 Type.RGB ->
                     for (channel in Pin.RGB_CHANNELS) {
                         val key = ElectronicsFacts.channel(part.id, channel)
-                        burn(part, key, channel, result, elapsedMs)?.let(events::add)
+                        burn(part, key, channel, result, elapsed)?.let(events::add)
                     }
                 Type.METER -> {
-                    val rawMilliamps =
-                        (result.facts[ElectronicsFacts.meterRawMilliamps(part.id)] as? Double)
-                            ?: 0.0
+                    val rawMilliamps = number(result, ElectronicsFacts.meterRawMilliamps(part.id))
                     if (
                         MeterMode.of(part.texts[PartKey.MODE]) == MeterMode.MILLIAMPS &&
                             !part.flag(PartKey.DEAD_FUSE) &&
@@ -244,34 +263,39 @@ object ElectronicsField : Field {
     }
 
     /**
-     * Adds [elapsedMs] to how long the LED [factKey] has been burning, and kills it once that
-     * reaches [BURN_TIME]. An RGB [channel] keeps its values under "<channel>.", a plain LED (no
-     * channel) at the top level. Returns the "burned" event, if it just burned out.
+     * Adds [elapsed] to how long the LED [factKey] has been burning, and kills it once that reaches
+     * [BURN_TIME]. An RGB [channel] keeps its values under "<channel>.", a plain LED (no channel)
+     * at the top level. Returns the "burned" event, if it just burned out.
      */
     private fun burn(
         part: Part,
         factKey: String,
         channel: String?,
         result: SimResult,
-        elapsedMs: Double,
+        elapsed: Duration,
     ): String? {
-        val prefix = if (channel == null) "" else "$channel."
-        val burnMs = prefix + "burnMs"
-        val peak = prefix + "peakmA"
+        val burnKey = PartKey.ofChannel(PartKey.BURN_MS, channel)
+        val peakKey = PartKey.ofChannel(PartKey.PEAK_MA, channel)
         if (result.facts[ElectronicsFacts.status(factKey)] != LedStatus.BURNING.name) {
-            if ((part.numbers[burnMs] ?: 0.0) != 0.0) part.numbers[burnMs] = 0.0
+            if ((part.numbers[burnKey] ?: 0.0) != 0.0) part.numbers[burnKey] = 0.0
             return null
         }
-        val milliamps = (result.facts[ElectronicsFacts.milliamps(factKey)] as? Double) ?: 0.0
-        part.numbers[peak] = max(part.numbers[peak] ?: 0.0, milliamps)
-        part.numbers[prefix + "peakTimes"] = (part.numbers[peak] ?: 0.0) / CircuitSolver.RATED_MA
-        val burning = (part.numbers[burnMs] ?: 0.0) + elapsedMs
-        part.numbers[burnMs] = burning
-        if (burning < BURN_TIME.toDouble(DurationUnit.MILLISECONDS)) return null
+        val milliamps = number(result, ElectronicsFacts.milliamps(factKey))
+        val peak = max(part.numbers[peakKey] ?: 0.0, milliamps)
+        part.numbers[peakKey] = peak
+        part.numbers[PartKey.ofChannel(PartKey.PEAK_TIMES, channel)] = peak / CircuitSolver.RATED_MA
+        // A part keeps only numbers, so the time so far is stored in milliseconds.
+        val burning = (part.numbers[burnKey] ?: 0.0).milliseconds + elapsed
+        part.numbers[burnKey] = burning.toDouble(DurationUnit.MILLISECONDS)
+        if (burning < BURN_TIME) return null
         part.numbers[PartKey.dead(channel)] = 1.0
-        part.numbers[burnMs] = 0.0
+        part.numbers[burnKey] = 0.0
         return ElectronicsFacts.burned(factKey)
     }
+
+    /** A numeric fact the solver reported, or 0 if it reported none. */
+    private fun number(result: SimResult, key: String): Double =
+        (result.facts[key] as? Double) ?: 0.0
 
     /** The snap connector's cap also goes on the battery, which is not a breadboard hole. */
     override fun extraSockets(part: Part, pin: String): List<String> =
@@ -282,9 +306,13 @@ object ElectronicsField : Field {
     override fun dialPosition(part: Part): Double =
         part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION
 
-    override fun joined(scene: Scene, from: String, to: String): Boolean {
+    override fun joined(
+        scene: Scene,
+        from: String,
+        to: String,
+    ): Boolean {
         val nets = Nets.build(scene)
-        return nets.find(Breadboard.group(from)) == nets.find(Breadboard.group(to))
+        return nets.netOf(from) == nets.netOf(to)
     }
 
     /** A hole is live when it is joined to the battery's positive terminal. */
@@ -306,5 +334,8 @@ object ElectronicsField : Field {
         }
 
     /** Holes between a resistor's legs, as it is bent to fit a breadboard. */
-    private const val RESISTOR_SPAN = 5
+    internal const val RESISTOR_SPAN = 5
+
+    /** Holes between a push button's left and right legs. */
+    internal const val BUTTON_SPAN = 2
 }
