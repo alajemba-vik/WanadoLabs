@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,11 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,8 +46,6 @@ import androidx.compose.foundation.layout.size
 import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.LocalCompact
-import com.wanadolabs.ui.components.CircleButton
-import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.TextInput
@@ -63,7 +57,6 @@ import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
-import com.wanadolabs.ui.theme.raisedShadow
 import kotlinx.coroutines.launch
 import com.wanadolabs.ui.theme.Space
 

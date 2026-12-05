@@ -26,8 +26,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.strings
 import com.wanadolabs.core.scene.Part
@@ -36,7 +34,6 @@ import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
 import com.wanadolabs.fields.electronics.sim.Breadboard
-import com.wanadolabs.fields.electronics.sim.CircuitSolver
 import com.wanadolabs.fields.electronics.sim.Nets
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
@@ -50,7 +47,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** Draws the breadboard, the electronic parts and their effects. All sizes come in as pixels per millimetre. */
 object ElectronicsRenderer : FieldRenderer {

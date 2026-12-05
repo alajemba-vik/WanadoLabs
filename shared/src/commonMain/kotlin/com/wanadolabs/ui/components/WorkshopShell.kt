@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.data.isWeb
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.navigation.NavDestinations
 import androidx.compose.foundation.layout.fillMaxSize

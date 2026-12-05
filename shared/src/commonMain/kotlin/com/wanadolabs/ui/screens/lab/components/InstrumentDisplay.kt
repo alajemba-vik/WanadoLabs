@@ -1,5 +1,6 @@
-package com.wanadolabs.ui.screens.lab
+package com.wanadolabs.ui.screens.lab.components
 
+import com.wanadolabs.ui.screens.lab.Puff
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Offset

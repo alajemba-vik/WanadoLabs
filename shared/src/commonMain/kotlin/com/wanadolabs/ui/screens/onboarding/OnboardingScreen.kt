@@ -1,9 +1,7 @@
 package com.wanadolabs.ui.screens.onboarding
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.PlatformBackHandler
-import com.wanadolabs.ui.components.CircleButton
-import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.Txt
@@ -50,8 +46,6 @@ import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.WorkshopObject
-import com.wanadolabs.ui.mascot.TappableMascot
-import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
@@ -62,8 +56,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith

@@ -1,5 +1,6 @@
-package com.wanadolabs.ui.screens.lab
+package com.wanadolabs.ui.screens.lab.components
 
+import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.components.LocalCompact
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
