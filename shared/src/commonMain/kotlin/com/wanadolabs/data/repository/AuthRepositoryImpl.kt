@@ -9,11 +9,11 @@ import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.toJson
-import com.wanadolabs.data.httpRequest
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Account
 import com.wanadolabs.data.model.AuthException
 import com.wanadolabs.data.nowMillis
+import com.wanadolabs.data.remote.JsonHttp
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -90,39 +90,37 @@ class AuthRepositoryImpl(private val prefs: PreferencesManager) : AuthRepository
     override suspend fun token(): String {
         val a = account ?: throw AuthException("Sign in to use your labs.")
         if (nowMillis() < a.expiresAt - 60_000) return a.idToken
-        val r =
-            httpRequest(
+        val j =
+            JsonHttp.sendText(
                 "POST",
                 "https://securetoken.googleapis.com/v1/token?key=$key",
                 mapOf("Content-Type" to "application/x-www-form-urlencoded"),
                 "grant_type=refresh_token&refresh_token=${a.refreshToken}",
-            )
-        val j = runCatching { parseJson(r.body) }.getOrNull()
-        if (!r.ok || j == null) {
-            // A revoked or expired refresh token means the person has to sign in again.
-            if (r.status in 400..403) signOut()
-            throw AuthException(
-                friendly(j) ?: "Could not refresh your sign-in. Check your connection."
-            )
-        }
+            ) { error, status ->
+                // A revoked or expired refresh token means the person has to sign in again.
+                if (status in 400..403) signOut()
+                AuthException(
+                    friendly(error) ?: "Could not refresh your sign-in. Check your connection."
+                )
+            }
         val fresh =
             a.copy(
                 idToken = j["id_token"].str(),
                 refreshToken = j["refresh_token"].str(a.refreshToken),
-                expiresAt =
-                    nowMillis() + (j["expires_in"].str("3600").toLongOrNull() ?: 3600L) * 1000,
+                expiresAt = expiresAt(j["expires_in"].str()),
             )
         set(fresh)
         return fresh.idToken
     }
 
-    private suspend fun call(url: String, body: JsonElement): JsonElement {
-        val r = httpRequest("POST", url, mapOf("Content-Type" to "application/json"), body.toJson())
-        val j = runCatching { parseJson(r.body) }.getOrNull()
-        if (!r.ok || j == null)
-            throw AuthException(friendly(j) ?: "Something went wrong (${r.status}). Try again.")
-        return j
-    }
+    private suspend fun call(url: String, body: JsonElement): JsonElement =
+        JsonHttp.send("POST", url, body = body) { error, status ->
+            AuthException(friendly(error) ?: "Something went wrong ($status). Try again.")
+        }
+
+    /** When a token that lasts [seconds] (default an hour) runs out, from now. */
+    private fun expiresAt(seconds: String): Long =
+        nowMillis() + (seconds.toLongOrNull() ?: TOKEN_SECONDS) * 1000
 
     private fun fromAuthResponse(j: JsonElement, name: String, previous: Account? = null) =
         Account(
@@ -131,7 +129,7 @@ class AuthRepositoryImpl(private val prefs: PreferencesManager) : AuthRepository
             name = j["displayName"].str("").ifBlank { name.ifBlank { previous?.name ?: "" } },
             idToken = j["idToken"].str(previous?.idToken ?: ""),
             refreshToken = j["refreshToken"].str(previous?.refreshToken ?: ""),
-            expiresAt = nowMillis() + (j["expiresIn"].str("3600").toLongOrNull() ?: 3600L) * 1000,
+            expiresAt = expiresAt(j["expiresIn"].str()),
         )
 
     private fun set(a: Account?) {
@@ -170,6 +168,8 @@ class AuthRepositoryImpl(private val prefs: PreferencesManager) : AuthRepository
     }
 
     companion object {
+        private const val TOKEN_SECONDS = 3600L
+
         private const val PREF = "account"
 
         /** Firebase answers with codes like EMAIL_EXISTS; people should see a sentence instead. */

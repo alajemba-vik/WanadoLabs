@@ -10,11 +10,11 @@ import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.toJson
-import com.wanadolabs.data.httpRequest
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.AuthException
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.nowMillis
+import com.wanadolabs.data.remote.JsonHttp
 import kotlin.random.Random
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -63,17 +63,15 @@ class UserLabsRepositoryImpl(
             val all = ArrayList<UserLab>()
             var page = ""
             do {
-                val r =
-                    httpRequest(
+                val j =
+                    JsonHttp.send(
                         "GET",
                         base(a.uid) +
                             "?pageSize=100" +
                             (if (page.isEmpty()) "" else "&pageToken=$page"),
                         headers(),
-                        null,
+                        onError = ::firestoreError,
                     )
-                if (!r.ok) throw AuthException(firestoreError(r.body, r.status))
-                val j = parseJson(r.body)
                 j["documents"]?.items.orEmpty().mapNotNullTo(all) { fromDocument(it) }
                 page = j["nextPageToken"].str("")
             } while (page.isNotEmpty())
@@ -106,14 +104,13 @@ class UserLabsRepositoryImpl(
                         "picture" to str(saved.picture),
                     )
             )
-        val r =
-            httpRequest(
-                "PATCH",
-                "${base(a.uid)}/${saved.id}",
-                headers() + ("Content-Type" to "application/json"),
-                doc.toJson(),
-            )
-        if (!r.ok) throw AuthException(firestoreError(r.body, r.status))
+        JsonHttp.send(
+            "PATCH",
+            "${base(a.uid)}/${saved.id}",
+            headers(),
+            doc,
+            onError = ::firestoreError,
+        )
         labs =
             (listOf(saved) + labs.filter { it.id != saved.id }).sortedByDescending { it.updatedAt }
         writeCache(a.uid, labs)
@@ -122,8 +119,14 @@ class UserLabsRepositoryImpl(
 
     override suspend fun delete(id: String) {
         val a = auth.account ?: return
-        val r = httpRequest("DELETE", "${base(a.uid)}/$id", headers(), null)
-        if (!r.ok && r.status != 404) throw AuthException(firestoreError(r.body, r.status))
+        // Already gone is as good as deleted.
+        JsonHttp.send(
+            "DELETE",
+            "${base(a.uid)}/$id",
+            headers(),
+            accept = { it in 200..299 || it == 404 },
+            onError = ::firestoreError,
+        )
         labs = labs.filter { it.id != id }
         writeCache(a.uid, labs)
     }
@@ -134,7 +137,7 @@ class UserLabsRepositoryImpl(
         draft = null
     }
 
-    private suspend fun headers() = mapOf("Authorization" to "Bearer ${auth.token()}")
+    private suspend fun headers() = JsonHttp.bearer(auth.token())
 
     private fun str(v: String) = jsonOf("stringValue" to v)
 
@@ -191,17 +194,19 @@ class UserLabsRepositoryImpl(
                 .toJson(),
         )
 
-    private fun firestoreError(body: String, status: Int): String {
-        val msg = runCatching { parseJson(body)["error"]?.get("message").str() }.getOrDefault("")
-        return when (status) {
-            401,
-            403 -> "Your account isn't allowed to do that. Try signing out and in again."
-            404 ->
-                if (msg.contains("database", true))
-                    "The labs database isn't set up yet (Firestore)."
-                else "That lab wasn't found."
-            else -> msg.ifBlank { "Could not reach your labs ($status)." }
-        }
+    private fun firestoreError(reply: JsonElement?, status: Int): AuthException {
+        val msg = JsonHttp.errorMessage(reply)
+        return AuthException(
+            when (status) {
+                401,
+                403 -> "Your account isn't allowed to do that. Try signing out and in again."
+                404 ->
+                    if (msg.contains("database", true))
+                        "The labs database isn't set up yet (Firestore)."
+                    else "That lab wasn't found."
+                else -> msg.ifBlank { "Could not reach your labs ($status)." }
+            }
+        )
     }
 
     companion object {

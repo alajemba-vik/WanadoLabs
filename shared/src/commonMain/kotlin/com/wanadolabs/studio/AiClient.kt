@@ -3,11 +3,11 @@ package com.wanadolabs.studio
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.items
 import com.wanadolabs.core.json.jsonOf
-import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
-import com.wanadolabs.core.json.toJson
-import com.wanadolabs.data.httpRequest
+import com.wanadolabs.data.base64Decode
+import com.wanadolabs.data.httpGet
 import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.remote.JsonHttp
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -205,32 +205,27 @@ object AiClient {
                 "fallbacks" to "default",
                 "messages" to listOf(jsonOf("role" to "user", "content" to user)),
             )
-        val r =
-            httpRequest(
+        val j =
+            JsonHttp.send(
                 "POST",
-                s.baseUrl.trimEnd('/') + "/v1/messages",
+                JsonHttp.join(s.baseUrl, "/v1/messages"),
                 mapOf(
-                    "Content-Type" to "application/json",
                     "x-api-key" to s.apiKey,
                     "anthropic-version" to "2026-10-21",
                     "anthropic-beta" to "server-side-fallback-2026-07-01",
-                    // Required for calls made straight from a web page. The key is the person's own
-                    // and never leaves their browser except to Anthropic.
+                    // Required for calls made straight from a web page. The key is the person's
+                    // own and never leaves their browser except to Anthropic.
                     "anthropic-dangerous-direct-browser-access" to "true",
                 ),
-                body.toJson(),
+                body,
+                onError = ::failure,
             )
-        val j = runCatching { parseJson(r.body) }.getOrNull()
-        if (!r.ok || j == null) throw AiException(errorText(j, r.status))
         when (j["stop_reason"].str()) {
             "refusal" ->
                 throw AiException(
                     "Claude declined this request. Try describing the lab differently."
                 )
-            "max_tokens" ->
-                throw AiException(
-                    "The answer was cut off because it got too long. Ask for a smaller lab."
-                )
+            "max_tokens" -> throw AiException(CUT_OFF)
         }
         val text =
             j["content"]
@@ -252,23 +247,17 @@ object AiClient {
                         jsonOf("role" to "user", "content" to user),
                     ),
             )
-        val r =
-            httpRequest(
+        val j =
+            JsonHttp.send(
                 "POST",
-                s.baseUrl.trimEnd('/') + "/chat/completions",
-                mapOf("Content-Type" to "application/json") +
-                    (if (s.apiKey.isNotBlank()) mapOf("Authorization" to "Bearer ${s.apiKey}")
-                    else emptyMap()),
-                body.toJson(),
+                JsonHttp.join(s.baseUrl, "/chat/completions"),
+                JsonHttp.bearer(s.apiKey),
+                body,
+                onError = ::failure,
             )
-        val j = runCatching { parseJson(r.body) }.getOrNull()
-        if (!r.ok || j == null) throw AiException(errorText(j, r.status))
         val choice =
             j["choices"]?.items?.firstOrNull() ?: throw AiException("The AI sent back no answer.")
-        if (choice["finish_reason"].str() == "length")
-            throw AiException(
-                "The answer was cut off because it got too long. Ask for a smaller lab."
-            )
+        if (choice["finish_reason"].str() == "length") throw AiException(CUT_OFF)
         return choice["message"]?.get("content").str().ifBlank {
             throw AiException("The AI sent back an empty answer. Try again.")
         }
@@ -294,30 +283,26 @@ object AiClient {
                 )
             else
                 jsonOf("model" to pictureModel, "prompt" to prompt, "n" to 1, "size" to "1024x1024")
-        val r =
-            httpRequest(
+        val j =
+            JsonHttp.send(
                 "POST",
-                settings.baseUrl.trimEnd('/') + "/images/generations",
-                mapOf("Content-Type" to "application/json") +
-                    (if (settings.apiKey.isNotBlank())
-                        mapOf("Authorization" to "Bearer ${settings.apiKey}")
-                    else emptyMap()),
-                body.toJson(),
+                JsonHttp.join(settings.baseUrl, "/images/generations"),
+                JsonHttp.bearer(settings.apiKey),
+                body,
+                onError = ::failure,
             )
-        val j = runCatching { parseJson(r.body) }.getOrNull()
-        if (!r.ok || j == null) throw AiException(errorText(j, r.status))
-        val first =
-            j["data"]?.items?.firstOrNull()
-                ?: throw AiException("The AI sent back no picture. Try again.")
+        val first = j["data"]?.items?.firstOrNull() ?: throw AiException(NO_PICTURE)
         val inline = first["b64_json"].str()
-        if (inline.isNotEmpty()) return com.wanadolabs.data.base64Decode(inline)
+        if (inline.isNotEmpty()) return base64Decode(inline)
         val link = first["url"].str()
-        if (link.isNotEmpty()) return com.wanadolabs.data.httpGet(link)
-        throw AiException("The AI sent back no picture. Try again.")
+        if (link.isNotEmpty()) return httpGet(link)
+        throw AiException(NO_PICTURE)
     }
 
-    private fun errorText(j: JsonElement?, status: Int): String {
-        val msg = j?.get("error")?.let { e -> e["message"].str(e.str("")) }.orEmpty()
+    private fun failure(reply: JsonElement?, status: Int) = AiException(errorText(reply, status))
+
+    private fun errorText(reply: JsonElement?, status: Int): String {
+        val msg = JsonHttp.errorMessage(reply)
         // Some Anthropic organizations (zero data retention, Compliance API) refuse any call made
         // from a browser.
         if (msg.contains("CORS requests are not allowed", ignoreCase = true))
@@ -338,3 +323,6 @@ object AiClient {
         }
     }
 }
+
+private const val CUT_OFF = "The answer was cut off because it got too long. Ask for a smaller lab."
+private const val NO_PICTURE = "The AI sent back no picture. Try again."
