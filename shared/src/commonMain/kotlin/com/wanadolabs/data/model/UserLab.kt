@@ -8,3 +8,6 @@ data class UserLab(
     val id: String, val title: String, val field: String, val activity: String, val json: String, val updatedAt: Long,
     val blurb: String = "", val picture: String = ""
 )
+
+/** Lab ids that start with this are the person's own labs (see UserLabsRepository), not catalog labs. */
+const val USER_LAB_PREFIX = "user:"

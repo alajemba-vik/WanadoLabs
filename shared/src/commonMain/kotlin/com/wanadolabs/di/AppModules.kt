@@ -22,6 +22,15 @@ import com.wanadolabs.ui.screens.studio.StudioSession
 import org.koin.mp.KoinPlatformTools
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
+import com.wanadolabs.ui.screens.account.AccountViewModel
+import com.wanadolabs.ui.screens.home.HomeViewModel
+import com.wanadolabs.ui.screens.lab.LabViewModel
+import com.wanadolabs.ui.screens.pathway.PathwayViewModel
+import com.wanadolabs.ui.screens.settings.SettingsViewModel
+import com.wanadolabs.ui.screens.splash.SplashViewModel
+import com.wanadolabs.ui.screens.studio.StudioViewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -39,6 +48,17 @@ val dataModule = module {
     singleOf(::StudioSession)
 }
 
+val viewModelModule = module {
+    viewModelOf(::SplashViewModel)
+    viewModelOf(::HomeViewModel)
+    // Screens that show one workshop or one lab get its id as a parameter: koinViewModel { parametersOf(id) }.
+    viewModel { (fieldId: String) -> PathwayViewModel(fieldId, get(), get()) }
+    viewModel { (labId: String) -> LabViewModel(labId, get(), get(), get(), get()) }
+    viewModelOf(::SettingsViewModel)
+    viewModelOf(::AccountViewModel)
+    viewModelOf(::StudioViewModel)
+}
+
 /** The subjects the bench can teach. To add a workshop, register its field and renderer here. */
 fun registerFields() {
     FieldRegistry.register(ElectronicsField)
@@ -52,5 +72,5 @@ fun initKoin() {
     // An Android activity is created again on rotation; Koin is started only the first time.
     if (KoinPlatformTools.defaultContext().getOrNull() != null) return
     registerFields()
-    startKoin { modules(platformModule, dataModule) }
+    startKoin { modules(platformModule, dataModule, viewModelModule) }
 }

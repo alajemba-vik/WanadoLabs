@@ -2,6 +2,7 @@ package com.wanadolabs.data.repository
 
 import com.wanadolabs.data.epochDay
 import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.model.LabProgress
 
 /** Stars, streak and settings. Stored as simple key-value pairs on the device. */
 class ProgressRepositoryImpl(
@@ -52,4 +53,7 @@ class ProgressRepositoryImpl(
 
     override fun hasSeenCoach(key: String): Boolean = get("coach.$key") == "1"
     override fun markCoachSeen(key: String) = set("coach.$key", "1")
+
+    override fun snapshot(labIds: List<String>): LabProgress =
+        LabProgress(labIds.associateWith { stars(it) }.filterValues { it > 0 }, streak())
 }

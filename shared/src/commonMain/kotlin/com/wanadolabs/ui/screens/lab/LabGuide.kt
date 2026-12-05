@@ -96,12 +96,12 @@ import androidx.compose.foundation.border
  * and stays where the card was, a little bigger, as a button. Tap Puff-Puff (or drag Puff-Puff somewhere
  * else first) and the card pops back out of Puff-Puff, wherever Puff-Puff is.
  *
- * Everything hangs off one point, Puff-Puff's centre ([LabViewModel.guidePin]): the open card is placed so its
+ * Everything hangs off one point, Puff-Puff's centre ([LabSession.guidePin]): the open card is placed so its
  * Puff-Puff sits there, and the tucked Puff-Puff sits there too. So the two states always line up.
  */
 @Composable
 internal fun BoxWithConstraintsScope.LabGuideOverlay(
-    model: LabViewModel,
+    model: LabSession,
     ui: LabUi,
     maxCardWidth: Dp,
     maxCardHeight: Dp,
@@ -269,7 +269,7 @@ private class GuideGeometry {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GuideCard(
-    model: LabViewModel,
+    model: LabSession,
     ui: LabUi,
     width: Dp,
     cardMax: Dp,

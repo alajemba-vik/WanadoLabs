@@ -31,7 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.di.AppModule
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.QuietButton
@@ -53,13 +54,8 @@ import com.wanadolabs.ui.mascot.PuffPortrait
 
 /** A real settings home lets learners shape the coaching instead of hiding preferences in lab chrome. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
-    val progress = AppModule.progress
-    var puffPuffOn by remember { mutableStateOf(progress.puffPuffOn) }
-    var walkthroughsOn by remember { mutableStateOf(progress.walkthroughsOn) }
-    var hapticsOn by remember { mutableStateOf(progress.hapticsOn) }
-    var namesOn by remember { mutableStateOf(progress.namesOn) }
-    val reduceMotion = Motion.reduced
+fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The about card is the rail on a desktop and on a phone held sideways, so the switches keep the main column.
     val wide = LocalExpanded.current || LocalSideways.current
     WorkshopPage(
@@ -67,43 +63,30 @@ fun SettingsScreen(onBack: () -> Unit) {
         aside = if (wide) ({ AboutCard() }) else null
     ) {
         SettingsGroup("Guidance") {
-            SettingRow(null, Ink.brand, "Show Puff-Puff", "Your lab guide explains each step.", puffPuffOn) {
-                puffPuffOn = !puffPuffOn; progress.puffPuffOn = puffPuffOn
-            }
+            SettingRow(null, Ink.brand, "Show Puff-Puff", "Your lab guide explains each step.", state.puffPuffOn, onClick = viewModel::togglePuffPuff)
             SettingDivider()
-            SettingRow(Glyph.Sparkle, Ink.glowDark, "Introduce new controls", "Puff-Puff shows a control the first time it appears.", walkthroughsOn, enabled = puffPuffOn) {
-                walkthroughsOn = !walkthroughsOn; progress.walkthroughsOn = walkthroughsOn
-            }
+            SettingRow(Glyph.Sparkle, Ink.glowDark, "Introduce new controls", "Puff-Puff shows a control the first time it appears.", state.walkthroughsOn, enabled = state.puffPuffOn, onClick = viewModel::toggleWalkthroughs)
         }
         SettingsGroup("Lab bench") {
-            SettingRow(Glyph.Tag, Ink.electricDark, "Label components", "Names like \"LED\" or \"Resistor\" on the bench.", namesOn) {
-                namesOn = !namesOn; progress.namesOn = namesOn
-            }
+            SettingRow(Glyph.Tag, Ink.electricDark, "Label components", "Names like \"LED\" or \"Resistor\" on the bench.", state.namesOn, onClick = viewModel::toggleNames)
             // A browser has nothing to vibrate, so the switch only appears on phones.
             if (!isWeb) {
                 SettingDivider()
-                SettingRow(Glyph.Vibrate, Ink.mintDark, "Haptic feedback", "Feel connections and dial clicks.", hapticsOn) {
-                    hapticsOn = !hapticsOn; progress.hapticsOn = hapticsOn
-                }
+                SettingRow(Glyph.Vibrate, Ink.mintDark, "Haptic feedback", "Feel connections and dial clicks.", state.hapticsOn, onClick = viewModel::toggleHaptics)
             }
         }
         SettingsGroup("Accessibility") {
-            SettingRow(Glyph.Motion, Ink.ink2, "Reduce motion", "Still illustrations and simpler transitions.", reduceMotion) {
-                Motion.reduce(!reduceMotion)
-            }
+            SettingRow(Glyph.Motion, Ink.ink2, "Reduce motion", "Still illustrations and simpler transitions.", state.reduceMotion, onClick = viewModel::toggleReduceMotion)
         }
         // Signing out changes where a learner's saved labs live, so it belongs with account
         // preferences rather than beside the profile summary.
-        if (AppModule.auth.signedIn) {
+        state.signedInAs?.let { email ->
             SettingsGroup("Account") {
                 // Who is signed in is information, not a setting, so it has no switch. Signing out is an
                 // action row in the same group: full width, no chevron, in the destructive colour.
-                SettingInfoRow(Glyph.Profile, Ink.mintDark, "Signed in", AppModule.auth.account?.email.orEmpty())
+                SettingInfoRow(Glyph.Profile, Ink.mintDark, "Signed in", email)
                 SettingDivider()
-                SettingActionRow(Glyph.SignOut, "Sign out") {
-                    AppModule.auth.signOut()
-                    AppModule.userLabs.clear()
-                }
+                SettingActionRow(Glyph.SignOut, "Sign out", viewModel::signOut)
             }
         }
         if (!wide) AboutCard()

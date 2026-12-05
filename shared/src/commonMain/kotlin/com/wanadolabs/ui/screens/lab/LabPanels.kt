@@ -128,7 +128,7 @@ internal fun LabPanel(title: String, subtitle: String = "", close: () -> Unit, c
 
 @Composable
 internal fun LabOptions(
-    vm: LabViewModel,
+    vm: LabSession,
     focusMode: Boolean,
     onFocusChange: (Boolean) -> Unit,
     close: () -> Unit,

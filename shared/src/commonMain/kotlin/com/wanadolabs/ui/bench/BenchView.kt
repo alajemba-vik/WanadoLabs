@@ -45,7 +45,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.ui.unit.sp
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.scene.Part
-import com.wanadolabs.ui.screens.lab.LabViewModel
+import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
@@ -200,11 +200,11 @@ internal class Tray(
 
 /**
  * The workbench: draws the scene and turns touches into lab actions. It works for any field; the field's
- * renderer supplies the drawing and layout, and the LabViewModel carries out the actions.
+ * renderer supplies the drawing and layout, and the LabSession carries out the actions.
  */
 @Composable
 fun BenchView(
-    vm: LabViewModel, modifier: Modifier = Modifier, guideBottomReserved: Dp = 0.dp, sideGuideWidth: Dp = 0.dp,
+    vm: LabSession, modifier: Modifier = Modifier, guideBottomReserved: Dp = 0.dp, sideGuideWidth: Dp = 0.dp,
     safe: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
     topReserved: Dp = 0.dp
 ) {
@@ -560,9 +560,9 @@ private fun Grab?.partForPlacement(): Part? = when (this) {
  * The parts cabinet: a drawer for every part that began the lab in it, and for anything put away since,
  * grouped by kind (all resistors together, then LEDs, then wires...) the way a workshop sorts its stock.
  */
-internal fun hasPartsStorage(vm: LabViewModel): Boolean = homes(vm).isNotEmpty()
+internal fun hasPartsStorage(vm: LabSession): Boolean = homes(vm).isNotEmpty()
 
-private fun homes(vm: LabViewModel): List<Part> {
+private fun homes(vm: LabSession): List<Part> {
     val parts = vm.runner.scene.parts.filter { !it.fixed && it.type != "meter" && (it.inTray || vm.runner.startedInTray(it.id)) }
     // Kinds the lab started with keep their place; a kind put away later gets new drawers at the end,
     // so nothing already in the cabinet moves.
@@ -586,7 +586,7 @@ internal fun drawerName(type: String): String = when (type) {
  * where the next person looks for resistors in the resistor drawer. A wrong drawer is refused with a word
  * from Puff-Puff, and the part stays where it was. Returns true when the part went in.
  */
-private fun putAway(vm: LabViewModel, part: Part, t: Tray, drag: DragState): Boolean {
+private fun putAway(vm: LabSession, part: Part, t: Tray, drag: DragState): Boolean {
     val hs = homes(vm)
     val target = hs.getOrNull(t.slotAt(drag.pos, hs.size, drag.trayScroll))
     if (target == null || target.type == part.type || hs.none { it.type == part.type }) { vm.toTray(part.id); return true }
@@ -595,7 +595,7 @@ private fun putAway(vm: LabViewModel, part: Part, t: Tray, drag: DragState): Boo
 }
 
 /** Lays a one-piece part down on the bench where it was dropped, keeping its shape. */
-private fun restWhole(vm: LabViewModel, g: Grab.Whole, at: Offset) {
+private fun restWhole(vm: LabSession, g: Grab.Whole, at: Offset) {
     val cam = vm.camera
     val natural = vm.renderer.naturalPins(g.part)
     val anchor = natural[g.anchorPin] ?: return
@@ -610,7 +610,7 @@ private fun restWhole(vm: LabViewModel, g: Grab.Whole, at: Offset) {
  * Lays a lead end down where it was dropped. A wire carried whole (from the cabinet, or picked up off the bench)
  * is laid down whole; a wire with another end still plugged in keeps that end where it is.
  */
-private fun restLead(vm: LabViewModel, g: Grab.Pin, at: Offset) {
+private fun restLead(vm: LabSession, g: Grab.Pin, at: Offset) {
     val cam = vm.camera
     val here = cam.toMm(at)
     val spots = LinkedHashMap<String, com.wanadolabs.core.scene.PointMm>()
@@ -625,14 +625,14 @@ private fun restLead(vm: LabViewModel, g: Grab.Pin, at: Offset) {
     vm.rest(g.part.id, spots)
 }
 
-private fun DragState.currentPlacement(vm: LabViewModel): Grab? {
+private fun DragState.currentPlacement(vm: LabSession): Grab? {
     val part = placement.partForPlacement() ?: return null
     return placement.takeIf {
         vm.selected == part.id && vm.runner.scene.part(part.id) === part && vm.runner.stepIndex == placementStep
     }
 }
 
-private fun placementSocket(vm: LabViewModel, grab: Grab, at: Offset, reach: Float): String? = when (grab) {
+private fun placementSocket(vm: LabSession, grab: Grab, at: Offset, reach: Float): String? = when (grab) {
     is Grab.Whole -> nearestSocket(vm, at, reach) { vm.runner.fit(grab.part.id, it) != null }
     is Grab.Pin -> nearestSocket(vm, at, reach, extra = if (grab.pin == "cap") listOf("BAT") else emptyList()) {
         vm.runner.canSetPin(grab.part.id, grab.pin, it)
@@ -640,7 +640,7 @@ private fun placementSocket(vm: LabViewModel, grab: Grab, at: Offset, reach: Flo
     else -> null
 }
 
-private fun commitPlacement(vm: LabViewModel, grab: Grab, socket: String): PlacementSnap? {
+private fun commitPlacement(vm: LabSession, grab: Grab, socket: String): PlacementSnap? {
     val part = grab.partForPlacement() ?: return null
     val sockets = when (grab) {
         is Grab.Whole -> {
@@ -658,7 +658,7 @@ private fun commitPlacement(vm: LabViewModel, grab: Grab, socket: String): Place
 }
 
 private fun DrawScope.drawPartsRack(
-    vm: LabViewModel, parts: List<PartView>, t: Tray, drag: DragState, ctx: RenderCtx
+    vm: LabSession, parts: List<PartView>, t: Tray, drag: DragState, ctx: RenderCtx
 ) {
     val dp = ctx.density
     val hs = homes(vm)
@@ -753,7 +753,7 @@ private fun DrawScope.drawPartsRack(
     }
 }
 
-private fun DrawScope.drawPlacementSnap(vm: LabViewModel, snap: PlacementSnap?, dp: Float, still: Boolean) {
+private fun DrawScope.drawPlacementSnap(vm: LabSession, snap: PlacementSnap?, dp: Float, still: Boolean) {
     if (snap == null || vm.runner.scene.part(snap.part.id) !== snap.part) return
     val phase = (vm.time - snap.at) / if (still) .18f else .42f
     if (phase !in 0f..1f) return
@@ -779,7 +779,7 @@ private fun DrawScope.drawPlacementSnap(vm: LabViewModel, snap: PlacementSnap?, 
 private fun DrawScope.ring(at: Offset, radius: Float, color: Color, width: Float) = drawCircle(color, radius, at, style = Stroke(width))
 
 /** Guided steps keep one marker fixed on the target. Only free placement previews other sockets. */
-private fun DrawScope.drawSocketGuidance(vm: LabViewModel, camera: Camera, target: String?, candidates: Collection<String>, pulse: Float, dp: Float) {
+private fun DrawScope.drawSocketGuidance(vm: LabSession, camera: Camera, target: String?, candidates: Collection<String>, pulse: Float, dp: Float) {
     val workspace = vm.runner.scene.workspace
     if (target == null) {
         for (socket in candidates) vm.field.socketPos(workspace, socket)?.let {
@@ -851,13 +851,13 @@ private fun DrawScope.tag(text: String, bounds: Rect, ctx: RenderCtx, dp: Float,
     drawText(l, topLeft = Offset(x + 7 * dp, y + 3 * dp))
 }
 
-private fun cardRect(vm: LabViewModel, cam: Camera): Rect {
+private fun cardRect(vm: LabSession, cam: Camera): Rect {
     val c = vm.renderer.cardRect
     return Rect(cam.toPx(c.x, c.y), Size(c.w.toFloat() * cam.scale, c.h.toFloat() * cam.scale))
 }
 
 /** Works out where every part is on screen: in a socket, resting, in the tray, or following the pointer. */
-private fun buildViews(vm: LabViewModel, t: Tray, dp: Float, drag: DragState): List<PartView> {
+private fun buildViews(vm: LabSession, t: Tray, dp: Float, drag: DragState): List<PartView> {
     val cam = vm.camera
     val scene = vm.runner.scene
     val out = ArrayList<PartView>()
@@ -935,7 +935,7 @@ private fun buildViews(vm: LabViewModel, t: Tray, dp: Float, drag: DragState): L
     return out
 }
 
-private fun nearestSocket(vm: LabViewModel, at: Offset, within: Float, extra: List<String> = emptyList(), ok: (String) -> Boolean): String? {
+private fun nearestSocket(vm: LabSession, at: Offset, within: Float, extra: List<String> = emptyList(), ok: (String) -> Boolean): String? {
     val ws = vm.runner.scene.workspace
     var best: String? = null
     var bestD = within
@@ -948,7 +948,7 @@ private fun nearestSocket(vm: LabViewModel, at: Offset, within: Float, extra: Li
 }
 
 /** Decides what a touch has landed on. Connectors win over bodies; bodies win over the bench. */
-private fun hit(vm: LabViewModel, views: List<PartView>, at: Offset, dp: Float): Grab {
+private fun hit(vm: LabSession, views: List<PartView>, at: Offset, dp: Float): Grab {
     val reach = 26 * dp
     var best: Grab? = null
     var bestD = Float.MAX_VALUE
@@ -995,7 +995,7 @@ private fun hit(vm: LabViewModel, views: List<PartView>, at: Offset, dp: Float):
     return Grab.Pan
 }
 
-private fun tap(vm: LabViewModel, grab: Grab?, at: Offset, t: Tray, dp: Float): Boolean {
+private fun tap(vm: LabSession, grab: Grab?, at: Offset, t: Tray, dp: Float): Boolean {
     val step = vm.runner.currentStep
     val part = when (grab) { is Grab.Whole -> grab.part; is Grab.Pin -> grab.part; is Grab.Turn -> grab.part; is Grab.Fixed -> grab.part; else -> null }
     if (step?.kind == "pick" && !vm.runner.completed) {

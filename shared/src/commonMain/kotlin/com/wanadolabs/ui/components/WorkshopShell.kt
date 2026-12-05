@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.isWeb
-import com.wanadolabs.di.AppModule
+import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.navigation.Screen
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
@@ -46,8 +46,7 @@ val SIDEBAR_WIDTH = 248.dp
  * click away. Shown beside every screen except a lab when [LocalExpanded] is true.
  */
 @Composable
-fun WorkshopSidebar(current: Screen, goTo: (Screen) -> Unit, modifier: Modifier = Modifier) {
-    val fields = AppModule.content.catalog?.fields.orEmpty().filter { it.active }
+fun WorkshopSidebar(current: Screen, fields: List<FieldInfo>, goTo: (Screen) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier.width(SIDEBAR_WIDTH).fillMaxHeight().background(Ink.paper)
             .windowInsetsPadding(WindowInsets.safeDrawing)

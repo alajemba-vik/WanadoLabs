@@ -1,5 +1,7 @@
 package com.wanadolabs.data.repository
 
+import com.wanadolabs.data.model.LabProgress
+
 /** Stars, the daily streak and the learner's settings, kept on the device. */
 interface ProgressRepository {
     fun stars(labId: String): Int
@@ -17,4 +19,6 @@ interface ProgressRepository {
     var walkthroughsOn: Boolean
     fun hasSeenCoach(key: String): Boolean
     fun markCoachSeen(key: String)
+    /** Stars for each of [labIds] and the current streak, as one value a screen can show. */
+    fun snapshot(labIds: List<String>): LabProgress
 }

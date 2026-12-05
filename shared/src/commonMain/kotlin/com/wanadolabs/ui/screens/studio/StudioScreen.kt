@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.screens.studio
 
+import com.wanadolabs.data.model.USER_LAB_PREFIX
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +41,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
-import com.wanadolabs.di.AppModule
+import com.wanadolabs.data.model.UserLab
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
 import com.wanadolabs.studio.AiPreset
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.layout.size
@@ -57,7 +60,6 @@ import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.mascot.Mascot
-import com.wanadolabs.ui.screens.lab.USER_LAB_PREFIX
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
@@ -71,13 +73,15 @@ import com.wanadolabs.ui.theme.Space
  * save it to your account.
  */
 @Composable
-fun StudioScreen(onBack: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount: () -> Unit) {
-    val session = AppModule.studio
-    val fields = AppModule.content.catalog?.fields.orEmpty().filter { it.active }
-    LaunchedEffect(Unit) {
-        if (session.fieldId.isEmpty()) session.fieldId = fields.firstOrNull()?.id.orEmpty()
-        if (AppModule.auth.signedIn) AppModule.userLabs.refresh()
-    }
+fun StudioScreen(
+    onBack: () -> Unit,
+    onOpenLab: (String) -> Unit,
+    onOpenAccount: () -> Unit,
+    viewModel: StudioViewModel = koinViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val session = viewModel.session
+    val fields = state.fields
     val wide = LocalExpanded.current
     val names = fields.map { it.id to BenchLook.forField(it.id).nameForDisplay }
     // Desktop: the lab being made is the page's centre (request, then the lab itself as a large stage), and
@@ -86,17 +90,17 @@ fun StudioScreen(onBack: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount:
         header = { WorkshopHeader("Lab Studio", onBack) },
         aside = if (wide) ({
             AiCard(session)
-            MyLabsCard(session, onOpenLab, onOpenAccount)
+            MyLabsCard(session, state, viewModel::delete, onOpenLab, onOpenAccount)
         }) else null
     ) {
         if (wide) {
             Conversation(session, names)
-            ResultCard(session, onOpenLab, onOpenAccount)
+            ResultCard(session, state.signedIn, { viewModel.save() }, onOpenLab, onOpenAccount)
         } else {
             Conversation(session, names)
             AiCard(session)
-            ResultCard(session, onOpenLab, onOpenAccount)
-            MyLabsCard(session, onOpenLab, onOpenAccount)
+            ResultCard(session, state.signedIn, { viewModel.save() }, onOpenLab, onOpenAccount)
+            MyLabsCard(session, state, viewModel::delete, onOpenLab, onOpenAccount)
         }
     }
 }
@@ -277,7 +281,7 @@ private fun Bubble(m: StudioMessage) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ResultCard(session: StudioSession, onOpenLab: (String) -> Unit, onOpenAccount: () -> Unit) {
+private fun ResultCard(session: StudioSession, signedIn: Boolean, onSave: () -> Unit, onOpenLab: (String) -> Unit, onOpenAccount: () -> Unit) {
     val scope = rememberCoroutineScope()
     val lab = session.lab
     Card {
@@ -328,10 +332,8 @@ private fun ResultCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
             }
         }
         PushButton("Try it", { onOpenLab(USER_LAB_PREFIX + StudioSession.DRAFT_ID) })
-        if (AppModule.auth.signedIn) {
-            PushButton(if (session.savedId.isEmpty()) "Save to my labs" else if (session.unsaved) "Save changes" else "Saved", {
-                scope.launch { session.save() }
-            }, enabled = !session.busy && (session.unsaved || session.savedId.isEmpty()))
+        if (signedIn) {
+            PushButton(if (session.savedId.isEmpty()) "Save to my labs" else if (session.unsaved) "Save changes" else "Saved", onSave, enabled = !session.busy && (session.unsaved || session.savedId.isEmpty()))
         } else if (AppConfig.accountsEnabled) {
             PushButton("Sign in to save it", onOpenAccount)
         }
@@ -392,21 +394,19 @@ private fun LabCardEditor(session: StudioSession) {
 }
 
 @Composable
-private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOpenAccount: () -> Unit) {
+private fun MyLabsCard(session: StudioSession, state: StudioUiState, onDelete: (UserLab) -> Unit, onOpenLab: (String) -> Unit, onOpenAccount: () -> Unit) {
     if (!AppConfig.accountsEnabled) return
-    val scope = rememberCoroutineScope()
-    val repo = AppModule.userLabs
     var confirmDelete by remember { mutableStateOf("") }
     Card {
         Txt("MY LABS", Type.label, Ink.muted)
-        if (!AppModule.auth.signedIn) {
+        if (!state.signedIn) {
             Txt("Sign in to keep your labs and play them on your phone.", Type.body, Ink.ink2)
             QuietButton("Sign in or create an account", onOpenAccount, Modifier.fillMaxWidth())
             return@Card
         }
-        if (repo.error.isNotEmpty()) Txt(repo.error, Type.caption, Ink.bad)
-        if (repo.labs.isEmpty()) Txt(if (repo.syncing) "Loading…" else "Nothing saved yet.", Type.body, Ink.ink2)
-        repo.labs.forEach { lab ->
+        if (state.myLabsError.isNotEmpty()) Txt(state.myLabsError, Type.caption, Ink.bad)
+        if (state.myLabs.isEmpty()) Txt(if (state.myLabsSyncing) "Loading…" else "Nothing saved yet.", Type.body, Ink.ink2)
+        state.myLabs.forEach { lab ->
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusMd)).background(if (lab.id == session.savedId) Ink.brandLight else Ink.canvasWarm).padding(Space.md),
                 verticalArrangement = Arrangement.spacedBy(Space.sm)
@@ -420,11 +420,7 @@ private fun MyLabsCard(session: StudioSession, onOpenLab: (String) -> Unit, onOp
                 Link("Edit") { session.edit(lab) }
                 Link(if (confirmDelete == lab.id) "Really delete?" else "Delete", danger = true) {
                     if (confirmDelete != lab.id) confirmDelete = lab.id
-                    else scope.launch {
-                        runCatching { repo.delete(lab.id) }
-                        if (session.savedId == lab.id) session.startOver()
-                        confirmDelete = ""
-                    }
+                    else { onDelete(lab); confirmDelete = "" }
                 }
                 }
             }

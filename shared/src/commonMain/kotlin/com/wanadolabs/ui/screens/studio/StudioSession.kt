@@ -6,7 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.nowMillis
-import com.wanadolabs.di.AppModule
+import com.wanadolabs.data.repository.ContentRepository
+import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
@@ -29,7 +30,11 @@ class StudioMessage(val fromPerson: Boolean, val text: String, val isError: Bool
  * Lab Studio's state. It outlives the screen so a person can try a draft on the bench and come back
  * to the same conversation, the same lab and the same unsaved changes.
  */
-class StudioSession(private val prefs: PreferencesManager) {
+class StudioSession(
+    private val prefs: PreferencesManager,
+    private val content: ContentRepository,
+    private val userLabs: UserLabsRepository
+) {
     var settings by mutableStateOf(AiSettings.load(prefs))
     /** The AI setup panel is open. It stays out of the way until someone asks to create a lab without one. */
     var editingSettings by mutableStateOf(false)
@@ -119,7 +124,7 @@ class StudioSession(private val prefs: PreferencesManager) {
 
     private fun changed() { if (lab != null) { unsaved = true; publishDraft() } }
 
-    private val author by lazy { LabAuthor(AppModule.content) }
+    private val author by lazy { LabAuthor(content) }
 
     suspend fun send() {
         val text = request.trim()
@@ -157,18 +162,18 @@ class StudioSession(private val prefs: PreferencesManager) {
     fun startOver() {
         lab = null; savedId = ""; unsaved = false; saveMessage = ""; messages.clear(); request = ""
         title = ""; blurb = ""; picture = ""; titleEdited = false; blurbEdited = false; pictureError = ""; example = false
-        AppModule.userLabs.draft = null
+        userLabs.draft = null
     }
 
     suspend fun save() {
         val l = lab ?: return
         busy = true; saveMessage = ""
         try {
-            val saved = AppModule.userLabs.save(card(savedId, l))
+            val saved = userLabs.save(card(savedId, l))
             savedId = saved.id; unsaved = false
             // save() updates the local list immediately; refresh also reconciles it with the
             // server so returning to Studio never needs a manual page leave/re-enter.
-            AppModule.userLabs.refresh()
+            userLabs.refresh()
             saveMessage = "Saved to My labs — ready on this device and your other signed-in devices."
             publishDraft()
         } catch (e: Exception) { saveMessage = e.message ?: "Could not save." } finally { busy = false }
@@ -177,7 +182,7 @@ class StudioSession(private val prefs: PreferencesManager) {
     /** The bench opens labs by id; the draft lets it open this lab before (or without) saving. */
     private fun publishDraft() {
         val l = lab ?: return
-        AppModule.userLabs.draft = card(DRAFT_ID, l)
+        userLabs.draft = card(DRAFT_ID, l)
     }
 
     /** The lab as saved: the person's title goes into the lab file too, so the bench shows the same name. */

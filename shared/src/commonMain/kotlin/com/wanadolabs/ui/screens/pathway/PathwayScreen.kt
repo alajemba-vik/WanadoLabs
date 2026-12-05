@@ -32,7 +32,11 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.ProjectInfo
-import com.wanadolabs.di.AppModule
+import com.wanadolabs.data.model.LabProgress
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.StarRow
@@ -58,17 +62,25 @@ import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Space
 
 @Composable
-fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
-    val field = AppModule.content.catalog?.field(fieldId)
-    val progress = AppModule.progress
-    val labs = field?.labs.orEmpty().sortedBy { it.order }
-    val next = labs.firstOrNull { !progress.completed(it.id) }
+fun PathwayScreen(
+    fieldId: String,
+    onBack: () -> Unit,
+    onOpenLab: (String) -> Unit,
+    viewModel: PathwayViewModel = koinViewModel { parametersOf(fieldId) }
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Coming back from a lab: show the stars just earned.
+    LaunchedEffect(Unit) { viewModel.refresh() }
+    val field = state.workshop
+    val progress = state.progress
+    val labs = state.labs
+    val next = state.next
     val chapters = field?.projects.orEmpty()
     // The chapter holding the next lab starts open, so the page opens on something to do.
     var openChapter by rememberSaveable(fieldId) { mutableStateOf(chapters.firstOrNull { c -> c.labs.any { it.id == next?.id } }?.id) }
 
     val look = BenchLook.forField(fieldId)
-    val done = labs.size - labs.count { !progress.completed(it.id) }
+    val done = progress.doneIn(labs)
     val hasLabs = field != null && labs.isNotEmpty()
     // The workshop card (progress and next lab) is the page's rail: beside the chapters when there is room,
     // above them on a phone.
@@ -83,11 +95,11 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
             // On a wide screen every chapter is open and its labs are cards: there is room for the whole
             // path, and hiding most of it behind accordions is a phone habit. Phones keep the accordions.
             if (LocalExpanded.current) Column(verticalArrangement = Arrangement.spacedBy(Space.section)) {
-                chapters.forEachIndexed { index, chapter -> ChapterSection(chapter, index + 1, next?.id, onOpenLab) }
+                chapters.forEachIndexed { index, chapter -> ChapterSection(chapter, index + 1, progress, next?.id, onOpenLab) }
             } else Column(verticalArrangement = Arrangement.spacedBy(Space.stack)) {
                 Txt("Chapters", Type.displayLg)
                 chapters.forEachIndexed { index, chapter ->
-                    ChapterCard(chapter, index + 1, chapter.id == openChapter, next?.id, onOpenLab) {
+                    ChapterCard(chapter, index + 1, chapter.id == openChapter, progress, state.downloadSizes[chapter.pack] ?: 0L, next?.id, onOpenLab) {
                         openChapter = if (openChapter == chapter.id) null else chapter.id
                     }
                 }
@@ -122,9 +134,9 @@ private fun BenchOverview(field: FieldInfo, look: BenchLook, done: Int, next: La
 }
 
 @Composable
-private fun ChapterSection(chapter: ProjectInfo, number: Int, nextLabId: String?, onOpenLab: (String) -> Unit) {
+private fun ChapterSection(chapter: ProjectInfo, number: Int, progress: LabProgress, nextLabId: String?, onOpenLab: (String) -> Unit) {
     val labs = chapter.labs.sortedBy { it.order }
-    val done = labs.count { AppModule.progress.completed(it.id) }
+    val done = progress.doneIn(labs)
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
@@ -134,7 +146,7 @@ private fun ChapterSection(chapter: ProjectInfo, number: Int, nextLabId: String?
             }
             Txt(if (done == 0) "${labs.size} labs" else "$done of ${labs.size} done", Type.caption, if (done == labs.size) Ink.forest else Ink.ink2)
         }
-        LabGrid(labs, nextLabId, onOpenLab)
+        LabGrid(labs, progress, nextLabId, onOpenLab)
     }
 }
 
@@ -143,13 +155,14 @@ private fun ChapterCard(
     chapter: ProjectInfo,
     number: Int,
     expanded: Boolean,
+    progress: LabProgress,
+    download: Long,
     nextLabId: String?,
     onOpenLab: (String) -> Unit,
     onToggle: () -> Unit
 ) {
     val labs = chapter.labs.sortedBy { it.order }
-    val progress = AppModule.progress
-    val done = labs.count { progress.completed(it.id) }
+    val done = progress.doneIn(labs)
     WorkshopCard(Modifier.fillMaxWidth().animateContentSize(tween(if (Motion.reduced) 0 else 200))) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Dim.row)
@@ -181,7 +194,6 @@ private fun ChapterCard(
                 verticalArrangement = Arrangement.spacedBy(Space.sm)
             ) {
                 Txt(chapter.blurb, Type.caption, Ink.ink2)
-                val download = AppModule.content.downloadSize(chapter.pack)
                 if (download > 0) Txt("${megabytes(download)} download · available offline after download", Type.caption, Ink.muted)
                 // One grouped list with hairlines between rows, rather than a stack of separate pills.
                 val group = RoundedCornerShape(Dim.radiusMd)

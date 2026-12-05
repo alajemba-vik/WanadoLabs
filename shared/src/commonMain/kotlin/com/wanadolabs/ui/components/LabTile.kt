@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.di.AppModule
+import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -62,8 +62,7 @@ fun activityName(activity: String): String = when (activity) {
  * lit so the eye lands on it first.
  */
 @Composable
-fun LabTile(lab: LabInfo, isNext: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
-    val stars = AppModule.progress.stars(lab.id)
+fun LabTile(lab: LabInfo, stars: Int, isNext: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
@@ -113,14 +112,14 @@ fun LabNode(order: Int, done: Boolean, isNext: Boolean, size: Dp = 30.dp) {
 
 /** Lays [LabTile]s out in as many equal columns as fit at [minTile] each. */
 @Composable
-fun LabGrid(labs: List<LabInfo>, nextId: String?, onOpen: (String) -> Unit, modifier: Modifier = Modifier, minTile: Dp = 240.dp) {
+fun LabGrid(labs: List<LabInfo>, progress: LabProgress, nextId: String?, onOpen: (String) -> Unit, modifier: Modifier = Modifier, minTile: Dp = 240.dp) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // Three across at most: lab titles stay on one or two lines, and a chapter of six reads as two even rows.
         val columns = ((maxWidth + Space.md) / (minTile + Space.md)).toInt().coerceIn(1, 3)
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             labs.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                    row.forEach { lab -> LabTile(lab, lab.id == nextId, onOpen, Modifier.weight(1f).fillMaxHeight()) }
+                    row.forEach { lab -> LabTile(lab, progress.stars(lab.id), lab.id == nextId, onOpen, Modifier.weight(1f).fillMaxHeight()) }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }

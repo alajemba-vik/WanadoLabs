@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.di.AppModule
 import com.wanadolabs.navigation.Navigator
 import com.wanadolabs.navigation.Screen
 import com.wanadolabs.ui.components.PushButton
@@ -52,8 +51,10 @@ import com.wanadolabs.ui.screens.account.AccountScreen
 import com.wanadolabs.ui.screens.account.ProfileMode
 import com.wanadolabs.ui.screens.studio.StudioScreen
 import com.wanadolabs.ui.screens.onboarding.OnboardingScreen
-import com.wanadolabs.data.local.PreferencesManager
-import org.koin.compose.koinInject
+import com.wanadolabs.ui.screens.splash.ContentPhase
+import com.wanadolabs.ui.screens.splash.SplashViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 import kotlinx.coroutines.launch
@@ -71,16 +72,8 @@ fun App() {
     // top of it, so going back from a lab lands exactly where the list was left. A page that is popped
     // forgets its state, so opening it again later starts at the top.
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf("loading") }
-    val prefs = koinInject<PreferencesManager>()
-    var onboardingSeen by remember { mutableStateOf(prefs.getString("onboarding.workshop.v1") == "seen") }
-    suspend fun load() { state = "loading"; state = if (AppModule.content.load()) "ready" else "offline" }
-    LaunchedEffect(Unit) {
-        load()
-        // Then, in the background, update packs the person already has so updates never block a mission.
-        if (state == "ready") AppModule.content.updateInstalled()
-    }
+    val splash = koinViewModel<SplashViewModel>()
+    val app by splash.uiState.collectAsStateWithLifecycle()
 
     // Each destination paints edge to edge and insets its own controls.
     BoxWithConstraints(Modifier.fillMaxSize().background(Ink.ink)) {
@@ -95,21 +88,18 @@ fun App() {
       ) {
         PlatformBackHandler(nav.stack.size > 1 && nav.current !is Screen.Lab) { nav.back() }
         // The loading screen fades into the app rather than cutting to it.
-        Crossfade(state, animationSpec = tween(320), label = "app-state") { shown -> when {
-            shown == "loading" -> Box(Modifier.safeScreen(Ink.ink)) { Message("focus", "Setting up the workshop…", "") }
-            shown == "offline" -> Box(Modifier.safeScreen(Ink.ink)) { Message("burned", "Connect once to download your first labs", "After that they work without a connection.", "Try again") { scope.launch { load() } } }
+        val phase = if (app.phase == ContentPhase.READY && !app.onboardingSeen) "onboarding" else app.phase.name
+        Crossfade(phase, animationSpec = tween(320), label = "app-state") { shown -> when (shown) {
+            ContentPhase.LOADING.name -> Box(Modifier.safeScreen(Ink.ink)) { Message("focus", "Setting up the workshop…", "") }
+            ContentPhase.OFFLINE.name -> Box(Modifier.safeScreen(Ink.ink)) { Message("burned", "Connect once to download your first labs", "After that they work without a connection.", "Try again", splash::load) }
             // A first visit earns its way into the product: explain the workshop once, then begin at
             // a real, achievable lab rather than expecting someone to infer the whole model from Home.
-            shown == "ready" && !onboardingSeen -> OnboardingScreen(
+            "onboarding" -> OnboardingScreen(
                 onStartFirstLab = {
-                    prefs.putString("onboarding.workshop.v1", "seen")
-                    onboardingSeen = true
-                    AppModule.content.catalog?.fields?.firstOrNull { it.active }?.labs?.minByOrNull { it.order }?.let { nav.open(Screen.Lab(it.id)) }
+                    splash.finishOnboarding()
+                    app.firstLabId?.let { nav.open(Screen.Lab(it)) }
                 },
-                onExploreWorkshop = {
-                    prefs.putString("onboarding.workshop.v1", "seen")
-                    onboardingSeen = true
-                }
+                onExploreWorkshop = splash::finishOnboarding
             )
             // Screens push in from the right and slide back out when you go back, like the platforms
             // people already know. The covered screen stays opaque, so there is no flash between them.
@@ -149,7 +139,7 @@ fun App() {
               }
               // Desktop: every screen but a lab sits beside the sidebar.
               if (expanded && screen !is Screen.Lab) androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
-                  com.wanadolabs.ui.components.WorkshopSidebar(screen, { nav.goTo(it) })
+                  com.wanadolabs.ui.components.WorkshopSidebar(screen, app.fields, { nav.goTo(it) })
                   com.wanadolabs.ui.components.SidebarDivider()
                   Box(Modifier.weight(1f).fillMaxSize()) { ScreenFor(screen, nav) }
               } else ScreenFor(screen, nav)
@@ -172,7 +162,7 @@ private fun ScreenFor(screen: Screen, nav: Navigator) {
                 )
                 is Screen.Pathway -> PathwayScreen(screen.fieldId, { nav.back() }, { nav.open(Screen.Lab(it)) })
                 is Screen.Lab -> LabScreen(screen.labId, { nav.back() }, { nav.replace(Screen.Lab(it)) })
-                is Screen.Settings -> SettingsScreen { nav.back() }
+                is Screen.Settings -> SettingsScreen(onBack = { nav.back() })
                 is Screen.Studio -> StudioScreen({ nav.back() }, { nav.open(Screen.Lab(it)) }, { nav.open(Screen.Account("signin")) })
                 is Screen.Account -> AccountScreen(
                     onBack = { nav.back() },

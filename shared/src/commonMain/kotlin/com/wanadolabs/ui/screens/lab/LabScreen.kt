@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.screens.lab
 
+import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.ui.components.LocalExpanded
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.fadeIn
@@ -62,7 +63,9 @@ import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.data.repository.PackException
-import com.wanadolabs.di.AppModule
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import com.wanadolabs.ui.bench.BenchView
 import com.wanadolabs.ui.bench.BenchSurface
 import com.wanadolabs.ui.bench.RendererRegistry
@@ -115,72 +118,38 @@ import androidx.compose.runtime.SideEffect
 /** Width of the guide panel on a wide screen; the bench keeps this strip clear. */
 private val DESKTOP_GUIDE_WIDTH = 380.dp
 
-/** Lab ids that start with this are the person's own labs (see UserLabsRepository), not catalog labs. */
-const val USER_LAB_PREFIX = "user:"
-
-/**
- * Fetches everything one lab needs and checks the lab file before it is opened. [onDownload] hears
- * (bytes done, bytes total) while packs that are not on the device yet are downloaded.
- */
-suspend fun loadLab(labId: String, onDownload: (Long, Long) -> Unit = { _, _ -> }): LabViewModel {
-    val content = AppModule.content
-    val info: LabInfo
-    val spec: LabSpec
-    if (labId.startsWith(USER_LAB_PREFIX)) {
-        // A lab the person made in Lab Studio (or a Studio draft being tried out). It uses the same
-        // field, parts and pictures as the bundled labs, so the field's packs must be ready.
-        val mine = AppModule.userLabs.get(labId.removePrefix(USER_LAB_PREFIX)) ?: throw PackException("This lab isn't on this device. Open My labs to sync it.")
-        spec = parseLab(mine.json)
-        info = LabInfo(labId, 0, mine.title, mine.activity, "core", "")
-        val packs = content.catalog?.field(spec.field)?.projects.orEmpty().map { it.pack }.distinct()
-        val total = packs.flatMap { content.missing(it) }.distinctBy { it.id }.sumOf { it.bytes }
-        var base = 0L
-        for (pack in packs) {
-            var last = 0L
-            content.ensure(pack) { done, t -> last = t; onDownload(base + done, total) }
-            base += last
-        }
-    } else {
-        info = content.catalog?.lab(labId) ?: throw PackException("This lab is not in the catalog.")
-        content.ensure(info.pack, onDownload)
-        spec = content.lab(info)
-    }
-    val field = FieldRegistry.get(spec.field) ?: throw PackException("This app version does not include the '${spec.field}' field.")
-    val renderer = RendererRegistry.get(field.id) ?: throw PackException("No renderer for '${field.id}'.")
-    val problems = LabCheck.validate(spec, field)
-    if (problems.isNotEmpty()) throw PackException("This lab file has a problem: ${problems.first()}")
-    val probe = com.wanadolabs.core.lab.LabRunner(spec, field).also { it.start() }
-    val images = HashMap<String, ImageBitmap?>()
-    for (key in renderer.imageKeys(probe.scene)) images[key] = content.image(key.substringBefore('/'), key.substringAfter('/'))
-    return LabViewModel(info, spec, field, renderer, content.reactions(field.id), content.partTexts(field.id), images, AppModule.progress, AppModule.prefs)
-}
 
 @Composable
-fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
+fun LabScreen(
+    labId: String,
+    onBack: () -> Unit,
+    onOpenLab: (String) -> Unit,
+    viewModel: LabViewModel = koinViewModel(key = labId) { parametersOf(labId) }
+) {
     // The bench is dark, so the clock and battery icons above it are drawn light.
     com.wanadolabs.ui.LightSystemBarIcons()
-    var vm by remember(labId) { mutableStateOf<LabViewModel?>(null) }
-    var error by remember(labId) { mutableStateOf("") }
-    var attempt by remember(labId) { mutableStateOf(0) }
-    var done by remember(labId) { mutableStateOf(0L) }
-    var total by remember(labId) { mutableStateOf(0L) }
-    // Leaving the screen cancels this effect, which stops the download; files already saved are kept,
-    // so the next attempt resumes where this one stopped.
-    LaunchedEffect(labId, attempt) {
-        error = ""
-        try { vm = loadLab(labId) { d, t -> done = d; total = t } }
-        catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Exception) { error = e.message ?: "The lab could not be opened." }
-    }
-    val model = vm
-    if (model == null) {
-        PlatformBackHandler(true, onBack)
-        Box(Modifier.fillMaxSize()) {
-            BenchSurface(Modifier.matchParentSize())
-            PreparingLab(error, done, total, onCancel = onBack, onRetry = { attempt++ })
+    when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
+        is LabUiState.Ready -> LabBench(state.session, state.next, viewModel::image, onBack, onOpenLab)
+        else -> {
+            PlatformBackHandler(true, onBack)
+            Box(Modifier.fillMaxSize()) {
+                BenchSurface(Modifier.matchParentSize())
+                val loading = state as? LabUiState.Loading
+                PreparingLab((state as? LabUiState.Failed)?.message.orEmpty(), loading?.done ?: 0L, loading?.total ?: 0L, onCancel = onBack, onRetry = viewModel::retry)
+            }
         }
-        return
     }
+}
+
+/** The lab on the bench, once it has loaded. */
+@Composable
+private fun LabBench(
+    model: LabSession,
+    next: com.wanadolabs.data.model.LabInfo?,
+    loadImage: suspend (String) -> ImageBitmap?,
+    onBack: () -> Unit,
+    onOpenLab: (String) -> Unit
+) {
     LaunchedEffect(model) {
         var last = 0L
         while (true) withFrameNanos { t -> if (last != 0L) model.tick(((t - last) / 1_000_000_000f).coerceAtMost(0.05f)); last = t }
@@ -197,10 +166,6 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
     LaunchedEffect(model, model.warningFeedback) {
         if (model.warningFeedback > 0 && model.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.Reject)
     }
-    // Lab numbers restart in every field, so "next" and "N of M" only make sense within this lab's own field.
-    val isUserLab = model.info.id.startsWith(USER_LAB_PREFIX)
-    val labs = if (isUserLab) emptyList() else AppModule.content.catalog?.field(model.lab.field)?.labs?.sortedBy { it.order }.orEmpty()
-    val next = labs.firstOrNull { it.order > model.info.order }
     var controlsOpen by remember(model) { mutableStateOf(false) }
     var focusWorkshop by remember(model) { mutableStateOf(false) }
     var prompt by remember(model) { mutableStateOf<LabPrompt?>(null) }
@@ -331,7 +296,7 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
         // An inspection is a focused mode, not a card layered beneath the toolbar. It intentionally
         // dims the app chrome as well as the bench, leaving only the subject and its explanation active.
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (model.detailOpen) PartSpotlight(model, safe.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr))
+            if (model.detailOpen) PartSpotlight(model, safe.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), loadImage)
         }
         val sessionPrompt = prompt
         when {
@@ -399,7 +364,7 @@ private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LabTools(vm: LabViewModel, ui: LabUi, instrument: Instrument?, modifier: Modifier = Modifier) {
+private fun LabTools(vm: LabSession, ui: LabUi, instrument: Instrument?, modifier: Modifier = Modifier) {
     FlowRow(
         modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
         horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End),
@@ -442,10 +407,10 @@ private fun CoachOverlay(prompt: CoachPrompt, hasMore: Boolean, advance: () -> U
  * button to dismiss; the camera stays zoomed until the top bar's zoom-out button is used.
  */
 @Composable
-private fun BoxWithConstraintsScope.PartSpotlight(vm: LabViewModel, rackEnd: Dp) {
+private fun BoxWithConstraintsScope.PartSpotlight(vm: LabSession, rackEnd: Dp, loadImage: suspend (String) -> ImageBitmap?) {
     val text = vm.selectedText ?: return
     var cutaway by remember(text.type) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(text.type) { cutaway = if (text.cutaway.isEmpty()) null else AppModule.content.findImage(text.cutaway) }
+    LaunchedEffect(text.type) { cutaway = if (text.cutaway.isEmpty()) null else loadImage(text.cutaway) }
     val shown = remember { Animatable(if (Motion.reduced) 1f else 0f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(260)) }
     val density = LocalDensity.current
@@ -514,7 +479,7 @@ private fun BoxWithConstraintsScope.PartSpotlight(vm: LabViewModel, rackEnd: Dp)
  * the way. On a phone held sideways it lays out in two columns so nothing needs scrolling.
  */
 @Composable
-private fun ResultSheet(vm: LabViewModel, ui: LabUi, onNext: (() -> Unit)?, onBack: () -> Unit) {
+private fun ResultSheet(vm: LabSession, ui: LabUi, onNext: (() -> Unit)?, onBack: () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val still = Motion.reduced

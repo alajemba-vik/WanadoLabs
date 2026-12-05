@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.screens.home
 
+import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.ui.components.LocalCompact
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -42,7 +43,9 @@ import com.wanadolabs.AppConfig
 import com.wanadolabs.data.isWeb
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.di.AppModule
+import com.wanadolabs.data.model.LabProgress
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
 import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
@@ -77,23 +80,23 @@ fun HomeScreen(
     onOpenLab: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenProfile: (String) -> Unit,
-    onOpenStudio: () -> Unit
+    onOpenStudio: () -> Unit,
+    viewModel: HomeViewModel = koinViewModel()
 ) {
-    val fields = AppModule.content.catalog?.fields.orEmpty().filter { it.active }
-    val progress = AppModule.progress
-    val next = fields.firstNotNullOfOrNull { field ->
-        field.labs.sortedBy { it.order }.firstOrNull { !progress.completed(it.id) }?.let { field to it }
-    }
-    val signedIn = AppModule.auth.signedIn
-    LaunchedEffect(AppModule.auth.account?.uid) { if (signedIn) AppModule.userLabs.refresh() }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Coming back from a lab: show the stars just earned and the new next lab.
+    LaunchedEffect(Unit) { viewModel.refresh() }
+    val fields = state.fields
+    val progress = state.progress
+    val next = state.next
 
     val wide = LocalExpanded.current
     // Lab Studio works on every device now, so My labs (and the way into Studio) is always on Home.
     val showMyLabs = true
     // Desktop: progress and My labs live in the right-hand rail, the sidebar carries the name and profile.
     WorkshopPage(aside = if (wide) ({
-        ProgressStats()
-        if (showMyLabs) MyLabs(onOpenLab, { onOpenProfile("signin") }, onOpenStudio, inRail = true)
+        ProgressStats(state.journey, state.totalLabs)
+        if (showMyLabs) MyLabs(state, onOpenLab, { onOpenProfile("signin") }, onOpenStudio, inRail = true)
     }) else null) {
         if (!wide) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             com.wanadolabs.ui.components.BrandLockup(Modifier.weight(1f))
@@ -103,7 +106,7 @@ fun HomeScreen(
             )
         }
         next?.let { (field, lab) ->
-            FeaturedBuild(field, lab, onOpenLab)
+            FeaturedBuild(field, lab, progress, onOpenLab)
         } ?: if (fields.any { it.labs.isNotEmpty() }) {
             WorkshopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -117,20 +120,20 @@ fun HomeScreen(
         }
         // On a wide screen the chapter you are in is laid out as cards, so Home shows the road ahead
         // instead of one hero and a lot of empty paper.
-        if (wide) next?.let { (field, lab) -> CurrentChapter(field, lab, onOpenLab) }
+        if (wide) next?.let { (field, lab) -> CurrentChapter(field, lab, progress, onOpenLab) }
         if (fields.isNotEmpty()) {
             Txt("Workshops", Type.displayLg)
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (wide && maxWidth >= 640.dp) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-                        fields.forEach { field -> WorkshopShowcase(field, Modifier.weight(1f).fillMaxHeight()) { onOpenField(field.id) } }
+                        fields.forEach { field -> WorkshopShowcase(field, progress.doneIn(field.labs), Modifier.weight(1f).fillMaxHeight()) { onOpenField(field.id) } }
                     }
                 } else if (maxWidth >= 640.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                         fields.chunked(2).forEach { pair ->
                             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                                 pair.forEach { field ->
-                                    BenchTile(field, Modifier.weight(1f)) { onOpenField(field.id) }
+                                    BenchTile(field, progress.doneIn(field.labs), Modifier.weight(1f)) { onOpenField(field.id) }
                                 }
                                 if (pair.size == 1) Box(Modifier.weight(1f))
                             }
@@ -142,27 +145,27 @@ fun HomeScreen(
                     // two titles would become less legible than the discovery action above them.
                     if (maxWidth < 320.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                            fields.forEach { field -> BenchTile(field, Modifier.fillMaxWidth()) { onOpenField(field.id) } }
+                            fields.forEach { field -> BenchTile(field, progress.doneIn(field.labs), Modifier.fillMaxWidth()) { onOpenField(field.id) } }
                         }
                     } else {
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                            fields.forEach { field -> WorkshopCompactCard(field, Modifier.weight(1f).fillMaxHeight()) { onOpenField(field.id) } }
+                            fields.forEach { field -> WorkshopCompactCard(field, progress.doneIn(field.labs), Modifier.weight(1f).fillMaxHeight()) { onOpenField(field.id) } }
                         }
                     }
                 }
             }
         }
-        if (showMyLabs && !wide) MyLabs(onOpenLab, { onOpenProfile("signin") }, onOpenStudio)
+        if (showMyLabs && !wide) MyLabs(state, onOpenLab, { onOpenProfile("signin") }, onOpenStudio)
     }
 }
 
 @Composable
-private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, onOpenLab: (String) -> Unit) {
+private fun FeaturedBuild(field: FieldInfo, lab: LabInfo, progress: LabProgress, onOpenLab: (String) -> Unit) {
     val look = BenchLook.forField(field.id)
     // The approved Electronics hero is a lilac studio scene. Workshop colours still distinguish the
     // catalogue cards below it, but should not turn this primary discovery moment honey-coloured.
     val heroTint = if (field.id == "electronics") Ink.brandLight else look.tint
-    val upAfter = field.labs.sortedBy { it.order }.firstOrNull { it.order > lab.order && !AppModule.progress.completed(it.id) }
+    val upAfter = field.labs.sortedBy { it.order }.firstOrNull { it.order > lab.order && !progress.completed(it.id) }
     // Home has one unmistakable destination. The following lab is a quiet preview, not a stack of
     // pretend cards behind it — that made the hero read as a thick, decorative base on a phone.
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -232,12 +235,12 @@ private fun FeaturedCopy(field: FieldInfo, lab: LabInfo, modifier: Modifier, sho
 }
 
 @Composable
-private fun CurrentChapter(field: FieldInfo, lab: LabInfo, onOpenLab: (String) -> Unit) {
+private fun CurrentChapter(field: FieldInfo, lab: LabInfo, progress: LabProgress, onOpenLab: (String) -> Unit) {
     val chapters = field.projects
     val index = chapters.indexOfFirst { c -> c.labs.any { it.id == lab.id } }
     val chapter = chapters.getOrNull(index) ?: return
     val labs = chapter.labs.sortedBy { it.order }
-    val done = labs.count { AppModule.progress.completed(it.id) }
+    val done = progress.doneIn(labs)
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
@@ -246,13 +249,13 @@ private fun CurrentChapter(field: FieldInfo, lab: LabInfo, onOpenLab: (String) -
             }
             Txt("$done of ${labs.size} done", Type.caption, Ink.ink2)
         }
-        LabGrid(labs, lab.id, onOpenLab)
+        LabGrid(labs, progress, lab.id, onOpenLab)
     }
 }
 
 /** A workshop as a large card for wide screens: its object big on its tint, then what it teaches. */
 @Composable
-private fun WorkshopShowcase(field: FieldInfo, modifier: Modifier, onClick: () -> Unit) {
+private fun WorkshopShowcase(field: FieldInfo, done: Int, modifier: Modifier, onClick: () -> Unit) {
     val look = BenchLook.forField(field.id)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -277,8 +280,7 @@ private fun WorkshopShowcase(field: FieldInfo, modifier: Modifier, onClick: () -
                 }
                 Txt(field.blurb, Type.body, Ink.ink2)
                 Txt("${field.projects.size} chapters · ${field.labs.size} labs", Type.caption, Ink.muted)
-                val count = field.labs.count { AppModule.progress.completed(it.id) }
-                BenchProgress(count, field.labs.size, Modifier.fillMaxWidth().padding(top = Space.xs))
+                BenchProgress(done, field.labs.size, Modifier.fillMaxWidth().padding(top = Space.xs))
             }
         }
     }
@@ -286,10 +288,8 @@ private fun WorkshopShowcase(field: FieldInfo, modifier: Modifier, onClick: () -
 
 /** Phone-sized workshop cards preserve the illustrated two-column discovery moment from the approved home. */
 @Composable
-private fun WorkshopCompactCard(field: FieldInfo, modifier: Modifier, onClick: () -> Unit) {
+private fun WorkshopCompactCard(field: FieldInfo, done: Int, modifier: Modifier, onClick: () -> Unit) {
     val look = BenchLook.forField(field.id)
-    val progress = AppModule.progress
-    val done = field.labs.count { progress.completed(it.id) }
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
@@ -315,7 +315,7 @@ private fun WorkshopCompactCard(field: FieldInfo, modifier: Modifier, onClick: (
 }
 
 @Composable
-private fun BenchTile(field: FieldInfo, modifier: Modifier, onClick: () -> Unit) {
+private fun BenchTile(field: FieldInfo, done: Int, modifier: Modifier, onClick: () -> Unit) {
     val look = BenchLook.forField(field.id)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -349,11 +349,10 @@ private fun BenchTile(field: FieldInfo, modifier: Modifier, onClick: () -> Unit)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Txt(look.nameForDisplay, Type.title)
-                val count = field.labs.count { AppModule.progress.completed(it.id) }
                 // Progress earns space on every device. It gives the catalogue a useful visual
                 // rhythm and means the learner does not have to parse a fraction to feel progress.
                 if (!LocalExpanded.current) Txt("${field.projects.size} chapters · ${field.labs.size} labs", Type.caption, Ink.ink2)
-                BenchProgress(count, field.labs.size, Modifier.fillMaxWidth().padding(top = Space.xs))
+                BenchProgress(done, field.labs.size, Modifier.fillMaxWidth().padding(top = Space.xs))
             }
             GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.forest)
         }
@@ -361,9 +360,8 @@ private fun BenchTile(field: FieldInfo, modifier: Modifier, onClick: () -> Unit)
 }
 
 @Composable
-private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStudio: () -> Unit, inRail: Boolean = false) {
-    val repo = AppModule.userLabs
-    val signedIn = AppModule.auth.signedIn
+private fun MyLabs(state: HomeUiState, onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStudio: () -> Unit, inRail: Boolean = false) {
+    val signedIn = state.signedIn
     // A heading like "Workshops" above it, then the labs as tiles of their own: made labs are labs too.
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         Txt("My labs", if (inRail) Type.title else Type.displayLg)
@@ -383,16 +381,16 @@ private fun MyLabs(onOpenLab: (String) -> Unit, onSignIn: () -> Unit, onOpenStud
                     }
                 }
             }
-            repo.labs.isEmpty() -> WorkshopCard(Modifier.fillMaxWidth()) {
+            state.myLabs.isEmpty() -> WorkshopCard(Modifier.fillMaxWidth()) {
                 Txt(
-                    if (repo.syncing) "Loading your saved labs…" else "Labs you save in Lab Studio will appear here.",
+                    if (state.myLabsSyncing) "Loading your saved labs…" else "Labs you save in Lab Studio will appear here.",
                     Type.body, Ink.ink2, Modifier.padding(Space.lg)
                 )
             }
-            else -> repo.labs.forEach { lab -> SavedLabTile(lab, onOpenLab) }
+            else -> state.myLabs.forEach { lab -> SavedLabTile(lab, state.progress.stars(USER_LAB_PREFIX + lab.id), onOpenLab) }
         }
         // Home's one primary action is the next lab, so the way into Studio is a quiet button.
         if (signedIn) QuietButton("Open Lab Studio", onOpenStudio, Modifier.fillMaxWidth())
-        if (repo.error.isNotEmpty()) Txt(repo.error, Type.caption, Ink.brandDark)
+        if (state.myLabsError.isNotEmpty()) Txt(state.myLabsError, Type.caption, Ink.brandDark)
     }
 }

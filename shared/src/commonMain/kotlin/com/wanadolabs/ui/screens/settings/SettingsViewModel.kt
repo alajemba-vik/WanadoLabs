@@ -1,0 +1,49 @@
+package com.wanadolabs.ui.screens.settings
+
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.wanadolabs.data.repository.AuthRepository
+import com.wanadolabs.data.repository.ProgressRepository
+import com.wanadolabs.data.repository.UserLabsRepository
+import com.wanadolabs.ui.theme.Motion
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class SettingsUiState(
+    val puffPuffOn: Boolean = true,
+    val walkthroughsOn: Boolean = true,
+    val hapticsOn: Boolean = true,
+    val namesOn: Boolean = false,
+    val reduceMotion: Boolean = false,
+    /** The signed-in account's email, or null when nobody is signed in. */
+    val signedInAs: String? = null
+)
+
+/** The learner's preferences for coaching, the bench and motion, and their account. */
+class SettingsViewModel(
+    private val progress: ProgressRepository,
+    private val auth: AuthRepository,
+    private val userLabs: UserLabsRepository
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(
+        SettingsUiState(progress.puffPuffOn, progress.walkthroughsOn, progress.hapticsOn, progress.namesOn, Motion.reduced)
+    )
+    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch { snapshotFlow { auth.account?.email }.collect { email -> _uiState.update { it.copy(signedInAs = email) } } }
+    }
+
+    fun togglePuffPuff() { progress.puffPuffOn = !progress.puffPuffOn; _uiState.update { it.copy(puffPuffOn = progress.puffPuffOn) } }
+    fun toggleWalkthroughs() { progress.walkthroughsOn = !progress.walkthroughsOn; _uiState.update { it.copy(walkthroughsOn = progress.walkthroughsOn) } }
+    fun toggleHaptics() { progress.hapticsOn = !progress.hapticsOn; _uiState.update { it.copy(hapticsOn = progress.hapticsOn) } }
+    fun toggleNames() { progress.namesOn = !progress.namesOn; _uiState.update { it.copy(namesOn = progress.namesOn) } }
+    fun toggleReduceMotion() { Motion.reduce(!Motion.reduced); _uiState.update { it.copy(reduceMotion = Motion.reduced) } }
+
+    /** Signs out and forgets the device copy of the person's labs. */
+    fun signOut() { auth.signOut(); userLabs.clear() }
+}

@@ -37,7 +37,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.isWeb
-import com.wanadolabs.di.AppModule
+import com.wanadolabs.data.model.FieldInfo
+import com.wanadolabs.data.model.LabProgress
+import com.wanadolabs.data.model.USER_LAB_PREFIX
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
@@ -94,9 +98,16 @@ enum class ProfileMode { OVERVIEW, SIGN_UP, SIGN_IN }
  * the gear at the top right.
  */
 @Composable
-fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileMode = ProfileMode.OVERVIEW, onOpenLab: (String) -> Unit = {}) {
-    val auth = AppModule.auth
-    val account = auth.account
+fun AccountScreen(
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
+    mode: ProfileMode = ProfileMode.OVERVIEW,
+    onOpenLab: (String) -> Unit = {},
+    viewModel: AccountViewModel = koinViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refresh() }
+    val account = state.account
     var form by remember(account) { mutableStateOf(if (account == null) mode else ProfileMode.OVERVIEW) }
     val wide = LocalExpanded.current
     // Desktop and a phone held sideways: progress sits in the rail. On the desktop Settings is in the sidebar.
@@ -111,7 +122,7 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
                 )
             }
         },
-        aside = if (rail && (account != null || form == ProfileMode.OVERVIEW)) ({ ProgressStats() }) else null,
+        aside = if (rail && (account != null || form == ProfileMode.OVERVIEW)) ({ ProgressStats(state.journey, state.totalLabs) }) else null,
     ) {
         if (account != null || form == ProfileMode.OVERVIEW) {
         WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.surfaceMuted) {
@@ -123,18 +134,16 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
                 }
             }
         }
-        if (!rail) ProgressStats()
-        if (AppModule.content.catalog?.fields.orEmpty().any { field -> field.labs.any { AppModule.progress.completed(it.id) } }) {
-            WorkshopsProgress()
-        }
+        if (!rail) ProgressStats(state.journey, state.totalLabs)
+        if (state.journey.labsDone > 0) WorkshopsProgress(state.fields, state.journey)
         }
         when {
             account != null -> {
-                val labs = AppModule.userLabs.labs
+                val labs = state.myLabs
                 // The same tiles as Home: a made lab is a lab, and here it opens like one.
                 Txt("My labs", Type.title, modifier = Modifier.padding(top = Space.sm))
                 if (labs.isEmpty()) Card { Txt("Labs you save in Lab Studio will appear here.", Type.body, Ink.ink2) }
-                else labs.forEach { SavedLabTile(it, onOpenLab) }
+                else labs.forEach { SavedLabTile(it, state.progress.stars(USER_LAB_PREFIX + it.id), onOpenLab) }
             }
             AppConfig.accountsEnabled -> {
                 // The account choice and form occupy the same place in the page. A short lift and settle
@@ -164,7 +173,7 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
                         }
                     } else {
                         SignInForm(
-                            shown == ProfileMode.SIGN_UP,
+                            shown == ProfileMode.SIGN_UP, state, viewModel,
                             onSwitch = { form = it },
                             onClose = { form = ProfileMode.OVERVIEW },
                             onDone = { form = ProfileMode.OVERVIEW }
@@ -218,11 +227,9 @@ private fun hueRotation(degrees: Float): androidx.compose.ui.graphics.ColorMatri
 
 /** Progress kept on this device: builds, XP, stars and streak. Shared by Profile and Home's desktop rail. */
 @Composable
-fun ProgressStats() {
-    val progress = AppModule.progress
-    val ids = AppModule.content.catalog?.fields.orEmpty().flatMap { it.labs }.map { it.id }
-    val xp = progress.xp(ids)
-    val builds = ids.count { progress.completed(it) }
+fun ProgressStats(progress: LabProgress, totalLabs: Int) {
+    val xp = progress.xp
+    val builds = progress.labsDone
     if (builds == 0 && xp == 0) {
         // Four tiles of zeros read as a report card before anything has happened. Until the first
         // build, show what's ahead instead.
@@ -249,14 +256,14 @@ fun ProgressStats() {
     WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.brandLight) {
         Column(Modifier.fillMaxWidth().padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Txt("Your learning journey", Type.caption, Ink.brandDark)
-            Txt("$builds of ${ids.size}", Type.displayXl)
+            Txt("$builds of $totalLabs", Type.displayXl)
             Txt("Labs completed", Type.body, Ink.ink2)
-            WorkshopProgress(builds.toFloat() / ids.size.coerceAtLeast(1), Modifier.fillMaxWidth())
+            WorkshopProgress(builds.toFloat() / totalLabs.coerceAtLeast(1), Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
                 Column(Modifier.weight(1f)) { Txt("$xp XP", Type.title); Txt("Experience", Type.caption, Ink.ink2) }
-                Column(Modifier.weight(1f)) { Txt("${ids.sumOf { progress.stars(it) }} stars", Type.title); Txt("Achievements", Type.caption, Ink.ink2) }
+                Column(Modifier.weight(1f)) { Txt("${progress.totalStars} stars", Type.title); Txt("Achievements", Type.caption, Ink.ink2) }
             }
-            val streak = progress.streak()
+            val streak = progress.streak
             if (streak > 0) Txt("$streak-day streak", Type.caption, Ink.brandDark)
         }
     }
@@ -264,10 +271,8 @@ fun ProgressStats() {
 
 /** How far the learner is in each workshop, with the stars earned there. */
 @Composable
-private fun WorkshopsProgress() {
-    val fields = AppModule.content.catalog?.fields.orEmpty().filter { it.active && it.labs.isNotEmpty() }
+private fun WorkshopsProgress(fields: List<FieldInfo>, progress: LabProgress) {
     if (fields.isEmpty()) return
-    val progress = AppModule.progress
     var open by remember { mutableStateOf(false) }
     // One card: a header row that opens and closes it, then one row per workshop below hairlines.
     WorkshopCard(Modifier.fillMaxWidth()) {
@@ -284,7 +289,7 @@ private fun WorkshopsProgress() {
         }
         if (open) fields.forEach { field ->
             val look = BenchLook.forField(field.id)
-            val done = field.labs.count { progress.completed(it.id) }
+            val done = progress.doneIn(field.labs)
             val stars = field.labs.sumOf { progress.stars(it.id) }
             Box(Modifier.fillMaxWidth().padding(start = Space.rowH).height(Border.hairline).background(Ink.line.copy(alpha = .6f)))
             Row(
@@ -324,30 +329,20 @@ private fun Stat(icon: Glyph, value: String, label: String, accent: androidx.com
 }
 
 @Composable
-private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onClose: () -> Unit, onDone: () -> Unit) {
-    val auth = AppModule.auth
-    val scope = rememberCoroutineScope()
+private fun SignInForm(
+    signUp: Boolean, state: AccountUiState, viewModel: AccountViewModel,
+    onSwitch: (ProfileMode) -> Unit, onClose: () -> Unit, onDone: () -> Unit
+) {
+    // What is typed stays in the form; the result of sending it comes from the ViewModel.
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
-    var good by remember { mutableStateOf(false) }
-
-    fun submit() {
-        if (busy) return
-        if (email.isBlank() || password.isBlank()) { message = "Enter your email and a password."; good = false; return }
-        if (signUp && password.length < 6) { message = "Your password needs at least 6 characters."; good = false; return }
-        busy = true; message = ""
-        scope.launch {
-            try {
-                if (signUp) auth.signUp(name, email, password) else auth.signIn(email, password)
-                AppModule.userLabs.refresh()
-                onDone()
-            } catch (e: Exception) { message = e.message ?: "Something went wrong."; good = false }
-            busy = false
-        }
-    }
+    val busy = state.formBusy
+    val message = state.formMessage
+    val good = state.formMessageIsGood
+    // Signing in replaces the form with the profile.
+    androidx.compose.runtime.LaunchedEffect(state.account) { if (state.account != null) onDone() }
+    fun submit() = viewModel.submit(signUp, name, email, password)
 
     Card {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -358,9 +353,9 @@ private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onClose
             )
         }
         Txt(if (signUp) "Save and revisit your own experiments." else "Sign in to find your saved labs.", Type.caption, Ink.ink2)
-        AccountModeSwitch(signUp, onSwitch, Modifier.fillMaxWidth()) { message = "" }
+        AccountModeSwitch(signUp, onSwitch, Modifier.fillMaxWidth(), viewModel::clearFormMessage)
         if (signUp) TextInput("Your name (optional)", name, { name = it }, Modifier.fillMaxWidth(), placeholder = "What should Puff-Puff call you?")
-        TextInput("Email", email, { email = it; if (!good) message = "" }, Modifier.fillMaxWidth(), email = true, placeholder = "you@example.com")
+        TextInput("Email", email, { email = it; if (!good) viewModel.clearFormMessage() }, Modifier.fillMaxWidth(), email = true, placeholder = "you@example.com")
         TextInput(
             "Password", password, { password = it }, Modifier.fillMaxWidth(), password = true,
             placeholder = if (signUp) "At least 6 characters" else "Enter your password",
@@ -368,10 +363,7 @@ private fun SignInForm(signUp: Boolean, onSwitch: (ProfileMode) -> Unit, onClose
         )
         if (!signUp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Txt("Forgot your password?", Type.caption, Ink.electricDark, Modifier.clip(RoundedCornerShape(Dim.radiusSm)).clickable {
-                if (email.isBlank()) { message = "Type your email above first."; good = false; return@clickable }
-                scope.launch {
-                    message = try { auth.sendPasswordReset(email); good = true; "We sent a reset link to $email." } catch (e: Exception) { good = false; e.message ?: "Could not send the email." }
-                }
+                viewModel.sendPasswordReset(email)
             }.padding(Space.xs))
         }
         if (message.isNotEmpty()) Txt(message, Type.caption, if (good) Ink.mintDark else Ink.bad)

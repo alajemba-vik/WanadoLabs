@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.components
 
+import com.wanadolabs.data.model.USER_LAB_PREFIX
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,8 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.UserLab
-import com.wanadolabs.di.AppModule
-import com.wanadolabs.ui.screens.lab.USER_LAB_PREFIX
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -36,7 +35,7 @@ import com.wanadolabs.ui.theme.Type
  * like any other, so it should look like one rather than a line of text in a list.
  */
 @Composable
-fun SavedLabTile(lab: UserLab, onOpenLab: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SavedLabTile(lab: UserLab, stars: Int, onOpenLab: (String) -> Unit, modifier: Modifier = Modifier) {
     val look = BenchLook.forField(lab.field)
     val id = USER_LAB_PREFIX + lab.id
     WorkshopCard(modifier.fillMaxWidth()) {
@@ -55,7 +54,7 @@ fun SavedLabTile(lab: UserLab, onOpenLab: (String) -> Unit, modifier: Modifier =
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 Txt(lab.title, Type.bodyStrong, maxLines = 2)
                 Txt(lab.blurb.ifBlank { "${look.nameForDisplay} · Lab Studio" }, Type.caption, Ink.ink2, maxLines = 2)
-                StarRow(AppModule.progress.stars(id), 14.dp, Modifier.padding(top = Space.xxs))
+                StarRow(stars, 14.dp, Modifier.padding(top = Space.xxs))
             }
             GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.forest)
         }
