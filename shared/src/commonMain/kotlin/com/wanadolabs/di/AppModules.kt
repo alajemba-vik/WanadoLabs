@@ -31,7 +31,6 @@ import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.screens.studio.StudioViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.singleOf
-import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -39,7 +38,7 @@ import org.koin.mp.KoinPlatformTools
 
 val dataModule = module {
     singleOf(::PreferencesManager)
-    single { createHttpClient() }
+    singleOf(::createHttpClient)
     single<ContentRepository> {
         // Packs come from the server when one is configured; the copy bundled with the app is the
         // fallback.
@@ -48,9 +47,13 @@ val dataModule = module {
             else RemotePackSource(BuildKonfig.PACKS_BASE_URL, get())
         ContentRepositoryImpl(remote, BundledPackSource(), get())
     }
+    // Its second parameter, the day, has a default the app uses; tests pass their own.
     single<ProgressRepository> { ProgressRepositoryImpl(get()) }
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     singleOf(::UserLabsRepositoryImpl) bind UserLabsRepository::class
+}
+
+val studioModule = module {
     singleOf(::AiClient)
     singleOf(::LabAuthor)
     // Lab Studio's conversation outlives its screen, so a draft can be tried on the bench and
@@ -61,10 +64,10 @@ val dataModule = module {
 val viewModelModule = module {
     viewModelOf(::SplashViewModel)
     viewModelOf(::HomeViewModel)
-    // Screens that show one workshop or one lab get its id as a parameter: koinViewModel {
-    // parametersOf(id) }.
-    viewModel { (fieldId: String) -> PathwayViewModel(fieldId, get(), get()) }
-    viewModel { (labId: String) -> LabViewModel(labId, get(), get(), get(), get()) }
+    // Screens that show one workshop or one lab pass its id: koinViewModel { parametersOf(id) }.
+    // Koin fills that String constructor parameter from the parameters.
+    viewModelOf(::PathwayViewModel)
+    viewModelOf(::LabViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::AccountViewModel)
     viewModelOf(::StudioViewModel)
@@ -86,5 +89,5 @@ fun initKoin() {
     // An Android activity is created again on rotation; Koin is started only the first time.
     if (KoinPlatformTools.defaultContext().getOrNull() != null) return
     registerFields()
-    startKoin { modules(platformModule, dataModule, viewModelModule) }
+    startKoin { modules(platformModule, dataModule, studioModule, viewModelModule) }
 }
