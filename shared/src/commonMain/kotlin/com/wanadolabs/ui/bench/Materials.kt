@@ -21,8 +21,8 @@ import com.wanadolabs.ui.theme.Fonts
 /**
  * Shared shading for everything on the bench. There is one light, above and to the upper left, so
  * every part on every field is lit the same way: highlights on the upper-left edges, shade on the
- * lower right, and shadows falling down and to the right. Sizes are in pixels; `s` is pixels per
- * millimetre.
+ * lower right, and shadows falling down and to the right. Sizes are in pixels; `pxPerMm` is pixels
+ * per millimetre.
  */
 object Light {
     /** How far a shadow falls, per millimetre of height above the mat. */
@@ -86,11 +86,11 @@ fun DrawScope.softShadow(
     size: Size,
     radius: Float,
     height: Float,
-    s: Float,
+    pxPerMm: Float,
     strength: Float = 1f,
 ) {
-    val off = Offset(Light.SHADOW_X * height * s, Light.SHADOW_Y * height * s)
-    val spread = 0.30f * height * s
+    val off = Offset(Light.SHADOW_X * height * pxPerMm, Light.SHADOW_Y * height * pxPerMm)
+    val spread = 0.30f * height * pxPerMm
     // Many faint layers, each a little larger, sum to a smooth falloff without visible steps.
     val layers = 12
     for (i in 0 until layers) {
@@ -112,11 +112,12 @@ fun DrawScope.softShadowOval(
     rx: Float,
     ry: Float,
     height: Float,
-    s: Float,
+    pxPerMm: Float,
     strength: Float = 1f,
 ) {
-    val shadowCenter = center + Offset(Light.SHADOW_X * height * s, Light.SHADOW_Y * height * s)
-    val blur = 0.6f * height * s
+    val shadowCenter =
+        center + Offset(Light.SHADOW_X * height * pxPerMm, Light.SHADOW_Y * height * pxPerMm)
+    val blur = 0.6f * height * pxPerMm
     drawOval(
         Brush.radialGradient(
             listOf(Color.Black.copy(alpha = 0.34f * strength), Color.Black.copy(alpha = 0f)),
@@ -132,8 +133,8 @@ fun DrawScope.softShadowOval(
  * A round, insulated wire or tube along [path]: a darker rim, the coloured body, and a thin
  * highlight on the side facing the light, over a shadow on the mat below it.
  */
-fun DrawScope.tube(path: Path, color: Color, width: Float, s: Float, lift: Float = 1.2f) {
-    translate(Light.SHADOW_X * lift * s, Light.SHADOW_Y * lift * s) {
+fun DrawScope.tube(path: Path, color: Color, width: Float, pxPerMm: Float, lift: Float = 1.2f) {
+    translate(Light.SHADOW_X * lift * pxPerMm, Light.SHADOW_Y * lift * pxPerMm) {
         drawPath(path, Color.Black.copy(alpha = 0.20f), style = roundStroke(width * 1.15f))
     }
     drawPath(path, color.shade(0.38f), style = roundStroke(width))
@@ -152,7 +153,7 @@ fun DrawScope.tube(
     to: Offset,
     color: Color,
     width: Float,
-    s: Float,
+    pxPerMm: Float,
     lift: Float = 0.6f,
 ) =
     tube(
@@ -162,7 +163,7 @@ fun DrawScope.tube(
         },
         color,
         width,
-        s,
+        pxPerMm,
         lift,
     )
 

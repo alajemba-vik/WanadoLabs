@@ -50,7 +50,7 @@ class Camera {
     ) {
         if (width <= 0 || height <= 0) return
         targetScale =
-            min((width - 2 * pad) / rect.w.toFloat(), (height - 2 * pad) / rect.h.toFloat())
+            scaleToFit(rect, width, height, pad)
                 .coerceIn(MIN_SCALE, maxOf(MIN_SCALE, minOf(cap, MAX_SCALE)))
         targetCx = (rect.x + rect.w / 2).toFloat()
         targetCy = (rect.y + rect.h / 2).toFloat()
@@ -71,13 +71,15 @@ class Camera {
         snap: Boolean = false,
     ) {
         if (width <= 0 || height <= 0) return
-        targetScale =
-            min((width - 2 * pad) / rect.w.toFloat(), (height - 2 * pad) / rect.h.toFloat())
-                .coerceIn(MIN_SCALE, MAX_SCALE)
+        targetScale = scaleToFit(rect, width, height, pad).coerceIn(MIN_SCALE, MAX_SCALE)
         targetCx = (rect.x + rect.w / 2).toFloat() - ((left + width / 2) - ox) / targetScale
         targetCy = (rect.y + rect.h / 2).toFloat() - ((top + height / 2) - oy) / targetScale
         if (snap) jumpToTarget()
     }
+
+    /** The scale at which [rect] fills a view [width] by [height] pixels, less [pad] round it. */
+    private fun scaleToFit(rect: RectMm, width: Float, height: Float, pad: Float): Float =
+        min((width - 2 * pad) / rect.w.toFloat(), (height - 2 * pad) / rect.h.toFloat())
 
     /**
      * Zooms smoothly by [factor] around the middle of the view, for the zoom buttons and keyboard.

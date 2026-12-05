@@ -16,14 +16,34 @@ private const val TRAY_SCALE_CAP = 4.4f
 /** How quickly a loose lead end catches up with where it should be, per second. */
 private const val TRAIL_RATE = 9f
 
+/** The longest frame (seconds) a lead end's catching up is worked out over, so it never leaps. */
+private const val TRAIL_STEP_CAP = .1f
+
 /**
- * One part as it appears right now: where each connector is on screen, at what scale, and its
- * outline.
+ * A lead dangling from the end in the hand: how much of its length shows across and down, and how
+ * far (mm) it sags below the hand.
+ */
+private const val DANGLE_ACROSS = .6
+private const val DANGLE_DOWN = .4
+private const val DANGLE_SAG_MM = 10f
+
+/**
+ * The room (dp) a drawer leaves round its part: across and along an upright organiser, and along
+ * and across one at the bottom, where the printed name takes the lower strip.
+ */
+private const val UPRIGHT_ROOM_ACROSS = 24
+private const val UPRIGHT_ROOM_ALONG = 36
+private const val BOTTOM_ROOM_ALONG = 16
+private const val BOTTOM_ROOM_ACROSS = 38
+
+/**
+ * One part as it appears right now: where each connector is on screen, at what scale ([pxPerMm],
+ * pixels per millimetre), and its outline.
  */
 class PartView(
     val part: Part,
     val pins: Map<String, Offset>,
-    val s: Float,
+    val pxPerMm: Float,
     val inTray: Boolean,
     val bounds: Rect,
 )
@@ -32,24 +52,29 @@ class PartView(
  * Works out where every part is on screen: in a socket, resting, in the tray, or following the
  * pointer.
  */
-internal fun buildViews(vm: LabSession, tray: Tray, dp: Float, drag: DragState): List<PartView> {
-    val inTray = homes(vm)
+internal fun buildViews(
+    session: LabSession,
+    tray: Tray,
+    dp: Float,
+    drag: DragState,
+): List<PartView> {
+    val inTray = homes(session)
     openAtFirstFullDrawer(drag, tray, inTray)
     drag.trayScroll = drag.trayScroll.coerceIn(0f, tray.maxScroll(inTray.size))
     // Loose lead ends move like real wire: they lag behind and settle rather than teleporting.
-    val elapsed = if (drag.trailTime < 0f) 0f else (vm.time - drag.trailTime).coerceIn(0f, .1f)
-    drag.trailTime = vm.time
+    val elapsed = drag.trailTime?.let { (session.time - it).coerceIn(0f, TRAIL_STEP_CAP) } ?: 0f
+    drag.trailTime = session.time
     val follow = if (Motion.reduced) 1f else 1f - exp(-elapsed * TRAIL_RATE)
     val carrying = drag.moved && !drag.trayScrolling
     val views = ArrayList<PartView>()
-    for (part in vm.runner.scene.parts) {
+    for (part in session.runner.scene.parts) {
         val heldWhole = (drag.grab as? Grab.Whole)?.takeIf { carrying && it.part === part }
         val heldLead = (drag.grab as? Grab.Pin)?.takeIf { carrying && it.part === part }
         val view =
             when {
-                heldWhole != null -> wholeInHand(vm, part, heldWhole, drag) ?: continue
-                part.inTray && heldLead == null -> inDrawer(vm, part, tray, dp, drag, inTray)
-                else -> onBench(vm, part, heldLead, drag, follow)
+                heldWhole != null -> wholeInHand(session, part, heldWhole, drag) ?: continue
+                part.inTray && heldLead == null -> inDrawer(session, part, tray, dp, drag, inTray)
+                else -> onBench(session, part, heldLead, drag, follow)
             }
         views.add(view)
     }
@@ -66,13 +91,13 @@ private fun openAtFirstFullDrawer(drag: DragState, tray: Tray, homes: List<Part>
 
 /** A one-piece part carried by [held]: its shape hangs off the finger, slightly enlarged. */
 private fun wholeInHand(
-    vm: LabSession,
+    session: LabSession,
     part: Part,
     held: Grab.Whole,
     drag: DragState,
 ): PartView? {
-    val cam = vm.camera
-    val natural = vm.renderer.naturalPins(part)
+    val cam = session.camera
+    val natural = session.renderer.naturalPins(part)
     val anchor = natural[held.anchorPin] ?: return null
     val origin = drag.pos + held.anchorOffset
     val scale = cam.scale * LIFTED
@@ -83,12 +108,18 @@ private fun wholeInHand(
     // Remember where the ends are in the hand, so on release they settle from here, not from where
     // they lay before.
     for ((name, at) in pins) drag.trail[trailKey(part, name)] = at
-    return PartView(part, pins, scale, false, vm.renderer.bounds(part, pins, scale, cam, false))
+    return PartView(
+        part,
+        pins,
+        scale,
+        false,
+        session.renderer.bounds(part, pins, scale, cam, false),
+    )
 }
 
 /** A part in its drawer, scaled to fit and leaving a strip at the bottom for its printed name. */
 private fun inDrawer(
-    vm: LabSession,
+    session: LabSession,
     part: Part,
     tray: Tray,
     dp: Float,
@@ -97,13 +128,17 @@ private fun inDrawer(
 ): PartView {
     drag.trail.keys.removeAll { it.startsWith(part.id + ".") }
     // Wide and short along the bottom, narrower down the side.
-    val fitW = if (tray.side) tray.thickness - 24 * dp else tray.slot - 16 * dp
-    val fitH = if (tray.side) tray.slot - 36 * dp else tray.thickness - 38 * dp
+    val fitW =
+        if (tray.side) tray.thickness - UPRIGHT_ROOM_ACROSS * dp
+        else tray.slot - BOTTOM_ROOM_ALONG * dp
+    val fitH =
+        if (tray.side) tray.slot - UPRIGHT_ROOM_ALONG * dp
+        else tray.thickness - BOTTOM_ROOM_ACROSS * dp
     val unitPins =
-        vm.renderer.naturalPins(part).mapValues { (_, mm) ->
+        session.renderer.naturalPins(part).mapValues { (_, mm) ->
             Offset(mm.x.toFloat(), mm.y.toFloat())
         }
-    val footprint = vm.renderer.bounds(part, unitPins, 1f, vm.camera, true)
+    val footprint = session.renderer.bounds(part, unitPins, 1f, session.camera, true)
     val scale =
         minOf(
             TRAY_SCALE_CAP * tray.dp,
@@ -113,21 +148,27 @@ private fun inDrawer(
     val slotCenter = tray.slotCenter(homes.indexOf(part), homes.size, drag.trayScroll)
     val pins = LinkedHashMap<String, Offset>()
     for ((name, point) in unitPins) pins[name] = slotCenter + (point - footprint.center) * scale
-    return PartView(part, pins, scale, true, vm.renderer.bounds(part, pins, scale, vm.camera, true))
+    return PartView(
+        part,
+        pins,
+        scale,
+        true,
+        session.renderer.bounds(part, pins, scale, session.camera, true),
+    )
 }
 
 /** A part on the bench: each end in its socket, in the hand, or lying loose. */
 private fun onBench(
-    vm: LabSession,
+    session: LabSession,
     part: Part,
     heldLead: Grab.Pin?,
     drag: DragState,
     follow: Float,
 ): PartView {
-    val cam = vm.camera
-    val scene = vm.runner.scene
+    val cam = session.camera
+    val scene = session.runner.scene
     val pins = LinkedHashMap<String, Offset>()
-    for (name in vm.field.partTypes[part.type]?.pins.orEmpty()) {
+    for (name in session.field.partTypes[part.type]?.pins.orEmpty()) {
         val socket = part.pins[name]
         val key = trailKey(part, name)
         pins[name] =
@@ -137,12 +178,12 @@ private fun onBench(
                 heldLead != null && heldLead.pin == name -> drag.pos.also { drag.trail[key] = it }
                 // Remember plugged-in ends too, so a lead pulled out starts swinging from its hole.
                 socket != null ->
-                    vm.field
+                    session.field
                         .socketPos(scene.workspace, socket)
                         ?.let { cam.toPx(it) }
                         ?.also { drag.trail[key] = it } ?: continue
                 else -> {
-                    val target = looseEndTarget(vm, part, name, heldLead, drag)
+                    val target = looseEndTarget(session, part, name, heldLead, drag)
                     val was = drag.trail[key] ?: if (heldLead != null) drag.pos else target
                     (was + (target - was) * follow).also { drag.trail[key] = it }
                 }
@@ -153,7 +194,7 @@ private fun onBench(
         pins,
         cam.scale,
         false,
-        vm.renderer.bounds(part, pins, cam.scale, cam, false),
+        session.renderer.bounds(part, pins, cam.scale, cam, false),
     )
 }
 
@@ -163,14 +204,14 @@ private fun onBench(
  * was put down.
  */
 private fun looseEndTarget(
-    vm: LabSession,
+    session: LabSession,
     part: Part,
     name: String,
     heldLead: Grab.Pin?,
     drag: DragState,
 ): Offset {
-    val cam = vm.camera
-    val natural = vm.renderer.naturalPins(part)
+    val cam = session.camera
+    val natural = session.renderer.naturalPins(part)
     val lying = part.restingAt[name]
     // A wire picked up off the bench comes along whole; one with an end still plugged in stretches
     // from it.
@@ -181,10 +222,11 @@ private fun looseEndTarget(
     )
         return drag.pos +
             Offset(
-                ((thisEnd.x - heldEnd.x) * cam.scale * .6).toFloat(),
-                ((thisEnd.y - heldEnd.y) * cam.scale * .4).toFloat() + 10f * cam.scale,
+                ((thisEnd.x - heldEnd.x) * cam.scale * DANGLE_ACROSS).toFloat(),
+                ((thisEnd.y - heldEnd.y) * cam.scale * DANGLE_DOWN).toFloat() +
+                    DANGLE_SAG_MM * cam.scale,
             )
-    return cam.toPx(lying ?: vm.renderer.restPin(part, name, vm.runner.scene))
+    return cam.toPx(lying ?: session.renderer.restPin(part, name, session.runner.scene))
 }
 
 /** Lead-end trail positions are keyed "partId.pin". */

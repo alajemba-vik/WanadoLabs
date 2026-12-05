@@ -26,25 +26,36 @@ import com.wanadolabs.ui.theme.Ink
 import kotlin.math.min
 
 /** Whether the lab has a parts cabinet at all. */
-internal fun hasPartsStorage(vm: LabSession): Boolean = homes(vm).isNotEmpty()
+internal fun hasPartsStorage(session: LabSession): Boolean = homes(session).isNotEmpty()
 
 /**
  * The parts cabinet: a drawer for every part that began the lab in it, and for anything put away
  * since, grouped by kind (all resistors together, then LEDs, then wires...) the way a workshop
  * sorts its stock.
  */
-internal fun homes(vm: LabSession): List<Part> {
+internal fun homes(session: LabSession): List<Part> {
     val parts =
-        vm.runner.scene.parts.filter {
-            !it.fixed && !vm.field.isInstrument(it) && (it.inTray || vm.runner.startedInTray(it.id))
+        session.runner.scene.parts.filter {
+            !it.fixed &&
+                !session.field.isInstrument(it) &&
+                (it.inTray || session.runner.startedInTray(it.id))
         }
     // Kinds the lab started with keep their place; a kind put away later gets new drawers at the
     // end, so nothing already in the cabinet moves.
     val rank = LinkedHashMap<String, Int>()
-    parts.filter { vm.runner.startedInTray(it.id) }.forEach { rank.getOrPut(it.type) { rank.size } }
+    parts
+        .filter { session.runner.startedInTray(it.id) }
+        .forEach { rank.getOrPut(it.type) { rank.size } }
     parts.forEach { rank.getOrPut(it.type) { rank.size } }
     return parts.sortedBy { rank.getValue(it.type) }
 }
+
+/**
+ * Whether [part] may go into [drawer], one of [homes]: a drawer for its own kind, or any drawer
+ * when none is for its kind.
+ */
+internal fun fitsDrawer(homes: List<Part>, drawer: Part, part: Part): Boolean =
+    drawer.type == part.type || homes.none { it.type == part.type }
 
 /** The organiser's colours: a dark moulded case, or a lighter grey mat. */
 private class RackColors(style: RackStyle) {
@@ -63,18 +74,18 @@ private class RackColors(style: RackStyle) {
  * organiser shows whether the drawer under the finger is the right one for that part.
  */
 internal fun DrawScope.drawPartsRack(
-    vm: LabSession,
+    session: LabSession,
     parts: List<PartView>,
     tray: Tray,
     drag: DragState,
     ctx: RenderCtx,
 ) {
     val dp = ctx.density
-    val homes = homes(vm)
+    val homes = homes(session)
     val count = homes.size
     val carried =
         drag.grab.partForPlacement()?.takeIf {
-            drag.moved && !drag.trayScrolling && !it.inTray && !vm.field.isInstrument(it)
+            drag.moved && !drag.trayScrolling && !it.inTray && !session.field.isInstrument(it)
         }
     if (count == 0 && carried == null) return
     val rack = tray.rackBounds(count)
@@ -82,11 +93,7 @@ internal fun DrawScope.drawPartsRack(
     val returning = carried != null && tray.canDrop(drag.pos, count)
     val target =
         if (returning && count > 0) homes[tray.slotAt(drag.pos, count, drag.trayScroll)] else null
-    val fits =
-        carried != null &&
-            (target == null ||
-                target.type == carried.type ||
-                homes.none { it.type == carried.type })
+    val fits = carried != null && (target == null || fitsDrawer(homes, target, carried))
     val colors = RackColors(tray.style)
     drawRackCase(
         rack,
@@ -100,7 +107,8 @@ internal fun DrawScope.drawPartsRack(
             val pocket = tray.pocket(index, count, drag.trayScroll)
             if (!pocket.overlaps(rack)) return@forEachIndexed
             val empty = !home.inTray || home === carried
-            val lit = home === target || home.id == vm.selected || home.id == vm.pickHighlight
+            val lit =
+                home === target || home.id == session.selected || home.id == session.pickHighlight
             val edge =
                 when {
                     home === target && !fits -> Ink.bad
@@ -110,15 +118,22 @@ internal fun DrawScope.drawPartsRack(
             if (tray.style == RackStyle.Mat)
                 drawStagingArea(pocket, index, tray.side, edge, lit, empty, colors, dp)
             else drawWell(pocket, edge, colors, dp)
-            if (!vm.lab.hideValues || vm.namesOn)
-                drawDrawerLabel(vm, home, pocket, empty, colors, ctx)
+            if (!session.lab.hideValues || session.namesOn)
+                drawDrawerLabel(session, home, pocket, empty, colors, ctx)
         }
-        with(vm.renderer) {
-            for (view in parts) drawPart(view.part, view.pins, view.s, vm.camera, true, ctx)
+        with(session.renderer) {
+            for (view in parts) drawPart(
+                view.part,
+                view.pins,
+                view.pxPerMm,
+                session.camera,
+                true,
+                ctx,
+            )
         }
     }
     if (carried == null && count > 0) drawHandle(tray.grip(count), tray.side, colors, dp)
-    if (vm.arranging && count > 0)
+    if (session.arranging && count > 0)
         drawResizeGrip(tray, count, drag.grab === Grab.TrayResize, colors, dp)
     drawScrollbar(tray, count, rack, drag.trayScroll, colors, dp)
 }
@@ -228,7 +243,7 @@ private fun DrawScope.drawWell(pocket: Rect, edge: Color, colors: RackColors, dp
 
 /** The drawer's printed label, faded while the drawer is empty. */
 private fun DrawScope.drawDrawerLabel(
-    vm: LabSession,
+    session: LabSession,
     home: Part,
     pocket: Rect,
     empty: Boolean,
@@ -236,7 +251,7 @@ private fun DrawScope.drawDrawerLabel(
     ctx: RenderCtx,
 ) {
     val dp = ctx.density
-    val name = vm.renderer.drawerLabel(home, vm.lab.hideValues)
+    val name = session.renderer.drawerLabel(home, session.lab.hideValues)
     val label =
         ctx.measurer.measure(
             name,
@@ -294,7 +309,7 @@ private fun DrawScope.drawResizeGrip(
         style = Stroke(1.5f * dp),
     )
     val corner = tray.corner(count)
-    val inward = tray.cornerInward()
+    val inward = CORNER_INWARD
     val across = Offset(inward.y, -inward.x)
     for (inset in listOf(5f, 10f)) {
         val mid = corner + inward * (inset * dp)
@@ -320,9 +335,9 @@ private fun DrawScope.drawScrollbar(
 ) {
     val scrollLimit = tray.maxScroll(count)
     if (scrollLimit <= 0f) return
-    val track = ((if (tray.side) rack.height else rack.width) - 12 * dp).coerceAtLeast(1f)
+    val track = ((if (tray.side) rack.height else rack.width) - 2 * END_ROOM * dp).coerceAtLeast(1f)
     val thumb = (track * track / (count * tray.slot)).coerceIn(min(16 * dp, track), track)
-    val at = 6 * dp + (track - thumb) * (scroll / scrollLimit).coerceIn(0f, 1f)
+    val at = END_ROOM * dp + (track - thumb) * (scroll / scrollLimit).coerceIn(0f, 1f)
     if (tray.side)
         drawRoundRect(
             colors.rim,

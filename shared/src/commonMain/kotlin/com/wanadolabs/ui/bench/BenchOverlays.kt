@@ -36,33 +36,36 @@ private const val LENS_MARGIN = 56f
 private const val LENS_ZOOM = 2f
 
 /** A ring that widens and fades where a probe tapped a hole: coral when live, grey when dead. */
-internal fun DrawScope.drawFlashes(vm: LabSession) {
-    val cam = vm.camera
-    for (flash in vm.flashes) vm.field.socketPos(vm.runner.scene.workspace, flash.socket)?.let {
-        val age = (vm.time - flash.at) / FLASH.clockSeconds
-        drawCircle(
-            (if (flash.live) Ink.pop else Ink.line).copy(alpha = 1f - age),
-            (1.2f + 2.5f * age) * cam.scale,
-            cam.toPx(it),
-        )
-    }
+internal fun DrawScope.drawFlashes(session: LabSession) {
+    val cam = session.camera
+    for (flash in session.flashes) session.field
+        .socketPos(session.runner.scene.workspace, flash.socket)
+        ?.let {
+            val age = (session.time - flash.at) / FLASH.clockSeconds
+            drawCircle(
+                (if (flash.live) Ink.pop else Ink.line).copy(alpha = 1f - age),
+                (1.2f + 2.5f * age) * cam.scale,
+                cam.toPx(it),
+            )
+        }
 }
 
 /** A dashed outline round the selected or highlighted part, or round the whole board. */
-internal fun DrawScope.drawSelection(vm: LabSession, views: List<PartView>, dp: Float) {
-    val highlight = vm.pickHighlight
+internal fun DrawScope.drawSelection(session: LabSession, views: List<PartView>, dp: Float) {
+    val highlight = session.pickHighlight
+    fun mark(bounds: Rect) = outline(bounds, Ink.pop, 3 * dp, 8 * dp)
     for (view in views) if (
-        !view.inTray && (view.part.id == vm.selected || view.part.id == highlight)
+        !view.inTray && (view.part.id == session.selected || view.part.id == highlight)
     )
-        outline(view.bounds, Ink.pop, 3 * dp, 8 * dp)
-    if (vm.selected == BOARD_SELECTION)
-        outline(vm.camera.toPx(vm.renderer.workspaceBounds), Ink.pop, 3 * dp, 8 * dp)
+        mark(view.bounds)
+    if (session.selected == BOARD_SELECTION)
+        mark(session.camera.toPx(session.renderer.workspaceBounds))
 }
 
 /** Puffs of smoke rising from a burnt part, each growing and fading over its life. */
-internal fun DrawScope.drawSmoke(vm: LabSession) {
-    val cam = vm.camera
-    for (puff in vm.smoke) {
+internal fun DrawScope.drawSmoke(session: LabSession) {
+    val cam = session.camera
+    for (puff in session.smoke) {
         val at = cam.toPx(puff.x.toDouble(), puff.y.toDouble())
         val radius = (1.5f + puff.life * 5f) * cam.scale
         val alpha = 0.5f * (1f - puff.life / puff.max)
@@ -84,7 +87,7 @@ internal fun DrawScope.drawSmoke(vm: LabSession) {
  * lab is about. The smallest parts are named first, so they get the closest spot.
  */
 internal fun DrawScope.drawNameTags(
-    vm: LabSession,
+    session: LabSession,
     placed: List<PartView>,
     ctx: RenderCtx,
     top: Float,
@@ -93,10 +96,9 @@ internal fun DrawScope.drawNameTags(
     val bodies = placed.map { it.bounds }
     for (view in placed.sortedBy { it.bounds.width * it.bounds.height }) {
         tag(
-            vm.renderer.tagName(view.part, vm.lab.hideValues),
+            session.renderer.tagName(view.part, session.lab.hideValues),
             view.bounds,
             ctx,
-            ctx.density,
             occupied,
             top,
             bodies,
@@ -109,7 +111,7 @@ internal fun DrawScope.drawNameTags(
  * the fingertip never hides the hole it is going into.
  */
 internal fun DrawScope.drawMagnifier(
-    vm: LabSession,
+    session: LabSession,
     drag: DragState,
     held: PartView,
     placed: List<PartView>,
@@ -117,7 +119,7 @@ internal fun DrawScope.drawMagnifier(
     pulse: Float,
     ctx: RenderCtx,
 ) {
-    val cam = vm.camera
+    val cam = session.camera
     val dp = ctx.density
     val focus =
         (drag.grab as? Grab.Pin)?.let { held.pins[it.pin] }
@@ -140,7 +142,7 @@ internal fun DrawScope.drawMagnifier(
             it.oy = center.y
         }
     fun DrawScope.throughLens(view: PartView) =
-        with(vm.renderer) {
+        with(session.renderer) {
             drawPart(
                 view.part,
                 view.pins.mapValues { lens.toPx(cam.toMm(it.value)) },
@@ -152,10 +154,10 @@ internal fun DrawScope.drawMagnifier(
         }
     clipPath(Path().apply { addOval(Rect(center, radius)) }) {
         drawRect(BenchMat)
-        drawBenchBase(vm, lens, ctx)
+        drawBenchBase(session, lens, ctx)
         for (view in placed) throughLens(view)
         throughLens(held)
-        drawSocketGuidance(vm, lens, target, drag.candidatePins, pulse, dp)
+        drawSocketGuidance(session, lens, target, drag.candidatePins, pulse, dp)
     }
     drawCircle(Ink.surface, radius, center, style = Stroke(3 * dp))
 }
@@ -176,18 +178,19 @@ internal fun DrawScope.outline(bounds: Rect, color: Color, width: Float, radius:
 
 /**
  * A part's name in a dark pill joined to it by a dashed line, placed where it covers no other name
- * or part. [occupied] collects the names placed so far; [top] keeps names below the lab's top bar.
+ * or part ([bodies]). [occupied] collects the names placed so far; [top] keeps names below the
+ * lab's top bar.
  */
-internal fun DrawScope.tag(
+private fun DrawScope.tag(
     text: String,
     bounds: Rect,
     ctx: RenderCtx,
-    dp: Float,
     occupied: MutableList<Rect>,
     top: Float,
-    bodies: List<Rect> = emptyList(),
+    bodies: List<Rect>,
 ) {
     if (text.isEmpty() || bounds.isEmpty) return
+    val dp = ctx.density
     val layout =
         ctx.measurer.measure(
             text,

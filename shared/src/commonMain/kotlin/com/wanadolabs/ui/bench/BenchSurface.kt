@@ -44,37 +44,33 @@ fun BenchSurface(modifier: Modifier) {
     )
 }
 
+/** The mat's grid spacing, in millimetres, and how many fine lines to each stronger one. */
+private const val GRID_MM = 10
+private const val BOLD_EVERY = 5
+
+/** Below this many pixels between grid lines the grid is too fine to read, and is not drawn. */
+private const val GRID_MIN_PX = 6f
+
 /**
  * The mat's printed grid: a fine line every 10 mm and a stronger one every 50 mm, as on a real
  * cutting mat. Only the lines in view are drawn.
  */
 fun DrawScope.drawMatGrid(cam: Camera) {
-    val tl = cam.toMm(Offset.Zero)
-    val br = cam.toMm(Offset(size.width, size.height))
-    val px = cam.scale
-    if (px * 10 < 6f) return // too far out to read; skip the noise
+    if (cam.scale * GRID_MM < GRID_MIN_PX) return
+    val topLeft = cam.toMm(Offset.Zero)
+    val bottomRight = cam.toMm(Offset(size.width, size.height))
     val fine = MatLine.copy(alpha = 0.10f)
     val bold = MatLine.copy(alpha = 0.20f)
-    val first = floor(tl.x / 10).toInt()
-    val last = ceil(br.x / 10).toInt()
-    for (i in first..last) {
-        val x = cam.toPx(i * 10.0, 0.0).x
-        drawLine(
-            if (i % 5 == 0) bold else fine,
-            Offset(x, 0f),
-            Offset(x, size.height),
-            if (i % 5 == 0) 1.4f else 1f,
-        )
+    fun line(index: Int, from: Offset, to: Offset) {
+        val strong = index % BOLD_EVERY == 0
+        drawLine(if (strong) bold else fine, from, to, if (strong) 1.4f else 1f)
     }
-    val top = floor(tl.y / 10).toInt()
-    val bottom = ceil(br.y / 10).toInt()
-    for (j in top..bottom) {
-        val y = cam.toPx(0.0, j * 10.0).y
-        drawLine(
-            if (j % 5 == 0) bold else fine,
-            Offset(0f, y),
-            Offset(size.width, y),
-            if (j % 5 == 0) 1.4f else 1f,
-        )
+    for (i in floor(topLeft.x / GRID_MM).toInt()..ceil(bottomRight.x / GRID_MM).toInt()) {
+        val x = cam.toPx(i * GRID_MM.toDouble(), 0.0).x
+        line(i, Offset(x, 0f), Offset(x, size.height))
+    }
+    for (i in floor(topLeft.y / GRID_MM).toInt()..ceil(bottomRight.y / GRID_MM).toInt()) {
+        val y = cam.toPx(0.0, i * GRID_MM.toDouble()).y
+        line(i, Offset(0f, y), Offset(size.width, y))
     }
 }

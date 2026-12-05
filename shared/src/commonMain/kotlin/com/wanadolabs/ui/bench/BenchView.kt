@@ -31,13 +31,36 @@ import com.wanadolabs.ui.theme.Motion
 import kotlin.math.sin
 
 /**
+ * However much the guide takes at the bottom, this much height (dp) is left to frame the work in.
+ */
+private const val MIN_FRAMED_HEIGHT = 64f
+
+/** The margin (dp) the camera keeps round the framed work. */
+private const val FRAME_PAD = 16f
+
+/** How far (dp) name tags stay below the area reserved at the top. */
+private const val TAG_GAP = 4f
+
+/**
+ * The bench's safe area in pixels: [start], [end] and [bottom] insets, [top] (the safe area or the
+ * height reserved for the lab's top bar, whichever is more) and [safeTop], the safe area alone.
+ */
+private class BenchInsets(
+    val start: Float,
+    val end: Float,
+    val bottom: Float,
+    val top: Float,
+    val safeTop: Float,
+)
+
+/**
  * The workbench: draws the scene and turns touches into lab actions. It works for any field; the
  * field's renderer supplies the drawing and layout, and the LabSession carries out the actions.
  * Touches are handled in BenchGestures, and what is drawn over the parts in BenchOverlays.
  */
 @Composable
 fun BenchView(
-    vm: LabSession,
+    session: LabSession,
     modifier: Modifier = Modifier,
     guideBottomReserved: Dp = 0.dp,
     sideGuideWidth: Dp = 0.dp,
@@ -47,7 +70,7 @@ fun BenchView(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
-    val drag = remember(vm) { DragState() }
+    val drag = remember(session) { DragState() }
     val dp = density.density
     val trayPx = with(density) { Dim.tray.toPx() }
     val sidePx = with(density) { TRAY_SIDE_WIDTH.toPx() }
@@ -62,31 +85,31 @@ fun BenchView(
     // The touch handlers live as long as the lab, so they read the insets through this, not the
     // values from the first frame: a stale top inset put the rack's touch targets far from where it
     // is drawn.
-    val insets = rememberUpdatedState(floatArrayOf(endPx, bottomPx, topPx, startPx, safeTopPx))
+    val insets = rememberUpdatedState(BenchInsets(startPx, endPx, bottomPx, topPx, safeTopPx))
     // [home] gives the organiser where it starts, at its standard size: the camera frames the
     // experiment around that, once, so moving or resizing the organiser later never moves or
     // rescales the equipment.
     fun trayFor(size: Size, home: Boolean = false): Tray {
-        val (end, bottom, top, start, safeTop) = insets.value
-        val inner = Size(size.width - end, size.height - bottom)
+        val inset = insets.value
+        val inner = Size(size.width - inset.end, size.height - inset.bottom)
         val dock =
             trayDockFor(
-                ((inner.width - start).coerceAtLeast(0f) / dp).dp,
-                ((inner.height - safeTop).coerceAtLeast(0f) / dp).dp,
+                ((inner.width - inset.start).coerceAtLeast(0f) / dp).dp,
+                ((inner.height - inset.safeTop).coerceAtLeast(0f) / dp).dp,
             )
         val side = dock != TrayDock.Bottom
         // A bigger organiser is the same organiser drawn at a larger scale: deeper, with wider
         // drawers and bigger parts.
-        val scale = if (home) 1f else vm.trayScale
+        val scale = if (home) 1f else session.trayScale
         return Tray(
             inner,
             dock,
             (if (side) sidePx else trayPx) * scale,
             dp * scale,
-            lead = top,
-            inset = start,
-            style = vm.renderer.rackStyle,
-            at = if (home) null else vm.trayAt,
+            lead = inset.top,
+            inset = inset.start,
+            style = session.renderer.rackStyle,
+            at = if (home) null else session.trayAt,
         )
     }
 
@@ -100,24 +123,24 @@ fun BenchView(
         bottomPx,
         guideBottomReserved,
         sideGuideWidth,
-        homes(vm).isNotEmpty(),
+        hasPartsStorage(session),
     ) {
         if (canvasSize.width == 0) return@LaunchedEffect
         val tray =
             trayFor(Size(canvasSize.width.toFloat(), canvasSize.height.toFloat()), home = true)
-        val work = if (homes(vm).isNotEmpty()) tray.work else tray.size
+        val work = if (hasPartsStorage(session)) tray.work else tray.size
         val guideSpace =
             (guideBottomReserved.value * dp).coerceIn(
                 0f,
-                (work.height - topPx - 64 * dp).coerceAtLeast(0f),
+                (work.height - topPx - MIN_FRAMED_HEIGHT * dp).coerceAtLeast(0f),
             )
         // The guide's column (sideways on a phone, or the panel on a desktop) is kept clear of the
         // framed work.
         val sideInset = sideGuideWidth.value * dp
-        vm.setViewport(
+        session.setViewport(
             (work.width - sideInset - startPx).coerceAtLeast(0f),
             (work.height - guideSpace - topPx).coerceAtLeast(0f),
-            16 * dp,
+            FRAME_PAD * dp,
             sideInset + startPx,
             topPx,
         )
@@ -127,50 +150,58 @@ fun BenchView(
             .fillMaxSize()
             .clipToBounds()
             .onSizeChanged { canvasSize = it }
-            .benchWheel(vm, drag, { trayFor(it) }, dp)
-            .benchGestures(vm, drag, { trayFor(it) }, dp, haptics)
+            .benchWheel(session, drag, { trayFor(it) }, dp)
+            .benchGestures(session, drag, { trayFor(it) }, dp, haptics)
     ) {
-        vm.frame // redraw every frame
-        val ctx = RenderCtx(vm.runner.facts, vm.images, vm.time, measurer, vm.lab.hideValues, dp)
-        drawBench(vm, drag, trayFor(size), ctx, tagTop = topPx + 4 * dp)
+        session.frame // redraw every frame
+        val ctx =
+            RenderCtx(
+                session.runner.facts,
+                session.images,
+                session.time,
+                measurer,
+                session.lab.hideValues,
+                dp,
+            )
+        drawBench(session, drag, trayFor(size), ctx, tagTop = topPx + TAG_GAP * dp)
     }
 }
 
 /** The mat's grid, the board and, when a lab reveals them, the joined sockets. */
-internal fun DrawScope.drawBenchBase(vm: LabSession, camera: Camera, ctx: RenderCtx) {
-    val scene = vm.runner.scene
+internal fun DrawScope.drawBenchBase(session: LabSession, camera: Camera, ctx: RenderCtx) {
+    val scene = session.runner.scene
     drawMatGrid(camera)
-    with(vm.renderer) {
+    with(session.renderer) {
         drawWorkspace(camera, scene, ctx)
-        if (vm.showNets) drawConnections(camera, scene, ctx)
+        if (session.showNets) drawConnections(camera, scene, ctx)
     }
 }
 
 /** One frame of the bench, back to front. Name tags stay below [tagTop]. */
 private fun DrawScope.drawBench(
-    vm: LabSession,
+    session: LabSession,
     drag: DragState,
     tray: Tray,
     ctx: RenderCtx,
     tagTop: Float,
 ) {
-    val cam = vm.camera
+    val cam = session.camera
     val dp = ctx.density
-    val all = buildViews(vm, tray, dp, drag)
+    val all = buildViews(session, tray, dp, drag)
     // Tell the lab where the selected part is on screen, for its spotlight.
-    vm.selectedScreenRect = selectedRect(vm, all)
+    session.selectedScreenRect = selectedRect(session, all)
     val still = Motion.reduced
-    val pulse = if (still) .55f else .55f + .4f * sin(vm.time * 4f)
+    val pulse = if (still) .55f else .55f + .4f * sin(session.time * 4f)
     val target =
-        vm.runner.currentStep
+        session.runner.currentStep
             ?.pointAt
-            ?.takeIf { it.isNotEmpty() && !vm.runner.completed }
-            ?.takeIf { vm.field.socketPos(vm.runner.scene.workspace, it) != null }
+            ?.takeIf { it.isNotEmpty() && !session.runner.completed }
+            ?.takeIf { session.field.socketPos(session.runner.scene.workspace, it) != null }
 
-    drawBenchBase(vm, cam, ctx)
-    with(vm.renderer) {
-        vm.lab.card?.let { drawCard(it, cam.toPx(cardRect), vm.pickHighlight, ctx) }
-        vm.runner.currentStep
+    drawBenchBase(session, cam, ctx)
+    with(session.renderer) {
+        session.lab.card?.let { drawCard(it, cam.toPx(cardRect), session.pickHighlight, ctx) }
+        session.runner.currentStep
             ?.chip
             ?.takeIf { it.isNotEmpty() }
             ?.let { drawChip(it, cam.toPx(chipPos), 4f * cam.scale, ctx) }
@@ -180,34 +211,35 @@ private fun DrawScope.drawBench(
     val placed = all.filter { !it.inTray && it.part !== held }
     // Scene order records when a part was added; it is not a physical z-index. Rendering by a
     // field-defined layer keeps leads behind the things plugged into the same board holes.
-    val layered = placed.sortedBy { vm.renderer.partRenderLayer(it.part) }
-    with(vm.renderer) {
-        for (view in layered) drawPart(view.part, view.pins, view.s, cam, false, ctx)
-        for (view in placed) drawEffects(view.part, view.pins, view.s, ctx)
+    val layered = placed.sortedBy { session.renderer.partRenderLayer(it.part) }
+    with(session.renderer) {
+        for (view in layered) drawPart(view.part, view.pins, view.pxPerMm, cam, false, ctx)
+        for (view in placed) drawEffects(view.part, view.pins, view.pxPerMm, ctx)
     }
 
-    drawFlashes(vm)
-    drawSelection(vm, all, dp)
-    if (!still) drawSmoke(vm)
-    if (vm.namesOn) drawNameTags(vm, placed, ctx, tagTop)
-    drawPartsRack(vm, all.filter { it.inTray && it.part !== held }, tray, drag, ctx)
+    drawFlashes(session)
+    drawSelection(session, all, dp)
+    if (!still) drawSmoke(session)
+    if (session.namesOn) drawNameTags(session, placed, ctx, tagTop)
+    drawPartsRack(session, all.filter { it.inTray && it.part !== held }, tray, drag, ctx)
 
     // The part in the hand is drawn last, lifted, with a magnifier above the finger on touch
     // screens.
     all.firstOrNull { held != null && it.part === held }
         ?.let { view ->
-            with(vm.renderer) { drawPart(view.part, view.pins, view.s, cam, false, ctx) }
-            if (drag.touch && drag.moved) drawMagnifier(vm, drag, view, layered, target, pulse, ctx)
+            with(session.renderer) { drawPart(view.part, view.pins, view.pxPerMm, cam, false, ctx) }
+            if (drag.touch && drag.moved)
+                drawMagnifier(session, drag, view, layered, target, pulse, ctx)
         }
 
-    drawSocketGuidance(vm, cam, target, drag.candidatePins, pulse, dp)
-    drawPlacementSnap(vm, drag.snap, dp, still)
+    drawSocketGuidance(session, cam, target, drag.candidatePins, pulse, dp)
+    drawPlacementSnap(session, drag.snap, dp, still)
 }
 
 /** Where the selected part, or the whole board, is on screen; null when nothing is selected. */
-private fun selectedRect(vm: LabSession, views: List<PartView>): Rect? =
-    when (val id = vm.selected) {
+private fun selectedRect(session: LabSession, views: List<PartView>): Rect? =
+    when (val id = session.selected) {
         null -> null
-        BOARD_SELECTION -> vm.camera.toPx(vm.renderer.workspaceBounds)
+        BOARD_SELECTION -> session.camera.toPx(session.renderer.workspaceBounds)
         else -> views.firstOrNull { it.part.id == id && !it.inTray }?.bounds
     }
