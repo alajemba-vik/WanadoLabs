@@ -1,0 +1,227 @@
+package com.wanadolabs.ui.bench
+
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.theme.Fonts
+import com.wanadolabs.ui.theme.Ink
+import kotlin.math.max
+
+// What the bench draws over the parts: socket flashes, the selection, smoke, name tags and the
+// magnifier above a finger.
+
+/** Smoke from a burnt part: a pale grey that reads on the dark mat. */
+private val Smoke = Color(0xFFBEC3C8)
+
+/** The magnifier: its radius, how far above the finger it floats, and how much it enlarges. */
+private const val LENS_RADIUS = 48f
+private const val LENS_LIFT = 84f
+private const val LENS_MARGIN = 56f
+private const val LENS_ZOOM = 2f
+
+/** A ring that widens and fades where a probe tapped a hole: coral when live, grey when dead. */
+internal fun DrawScope.drawFlashes(vm: LabSession) {
+    val cam = vm.camera
+    for (f in vm.flashes) vm.field.socketPos(vm.runner.scene.workspace, f.socket)?.let {
+        val age = (vm.time - f.at) / 0.9f
+        drawCircle(
+            (if (f.live) Ink.pop else Ink.line).copy(alpha = 1f - age),
+            (1.2f + 2.5f * age) * cam.scale,
+            cam.toPx(it),
+        )
+    }
+}
+
+/** A dashed outline round the selected or highlighted part, or round the whole board. */
+internal fun DrawScope.drawSelection(vm: LabSession, views: List<PartView>, dp: Float) {
+    val highlight = vm.pickHighlight
+    for (v in views) if (!v.inTray && (v.part.id == vm.selected || v.part.id == highlight))
+        outline(v.bounds, Ink.pop, 3 * dp, 8 * dp)
+    if (vm.selected == "breadboard")
+        outline(vm.camera.toPx(vm.renderer.workspaceBounds), Ink.pop, 3 * dp, 8 * dp)
+}
+
+internal fun DrawScope.drawSmoke(vm: LabSession) {
+    val cam = vm.camera
+    for (p in vm.smoke) {
+        val at = cam.toPx(p.x.toDouble(), p.y.toDouble())
+        val r = (1.5f + p.life * 5f) * cam.scale
+        val a = 0.5f * (1f - p.life / p.max)
+        if (a > 0)
+            drawCircle(
+                Brush.radialGradient(listOf(Smoke.copy(alpha = a), Smoke.copy(alpha = 0f)), at, r),
+                r,
+                at,
+            )
+    }
+}
+
+/**
+ * Names never sit on top of a part: covering the LED with "Resistor 470 Ω" hides the very thing the
+ * lab is about. The smallest parts are named first, so they get the closest spot.
+ */
+internal fun DrawScope.drawNameTags(
+    vm: LabSession,
+    placed: List<PartView>,
+    ctx: RenderCtx,
+    top: Float,
+) {
+    val occupied = mutableListOf<Rect>()
+    val bodies = placed.map { it.bounds }
+    for (v in placed.sortedBy { it.bounds.width * it.bounds.height }) {
+        tag(
+            vm.renderer.tagName(v.part, vm.lab.hideValues),
+            v.bounds,
+            ctx,
+            ctx.density,
+            occupied,
+            top,
+            bodies,
+        )
+    }
+}
+
+/**
+ * On a touch screen the part in the hand is shown again, enlarged, in a lens above the finger, so
+ * the fingertip never hides the hole it is going into.
+ */
+internal fun DrawScope.drawMagnifier(
+    vm: LabSession,
+    drag: DragState,
+    held: PartView,
+    placed: List<PartView>,
+    target: String?,
+    pulse: Float,
+    ctx: RenderCtx,
+) {
+    val cam = vm.camera
+    val dp = ctx.density
+    val focus =
+        (drag.grab as? Grab.Pin)?.let { held.pins[it.pin] }
+            ?: (drag.grab as? Grab.Whole)?.let { held.pins[it.anchorPin] }
+            ?: drag.pos
+    val center =
+        Offset(
+            drag.pos.x.coerceIn(LENS_MARGIN * dp, size.width - LENS_MARGIN * dp),
+            max(LENS_MARGIN * dp, drag.pos.y - LENS_LIFT * dp),
+        )
+    val radius = LENS_RADIUS * dp
+    val lens =
+        Camera().also {
+            it.copyFrom(cam)
+            it.scale = cam.scale * LENS_ZOOM
+            val mm = cam.toMm(focus)
+            it.cx = mm.x.toFloat()
+            it.cy = mm.y.toFloat()
+            it.ox = center.x
+            it.oy = center.y
+        }
+    fun DrawScope.throughLens(v: PartView) =
+        with(vm.renderer) {
+            drawPart(
+                v.part,
+                v.pins.mapValues { lens.toPx(cam.toMm(it.value)) },
+                lens.scale,
+                lens,
+                ctx,
+            )
+        }
+    clipPath(Path().apply { addOval(Rect(center, radius)) }) {
+        drawRect(BenchMat)
+        drawBenchBase(vm, lens, ctx)
+        for (v in placed) throughLens(v)
+        throughLens(held)
+        drawSocketGuidance(vm, lens, target, drag.candidatePins, pulse, dp)
+    }
+    drawCircle(Ink.surface, radius, center, style = Stroke(3 * dp))
+}
+
+internal fun DrawScope.outline(r: Rect, color: Color, width: Float, radius: Float) =
+    drawRoundRect(
+        color,
+        r.topLeft - Offset(width, width),
+        Size(r.width + 2 * width, r.height + 2 * width),
+        CornerRadius(radius),
+        style =
+            Stroke(
+                width,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * width, 2.5f * width)),
+            ),
+    )
+
+internal fun DrawScope.tag(
+    text: String,
+    bounds: Rect,
+    ctx: RenderCtx,
+    dp: Float,
+    occupied: MutableList<Rect>,
+    top: Float,
+    bodies: List<Rect> = emptyList(),
+) {
+    if (text.isEmpty() || bounds.isEmpty) return
+    val l =
+        ctx.measurer.measure(
+            text,
+            TextStyle(
+                color = Ink.paper,
+                fontSize = (12 * dp).toSp(),
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = Fonts.body,
+            ),
+        )
+    val w = l.size.width + 14 * dp
+    val h = l.size.height + 6 * dp
+    val x = (bounds.center.x - w / 2).coerceIn(4 * dp, max(4 * dp, size.width - w - 4 * dp))
+    // A spot is free when it touches no other name and no part except, at its edge, its own.
+    fun free(r: Rect) =
+        occupied.none { it.inflate(2 * dp).overlaps(r) } &&
+            !bounds.inflate(3 * dp).overlaps(r) &&
+            bodies.none { it.overlaps(r) }
+    // Tags stay below the lab's top bar and readout. Try above the part first, climbing past
+    // anything in the way, then below it; a name with no free spot is left out rather than drawn
+    // over something.
+    var y = max(top, bounds.top - h - 8 * dp)
+    var label = Rect(x, y, x + w, y + h)
+    while (y > top && !free(label)) {
+        y = max(top, y - h - 3 * dp)
+        label = Rect(x, y, x + w, y + h)
+    }
+    var below = false
+    if (!free(label)) {
+        y = bounds.bottom + 8 * dp
+        label = Rect(x, y, x + w, y + h)
+        var tries = 0
+        while (!free(label) && tries++ < 6 && y + h < size.height) {
+            y += h + 3 * dp
+            label = Rect(x, y, x + w, y + h)
+        }
+        if (!free(label) || y + h > size.height) return
+        below = true
+    }
+    occupied.add(label)
+    val labelX = bounds.center.x.coerceIn(x + 4 * dp, x + w - 4 * dp)
+    val from = if (below) Offset(labelX, y) else Offset(labelX, y + h)
+    val to =
+        if (below) Offset(bounds.center.x, bounds.bottom) else Offset(bounds.center.x, bounds.top)
+    drawLine(
+        Ink.ink.copy(alpha = 0.85f),
+        from,
+        to,
+        1.5f * dp,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * dp, 3 * dp)),
+    )
+    drawRoundRect(Ink.ink.copy(alpha = 0.85f), Offset(x, y), Size(w, h), CornerRadius(h / 2))
+    drawText(l, topLeft = Offset(x + 7 * dp, y + 3 * dp))
+}

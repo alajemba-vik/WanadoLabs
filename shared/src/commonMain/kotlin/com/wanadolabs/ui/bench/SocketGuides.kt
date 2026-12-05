@@ -1,28 +1,20 @@
 package com.wanadolabs.ui.bench
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.screens.lab.LabSession
-import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.sin
 
-// Drawing helpers for the bench: socket guidance, the placement snap, outlines and name tags.
+// Where a part can go: the target socket, the sockets a carried part would land in, and the burst
+// when it goes in.
 internal fun DrawScope.drawPlacementSnap(
     vm: LabSession,
     snap: PlacementSnap?,
@@ -80,8 +72,7 @@ internal fun DrawScope.drawSocketGuidance(
     val radius = 2.2f * camera.scale + 4 * dp
     val ready = target in candidates
     // Coral-pink is reserved for the live placement target. It reads cleanly on both pale boards
-    // and
-    // the green mat, while red remains reserved for an actual electrical mistake or burnout.
+    // and the mat, while red remains reserved for an actual electrical mistake or burnout.
     val color = Ink.pop
     val halo = Ink.pop.copy(alpha = if (ready) .28f else .15f + .16f * pulse)
     if (target == "BAT") {
@@ -119,88 +110,4 @@ internal fun DrawScope.drawSocketGuidance(
         drawLine(color, at + Offset(-radius * .46f, 0f), middle, 2 * dp, StrokeCap.Round)
         drawLine(color, middle, at + Offset(radius * .48f, -radius * .38f), 2 * dp, StrokeCap.Round)
     }
-}
-
-internal fun DrawScope.outline(r: Rect, color: Color, width: Float, radius: Float) =
-    drawRoundRect(
-        color,
-        r.topLeft - Offset(width, width),
-        Size(r.width + 2 * width, r.height + 2 * width),
-        CornerRadius(radius),
-        style =
-            Stroke(
-                width,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * width, 2.5f * width)),
-            ),
-    )
-
-internal fun DrawScope.tag(
-    text: String,
-    bounds: Rect,
-    ctx: RenderCtx,
-    dp: Float,
-    occupied: MutableList<Rect>,
-    top: Float,
-    bodies: List<Rect> = emptyList(),
-) {
-    if (text.isEmpty() || bounds.isEmpty) return
-    val l =
-        ctx.measurer.measure(
-            text,
-            TextStyle(
-                color = Ink.paper,
-                fontSize = (12 * dp).toSp(),
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = Fonts.body,
-            ),
-        )
-    val w = l.size.width + 14 * dp
-    val h = l.size.height + 6 * dp
-    val x = (bounds.center.x - w / 2).coerceIn(4 * dp, max(4 * dp, size.width - w - 4 * dp))
-    // A spot is free when it touches no other name and no part except, at its edge, its own.
-    fun free(r: Rect) =
-        occupied.none { it.inflate(2 * dp).overlaps(r) } &&
-            !bounds.inflate(3 * dp).overlaps(r) &&
-            bodies.none { it.overlaps(r) }
-    // Tags stay below the lab's top bar and readout. Try above the part first, climbing past
-    // anything in
-    // the way, then below it; a name with no free spot is left out rather than drawn over
-    // something.
-    var y = max(top, bounds.top - h - 8 * dp)
-    var label = Rect(x, y, x + w, y + h)
-    while (y > top && !free(label)) {
-        y = max(top, y - h - 3 * dp)
-        label = Rect(x, y, x + w, y + h)
-    }
-    var below = false
-    if (!free(label)) {
-        y = bounds.bottom + 8 * dp
-        label = Rect(x, y, x + w, y + h)
-        var tries = 0
-        while (!free(label) && tries++ < 6 && y + h < size.height) {
-            y += h + 3 * dp
-            label = Rect(x, y, x + w, y + h)
-        }
-        if (!free(label) || y + h > size.height) return
-        below = true
-    }
-    occupied.add(label)
-    val labelX = bounds.center.x.coerceIn(x + 4 * dp, x + w - 4 * dp)
-    val from = if (below) Offset(labelX, y) else Offset(labelX, y + h)
-    val to =
-        if (below) Offset(bounds.center.x, bounds.bottom) else Offset(bounds.center.x, bounds.top)
-    drawLine(
-        Ink.ink.copy(alpha = 0.85f),
-        from,
-        to,
-        1.5f * dp,
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * dp, 3 * dp)),
-    )
-    drawRoundRect(Ink.ink.copy(alpha = 0.85f), Offset(x, y), Size(w, h), CornerRadius(h / 2))
-    drawText(l, topLeft = Offset(x + 7 * dp, y + 3 * dp))
-}
-
-internal fun cardRect(vm: LabSession, cam: Camera): Rect {
-    val c = vm.renderer.cardRect
-    return Rect(cam.toPx(c.x, c.y), Size(c.w.toFloat() * cam.scale, c.h.toFloat() * cam.scale))
 }

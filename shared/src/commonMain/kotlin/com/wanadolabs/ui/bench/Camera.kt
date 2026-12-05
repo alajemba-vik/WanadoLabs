@@ -1,6 +1,8 @@
 package com.wanadolabs.ui.bench
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.RectMm
 import kotlin.math.exp
@@ -19,11 +21,10 @@ class Camera {
     /** Screen position of the camera centre, in pixels. */
     var ox = 0f
     var oy = 0f
-    // minScale used to be 1f: if a lab's overview content needed less than 1px per mm to fit the
-    // viewport, both the auto-fit and pinch-to-zoom-out hit that floor and content got clipped with
-    // no way to back out further. Lower floor gives real headroom to see the whole bench.
-    // A breadboard hole pitch is 2.54 mm; at the maximum a single hole fills a large part of a
-    // phone screen.
+    // The floor sits well below 1 px per mm so a large bench can always be zoomed out to fit,
+    // rather
+    // than being clipped with no way back. A breadboard hole pitch is 2.54 mm; at the maximum a
+    // single hole fills a large part of a phone screen.
     var minScale = 0.3f
     var maxScale = 160f
 
@@ -31,6 +32,9 @@ class Camera {
         Offset(((x - cx) * scale + ox).toFloat(), ((y - cy) * scale + oy).toFloat())
 
     fun toPx(p: PointMm) = toPx(p.x, p.y)
+
+    /** A bench rectangle (a board, a reference card) as it lies on screen. */
+    fun toPx(r: RectMm) = Rect(toPx(r.x, r.y), Size(r.w.toFloat() * scale, r.h.toFloat() * scale))
 
     fun toMm(p: Offset) =
         PointMm(((p.x - ox) / scale + cx).toDouble(), ((p.y - oy) / scale + cy).toDouble())
@@ -49,11 +53,7 @@ class Camera {
                 .coerceIn(minScale, maxOf(minScale, minOf(cap, maxScale)))
         tcx = (r.x + r.w / 2).toFloat()
         tcy = (r.y + r.h / 2).toFloat()
-        if (snap) {
-            cx = tcx
-            cy = tcy
-            scale = tscale
-        }
+        if (snap) jumpToTarget()
     }
 
     /**
@@ -75,11 +75,7 @@ class Camera {
                 .coerceIn(minScale, maxScale)
         tcx = (r.x + r.w / 2).toFloat() - ((left + width / 2) - ox) / tscale
         tcy = (r.y + r.h / 2).toFloat() - ((top + height / 2) - oy) / tscale
-        if (snap) {
-            cx = tcx
-            cy = tcy
-            scale = tscale
-        }
+        if (snap) jumpToTarget()
     }
 
     /**
@@ -103,19 +99,13 @@ class Camera {
     fun panBy(d: Offset) {
         cx -= d.x / scale
         cy -= d.y / scale
-        tcx = cx
-        tcy = cy
-        tscale = scale
+        targetHere()
     }
 
     fun zoomBy(factor: Float, around: Offset) {
         // A pinch's two fingers can briefly land on (or very near) the same pixel, which makes
-        // calculateZoom() return 0, Infinity or NaN. Multiplying that into scale poisons it
-        // permanently
-        // (NaN propagates through every future zoom/pan), which freezes the whole bench — every
-        // part's
-        // on-screen position becomes NaN and nothing moves again. Reject bad factors before they
-        // land.
+        // calculateZoom() return 0, Infinity or NaN. Multiplied into scale, a NaN spreads through
+        // every later zoom and pan and freezes the whole bench, so bad factors are rejected here.
         if (!factor.isFinite() || factor <= 0f) return
         val before = toMm(around)
         val next = (scale * factor).coerceIn(minScale, maxScale)
@@ -124,6 +114,17 @@ class Camera {
         val after = toMm(around)
         cx += (before.x - after.x).toFloat()
         cy += (before.y - after.y).toFloat()
+        targetHere()
+    }
+
+    private fun jumpToTarget() {
+        cx = tcx
+        cy = tcy
+        scale = tscale
+    }
+
+    /** Stops any easing: the camera stays where a direct pan or pinch left it. */
+    private fun targetHere() {
         tcx = cx
         tcy = cy
         tscale = scale

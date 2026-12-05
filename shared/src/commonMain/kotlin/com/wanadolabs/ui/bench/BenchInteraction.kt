@@ -1,13 +1,10 @@
 package com.wanadolabs.ui.bench
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.scene.Part
+import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.ui.screens.lab.LabSession
 import kotlin.math.max
 
@@ -90,8 +87,9 @@ internal fun putAway(vm: LabSession, part: Part, t: Tray, drag: DragState): Bool
         vm.toTray(part.id)
         return true
     }
+    val kind = drawerName(part.type)
     vm.notice(
-        "That drawer is for ${drawerName(target.type)}. Put ${drawerName(part.type)} back with the ${drawerName(part.type)}.",
+        "That drawer is for ${drawerName(target.type)}. Put $kind back with the $kind.",
         "bad",
     )
     return false
@@ -123,18 +121,14 @@ internal fun restWhole(vm: LabSession, g: Grab.Whole, at: Offset) {
 internal fun restLead(vm: LabSession, g: Grab.Pin, at: Offset) {
     val cam = vm.camera
     val here = cam.toMm(at)
-    val spots = LinkedHashMap<String, com.wanadolabs.core.scene.PointMm>()
+    val spots = LinkedHashMap<String, PointMm>()
     spots[g.pin] = here
     if (g.part.inTray || g.part.pins.values.all { it == null }) {
         val natural = vm.renderer.naturalPins(g.part)
         val a = natural[g.pin]
         if (a != null)
             for ((name, mm) in natural) if (name != g.pin) {
-                spots[name] =
-                    com.wanadolabs.core.scene.PointMm(
-                        here.x + (mm.x - a.x),
-                        here.y + (mm.y - a.y) + 6.0,
-                    )
+                spots[name] = PointMm(here.x + (mm.x - a.x), here.y + (mm.y - a.y) + 6.0)
             }
     }
     vm.rest(g.part.id, spots)
@@ -151,17 +145,21 @@ internal fun DragState.currentPlacement(vm: LabSession): Grab? {
 
 internal fun placementSocket(vm: LabSession, grab: Grab, at: Offset, reach: Float): String? =
     when (grab) {
-        is Grab.Whole -> nearestSocket(vm, at, reach) { vm.runner.fit(grab.part.id, it) != null }
-        is Grab.Pin ->
-            nearestSocket(
-                vm,
-                at,
-                reach,
-                extra = if (grab.pin == "cap") listOf("BAT") else emptyList(),
-            ) {
-                vm.runner.canSetPin(grab.part.id, grab.pin, it)
-            }
+        is Grab.Whole -> nearestFit(vm, grab.part, at, reach)
+        is Grab.Pin -> nearestLeadSocket(vm, grab, at, reach)
         else -> null
+    }
+
+/** The nearest socket within [reach] where a one-piece part fits. */
+internal fun nearestFit(vm: LabSession, part: Part, at: Offset, reach: Float): String? =
+    nearestSocket(vm, at, reach) { vm.runner.fit(part.id, it) != null }
+
+/**
+ * The nearest socket within [reach] that a lead end may go into; a battery clip also fits "BAT".
+ */
+internal fun nearestLeadSocket(vm: LabSession, lead: Grab.Pin, at: Offset, reach: Float): String? =
+    nearestSocket(vm, at, reach, extra = if (lead.pin == "cap") listOf("BAT") else emptyList()) {
+        vm.runner.canSetPin(lead.part.id, lead.pin, it)
     }
 
 internal fun commitPlacement(vm: LabSession, grab: Grab, socket: String): PlacementSnap? {
@@ -213,10 +211,8 @@ internal fun hit(vm: LabSession, views: List<PartView>, at: Offset, dp: Float): 
         if (v.part.fixed || v.inTray || !type.freePins) continue
         for ((name, pos) in v.pins) {
             // A meter probe hanging at the meter is held by its handle, which runs about two
-            // centimetres back
-            // from the tip. Once it touches the circuit it gets the usual reach, so it can't steal
-            // touches
-            // meant for the parts around it.
+            // centimetres back from the tip. Once it touches the circuit it gets the usual reach,
+            // so it can't steal touches meant for the parts around it.
             val pinReach =
                 if (v.part.type == "meter" && v.part.pins[name] == null)
                     max(reach, 24f * vm.camera.scale)
@@ -232,15 +228,16 @@ internal fun hit(vm: LabSession, views: List<PartView>, at: Offset, dp: Float): 
     for (v in views.asReversed()) {
         val type = vm.field.partTypes[v.part.type] ?: continue
         // Every part is at least a fingertip (44dp) wide to touch, however far the bench is zoomed
-        // out:
-        // a placed LED is a few pixels on a phone, and a miss pans the whole bench instead.
+        // out: a placed LED is a few pixels on a phone, and a miss pans the whole bench instead.
         val base = if (v.inTray) 10 * dp else 6 * dp
+        val padX = maxOf(base, (44 * dp - v.bounds.width) / 2)
+        val padY = maxOf(base, (44 * dp - v.bounds.height) / 2)
         val box =
             Rect(
-                v.bounds.left - maxOf(base, (44 * dp - v.bounds.width) / 2),
-                v.bounds.top - maxOf(base, (44 * dp - v.bounds.height) / 2),
-                v.bounds.right + maxOf(base, (44 * dp - v.bounds.width) / 2),
-                v.bounds.bottom + maxOf(base, (44 * dp - v.bounds.height) / 2),
+                v.bounds.left - padX,
+                v.bounds.top - padY,
+                v.bounds.right + padX,
+                v.bounds.bottom + padY,
             )
         if (v.bounds.isEmpty || !box.contains(at)) continue
         if (v.part.fixed || v.part.type == "meter") return Grab.Fixed(v.part)
@@ -249,8 +246,7 @@ internal fun hit(vm: LabSession, views: List<PartView>, at: Offset, dp: Float): 
             else Grab.Whole(v.part, type.pins.first(), Offset.Zero, true)
         }
         // A lead or probe held by its body (a probe's handle, a wire's middle) picks up its nearest
-        // end,
-        // the way a hand would, instead of letting the touch fall through to the bench.
+        // end, the way a hand would, instead of letting the touch fall through to the bench.
         if (type.freePins) {
             val near = v.pins.minByOrNull { (_, pos) -> (pos - at).getDistance() } ?: continue
             if ((near.value - at).getDistance() > 90 * dp) continue
@@ -278,7 +274,7 @@ internal fun tap(vm: LabSession, grab: Grab?, at: Offset, t: Tray, dp: Float): B
         val symbol =
             vm.lab.card?.let { c ->
                 vm.renderer
-                    .cardTargets(c, cardRect(vm, vm.camera))
+                    .cardTargets(c, vm.camera.toPx(vm.renderer.cardRect))
                     .firstOrNull { it.second.contains(at) }
                     ?.first
             }
@@ -289,8 +285,7 @@ internal fun tap(vm: LabSession, grab: Grab?, at: Offset, t: Tray, dp: Float): B
         vm.act(grab.part.id, ActionKind.TOGGLE)
         return true
     }
-    // While testing holes, a tap tests the hole under it, even where a wire's end overlaps that
-    // hole.
+    // While testing holes, a tap tests the hole under it, even where a wire's end overlaps it.
     val probed =
         if (step?.kind == "probe" && !vm.runner.completed && !t.contains(at, homes(vm).size))
             nearestSocket(vm, at, 18 * dp) { true }
@@ -306,15 +301,10 @@ internal fun tap(vm: LabSession, grab: Grab?, at: Offset, t: Tray, dp: Float): B
             vm.act(grab.part.id, ActionKind.FLIP)
         part != null -> vm.select(part.id)
         grab is Grab.Press -> {}
-        else -> {
-            val b = vm.renderer.workspaceBounds
-            val board =
-                Rect(
-                    vm.camera.toPx(b.x, b.y),
-                    Size(b.w.toFloat() * vm.camera.scale, b.h.toFloat() * vm.camera.scale),
-                )
-            if (board.contains(at)) vm.select("breadboard") else vm.select(null)
-        }
+        else ->
+            vm.select(
+                if (vm.camera.toPx(vm.renderer.workspaceBounds).contains(at)) "breadboard" else null
+            )
     }
     return false
 }
