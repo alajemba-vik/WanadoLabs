@@ -1,5 +1,6 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -44,6 +45,19 @@ kotlin {
         browser()
     }
 
+    // iOS and the web both draw with Skia, so code that uses it directly is written once, in
+    // src/skiaMain.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("skia") {
+                withIosArm64()
+                withIosSimulatorArm64()
+                withWasmJs()
+            }
+        }
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -70,8 +84,10 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
         }
-        wasmJsMain.dependencies {
-            implementation(libs.ktor.client.js)
+        wasmJsMain {
+            // The web build talks to the browser through js("…") bridges by design.
+            languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
+            dependencies { implementation(libs.ktor.client.js) }
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

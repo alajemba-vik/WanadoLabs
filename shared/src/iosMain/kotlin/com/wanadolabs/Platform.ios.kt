@@ -17,12 +17,10 @@ import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
 import platform.posix.memcpy
 
-// Written for iOS but never compiled or run. Build it from Xcode on a Mac and fix what the compiler
-// reports.
-
-private fun root(): String =
+/** The pack cache, in the app's Application Support folder. */
+private fun packCacheRoot(): String =
     (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
-        .first() as String) + "/packs"
+        .first() as String) + "/" + PACK_CACHE_DIR
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun NSData.toBytes(): ByteArray {
@@ -37,26 +35,26 @@ private fun ByteArray.toNSData(): NSData =
     if (isEmpty()) NSData()
     else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
-actual suspend fun cacheRead(path: String): ByteArray? =
+actual suspend fun packCacheRead(path: String): ByteArray? =
     withContext(Dispatchers.Default) {
-        NSData.dataWithContentsOfFile("${root()}/$path")?.toBytes()
+        NSData.dataWithContentsOfFile("${packCacheRoot()}/$path")?.toBytes()
     }
 
 @OptIn(ExperimentalForeignApi::class)
-actual suspend fun cacheWrite(path: String, bytes: ByteArray) =
+actual suspend fun packCacheWrite(path: String, bytes: ByteArray) =
     withContext(Dispatchers.Default) {
-        val full = "${root()}/$path"
+        val full = "${packCacheRoot()}/$path"
         NSFileManager.defaultManager.createDirectoryAtPath(
             full.substringBeforeLast('/'),
             withIntermediateDirectories = true,
             attributes = null,
             error = null,
         )
-        bytes.toNSData().writeToFile(full, atomically = true)
-        Unit
+        // Like the other platforms, a file that can't be saved fails the download.
+        check(bytes.toNSData().writeToFile(full, atomically = true)) { "Could not save $path" }
     }
 
-actual val cacheIsPersistent: Boolean = true
+actual val packCacheIsPersistent: Boolean = true
 
 private var continuityPlayer: AVAudioPlayer? = null
 

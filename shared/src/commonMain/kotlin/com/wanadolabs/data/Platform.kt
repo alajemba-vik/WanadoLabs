@@ -1,18 +1,24 @@
 package com.wanadolabs.data
 
-/**
- * The few things each platform does its own way. Actual implementations are in androidMain, iosMain
- * and wasmJsMain.
+/*
+ * The few things each platform does its own way. Actual implementations are in androidMain,
+ * iosMain and wasmJsMain.
  */
-expect suspend fun cacheRead(path: String): ByteArray?
 
-expect suspend fun cacheWrite(path: String, bytes: ByteArray)
+/** The folder, inside the app's own storage, that holds downloaded pack files. */
+internal const val PACK_CACHE_DIR = "packs"
+
+/** A downloaded pack file ([path] is relative to the pack cache), or null if it isn't saved. */
+expect suspend fun packCacheRead(path: String): ByteArray?
+
+/** Saves a downloaded pack file, replacing any older copy in one step where the platform can. */
+expect suspend fun packCacheWrite(path: String, bytes: ByteArray)
 
 /**
- * False where the cache does not survive a restart (the web build keeps packs in memory for the
- * session).
+ * False where the pack cache does not survive a restart (the web build keeps packs in memory for
+ * the session).
  */
-expect val cacheIsPersistent: Boolean
+expect val packCacheIsPersistent: Boolean
 
 /** Sounds once when the bench multimeter first detects continuity. */
 internal expect suspend fun playContinuityTone()

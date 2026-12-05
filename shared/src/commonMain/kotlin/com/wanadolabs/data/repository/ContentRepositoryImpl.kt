@@ -3,9 +3,6 @@ package com.wanadolabs.data.repository
 import androidx.compose.ui.graphics.ImageBitmap
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
-import com.wanadolabs.data.cacheIsPersistent
-import com.wanadolabs.data.cacheRead
-import com.wanadolabs.data.cacheWrite
 import com.wanadolabs.data.decodeImage
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Catalog
@@ -17,6 +14,9 @@ import com.wanadolabs.data.model.parseCatalog
 import com.wanadolabs.data.model.parseManifest
 import com.wanadolabs.data.model.parsePartTexts
 import com.wanadolabs.data.model.parseStringMap
+import com.wanadolabs.data.packCacheIsPersistent
+import com.wanadolabs.data.packCacheRead
+import com.wanadolabs.data.packCacheWrite
 import com.wanadolabs.data.remote.PackSource
 import com.wanadolabs.utils.Sha256
 import kotlinx.coroutines.withTimeoutOrNull
@@ -63,10 +63,10 @@ class ContentRepositoryImpl(
                         withTimeoutOrNull(MANIFEST_TIMEOUT_MS) { source.manifest() }
                             ?: throw PackException("slow"))
                     .also {
-                        if (!source.bundled) cacheWrite("manifest.json", it.encodeToByteArray())
+                        if (!source.bundled) packCacheWrite("manifest.json", it.encodeToByteArray())
                     }
             } catch (e: Exception) {
-                cacheRead("manifest.json")?.decodeToString()
+                packCacheRead("manifest.json")?.decodeToString()
                     ?: bundled?.let { b ->
                         try {
                             b.manifest().also { source = b }
@@ -101,7 +101,7 @@ class ContentRepositoryImpl(
         val p = pack(packId) ?: return false
         if (source.bundled || inBundle(p)) return true
         if (!p.requires.all { isReady(it) }) return false
-        return if (cacheIsPersistent) prefs.getString("pack.$packId") == p.version.toString()
+        return if (packCacheIsPersistent) prefs.getString("pack.$packId") == p.version.toString()
         else packId in readyThisSession
     }
 
@@ -138,7 +138,7 @@ class ContentRepositoryImpl(
             for (f in p.files) {
                 val k = key(p, f.path)
                 val saved =
-                    cacheRead(k)?.takeIf { f.sha256.isEmpty() || Sha256.hex(it) == f.sha256 }
+                    packCacheRead(k)?.takeIf { f.sha256.isEmpty() || Sha256.hex(it) == f.sha256 }
                 if (saved == null) {
                     var bytes: ByteArray? = null
                     var attempt = 0
@@ -158,13 +158,13 @@ class ContentRepositoryImpl(
                         throw PackException(
                             "The download stopped. Check your connection and try again."
                         )
-                    cacheWrite(k, bytes)
+                    packCacheWrite(k, bytes)
                 }
                 done += f.bytes
                 onProgress(done, total)
             }
             readyThisSession.add(p.id)
-            if (cacheIsPersistent) prefs.putString("pack.${p.id}", p.version.toString())
+            if (packCacheIsPersistent) prefs.putString("pack.${p.id}", p.version.toString())
         }
         onProgress(total, total)
     }
@@ -175,7 +175,7 @@ class ContentRepositoryImpl(
      * pack is then downloaded when it is next opened.
      */
     override suspend fun updateInstalled() {
-        if (source.bundled || !cacheIsPersistent) return
+        if (source.bundled || !packCacheIsPersistent) return
         for (p in manifest?.packs.orEmpty()) {
             val had = prefs.getString("pack.${p.id}") ?: continue
             if (had != p.version.toString() && !inBundle(p))
@@ -200,7 +200,7 @@ class ContentRepositoryImpl(
             when {
                 source.bundled -> source.file(p, path)
                 inBundle(p) -> bundled!!.file(p, path)
-                else -> cacheRead(key(p, path))
+                else -> packCacheRead(key(p, path))
             }
         } catch (e: Exception) {
             null

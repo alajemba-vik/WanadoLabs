@@ -2,15 +2,15 @@ package com.wanadolabs.data
 
 // The web build keeps downloaded packs in memory for the session and leans on the browser's HTTP
 // cache. Replacing this with Cache Storage or IndexedDB would make packs survive a reload offline.
-private val memory = HashMap<String, ByteArray>()
+private val packFiles = HashMap<String, ByteArray>()
 
-actual suspend fun cacheRead(path: String): ByteArray? = memory[path]
+actual suspend fun packCacheRead(path: String): ByteArray? = packFiles[path]
 
-actual suspend fun cacheWrite(path: String, bytes: ByteArray) {
-    memory[path] = bytes
+actual suspend fun packCacheWrite(path: String, bytes: ByteArray) {
+    packFiles[path] = bytes
 }
 
-actual val cacheIsPersistent: Boolean = false
+actual val packCacheIsPersistent: Boolean = false
 
 // In Kotlin/Wasm, js("...") must be the whole body of a top-level function.
 private fun continuityTone(): Unit =
