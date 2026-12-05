@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.LinkButton
@@ -133,7 +134,12 @@ private fun AnswerChoice(
             wrongPick -> stringResource(Res.string.guide_state_yours_wrong)
             else -> ""
         }
-    val ink = if (wrongPick) Ink.brandDark else if (right) Ink.brand else Ink.ink
+    val ink =
+        when {
+            wrongPick -> Ink.brandDark
+            right -> Ink.brand
+            else -> Ink.ink
+        }
     Row(
         modifier
             .heightIn(min = Dim.touch)
@@ -153,7 +159,7 @@ private fun AnswerChoice(
             Modifier.size(ANSWER_KEY).clip(shape).background(Ink.canvasWarm),
             contentAlignment = Alignment.Center,
         ) {
-            Txt(('A'.code + index).toChar().toString(), Type.label, Ink.brand)
+            Txt(('A' + index).toString(), Type.label, Ink.brand)
         }
         Txt(label, Type.caption, ink, Modifier.weight(1f), maxLines = 2)
         when {
@@ -177,8 +183,7 @@ internal fun CheckProgress(
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
         checks.forEach { check ->
-            // "a12" on the card is the hole "a:12" on the bench.
-            val socket = check.take(1) + ":" + check.drop(1)
+            val socket = holeOf(check)
             val done = socket in tested
             val powered = socket in live
             val shape = RoundedCornerShape(Dim.radiusSm)
@@ -221,6 +226,10 @@ internal fun CheckProgress(
         }
     }
 }
+
+/** The bench's hole a check names: "a12" on the card is the hole "a:12" on the breadboard. */
+private fun holeOf(check: String): String =
+    check.drop(1).toIntOrNull()?.let { Breadboard.name(check.take(1), it) } ?: check
 
 /** A quiet text action in the guide (Previous, Hint, About this part). */
 @Composable

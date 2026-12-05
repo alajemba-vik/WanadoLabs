@@ -146,9 +146,9 @@ internal fun PcDial(
     fun angleOf(value: Double) = HALF_TURN + HALF_TURN * scale.fraction(value)
     val needle by animateFloatAsState(angleOf(value), Motion.tween(NEEDLE_SWING))
     Canvas(modifier.size(width = DIAL_WIDTH, height = DIAL_HEIGHT)) {
-        val stroke = 6.dp.toPx()
+        val stroke = DIAL_BAND.toPx()
         val radius = size.width / 2f - stroke / 2f
-        val centre = Offset(size.width / 2f, size.height - 3.dp.toPx())
+        val centre = Offset(size.width / 2f, size.height - HUB_RISE.toPx())
         val topLeft = Offset(centre.x - radius, centre.y - radius)
         for (zone in scale.zones) {
             val start = angleOf(zone.from)
@@ -167,15 +167,21 @@ internal fun PcDial(
             return Offset(centre.x + cos(radians) * length, centre.y + sin(radians) * length)
         }
         // Ticks at the quarters, inside the bands.
-        val outer = radius - stroke / 2f - 1.dp.toPx()
-        val inner = outer - 3.dp.toPx()
-        for (i in 0..4) {
-            val tick = HALF_TURN + QUARTER * i
-            drawLine(Ink.muted, at(tick, inner), at(tick, outer), 1.dp.toPx(), StrokeCap.Round)
+        val outer = radius - stroke / 2f - TICK_GAP.toPx()
+        val inner = outer - TICK_LENGTH.toPx()
+        for (quarter in 0..4) {
+            val tick = HALF_TURN + QUARTER * quarter
+            drawLine(
+                Ink.muted,
+                at(tick, inner),
+                at(tick, outer),
+                TICK_WIDTH.toPx(),
+                StrokeCap.Round,
+            )
         }
-        drawLine(Ink.ink, centre, at(needle, radius - stroke), 2.dp.toPx(), StrokeCap.Round)
-        drawCircle(Ink.ink, 3.5.dp.toPx(), centre)
-        drawCircle(Ink.surface, 1.5.dp.toPx(), centre)
+        drawLine(Ink.ink, centre, at(needle, radius - stroke), NEEDLE_WIDTH.toPx(), StrokeCap.Round)
+        drawCircle(Ink.ink, HUB.toPx(), centre)
+        drawCircle(Ink.surface, HUB_DOT.toPx(), centre)
     }
 }
 
@@ -192,3 +198,14 @@ private val RANGE_BAR = 6.dp
 private val RANGE_MARKER_HEIGHT = 14.dp
 private val DIAL_WIDTH = 64.dp
 private val DIAL_HEIGHT = 38.dp
+/** The dial's coloured band, and how far its hub sits above the dial's foot. */
+private val DIAL_BAND = 6.dp
+private val HUB_RISE = 3.dp
+/** The ticks: their gap inside the band, their length and width. */
+private val TICK_GAP = 1.dp
+private val TICK_LENGTH = 3.dp
+private val TICK_WIDTH = 1.dp
+/** The needle's width, and the hub it turns on with the dot at its centre. */
+private val NEEDLE_WIDTH = 2.dp
+private val HUB = 3.5.dp
+private val HUB_DOT = 1.5.dp

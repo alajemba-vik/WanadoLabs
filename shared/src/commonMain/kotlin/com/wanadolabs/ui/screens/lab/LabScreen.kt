@@ -34,8 +34,6 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.fields.electronics.ElectronicsFacts
-import com.wanadolabs.fields.electronics.ElectronicsPart
 import com.wanadolabs.ui.LightSystemBarIcons
 import com.wanadolabs.ui.PlatformBackHandler
 import com.wanadolabs.ui.bench.BenchSurface
@@ -109,9 +107,8 @@ private fun LabBench(
     RunEveryFrame(session)
     val ui = session.ui
     val instrument = session.lab.instrument?.takeUnless { it.kind == InstrumentKind.MULTIMETER }
-    val meter =
-        session.runner.scene.parts.firstOrNull { it.type == ElectronicsPart.METER && !it.inTray }
-    val continuity = meter != null && ui.facts[ElectronicsFacts.meterBeep(meter.id)] == true
+    val meter = session.meterOnBench()
+    val continuity = meter != null && ui.facts.meterBeeps(meter)
     BenchFeedback(session, ui, meter?.id, continuity)
     val layers = remember(session) { LabLayers() }
     // Only ask before leaving when there is something to lose.
@@ -261,11 +258,11 @@ private fun LabChrome(
         RotateHint(
             show =
                 LocalCompact.current &&
-                    !layout.side &&
+                    !layout.sideways &&
                     maxHeight > maxWidth &&
                     session.coach == null &&
                     !ui.completed,
-            rotated = layout.side,
+            rotated = layout.sideways,
             modifier =
                 Modifier.align(Alignment.TopCenter).padding(top = room.toolbarHeight + Space.sm),
         )

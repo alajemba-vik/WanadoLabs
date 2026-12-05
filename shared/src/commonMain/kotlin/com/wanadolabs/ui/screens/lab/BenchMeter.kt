@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.semantics
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.fields.electronics.ElectronicsFacts
+import com.wanadolabs.fields.electronics.ElectronicsPart
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.MeterText
 import org.jetbrains.compose.resources.StringResource
@@ -27,6 +28,19 @@ import wanadolabs.shared.generated.resources.meter_overload
 import wanadolabs.shared.generated.resources.meter_power
 import wanadolabs.shared.generated.resources.meter_volts
 
+/*
+ * The multimeter on the bench, for the lab screen: whether one is out, whether it beeps, and what a
+ * screen reader hears for it.
+ */
+
+/** The multimeter out on the bench (not in the organiser), if there is one. */
+internal fun LabSession.meterOnBench(): Part? =
+    runner.scene.parts.firstOrNull { it.type == ElectronicsPart.METER && !it.inTray }
+
+/** True while [meter] beeps: its probes have found continuity. */
+internal fun Map<String, Any>.meterBeeps(meter: Part): Boolean =
+    this[ElectronicsFacts.meterBeep(meter.id)] == true
+
 /**
  * What a screen reader hears for the multimeter's display: one of the app's lines, with the
  * display's [value] filled in where the line has a place for it.
@@ -35,20 +49,19 @@ internal data class MeterLine(val words: StringResource, val value: String = "")
 
 /**
  * Reads the multimeter's display aloud, as a sighted learner would read it: an error message, or
- * the value with its unit in the dial's [mode]. [continuity] is true while it beeps.
+ * the [shown] value with its unit in the dial's [mode]. [continuity] is true while it beeps.
  */
 internal fun meterLine(
-    mode: Any?,
-    value: Any?,
+    mode: MeterMode,
+    shown: String,
     continuity: Boolean,
-): MeterLine {
-    val shown = value?.toString().orEmpty()
-    return when (shown) {
+): MeterLine =
+    when (shown) {
         MeterText.FUSE -> MeterLine(Res.string.meter_fuse)
         MeterText.POWERED -> MeterLine(Res.string.meter_power)
         MeterText.OVER -> MeterLine(Res.string.meter_overload)
         else ->
-            when (MeterMode.of(mode as? String)) {
+            when (mode) {
                 MeterMode.VOLTS -> MeterLine(Res.string.meter_volts, shown)
                 MeterMode.MILLIAMPS -> MeterLine(Res.string.meter_milliamps, shown)
                 MeterMode.CONTINUITY ->
@@ -57,7 +70,6 @@ internal fun meterLine(
                 MeterMode.OFF -> MeterLine(Res.string.meter_off)
             }
     }
-}
 
 /**
  * The bench's description for screen readers while a multimeter is on it: what its display reads,
@@ -73,8 +85,8 @@ internal fun Modifier.meterAccess(
     if (meter == null) return this
     val line =
         meterLine(
-            facts[ElectronicsFacts.meterMode(meter.id)],
-            facts[ElectronicsFacts.meterText(meter.id)],
+            MeterMode.of(facts[ElectronicsFacts.meterMode(meter.id)] as? String),
+            facts[ElectronicsFacts.meterText(meter.id)]?.toString().orEmpty(),
             continuity,
         )
     val reading = stringResource(line.words, line.value)

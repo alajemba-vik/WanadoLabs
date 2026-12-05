@@ -51,7 +51,9 @@ internal class Workspace(private val prefs: PreferencesManager) {
     var arranging by mutableStateOf(false)
         private set
 
+    /** The shape of screen the arrangement belongs to; empty until [use] is first called. */
     private var key = ""
+    /** Pixels per dp on that screen; 0 until [use] is first called. */
     private var density = 0f
 
     val moved: Boolean
@@ -101,16 +103,19 @@ internal class Workspace(private val prefs: PreferencesManager) {
         key = shape
         this.density = density
         clear()
-        val parts = prefs.getString(prefKey())?.split('|') ?: return
-        if (parts.size != 7 || parts[0] != "v2") return
-        fun pair(i: Int) =
-            parts[i].split(',').mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 2 }
-        guidePin = pair(1)?.let { Offset(it[0] * density, it[1] * density) }
-        guideSize = pair(2)?.let { DpSize(Dp(it[0]), Dp(it[1])) }
-        readoutShift = pair(3)?.let { Offset(it[0] * density, it[1] * density) } ?: Offset.Zero
-        readoutScale = parts[4].toFloatOrNull()?.coerceIn(SCALE_MIN, SCALE_MAX) ?: 1f
-        trayAt = pair(5)?.let { Offset(it[0] * density, it[1] * density) }
-        trayScale = parts[6].toFloatOrNull()?.coerceIn(SCALE_MIN, SCALE_MAX) ?: 1f
+        // An arrangement saved in another format is ignored: every panel starts at home.
+        val saved = prefs.getString(prefKey())?.split(SEPARATOR) ?: return
+        if (saved.size != SAVED_FIELDS || saved[0] != FORMAT) return
+        fun pairAt(index: Int) =
+            saved[index].split(',').mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 2 }
+        fun offsetAt(index: Int) = pairAt(index)?.let { Offset(it[0] * density, it[1] * density) }
+        fun scaleAt(index: Int) = saved[index].toFloatOrNull()?.coerceIn(SCALE_MIN, SCALE_MAX) ?: 1f
+        guidePin = offsetAt(1)
+        guideSize = pairAt(2)?.let { DpSize(Dp(it[0]), Dp(it[1])) }
+        readoutShift = offsetAt(3) ?: Offset.Zero
+        readoutScale = scaleAt(4)
+        trayAt = offsetAt(5)
+        trayScale = scaleAt(6)
     }
 
     /**
@@ -123,7 +128,7 @@ internal class Workspace(private val prefs: PreferencesManager) {
         prefs.putString(
             prefKey(),
             listOf(
-                    "v2",
+                    FORMAT,
                     dp(guidePin),
                     guideSize?.let { "${it.width.value},${it.height.value}" }.orEmpty(),
                     dp(readoutShift.takeIf { it != Offset.Zero }),
@@ -131,7 +136,7 @@ internal class Workspace(private val prefs: PreferencesManager) {
                     dp(trayAt),
                     trayScale.toString(),
                 )
-                .joinToString("|"),
+                .joinToString(SEPARATOR),
         )
     }
 
@@ -150,7 +155,17 @@ internal class Workspace(private val prefs: PreferencesManager) {
         trayScale = 1f
     }
 
-    private fun prefKey() = "bench.workspace.v2.$key"
+    private fun prefKey() = "bench.workspace.$FORMAT.$key"
+
+    private companion object {
+        /**
+         * How an arrangement is saved: this version, then the guide's pin and size, the reading's
+         * shift and scale, and the organiser's place and scale, separated by [SEPARATOR].
+         */
+        const val FORMAT = "v2"
+        const val SEPARATOR = "|"
+        const val SAVED_FIELDS = 7
+    }
 }
 
 /** How far the organiser and the reading can be shrunk or grown. */

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import com.wanadolabs.ui.screens.lab.GUIDE_MARGIN
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
 import com.wanadolabs.ui.screens.lab.Panel
@@ -70,7 +71,7 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     val workspace = session.workspace
     val density = LocalDensity.current
     val px = { length: Dp -> with(density) { length.toPx() } }
-    val margin = px(Space.md)
+    val margin = px(GUIDE_MARGIN)
     // The card may go anywhere below the top bar, over the organiser or the reading if the
     // learner wants it there.
     val bounds =
