@@ -43,17 +43,24 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.mascot_say_hello
 import wanadolabs.shared.generated.resources.mascot_waving
 
+/** How Puff-Puff behaves on a welcome page. */
+enum class WelcomeMood {
+    /** The first meeting: one warm hello-hop, then quiet breathing. */
+    Hello,
+    /** Explaining: calmer, with an occasional lean towards the words. */
+    Attentive,
+}
+
 /**
  * Puff-Puff's welcome is a small performance rather than a repeating sticker. He notices the
- * learner, gathers himself, does one warm hello-hop, then settles into a quiet breathing pose. On
- * the second welcome page ([mood] other than 0) he is calmer and leans toward the explanation.
- * Tapping him gets a quick wave, never a distracting spin.
+ * learner, gathers himself and acts out his [mood], with long stillness between gestures. Tapping
+ * him gets a quick wave, never a distracting spin.
  */
 @Composable
 fun ExcitedMascot(
     size: Dp,
     modifier: Modifier = Modifier,
-    mood: Int = 0,
+    mood: WelcomeMood = WelcomeMood.Hello,
     onTap: () -> Unit = {},
 ) {
     val greeting = remember { Animatable(1f) }
@@ -93,8 +100,10 @@ fun ExcitedMascot(
     Box(tapModifier, contentAlignment = Alignment.Center) {
         // State is read inside the drawing lambdas, so each frame redraws without recomposing.
         Canvas(Modifier.matchParentSize()) { drawHelloSparks(cycle.value) }
-        if (mood == 0) HelloHop(cycle, greeting.asState(), size)
-        else AttentiveLean(cycle, greeting.asState(), size)
+        when (mood) {
+            WelcomeMood.Hello -> HelloHop(cycle, greeting.asState(), size)
+            WelcomeMood.Attentive -> AttentiveLean(cycle, greeting.asState(), size)
+        }
     }
 }
 
@@ -119,7 +128,9 @@ private fun DrawScope.drawHelloSparks(cycle: Float) {
     }
 }
 
-/** The first page: one hello-hop with a cheerful face, a landing squash, then quiet breathing. */
+/**
+ * [WelcomeMood.Hello]: one hello-hop with a cheerful face, a landing squash, then quiet breathing.
+ */
 @Composable
 private fun HelloHop(
     cycleState: State<Float>,
@@ -151,8 +162,9 @@ private fun HelloHop(
 }
 
 /**
- * The second page: a calmer guide. An occasional lean and nod towards the bubble, then stillness
- * for reading; the face stays thoughtful rather than treating instruction as a celebration.
+ * [WelcomeMood.Attentive]: a calmer guide. An occasional lean and nod towards the bubble, then
+ * stillness for reading; the face stays thoughtful rather than treating instruction as a
+ * celebration.
  */
 @Composable
 private fun AttentiveLean(

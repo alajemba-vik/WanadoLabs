@@ -49,6 +49,7 @@ import com.wanadolabs.ui.components.PoweredWorkshopArt
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.mascot.WelcomeMood
 import com.wanadolabs.ui.screens.onboarding.components.Arrival
 import com.wanadolabs.ui.screens.onboarding.components.Arrive
 import com.wanadolabs.ui.screens.onboarding.components.OnboardingBottomBar
@@ -71,9 +72,13 @@ import wanadolabs.shared.generated.resources.onboarding_lab_puff
 import wanadolabs.shared.generated.resources.onboarding_lab_title
 import wanadolabs.shared.generated.resources.onboarding_start
 
-/** One page of the welcome: what Puff-Puff says, the page's words, its picture and its button. */
+/**
+ * One page of the welcome: what Puff-Puff says and how he behaves, the page's words, its picture
+ * and its button.
+ */
 private class Page(
     val puff: StringResource,
+    val mood: WelcomeMood,
     val title: StringResource,
     val detail: StringResource,
     /** The page's picture, drawn into the modifier it is given. */
@@ -87,6 +92,7 @@ private val PAGES =
     listOf(
         Page(
             Res.string.onboarding_hello_puff,
+            WelcomeMood.Hello,
             Res.string.onboarding_hello_title,
             Res.string.onboarding_hello_body,
             { modifier ->
@@ -96,6 +102,7 @@ private val PAGES =
         ),
         Page(
             Res.string.onboarding_lab_puff,
+            WelcomeMood.Attentive,
             Res.string.onboarding_lab_title,
             Res.string.onboarding_lab_body,
             { modifier -> WorkshopArt(Illustration.Meter, modifier) },
@@ -147,8 +154,8 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
                 label = "welcome-step",
             ) { shown ->
                 val page = PAGES[shown]
-                if (sideBySide) SideBySidePage(page, shown, artHeight, advance)
-                else StackedPage(page, shown, artHeight)
+                if (sideBySide) SideBySidePage(page, artHeight, advance)
+                else StackedPage(page, artHeight)
             }
             if (!sideBySide)
                 Box(Modifier.align(Alignment.BottomCenter)) {
@@ -179,7 +186,7 @@ private fun pageChange(forward: Boolean): ContentTransform {
 
 /** A tall page: Puff-Puff, the art and the words in one centred, scrolling column. */
 @Composable
-private fun StackedPage(page: Page, number: Int, artHeight: Dp) {
+private fun StackedPage(page: Page, artHeight: Dp) {
     Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -192,7 +199,7 @@ private fun StackedPage(page: Page, number: Int, artHeight: Dp) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.lg, Alignment.CenterVertically),
     ) {
-        PuffBubble(page, number, sideBySide = false)
+        PuffBubble(page, sideBySide = false)
         PageArt(page, artHeight)
         PageWords(page, sideBySide = false)
     }
@@ -203,7 +210,7 @@ private fun StackedPage(page: Page, number: Int, artHeight: Dp) {
  * the button stays put beneath them, always visible and never covering text.
  */
 @Composable
-private fun SideBySidePage(page: Page, number: Int, artHeight: Dp, onAction: () -> Unit) {
+private fun SideBySidePage(page: Page, artHeight: Dp, onAction: () -> Unit) {
     Row(
         Modifier.fillMaxSize().padding(horizontal = Space.screen),
         verticalAlignment = Alignment.CenterVertically,
@@ -215,7 +222,7 @@ private fun SideBySidePage(page: Page, number: Int, artHeight: Dp, onAction: () 
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterVertically),
             ) {
-                PuffBubble(page, number, sideBySide = true)
+                PuffBubble(page, sideBySide = true)
                 PageWords(page, sideBySide = true)
             }
             Row(
@@ -234,12 +241,12 @@ private fun SideBySidePage(page: Page, number: Int, artHeight: Dp, onAction: () 
 
 /** Puff-Puff saying the page's line; it pops in second. */
 @Composable
-private fun PuffBubble(page: Page, number: Int, sideBySide: Boolean) {
+private fun PuffBubble(page: Page, sideBySide: Boolean) {
     Arrive(BUBBLE_DELAY, Arrival.Pop) {
         PuffSays(
             stringResource(page.puff),
             Modifier.widthIn(max = CONTENT_WIDTH).fillMaxWidth(),
-            mood = number,
+            mood = page.mood,
             size = if (sideBySide) PUFF_SIDE else PUFF,
         )
     }

@@ -38,6 +38,7 @@ import com.wanadolabs.ui.components.TalkBubble
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.mascot.ExcitedMascot
+import com.wanadolabs.ui.mascot.WelcomeMood
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
@@ -153,27 +154,28 @@ fun OnboardingTopBar(progress: Float, onSkip: () -> Unit) {
 
 /**
  * An excited Puff-Puff with a real speech bubble pointing at him. Tapping him makes him spin and
- * say one of a few replies for this page ([mood] is the page number), before he goes back to
- * [text].
+ * say one of a few replies for his [mood], before he goes back to [text].
  */
 @Composable
 fun PuffSays(
     text: String,
     modifier: Modifier,
-    mood: Int,
+    mood: WelcomeMood,
     size: Dp,
 ) {
     val replies =
-        if (mood == 0)
-            listOf(
-                stringResource(Res.string.onboarding_reply_hello_1),
-                stringResource(Res.string.onboarding_reply_hello_2),
-            )
-        else
-            listOf(
-                stringResource(Res.string.onboarding_reply_lab_1),
-                stringResource(Res.string.onboarding_reply_lab_2),
-            )
+        when (mood) {
+            WelcomeMood.Hello ->
+                listOf(
+                    stringResource(Res.string.onboarding_reply_hello_1),
+                    stringResource(Res.string.onboarding_reply_hello_2),
+                )
+            WelcomeMood.Attentive ->
+                listOf(
+                    stringResource(Res.string.onboarding_reply_lab_1),
+                    stringResource(Res.string.onboarding_reply_lab_2),
+                )
+        }
     // Which reply is showing, or NO_REPLY.
     var reply by rememberSaveable(mood) { mutableIntStateOf(NO_REPLY) }
     // A reply is a small moment, not replacement copy: it returns to the page's own line.
