@@ -3,13 +3,15 @@ package com.wanadolabs.fields.hardware.render
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.wanadolabs.core.json.get
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.fields.hardware.HardwareField
+import com.wanadolabs.fields.hardware.PcKey
+import com.wanadolabs.fields.hardware.PcPart
+import com.wanadolabs.fields.hardware.PcPin
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
 import com.wanadolabs.ui.bench.RenderCtx
@@ -28,15 +30,15 @@ object HardwareRenderer : FieldRenderer {
     // case.
     override fun partRenderLayer(part: Part): Int =
         when (part.type) {
-            "cpu",
-            "paste",
-            "monitor",
-            "power" -> 0
-            "cable" -> 2
+            PcPart.CPU,
+            PcPart.PASTE,
+            PcPart.MONITOR,
+            PcPart.POWER -> 0
+            PcPart.CABLE -> 2
             else -> 1
         }
 
-    // ---------------------------------------------------------------- helpers
+    // ---------------------------------------------------------------- workspace
 
     override fun DrawScope.drawWorkspace(cam: Camera, scene: Scene, ctx: RenderCtx) {
         val mm = Mm(this, cam)
@@ -58,22 +60,22 @@ object HardwareRenderer : FieldRenderer {
         cam: Camera?,
         ctx: RenderCtx,
     ) {
-        if (part.type == "cable") {
+        if (part.type == PcPart.CABLE) {
             drawCable(part, pins, s)
             return
         }
         val c = centerOf(part, pins, s, cam) ?: return
         when (part.type) {
-            "cpu" -> drawCpu(c, s, part.flag("rot"), ctx)
-            "paste" ->
+            PcPart.CPU -> drawCpu(c, s, part.flag(PcKey.ROTATED), ctx)
+            PcPart.PASTE ->
                 if (part.inTray) drawPasteTube(c, s)
                 else {
                     drawCircle(METAL_DARK, 2.4f * s, c)
                     drawCircle(METAL, 1.6f * s, c + Offset(-0.4f * s, -0.4f * s))
                 }
-            "cooler" -> drawCooler(c, s, running(ctx), ctx)
-            "ram" -> drawRam(c, s, running(ctx) && !part.inTray && !part.loose(), ctx)
-            "gpu" ->
+            PcPart.COOLER -> drawCooler(c, s, running(ctx), ctx)
+            PcPart.RAM -> drawRam(c, s, running(ctx) && !part.inTray && !part.loose(), ctx)
+            PcPart.GPU ->
                 drawGpu(
                     part,
                     c,
@@ -84,10 +86,10 @@ object HardwareRenderer : FieldRenderer {
                         ctx.facts["gpu.powered"] == true,
                     ctx,
                 )
-            "ssd" -> drawSsd(c, s, ctx)
-            "psu" -> drawPsu(part, c, s, ctx)
-            "monitor" -> drawMonitor(c, s, ctx)
-            "power" -> drawPower(c, s, running(ctx), ctx)
+            PcPart.SSD -> drawSsd(c, s, ctx)
+            PcPart.PSU -> drawPsu(part, c, s, ctx)
+            PcPart.MONITOR -> drawMonitor(c, s, ctx)
+            PcPart.POWER -> drawPower(c, s, running(ctx), ctx)
         }
     }
 
@@ -99,47 +101,56 @@ object HardwareRenderer : FieldRenderer {
      * scales it to fit.
      */
     override fun naturalPins(part: Part): Map<String, PointMm> {
-        if (part.type == "cable")
-            return linkedMapOf("a" to PointMm(-11.0, 0.0), "b" to PointMm(11.0, 0.0))
+        if (part.type == PcPart.CABLE)
+            return linkedMapOf(
+                PcPin.END_A to PointMm(-11.0, 0.0),
+                PcPin.END_B to PointMm(11.0, 0.0),
+            )
         val pin = mainPin(part) ?: return emptyMap()
         val (w, h) = sizeOf(part.type)
         // Wider guides shrink the part: every PC part ends up about 44 dp across its longest side,
         // inside the 72 dp tray.
-        val d = (2.2 * max(w, h) - 8) / 2
+        val guide = (2.2 * max(w, h) - 8) / 2
         return linkedMapOf(
             pin to PointMm(0.0, 0.0),
-            "_l" to PointMm(-d, 0.0),
-            "_r" to PointMm(d, 0.0),
+            GUIDE_LEFT to PointMm(-guide, 0.0),
+            GUIDE_RIGHT to PointMm(guide, 0.0),
         )
     }
 
+    /** A loose cable end rests just beside its other end, or below the case if both are loose. */
     override fun restPin(part: Part, pin: String, scene: Scene): PointMm {
-        val other = part.pins[if (pin == "a") "b" else "a"]?.let { Case.SOCKETS[it]?.pos }
+        val otherEnd = if (pin == PcPin.END_A) PcPin.END_B else PcPin.END_A
+        val other = part.pins[otherEnd]?.let { Case.SOCKETS[it]?.pos }
         return if (other != null) PointMm(other.x + 9.0, other.y + 9.0) else PointMm(50.0, 150.0)
     }
 
     override fun bounds(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Rect {
-        if (part.type == "cable") {
-            val pts = listOfNotNull(pins["a"], pins["b"])
-            if (pts.isEmpty()) return Rect.Zero
+        if (part.type == PcPart.CABLE) {
+            val ends = listOfNotNull(pins[PcPin.END_A], pins[PcPin.END_B])
+            if (ends.isEmpty()) return Rect.Zero
             val pad = 3f * s
             return Rect(
-                pts.minOf { it.x } - pad,
-                pts.minOf { it.y } - pad,
-                pts.maxOf { it.x } + pad,
-                pts.maxOf { it.y } + pad,
+                ends.minOf { it.x } - pad,
+                ends.minOf { it.y } - pad,
+                ends.maxOf { it.x } + pad,
+                ends.maxOf { it.y } + pad,
             )
         }
-        val c = centerOf(part, pins, s, cam) ?: return Rect.Zero
+        val center = centerOf(part, pins, s, cam) ?: return Rect.Zero
         val (w, h) = sizeOf(part.type)
         return Rect(
-            c.x - (w * s / 2).toFloat(),
-            c.y - (h * s / 2).toFloat(),
-            c.x + (w * s / 2).toFloat(),
-            c.y + (h * s / 2).toFloat(),
+            center.x - (w * s / 2).toFloat(),
+            center.y - (h * s / 2).toFloat(),
+            center.x + (w * s / 2).toFloat(),
+            center.y + (h * s / 2).toFloat(),
         )
     }
 
     override fun tagName(part: Part, hideValues: Boolean): String =
         HardwareField.label(part).replaceFirstChar { it.uppercase() }
+
+    /** The invisible guide pins that size a one-piece part in the tray. */
+    private const val GUIDE_LEFT = "_l"
+    private const val GUIDE_RIGHT = "_r"
 }

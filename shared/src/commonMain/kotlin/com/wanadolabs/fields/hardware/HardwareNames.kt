@@ -1,0 +1,113 @@
+package com.wanadolabs.fields.hardware
+
+/*
+ * The names the PC Hardware field shares with its lab files: part types, cable kinds, the keys of a
+ * part's values, and the facts the simulation reports. Socket names live in [Case].
+ */
+
+/** The part types, as lab files name them. */
+object PcPart {
+    const val CPU = "cpu"
+    const val PASTE = "paste"
+    const val COOLER = "cooler"
+    const val RAM = "ram"
+    const val GPU = "gpu"
+    const val SSD = "ssd"
+    const val PSU = "psu"
+    const val CABLE = "cable"
+    const val MONITOR = "monitor"
+    const val POWER = "power"
+}
+
+/** What a cable is, stored as its "kind". Sockets name the kind they take. */
+object CableKind {
+    const val ATX24 = "atx24"
+    const val EPS8 = "eps8"
+    const val PCIE8 = "pcie8"
+    /** The 16-pin GPU cable fits the same socket as the 8-pin PCIe one. */
+    const val GPU16 = "gpu16"
+    const val FAN = "fan"
+    const val HDMI = "hdmi"
+    const val FRONT_PANEL = "fp"
+}
+
+/** Pin names: a cable's two ends, and the one pin of each whole part. */
+object PcPin {
+    const val END_A = "a"
+    const val END_B = "b"
+    const val SOCKET = "socket"
+    const val DOT = "dot"
+    const val MOUNT = "mount"
+    const val SLOT = "slot"
+    const val BAY = "bay"
+}
+
+/** Keys of a part's values (`num` and `str`). */
+object PcKey {
+    const val WATTS = "watts"
+    const val ON = "on"
+    /** A CPU turned the wrong way round in its socket. */
+    const val ROTATED = "rot"
+    const val GB = "gb"
+    const val FPS = "fps"
+    const val NAME = "name"
+    const val KIND = "kind"
+    const val PRESSES = "presses"
+    /** The CPU temperature when the PC last stopped, so a restart doesn't read cold. */
+    const val LAST_TEMP = "lastTemp"
+}
+
+/** The board's debug lights, in the order the POST reaches them. */
+enum class DebugLight {
+    CPU,
+    DRAM,
+    VGA,
+    BOOT,
+}
+
+/**
+ * Where the POST stopped, in the order a real board checks: each status names the first problem,
+ * and [BOOTS] means there was none. [debugLight] is the light that stays lit, if any.
+ */
+enum class PcStatus(val debugLight: DebugLight? = null) {
+    OFF,
+    NO_CPU_POWER(DebugLight.CPU),
+    NO_CPU(DebugLight.CPU),
+    NO_RAM(DebugLight.DRAM),
+    OVERHEAT(DebugLight.CPU),
+    SHUTDOWN,
+    NO_DISPLAY(DebugLight.VGA),
+    FAN_ERROR,
+    NO_BOOT(DebugLight.BOOT),
+    BOOTS,
+}
+
+/** Fact names the simulation reports and labs, the monitor and the HUD read. */
+object PcFacts {
+    const val STATUS = "pc.status"
+    const val SCREEN = "pc.screen"
+    const val FPS = "pc.fps"
+    const val RUNNING = "pc.running"
+    const val BOARD_POWER = "board.power"
+    const val BOARD_LED = "board.led"
+    const val FRONT_PANEL = "fp.connected"
+    const val CPU_STATUS = "cpu.status"
+    const val CPU_TEMP = "cpu.temp"
+    const val CPU_LAST_TEMP = "cpu.lastTemp"
+    const val CPU_COOLING = "cpu.cooling"
+    const val RAM_STATUS = "ram.status"
+    const val RAM_SLOTS = "ram.slots"
+    const val RAM_GB = "ram.gb"
+    const val GPU_STATUS = "gpu.status"
+    const val GPU_LANES = "gpu.lanes"
+    const val GPU_POWERED = "gpu.powered"
+    const val PSU_STATUS = "psu.status"
+    const val PSU_DRAW = "psu.draw"
+    const val PSU_WATTS = "psu.watts"
+    const val PSU_LOAD = "psu.load"
+    const val DISPLAY_OK = "display.ok"
+    const val SSD_PRESENT = "ssd.present"
+
+    /** The value of [BOARD_POWER] once the PSU feeds the board standby power. */
+    const val POWER_GOOD = "GOOD"
+}

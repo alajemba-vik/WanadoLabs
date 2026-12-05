@@ -5,12 +5,12 @@ import com.wanadolabs.core.field.ActionKind.*
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartType
 import com.wanadolabs.core.field.buildPart
-import com.wanadolabs.core.json.get
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import com.wanadolabs.core.sim.Simulator
+import com.wanadolabs.fields.hardware.PcPart as Type
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonElement
 
@@ -22,29 +22,23 @@ object HardwareField : Field {
     override val id = "hardware"
     override val simulator: Simulator = Simulator { scene -> PcSim.solve(scene) }
 
-    private val WHOLE =
-        mapOf(
-            "cpu" to "socket",
-            "paste" to "dot",
-            "cooler" to "mount",
-            "ram" to "slot",
-            "gpu" to "slot",
-            "ssd" to "slot",
-            "psu" to "bay",
-        )
-
     override val partTypes: Map<String, PartType> =
         listOf(
-                PartType("cpu", listOf("socket"), false, setOf(PLACE, FLIP, SELECT)),
-                PartType("paste", listOf("dot"), false, setOf(PLACE, SELECT)),
-                PartType("cooler", listOf("mount"), false, setOf(PLACE, SELECT)),
-                PartType("ram", listOf("slot"), false, setOf(PLACE, SELECT)),
-                PartType("gpu", listOf("slot"), false, setOf(PLACE, SELECT)),
-                PartType("ssd", listOf("slot"), false, setOf(PLACE, SELECT)),
-                PartType("psu", listOf("bay"), false, setOf(PLACE, TOGGLE, SELECT)),
-                PartType("cable", listOf("a", "b"), true, setOf(CONNECT, SELECT)),
-                PartType("monitor", emptyList(), false, setOf(SELECT)),
-                PartType("power", emptyList(), false, setOf(PRESS, SELECT)),
+                PartType(Type.CPU, listOf(PcPin.SOCKET), false, setOf(PLACE, FLIP, SELECT)),
+                PartType(Type.PASTE, listOf(PcPin.DOT), false, setOf(PLACE, SELECT)),
+                PartType(Type.COOLER, listOf(PcPin.MOUNT), false, setOf(PLACE, SELECT)),
+                PartType(Type.RAM, listOf(PcPin.SLOT), false, setOf(PLACE, SELECT)),
+                PartType(Type.GPU, listOf(PcPin.SLOT), false, setOf(PLACE, SELECT)),
+                PartType(Type.SSD, listOf(PcPin.SLOT), false, setOf(PLACE, SELECT)),
+                PartType(Type.PSU, listOf(PcPin.BAY), false, setOf(PLACE, TOGGLE, SELECT)),
+                PartType(
+                    Type.CABLE,
+                    listOf(PcPin.END_A, PcPin.END_B),
+                    true,
+                    setOf(CONNECT, SELECT),
+                ),
+                PartType(Type.MONITOR, emptyList(), false, setOf(SELECT)),
+                PartType(Type.POWER, emptyList(), false, setOf(PRESS, SELECT)),
             )
             .associateBy { it.id }
 
@@ -56,57 +50,61 @@ object HardwareField : Field {
 
     override fun socketGroup(socket: String): String = socket
 
+    /**
+     * The one pin of a whole part (a CPU's socket, a card's slot). Cables are placed end by end and
+     * the monitor and power button are fixed, so they have none.
+     */
+    fun anchorPin(type: String): String? = partTypes[type]?.pins?.singleOrNull()
+
     override fun pinsFor(part: Part, anchor: String, workspace: String): Map<String, String>? {
-        val pin = WHOLE[part.type] ?: return null
+        val pin = anchorPin(part.type) ?: return null
         return if (Case.kindOf(anchor) == part.type) mapOf(pin to anchor) else null
     }
 
-    /**
-     * The lab's GPU power position supports either legacy 8-pin or high-power 16-pin lab setups.
-     */
+    /** The graphics card's power socket takes either the 8-pin PCIe or the 16-pin cable. */
     override fun pinAllowed(part: Part, pin: String, socket: String): Boolean =
-        part.type == "cable" &&
+        part.type == Type.CABLE &&
             Case.kindOf(socket) ==
-                when (part.str["kind"]) {
-                    "gpu16" -> "pcie8"
-                    else -> part.str["kind"]
+                when (val kind = part.str[PcKey.KIND]) {
+                    CableKind.GPU16 -> CableKind.PCIE8
+                    else -> kind
                 }
 
     override fun newPart(id: String, type: String, spec: JsonElement): Part =
         buildPart(id, type, spec, Case.TYPE) {
             when (type) {
-                "cpu" -> {
-                    num["rot"] = 0.0
-                    num["watts"] = PcSim.DEFAULT_CPU_WATTS
+                Type.CPU -> {
+                    num[PcKey.ROTATED] = 0.0
+                    num[PcKey.WATTS] = PcSim.DEFAULT_CPU_WATTS
                 }
-                "psu" -> {
-                    num["on"] = 0.0
-                    num["watts"] = PcSim.DEFAULT_PSU_WATTS
+                Type.PSU -> {
+                    num[PcKey.ON] = 0.0
+                    num[PcKey.WATTS] = PcSim.DEFAULT_PSU_WATTS
                 }
-                "gpu" -> {
-                    num["watts"] = PcSim.DEFAULT_GPU_WATTS
-                    num["fps"] = PcSim.DEFAULT_GPU_FPS
-                    str["name"] = DEFAULT_GPU_NAME
+                Type.GPU -> {
+                    num[PcKey.WATTS] = PcSim.DEFAULT_GPU_WATTS
+                    num[PcKey.FPS] = PcSim.DEFAULT_GPU_FPS
+                    str[PcKey.NAME] = DEFAULT_GPU_NAME
                 }
-                "ram" -> num["gb"] = PcSim.DEFAULT_RAM_GB
-                "ssd" -> num["gb"] = DEFAULT_SSD_GB
-                "cable" -> str["kind"] = "atx24"
-                "power" -> {
-                    num["on"] = 0.0
-                    num["presses"] = 0.0
+                Type.RAM -> num[PcKey.GB] = PcSim.DEFAULT_RAM_GB
+                Type.SSD -> num[PcKey.GB] = DEFAULT_SSD_GB
+                Type.CABLE -> str[PcKey.KIND] = CableKind.ATX24
+                Type.POWER -> {
+                    num[PcKey.ON] = 0.0
+                    num[PcKey.PRESSES] = 0.0
                 }
-                "monitor" -> fixed = true
+                Type.MONITOR -> fixed = true
             }
         }
 
     override fun act(part: Part, action: ActionKind, value: Double): Boolean {
         when (part.type to action) {
-            "cpu" to FLIP -> part.toggle("rot")
-            "psu" to TOGGLE -> part.toggle("on")
-            "power" to PRESS ->
+            Type.CPU to FLIP -> part.toggle(PcKey.ROTATED)
+            Type.PSU to TOGGLE -> part.toggle(PcKey.ON)
+            Type.POWER to PRESS ->
                 if (value != 0.0) {
-                    part.num["presses"] = (part.num["presses"] ?: 0.0) + 1
-                    part.num["on"] = if (part.flag("on")) 0.0 else 1.0
+                    part.num[PcKey.PRESSES] = (part.num[PcKey.PRESSES] ?: 0.0) + 1
+                    part.toggle(PcKey.ON)
                 }
             else -> return false
         }
@@ -119,60 +117,61 @@ object HardwareField : Field {
      * more after fixing it.
      */
     override fun tick(scene: Scene, result: SimResult, dtMs: Double): List<String> {
-        val standby = result.facts["board.power"] == "GOOD"
-        val fp = result.facts["fp.connected"] == true
-        val shutdown =
-            result.facts["pc.status"] == "SHUTDOWN" || result.facts["pc.status"] == "OVERHEAT"
-        if (result.facts["pc.status"] == "OVERHEAT") {
-            // A real board cuts power when a CPU reaches its protection limit. Keep the last
-            // observed temperature on the CPU so the monitor does not misleadingly jump back to
-            // room temperature the instant it switches off.
-            scene.parts
-                .firstOrNull { it.type == "cpu" }
-                ?.num
-                ?.set("lastTemp", (result.facts["cpu.temp"] as? Number)?.toDouble() ?: 100.0)
-        } else if (result.facts["pc.status"] == "BOOTS") {
-            // Once cooling works, the latest measurement replaces the old shutdown reading.
-            scene.parts
-                .firstOrNull { it.type == "cpu" }
-                ?.num
-                ?.set("lastTemp", (result.facts["cpu.temp"] as? Number)?.toDouble() ?: PcSim.COOL_C)
+        val status = result.facts[PcFacts.STATUS]
+        val cpuTemp = (result.facts[PcFacts.CPU_TEMP] as? Number)?.toDouble()
+        // A real board cuts power when a CPU reaches its protection limit. Keep the last observed
+        // temperature on the CPU so the monitor does not misleadingly jump back to room
+        // temperature the instant it switches off. Once cooling works, the latest measurement
+        // replaces the old shutdown reading.
+        val lastTemp =
+            when (status) {
+                PcStatus.OVERHEAT.name -> cpuTemp ?: PcSim.NO_COOLER_C
+                PcStatus.BOOTS.name -> cpuTemp ?: PcSim.COOL_C
+                else -> null
+            }
+        if (lastTemp != null)
+            scene.parts.firstOrNull { it.type == Type.CPU }?.num?.set(PcKey.LAST_TEMP, lastTemp)
+
+        val standby = result.facts[PcFacts.BOARD_POWER] == PcFacts.POWER_GOOD
+        val frontPanel = result.facts[PcFacts.FRONT_PANEL] == true
+        val shutdown = status == PcStatus.SHUTDOWN.name || status == PcStatus.OVERHEAT.name
+        if (!standby || !frontPanel || shutdown) {
+            for (part in scene.parts) if (part.type == Type.POWER && part.flag(PcKey.ON))
+                part.num[PcKey.ON] = 0.0
         }
-        for (p in scene.parts) if (
-            p.type == "power" && p.flag("on") && (!standby || !fp || shutdown)
-        )
-            p.num["on"] = 0.0
         return emptyList()
     }
 
     override fun joined(scene: Scene, a: String, b: String): Boolean =
         a == b ||
             scene.parts.any {
-                it.type == "cable" && it.pins.values.filterNotNull().toSet() == setOf(a, b)
+                it.type == Type.CABLE && it.pins.values.filterNotNull().toSet() == setOf(a, b)
             }
 
+    /** No socket in a PC case is live to the touch. */
     override fun probe(scene: Scene, socket: String): Map<String, Any> = mapOf("live" to false)
 
     override fun label(part: Part): String =
         when (part.type) {
-            "cpu" -> "CPU"
-            "paste" -> "thermal paste"
-            "cooler" -> "CPU cooler"
-            "ram" -> "${(part.num["gb"] ?: PcSim.DEFAULT_RAM_GB).roundToInt()} GB RAM stick"
-            "gpu" -> "${part.str["name"] ?: "graphics"} graphics card"
-            "ssd" -> "M.2 SSD"
-            "psu" -> "${(part.num["watts"] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W power supply"
-            "monitor" -> "monitor"
-            "power" -> "power button"
-            "cable" ->
-                when (part.str["kind"]) {
-                    "atx24" -> "24-pin power cable"
-                    "eps8" -> "8-pin CPU power cable"
-                    "pcie8" -> "PCIe power cable"
-                    "gpu16" -> "16-pin GPU power cable"
-                    "fan" -> "fan cable"
-                    "hdmi" -> "display cable"
-                    "fp" -> "front-panel cable"
+            Type.CPU -> "CPU"
+            Type.PASTE -> "thermal paste"
+            Type.COOLER -> "CPU cooler"
+            Type.RAM -> "${(part.num[PcKey.GB] ?: PcSim.DEFAULT_RAM_GB).roundToInt()} GB RAM stick"
+            Type.GPU -> "${part.str[PcKey.NAME] ?: "graphics"} graphics card"
+            Type.SSD -> "M.2 SSD"
+            Type.PSU ->
+                "${(part.num[PcKey.WATTS] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W power supply"
+            Type.MONITOR -> "monitor"
+            Type.POWER -> "power button"
+            Type.CABLE ->
+                when (part.str[PcKey.KIND]) {
+                    CableKind.ATX24 -> "24-pin power cable"
+                    CableKind.EPS8 -> "8-pin CPU power cable"
+                    CableKind.PCIE8 -> "PCIe power cable"
+                    CableKind.GPU16 -> "16-pin GPU power cable"
+                    CableKind.FAN -> "fan cable"
+                    CableKind.HDMI -> "display cable"
+                    CableKind.FRONT_PANEL -> "front-panel cable"
                     else -> "cable"
                 }
             else -> part.type

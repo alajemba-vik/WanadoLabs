@@ -8,6 +8,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.scene.Part
+import com.wanadolabs.core.scene.PointMm
+import com.wanadolabs.fields.hardware.Case
+import com.wanadolabs.fields.hardware.PcKey
+import com.wanadolabs.fields.hardware.PcPart
 import com.wanadolabs.fields.hardware.PcSim
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.metalBrush
@@ -50,9 +54,17 @@ internal fun DrawScope.drawRam(c: Offset, s: Float, lit: Boolean, ctx: RenderCtx
         )
 }
 
+/**
+ * A graphics card seen from above: the slot bracket with its display port, the fan shroud and its
+ * power socket. Drawn as if in the first slot; both slots place their plugs the same way.
+ */
 internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, ctx: RenderCtx) {
     val w = 84 * s
     val h = 18 * s
+    val body =
+        Case.at(Case.PCIE1).let {
+            PointMm(it.x + bodyOffset(PcPart.GPU).x, it.y + bodyOffset(PcPart.GPU).y)
+        }
     // Bracket and its display port on the left, where it meets the back of the case.
     drawRoundRect(
         metalBrush(c + Offset(-43.3f * s, -11f * s), c + Offset(-40.7f * s, 11f * s)),
@@ -60,7 +72,7 @@ internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, c
         Size(2.6f * s, 22 * s),
         CornerRadius(0.6f * s),
     )
-    rect(c + Offset(-42f * s, 3f * s), 2.2f * s, 3f * s, PLUG, 0.4f * s)
+    rect(c + socketOffset(Case.GPU1_HDMI, body, s), 2.2f * s, 3f * s, PLUG, 0.4f * s)
     block(c, w, h, SHROUD, 2.5f * s, s, depth = 2f, height = 9f)
     // Brushed accent panels on the shroud and a soft white light bar along the top edge.
     drawRoundRect(
@@ -79,15 +91,15 @@ internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, c
         Size(60f * s, .6f * s),
         CornerRadius(.3f * s),
     )
-    val big = (part.num["watts"] ?: PcSim.DEFAULT_GPU_WATTS) >= TRIPLE_FAN_WATTS
+    val big = (part.num[PcKey.WATTS] ?: PcSim.DEFAULT_GPU_WATTS) >= TRIPLE_FAN_WATTS
     val fans = if (big) listOf(-24f, 0f, 24f) else listOf(-14f, 14f)
     for (fx in fans) {
         drawCircle(Color.Black.copy(alpha = .45f), 7.9f * s, c + Offset(fx * s, 1f * s))
         fan(c + Offset(fx * s, 1f * s), 7.4f * s, spin, ctx)
     }
     // Its own power socket on the top edge, near the end.
-    rect(c + Offset(36f * s, -8f * s), 5f * s, 2.6f * s, PLUG, 0.4f * s)
-    text(ctx, part.str["name"] ?: "", c + Offset(36f * s, 4.5f * s), 2.0f * s, SILK)
+    rect(c + socketOffset(Case.GPU1_PWR, body, s), 5f * s, 2.6f * s, PLUG, 0.4f * s)
+    text(ctx, part.str[PcKey.NAME] ?: "", c + Offset(36f * s, 4.5f * s), 2.0f * s, SILK)
 }
 
 /**

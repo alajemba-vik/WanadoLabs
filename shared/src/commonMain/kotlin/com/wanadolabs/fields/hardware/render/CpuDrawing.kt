@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import com.wanadolabs.core.json.get
+import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.metalBrush
 import com.wanadolabs.ui.bench.shade
@@ -175,6 +176,7 @@ internal fun DrawScope.fan(
     drawCircle(AQUA.copy(alpha = if (spin) 0.9f else 0.35f), r * 0.10f, c)
 }
 
+/** A tower cooler seen from above: its square shroud, four mounting screws and the fan. */
 internal fun DrawScope.drawCooler(c: Offset, s: Float, spin: Boolean, ctx: RenderCtx) {
     block(c, 32 * s, 32 * s, SHROUD, 4 * s, s, depth = 1.5f, height = 7f)
     drawCircle(Color.Black.copy(alpha = .5f), 14.6f * s, c)
@@ -191,5 +193,5 @@ internal fun DrawScope.drawCooler(c: Offset, s: Float, spin: Boolean, ctx: Rende
     }
     fan(c, 14 * s, spin, ctx)
     // Its fan lead ends in a small plug at the corner, where the fan cable starts.
-    rect(c + Offset(14f * s, -14f * s), 3f * s, 2f * s, PLUG, 0.4f * s)
+    rect(c + socketOffset(Case.COOLER_FAN, Case.at(Case.COOLER), s), 3f * s, 2f * s, PLUG, 0.4f * s)
 }

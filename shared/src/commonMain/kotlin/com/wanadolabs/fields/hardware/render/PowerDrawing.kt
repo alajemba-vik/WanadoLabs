@@ -10,6 +10,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.scene.Part
+import com.wanadolabs.fields.hardware.Case
+import com.wanadolabs.fields.hardware.PcFacts
+import com.wanadolabs.fields.hardware.PcKey
 import com.wanadolabs.fields.hardware.PcSim
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.metalBrush
@@ -48,12 +51,13 @@ internal fun DrawScope.drawPsu(part: Part, c: Offset, s: Float, ctx: RenderCtx) 
         fc + Offset(0f, 9f * s),
         .28f * s,
     )
-    // Modular sockets on the top edge, lined up with the cable ends.
-    for (dx in listOf(-10f, 3f, 16f)) {
-        rect(c + Offset(dx * s, -9f * s), 7f * s, 3f * s, PLUG, 0.5f * s)
+    // Modular sockets on the top edge, where the cable ends plug in.
+    for (socket in listOf(Case.PSU_PCIE, Case.PSU_EPS, Case.PSU_24)) {
+        val at = c + socketOffset(socket, Case.at(Case.PSU_BAY), s)
+        rect(at, 7f * s, 3f * s, PLUG, 0.5f * s)
         for (i in 0 until 4) drawRect(
             Color(0xFF3A3E43),
-            c + Offset((dx - 2.8f + i * 1.5f) * s, -9.6f * s),
+            at + Offset((-2.8f + i * 1.5f) * s, -.6f * s),
             Size(.9f * s, 1.1f * s),
         )
     }
@@ -69,13 +73,13 @@ internal fun DrawScope.drawPsu(part: Part, c: Offset, s: Float, ctx: RenderCtx) 
     )
     text(
         ctx,
-        "${(part.num["watts"] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W",
+        "${(part.num[PcKey.WATTS] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W",
         c + Offset(10f * s, 4f * s),
         3.0f * s,
         SHROUD,
     )
     // Rocker switch: I (on) is lit green, O (off) is grey.
-    val on = part.flag("on")
+    val on = part.flag(PcKey.ON)
     rect(c + Offset(27f * s, 4f * s), 5f * s, 8f * s, PLUG, 1f * s)
     val rocker = c + Offset(27f * s, if (on) 2f * s else 6f * s)
     drawRoundRect(
@@ -91,8 +95,9 @@ internal fun DrawScope.drawPsu(part: Part, c: Offset, s: Float, ctx: RenderCtx) 
     text(ctx, if (on) "I" else "O", rocker, 2.4f * s, CREAM)
 }
 
+/** The monitor on its stand, showing what the PC sends it: nothing, a message or the desktop. */
 internal fun DrawScope.drawMonitor(c: Offset, s: Float, ctx: RenderCtx) {
-    val screen = ctx.facts["pc.screen"] as? String ?: ""
+    val screen = ctx.facts[PcFacts.SCREEN] as? String ?: ""
     softShadow(c + Offset(-20f * s, -14f * s), Size(40 * s, 38 * s), 2 * s, 6f, s)
     drawRoundRect(
         metalBrush(c + Offset(-2f * s, 13f * s), c + Offset(2f * s, 23f * s)),
@@ -117,13 +122,13 @@ internal fun DrawScope.drawMonitor(c: Offset, s: Float, ctx: RenderCtx) {
     val bg =
         when (screen) {
             "" -> Color(0xFF0D0F10)
-            "Desktop ready" -> Color(0xFF117773)
+            PcSim.DESKTOP_READY -> Color(0xFF117773)
             else -> Color(0xFF1F2B4A)
         }
     rect(inner, 38 * s, 25 * s, bg, .6f * s)
     when (screen) {
         "" -> {}
-        "Desktop ready" -> {
+        PcSim.DESKTOP_READY -> {
             drawRect(
                 Brush.linearGradient(
                     listOf(Color(0xFF1A9A93), Color(0xFF0E5F5B)),
@@ -159,9 +164,10 @@ internal fun DrawScope.drawMonitor(c: Offset, s: Float, ctx: RenderCtx) {
         inner - Offset(19f * s, 12.5f * s),
         Size(38 * s, 25 * s),
     )
-    rect(Offset(c.x + 13f * s, c.y + 21f * s), 3f * s, 2f * s, PLUG, 0.4f * s)
+    rect(c + socketOffset(Case.MON_HDMI, Case.MONITOR, s), 3f * s, 2f * s, PLUG, 0.4f * s)
 }
 
+/** The case's power button, ringed in light while the PC runs. */
 internal fun DrawScope.drawPower(c: Offset, s: Float, on: Boolean, ctx: RenderCtx) {
     if (on)
         drawCircle(
