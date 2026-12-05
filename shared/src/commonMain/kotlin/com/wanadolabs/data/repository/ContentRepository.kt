@@ -44,8 +44,6 @@ interface ContentRepository {
 
     suspend fun image(packId: String, path: String): ImageBitmap?
 
-    fun releaseImages()
-
     suspend fun findImage(path: String): ImageBitmap?
 
     suspend fun lab(info: LabInfo): LabSpec

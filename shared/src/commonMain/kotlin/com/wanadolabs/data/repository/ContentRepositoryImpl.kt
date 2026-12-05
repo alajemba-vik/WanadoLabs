@@ -229,8 +229,6 @@ class ContentRepositoryImpl(
         return img
     }
 
-    override fun releaseImages() = images.clear()
-
     /**
      * Looks for a picture in every pack that is ready, for content shared across projects (part
      * cutaways).

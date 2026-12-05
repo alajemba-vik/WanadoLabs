@@ -61,8 +61,6 @@ object Case {
     /**
      * The end of each cable that stays with its source when the learner is told to "plug it in".
      */
-    val SOURCES = setOf("PSU_24", "PSU_EPS", "PSU_PCIE", "COOLER_FAN", "MON_HDMI", "CASE_FP")
-
     fun kindOf(socket: String): String? = SOCKETS[socket]?.kind
 
     fun gpuSlot(socket: String?): Int =

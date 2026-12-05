@@ -96,6 +96,4 @@ object FieldRegistry {
     }
 
     fun get(id: String): Field? = fields[id]
-
-    fun ids(): List<String> = fields.keys.toList()
 }

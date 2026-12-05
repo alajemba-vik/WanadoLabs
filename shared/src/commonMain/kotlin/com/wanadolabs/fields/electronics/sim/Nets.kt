@@ -34,8 +34,6 @@ object Nets {
     fun connectorOn(scene: Scene): Boolean =
         scene.parts.any { it.type == "connector" && it.pins["cap"] == "BAT" }
 
-    fun hasConnector(scene: Scene): Boolean = scene.parts.any { it.type == "connector" }
-
     fun build(scene: Scene): UnionFind {
         val uf = UnionFind()
         fun g(p: Part, pin: String): String? = p.pins[pin]?.let { Breadboard.group(it) }
