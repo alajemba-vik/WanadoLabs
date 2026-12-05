@@ -28,7 +28,7 @@ data class LabUi(
      * wording.
      */
     val feedbackKind: String = "",
-    val pose: String = MascotPose.POINT,
+    val pose: MascotPose = MascotPose.POINT,
     val recover: List<String> = emptyList(),
     val facts: Map<String, Any> = emptyMap(),
     val checks: List<String> = emptyList(),
@@ -98,7 +98,7 @@ internal fun LabRunner.toUi(
 data class CoachPrompt(
     val title: StringResource,
     val text: StringResource,
-    val pose: String,
+    val pose: MascotPose,
     val action: StringResource,
 )
 

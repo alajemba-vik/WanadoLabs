@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.mascot.Mascot
+import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
@@ -146,7 +147,7 @@ internal class GuideGeometry {
  */
 @Composable
 internal fun PuffBubble(
-    pose: String,
+    pose: MascotPose,
     showMascot: Boolean,
     unread: Boolean,
     discAlpha: () -> Float,

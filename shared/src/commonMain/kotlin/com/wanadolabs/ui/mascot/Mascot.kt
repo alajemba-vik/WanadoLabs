@@ -37,20 +37,20 @@ import wanadolabs.shared.generated.resources.mascot_get_hint
 import wanadolabs.shared.generated.resources.mascot_named
 
 /**
- * Puff-Puff, the lab guide, showing the face for [pose] (a [MascotPose] key) and breathing gently.
- * [celebrate] plays one hop and spin instead, for a finished lab. Still when motion is reduced.
+ * Puff-Puff, the lab guide, showing the face for [pose] and breathing gently. [celebrate] plays one
+ * hop and spin instead, for a finished lab. Still when motion is reduced.
  */
 @Composable
 fun Mascot(
-    pose: String,
+    pose: MascotPose,
     size: Dp,
     modifier: Modifier = Modifier,
     celebrate: Boolean = false,
 ) {
     when {
-        Motion.reduced -> PuffSprite(poseFor(pose), modifier.size(size))
+        Motion.reduced -> PuffSprite(pose.face, modifier.size(size))
         celebrate -> CelebratingPuff(modifier.size(size))
-        else -> BreathingPuff(poseFor(pose), modifier.size(size))
+        else -> BreathingPuff(pose.face, modifier.size(size))
     }
 }
 
@@ -109,7 +109,7 @@ private fun BreathingPuff(pose: PuffPose, modifier: Modifier) {
  */
 @Composable
 fun TappableMascot(
-    pose: String,
+    pose: MascotPose,
     size: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

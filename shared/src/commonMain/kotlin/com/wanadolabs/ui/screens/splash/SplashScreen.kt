@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.mascot.Mascot
+import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -29,14 +30,14 @@ fun SplashScreen(phase: ContentPhase, onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (phase == ContentPhase.OFFLINE) {
-            Mascot("burned", 110.dp)
+            Mascot(MascotPose.BURNED, 110.dp)
             Message(
                 "Connect once to download your first labs",
                 "After that they work without a connection.",
             )
             PushButton("Try again", onRetry, Modifier.widthIn(min = 200.dp, max = 360.dp))
         } else {
-            Mascot("focus", 110.dp)
+            Mascot(MascotPose.FOCUS, 110.dp)
             Message("Setting up the workshop…", "")
         }
     }

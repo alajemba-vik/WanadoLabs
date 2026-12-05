@@ -21,17 +21,6 @@ import androidx.compose.ui.unit.IntSize
 import com.wanadolabs.ui.components.rememberIllustration
 import com.wanadolabs.ui.theme.Motion
 
-/** The pose keys [Mascot] understands, as screens and lab content name them. */
-object MascotPose {
-    const val CALM = "calm"
-    const val CHEER = "cheer"
-    const val THINKING = "thinking"
-    const val FOCUS = "focus"
-    const val POINT = "point"
-    const val ALARM = "alarm"
-    const val BURNED = "burned"
-}
-
 /** Puff-Puff's four faces, in reading order in the 2 × 2 sprite sheet. */
 internal enum class PuffPose {
     Calm,
@@ -40,17 +29,19 @@ internal enum class PuffPose {
     Concern,
 }
 
-/** The face drawn for a [MascotPose] key. Unknown keys from lab content get the calm face. */
-internal fun poseFor(key: String): PuffPose =
-    when (key) {
-        MascotPose.CHEER -> PuffPose.Cheer
-        MascotPose.THINKING,
-        MascotPose.FOCUS,
-        MascotPose.POINT -> PuffPose.Focus
-        MascotPose.ALARM,
-        MascotPose.BURNED -> PuffPose.Concern
-        else -> PuffPose.Calm
-    }
+/**
+ * What Puff-Puff is doing, as screens ask for it. Several moods share a [face]: the sprite sheet
+ * has four.
+ */
+enum class MascotPose(internal val face: PuffPose) {
+    CALM(PuffPose.Calm),
+    CHEER(PuffPose.Cheer),
+    THINKING(PuffPose.Focus),
+    FOCUS(PuffPose.Focus),
+    POINT(PuffPose.Focus),
+    ALARM(PuffPose.Concern),
+    BURNED(PuffPose.Concern),
+}
 
 /** Puff-Puff's calm face on its own, for an avatar or an icon tile. */
 @Composable
