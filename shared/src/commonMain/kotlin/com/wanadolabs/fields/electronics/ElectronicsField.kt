@@ -20,6 +20,7 @@ import com.wanadolabs.utils.ohmsLabel
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 import kotlinx.serialization.json.JsonElement
@@ -213,15 +214,16 @@ object ElectronicsField : Field {
      * Runs time-based damage: an LED (or RGB channel) that stays above its maximum current for
      * [BURN_TIME] burns out, and a meter on mA blows its fuse above [FUSE_MA].
      */
-    override fun tick(scene: Scene, result: SimResult, dtMs: Double): List<String> {
+    override fun tick(scene: Scene, result: SimResult, elapsed: Duration): List<String> {
         val events = ArrayList<String>()
+        val elapsedMs = elapsed.toDouble(DurationUnit.MILLISECONDS)
         for (part in scene.parts) {
             when (part.type) {
-                Type.LED -> burn(part, part.id, null, result, dtMs)?.let(events::add)
+                Type.LED -> burn(part, part.id, null, result, elapsedMs)?.let(events::add)
                 Type.RGB ->
                     for (channel in Pin.RGB_CHANNELS) {
                         val key = ElectronicsFacts.channel(part.id, channel)
-                        burn(part, key, channel, result, dtMs)?.let(events::add)
+                        burn(part, key, channel, result, elapsedMs)?.let(events::add)
                     }
                 Type.METER -> {
                     val rawMilliamps =
@@ -280,13 +282,14 @@ object ElectronicsField : Field {
     override fun dialPosition(part: Part): Double =
         part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION
 
-    override fun joined(scene: Scene, a: String, b: String): Boolean {
+    override fun joined(scene: Scene, from: String, to: String): Boolean {
         val nets = Nets.build(scene)
-        return nets.find(Breadboard.group(a)) == nets.find(Breadboard.group(b))
+        return nets.find(Breadboard.group(from)) == nets.find(Breadboard.group(to))
     }
 
-    override fun probe(scene: Scene, socket: String): Map<String, Any> =
-        mapOf("live" to joined(scene, socket, Breadboard.BATTERY_PLUS))
+    /** A hole is live when it is joined to the battery's positive terminal. */
+    override fun isLive(scene: Scene, socket: String): Boolean =
+        joined(scene, socket, Breadboard.BATTERY_PLUS)
 
     override fun label(part: Part): String =
         when (part.type) {

@@ -13,7 +13,6 @@ import com.wanadolabs.fields.electronics.DEFAULT_OHMS
 import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.Pin
-import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.softShadowOval
 import kotlin.math.abs
@@ -87,12 +86,12 @@ internal fun DrawScope.drawResistor(
     part: Part,
     pins: Map<String, Offset>,
     s: Float,
-    cam: Camera?,
+    inTray: Boolean,
     ctx: RenderCtx,
 ) {
     val from = pins[Pin.A] ?: return
     val to = pins[Pin.B] ?: return
-    seatPins(part, pins, s, cam)
+    seatPins(part, pins, s, inTray)
     leg(from, to, s)
     drawResistorBody(part, mid(from, to), s, ctx)
 }

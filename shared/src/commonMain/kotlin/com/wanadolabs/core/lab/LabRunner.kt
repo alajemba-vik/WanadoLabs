@@ -10,6 +10,8 @@ import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -141,7 +143,7 @@ class LabRunner(
             chosen.parts.forEach { addPart(it, it["tray"]?.boolean == true) }
         }
         for (part in scene.parts) initial[part.id] = part.copy()
-        update(0.0)
+        update(Duration.ZERO)
         coach.watch(facts)
         started = true
     }
@@ -200,7 +202,7 @@ class LabRunner(
         for ((pin, socket) in pins) part.pins[pin] = socket
         part.inTray = false
         part.restingAt.clear()
-        update(0.0)
+        update(Duration.ZERO)
         return true
     }
 
@@ -217,7 +219,7 @@ class LabRunner(
             part.restingAt[pin] = spot
         }
         part.inTray = false
-        update(0.0)
+        update(Duration.ZERO)
         return true
     }
 
@@ -233,7 +235,7 @@ class LabRunner(
         part.pins[pin] = socket
         if (socket != null) part.restingAt.remove(pin)
         part.inTray = false
-        update(0.0)
+        update(Duration.ZERO)
         return true
     }
 
@@ -244,14 +246,14 @@ class LabRunner(
         for (pin in part.pins.keys.toList()) part.pins[pin] = null
         part.restingAt.clear()
         part.inTray = true
-        update(0.0)
+        update(Duration.ZERO)
         return true
     }
 
     fun act(partId: String, action: ActionKind, value: Double = 1.0): Boolean {
         val part = scene.part(partId) ?: return false
         if (!field.act(part, action, value)) return false
-        update(0.0)
+        update(Duration.ZERO)
         return true
     }
 
@@ -274,7 +276,7 @@ class LabRunner(
         )
         predictionAnswered = deferPredictionAdvance
         if (!deferPredictionAdvance) advance()
-        update(0.0)
+        update(Duration.ZERO)
         return right
     }
 
@@ -285,7 +287,7 @@ class LabRunner(
         if (kind == StepKind.PREDICT && (!deferPredictionAdvance || !predictionAnswered))
             return false
         advance()
-        update(0.0)
+        update(Duration.ZERO)
         return true
     }
 
@@ -301,7 +303,7 @@ class LabRunner(
             val named = scene.part(target)?.let { "That is the " + field.label(it) + "." } ?: ""
             coach.say("Yes. $named", FeedbackKind.GOOD)
             if (roundIndex >= step.rounds.size) advance()
-            update(0.0)
+            update(Duration.ZERO)
             return true
         }
         mistakes++
@@ -323,9 +325,9 @@ class LabRunner(
             coach.say("Stay in column ${step.filter} for now.", FeedbackKind.INFO)
             return null
         }
-        val live = field.probe(scene, socket)["live"] == true
+        val live = field.isLive(scene, socket)
         if (live) probeLive.add(socket) else probeDead.add(socket)
-        update(0.0)
+        update(Duration.ZERO)
         return live
     }
 
@@ -370,14 +372,18 @@ class LabRunner(
         part.texts.clear()
         part.texts.putAll(fresh.texts)
         eventsAll.remove(option.after)
-        update(0.0)
+        update(Duration.ZERO)
         return true
     }
 
-    /** Advances time by [elapsedMs]: things heat up and burn, and timed conditions count. */
-    fun tick(elapsedMs: Double) {
-        if (started && !completed) update(elapsedMs) else if (started) refresh(elapsedMs)
+    /** Advances time by [elapsed]: things heat up and burn, and timed conditions count. */
+    fun tick(elapsed: Duration) {
+        if (started && !completed) update(elapsed) else if (started) refresh(elapsed)
     }
+
+    /** For callers that still count in milliseconds. */
+    @Deprecated("Pass a Duration", ReplaceWith("tick(elapsedMs.milliseconds)"))
+    fun tick(elapsedMs: Double) = tick(elapsedMs.milliseconds)
 
     /** Whether a part began this lab in the parts tray (so it has a drawer to go back to). */
     fun startedInTray(partId: String): Boolean = initial[partId]?.inTray == true
@@ -402,9 +408,9 @@ class LabRunner(
     }
 
     /** Solves the circuit, lets time act on it, and reacts to anything that broke. */
-    private fun refresh(elapsedMs: Double) {
+    private fun refresh(elapsed: Duration) {
         result = field.simulator.solve(scene)
-        val events = field.tick(scene, result, elapsedMs)
+        val events = field.tick(scene, result, elapsed)
         if (events.isNotEmpty()) result = field.simulator.solve(scene)
         facts = field.factsOf(scene, result, probeLive.size, probeDead.size)
         for (event in events) {
@@ -422,11 +428,11 @@ class LabRunner(
     }
 
     /** Refreshes, then moves past every step that is now done, and checks the goal. */
-    private fun update(elapsedMs: Double) {
-        refresh(elapsedMs)
+    private fun update(elapsed: Duration) {
+        refresh(elapsed)
         if (started) mistakes += coach.reactToChanges(facts)
         fun context(state: MutableMap<Int, Double>) =
-            ConditionContext(facts, scene, field, eventsAll, state, elapsedMs)
+            ConditionContext(facts, scene, field, eventsAll, state, elapsed)
         var guard = 0
         while (guard++ < MAX_STEPS_PER_UPDATE) {
             val step = currentStep ?: break

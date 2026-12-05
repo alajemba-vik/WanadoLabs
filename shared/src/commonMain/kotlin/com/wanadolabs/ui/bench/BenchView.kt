@@ -182,7 +182,7 @@ private fun DrawScope.drawBench(
     // field-defined layer keeps leads behind the things plugged into the same board holes.
     val layered = placed.sortedBy { vm.renderer.partRenderLayer(it.part) }
     with(vm.renderer) {
-        for (view in layered) drawPart(view.part, view.pins, view.s, cam, ctx)
+        for (view in layered) drawPart(view.part, view.pins, view.s, cam, false, ctx)
         for (view in placed) drawEffects(view.part, view.pins, view.s, ctx)
     }
 
@@ -196,7 +196,7 @@ private fun DrawScope.drawBench(
     // screens.
     all.firstOrNull { held != null && it.part === held }
         ?.let { view ->
-            with(vm.renderer) { drawPart(view.part, view.pins, view.s, cam, ctx) }
+            with(vm.renderer) { drawPart(view.part, view.pins, view.s, cam, false, ctx) }
             if (drag.touch && drag.moved) drawMagnifier(vm, drag, view, layered, target, pulse, ctx)
         }
 

@@ -9,6 +9,7 @@ import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.fields.hardware.HardwareField
+import com.wanadolabs.fields.hardware.PcFacts
 import com.wanadolabs.fields.hardware.PcKey
 import com.wanadolabs.fields.hardware.PcPart
 import com.wanadolabs.fields.hardware.PcPin
@@ -58,14 +59,15 @@ object HardwareRenderer : FieldRenderer {
         part: Part,
         pins: Map<String, Offset>,
         s: Float,
-        cam: Camera?,
+        cam: Camera,
+        inTray: Boolean,
         ctx: RenderCtx,
     ) {
         if (part.type == PcPart.CABLE) {
             drawCable(part, pins, s)
             return
         }
-        val c = centerOf(part, pins, s, cam) ?: return
+        val c = centerOf(part, pins, s, cam, inTray) ?: return
         when (part.type) {
             PcPart.CPU -> drawCpu(c, s, part.flag(PcKey.ROTATED), ctx)
             PcPart.PASTE ->
@@ -84,7 +86,7 @@ object HardwareRenderer : FieldRenderer {
                     running(ctx) &&
                         !part.inTray &&
                         !part.isLying() &&
-                        ctx.facts["gpu.powered"] == true,
+                        ctx.facts[PcFacts.GPU_POWERED] == true,
                     ctx,
                 )
             PcPart.SSD -> drawSsd(c, s, ctx)
@@ -126,7 +128,13 @@ object HardwareRenderer : FieldRenderer {
         return if (other != null) PointMm(other.x + 9.0, other.y + 9.0) else PointMm(50.0, 150.0)
     }
 
-    override fun bounds(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Rect {
+    override fun bounds(
+        part: Part,
+        pins: Map<String, Offset>,
+        s: Float,
+        cam: Camera,
+        inTray: Boolean,
+    ): Rect {
         if (part.type == PcPart.CABLE) {
             val ends = listOfNotNull(pins[PcPin.END_A], pins[PcPin.END_B])
             if (ends.isEmpty()) return Rect.Zero
@@ -138,7 +146,7 @@ object HardwareRenderer : FieldRenderer {
                 ends.maxOf { it.y } + pad,
             )
         }
-        val center = centerOf(part, pins, s, cam) ?: return Rect.Zero
+        val center = centerOf(part, pins, s, cam, inTray) ?: return Rect.Zero
         val (w, h) = sizeOf(part.type)
         return Rect(
             center.x - (w * s / 2).toFloat(),

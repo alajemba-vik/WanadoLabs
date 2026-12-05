@@ -53,14 +53,16 @@ interface FieldRenderer {
     fun partRenderLayer(part: Part): Int = 1
 
     /**
-     * [pins] are screen positions of each connector; [s] is pixels per millimetre. [cam] is null in
-     * the tray.
+     * [pins] are screen positions of each connector; [s] is pixels per millimetre. [inTray] is true
+     * for a part drawn in the parts organiser, where it sits in no socket and [cam] places nothing;
+     * on the bench, [cam] places the parts fixed to it (a battery, a monitor).
      */
     fun DrawScope.drawPart(
         part: Part,
         pins: Map<String, Offset>,
         s: Float,
-        cam: Camera?,
+        cam: Camera,
+        inTray: Boolean,
         ctx: RenderCtx,
     )
 
@@ -81,8 +83,14 @@ interface FieldRenderer {
     /** Where a free connector rests when it is not in a socket. */
     fun restPin(part: Part, pin: String, scene: Scene): PointMm
 
-    /** The part's outline on screen, for touches, the selection and name tags. */
-    fun bounds(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Rect
+    /** The part's outline on screen, for touches, the selection and name tags; as [drawPart]. */
+    fun bounds(
+        part: Part,
+        pins: Map<String, Offset>,
+        s: Float,
+        cam: Camera,
+        inTray: Boolean,
+    ): Rect
 
     /** Whether [at] is on a fixed part's dial or switch, which a tap then clicks. */
     fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false

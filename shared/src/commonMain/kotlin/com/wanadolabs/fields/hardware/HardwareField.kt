@@ -13,6 +13,7 @@ import com.wanadolabs.core.sim.SimResult
 import com.wanadolabs.core.sim.Simulator
 import com.wanadolabs.fields.hardware.PcPart as Type
 import kotlin.math.roundToInt
+import kotlin.time.Duration
 import kotlinx.serialization.json.JsonElement
 
 /** The PC Hardware field: build a desktop PC part by part. */
@@ -123,7 +124,7 @@ object HardwareField : Field {
      * or the PC has shut itself down, the PC is simply off again, so the learner has to press once
      * more after fixing it.
      */
-    override fun tick(scene: Scene, result: SimResult, dtMs: Double): List<String> {
+    override fun tick(scene: Scene, result: SimResult, elapsed: Duration): List<String> {
         val status = result.facts[PcFacts.STATUS]
         val cpuTemp = (result.facts[PcFacts.CPU_TEMP] as? Number)?.toDouble()
         // A real board cuts power when a CPU reaches its protection limit. Keep the last observed
@@ -149,14 +150,14 @@ object HardwareField : Field {
         return emptyList()
     }
 
-    override fun joined(scene: Scene, a: String, b: String): Boolean =
-        a == b ||
+    override fun joined(scene: Scene, from: String, to: String): Boolean =
+        from == to ||
             scene.parts.any {
-                it.type == Type.CABLE && it.pins.values.filterNotNull().toSet() == setOf(a, b)
+                it.type == Type.CABLE && it.pins.values.filterNotNull().toSet() == setOf(from, to)
             }
 
     /** No socket in a PC case is live to the touch. */
-    override fun probe(scene: Scene, socket: String): Map<String, Any> = mapOf("live" to false)
+    override fun isLive(scene: Scene, socket: String): Boolean = false
 
     override fun label(part: Part): String =
         when (part.type) {

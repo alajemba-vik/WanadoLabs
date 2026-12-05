@@ -146,6 +146,7 @@ internal fun DrawScope.drawMagnifier(
                 view.pins.mapValues { lens.toPx(cam.toMm(it.value)) },
                 lens.scale,
                 lens,
+                false,
                 ctx,
             )
         }

@@ -19,6 +19,7 @@ import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
+import kotlin.time.Duration.Companion.seconds
 import org.jetbrains.compose.resources.StringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.labsession_tidy_done
@@ -153,7 +154,7 @@ class LabSession(
 
     fun tick(dtSec: Float) {
         time += dtSec
-        if (!detailOpen) runner.tick(dtSec * 1000.0)
+        if (!detailOpen) runner.tick(dtSec.toDouble().seconds)
         director.step(dtSec)
         effects.step(dtSec, time)
         refresh()

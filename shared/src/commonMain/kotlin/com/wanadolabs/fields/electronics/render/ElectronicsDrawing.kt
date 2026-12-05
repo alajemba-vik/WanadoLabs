@@ -14,7 +14,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
-import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.tint
@@ -85,9 +84,9 @@ internal fun roundLit(base: Color, top: Float, bottom: Float) =
 internal fun DrawScope.seat(at: Offset, s: Float) =
     drawCircle(Color.Black.copy(alpha = 0.42f), .62f * s, at)
 
-/** Seats every pin of [part] that is in a hole. Nothing is seated in the tray ([cam] null). */
-internal fun DrawScope.seatPins(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?) {
-    if (cam == null) return
+/** Seats every pin of [part] that is in a hole. Nothing is seated in the tray. */
+internal fun DrawScope.seatPins(part: Part, pins: Map<String, Offset>, s: Float, inTray: Boolean) {
+    if (inTray) return
     for ((name, at) in pins) if (part.pins[name] != null) seat(at, s)
 }
 

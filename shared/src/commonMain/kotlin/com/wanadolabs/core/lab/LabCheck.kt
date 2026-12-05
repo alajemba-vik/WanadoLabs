@@ -9,6 +9,8 @@ import com.wanadolabs.core.json.num
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.strings
 import com.wanadolabs.core.scene.RectMm
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -19,8 +21,8 @@ object LabCheck {
     /** How far a step's focus may stick out of the overview, in millimetres, for rounding. */
     private const val FOCUS_SLACK = 0.01
 
-    /** A "wait" in a solution is played in ticks of this many milliseconds. */
-    private const val WAIT_TICK_MS = 50.0
+    /** A "wait" in a solution is played in ticks this long. */
+    private val WAIT_TICK = 50.milliseconds
 
     /** Every problem with [lab] as a sentence; empty when it is fine to open. */
     fun validate(lab: LabSpec, field: Field): List<String> {
@@ -180,10 +182,10 @@ object LabCheck {
             return runner.tapSocket(it.str()) != null
         }
         op["wait"]?.let {
-            var left = it.num()
-            while (left > 0) {
-                runner.tick(WAIT_TICK_MS)
-                left -= WAIT_TICK_MS
+            var left = it.num().milliseconds
+            while (left > Duration.ZERO) {
+                runner.tick(WAIT_TICK)
+                left -= WAIT_TICK
             }
             return true
         }

@@ -113,7 +113,9 @@ internal fun DrawScope.drawPartsRack(
             if (!vm.lab.hideValues || vm.namesOn)
                 drawDrawerLabel(vm, home, pocket, empty, colors, ctx)
         }
-        with(vm.renderer) { for (view in parts) drawPart(view.part, view.pins, view.s, null, ctx) }
+        with(vm.renderer) {
+            for (view in parts) drawPart(view.part, view.pins, view.s, vm.camera, true, ctx)
+        }
     }
     if (carried == null && count > 0) drawHandle(tray.grip(count), tray.side, colors, dp)
     if (vm.arranging && count > 0)

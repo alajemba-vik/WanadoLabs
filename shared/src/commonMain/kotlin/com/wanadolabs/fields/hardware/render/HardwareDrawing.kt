@@ -165,14 +165,21 @@ internal fun bodyOffset(type: String): PointMm = (FOOTPRINTS[type] ?: DEFAULT_FO
 internal fun mainPin(part: Part) = HardwareField.anchorPin(part.type)
 
 /**
- * Where a one-piece part's body is drawn. The monitor and the power button are fixed to the case;
- * other parts hang off their connector, which in the tray ([cam] null) is the body centre itself.
+ * Where a one-piece part's body is drawn. The monitor and the power button are fixed to the case
+ * (and never in the tray); other parts hang off their connector, which in the tray is the body
+ * centre itself.
  */
-internal fun centerOf(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Offset? {
-    if (part.type == PcPart.MONITOR) return cam?.toPx(Case.MONITOR)
-    if (part.type == PcPart.POWER) return cam?.toPx(Case.POWER_BUTTON)
+internal fun centerOf(
+    part: Part,
+    pins: Map<String, Offset>,
+    s: Float,
+    cam: Camera,
+    inTray: Boolean,
+): Offset? {
+    if (part.type == PcPart.MONITOR) return if (inTray) null else cam.toPx(Case.MONITOR)
+    if (part.type == PcPart.POWER) return if (inTray) null else cam.toPx(Case.POWER_BUTTON)
     val pin = pins[mainPin(part) ?: return null] ?: return null
-    if (cam == null) return pin
+    if (inTray) return pin
     val offset = bodyOffset(part.type)
     return pin + Offset((offset.x * s).toFloat(), (offset.y * s).toFloat())
 }

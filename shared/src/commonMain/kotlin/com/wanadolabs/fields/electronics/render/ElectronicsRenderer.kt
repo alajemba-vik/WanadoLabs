@@ -104,23 +104,24 @@ object ElectronicsRenderer : FieldRenderer {
         part: Part,
         pins: Map<String, Offset>,
         s: Float,
-        cam: Camera?,
+        cam: Camera,
+        inTray: Boolean,
         ctx: RenderCtx,
     ) {
         when (part.type) {
-            Type.JUMPER -> drawJumper(part, pins, s, cam)
-            Type.CONNECTOR -> drawConnector(part, pins, s, cam)
-            Type.RESISTOR -> drawResistor(part, pins, s, cam, ctx)
+            Type.JUMPER -> drawJumper(part, pins, s, inTray)
+            Type.CONNECTOR -> drawConnector(part, pins, s, inTray)
+            Type.RESISTOR -> drawResistor(part, pins, s, inTray, ctx)
             Type.LED -> {
                 val anode = pins[Pin.ANODE] ?: return
                 val cathode = pins[Pin.CATHODE] ?: return
-                drawLed(part, anode, cathode, s, ctx, inTray = cam == null || part.isLying())
+                drawLed(part, anode, cathode, s, ctx, inTray = inTray || part.isLying())
             }
-            Type.RGB -> drawRgb(part, pins, s, ctx, inTray = cam == null || part.isLying())
-            Type.SWITCH -> drawSwitch(part, pins, s, cam)
-            Type.BUTTON -> drawButton(part, pins, s, cam)
-            Type.POT -> drawPot(part, pins, s, cam)
-            Type.METER -> if (cam != null) drawMeter(part, pins, s, cam, ctx)
+            Type.RGB -> drawRgb(part, pins, s, ctx, inTray = inTray || part.isLying())
+            Type.SWITCH -> drawSwitch(part, pins, s, inTray)
+            Type.BUTTON -> drawButton(part, pins, s, inTray)
+            Type.POT -> drawPot(part, pins, s, inTray)
+            Type.METER -> if (!inTray) drawMeter(part, pins, s, cam, ctx)
         }
     }
 
@@ -244,13 +245,19 @@ object ElectronicsRenderer : FieldRenderer {
             }
         }
 
-    override fun bounds(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Rect {
-        if (part.type == Type.BATTERY && cam != null)
+    override fun bounds(
+        part: Part,
+        pins: Map<String, Offset>,
+        s: Float,
+        cam: Camera,
+        inTray: Boolean,
+    ): Rect {
+        if (part.type == Type.BATTERY && !inTray)
             return Rect(
                 cam.toPx(Breadboard.BAT_X, Breadboard.BAT_Y),
                 Size(Breadboard.BAT_W.toFloat() * s, Breadboard.BAT_H.toFloat() * s),
             )
-        if (part.type == Type.METER && cam != null) {
+        if (part.type == Type.METER && !inTray) {
             val body = Cal.METER_BODY
             return Rect(cam.toPx(body.x, body.y), Size(body.w.toFloat() * s, body.h.toFloat() * s))
         }

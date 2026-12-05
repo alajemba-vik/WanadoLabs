@@ -6,6 +6,8 @@ import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import com.wanadolabs.core.sim.Simulator
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonElement
 
 /** The gestures every field can use. Implemented once by the bench UI. */
@@ -93,11 +95,16 @@ interface Field {
     fun act(part: Part, action: ActionKind, value: Double): Boolean
 
     /**
-     * Advances time-dependent state (overheating, fuses) by [dtMs], the milliseconds since the last
-     * tick, kept a Double because the heating maths works in it. May change the scene. Returns
-     * event names.
+     * Advances time-dependent state (overheating, fuses) by [elapsed], the time since the last
+     * tick. May change the scene. Returns the names of the events it caused, each something that
+     * broke ("led1.burned").
      */
-    fun tick(scene: Scene, result: SimResult, dtMs: Double): List<String>
+    fun tick(scene: Scene, result: SimResult, elapsed: Duration): List<String>
+
+    /** For callers that still count in milliseconds. */
+    @Deprecated("Pass a Duration", ReplaceWith("tick(scene, result, elapsedMs.milliseconds)"))
+    fun tick(scene: Scene, result: SimResult, elapsedMs: Double): List<String> =
+        tick(scene, result, elapsedMs.milliseconds)
 
     /**
      * Sockets outside [allSockets] that one free connector may also go to (a battery clip goes on
@@ -109,10 +116,10 @@ interface Field {
     fun dialPosition(part: Part): Double = MIDDLE
 
     /** True when two sockets are connected through conductors in the current scene. */
-    fun joined(scene: Scene, a: String, b: String): Boolean
+    fun joined(scene: Scene, from: String, to: String): Boolean
 
-    /** What a learner finds out by tapping a socket, e.g. "live" to true. */
-    fun probe(scene: Scene, socket: String): Map<String, Any>
+    /** Whether tapping [socket] finds it live: joined to the supply. */
+    fun isLive(scene: Scene, socket: String): Boolean
 
     /** A short name for a part as the learner would say it, e.g. "470 Ω resistor". */
     fun label(part: Part): String

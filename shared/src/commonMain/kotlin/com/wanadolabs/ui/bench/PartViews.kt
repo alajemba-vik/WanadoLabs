@@ -83,7 +83,7 @@ private fun wholeInHand(
     // Remember where the ends are in the hand, so on release they settle from here, not from where
     // they lay before.
     for ((name, at) in pins) drag.trail[trailKey(part, name)] = at
-    return PartView(part, pins, scale, false, vm.renderer.bounds(part, pins, scale, cam))
+    return PartView(part, pins, scale, false, vm.renderer.bounds(part, pins, scale, cam, false))
 }
 
 /** A part in its drawer, scaled to fit and leaving a strip at the bottom for its printed name. */
@@ -103,7 +103,7 @@ private fun inDrawer(
         vm.renderer.naturalPins(part).mapValues { (_, mm) ->
             Offset(mm.x.toFloat(), mm.y.toFloat())
         }
-    val footprint = vm.renderer.bounds(part, unitPins, 1f, null)
+    val footprint = vm.renderer.bounds(part, unitPins, 1f, vm.camera, true)
     val scale =
         minOf(
             TRAY_SCALE_CAP * tray.dp,
@@ -113,7 +113,7 @@ private fun inDrawer(
     val slotCenter = tray.slotCenter(homes.indexOf(part), homes.size, drag.trayScroll)
     val pins = LinkedHashMap<String, Offset>()
     for ((name, point) in unitPins) pins[name] = slotCenter + (point - footprint.center) * scale
-    return PartView(part, pins, scale, true, vm.renderer.bounds(part, pins, scale, null))
+    return PartView(part, pins, scale, true, vm.renderer.bounds(part, pins, scale, vm.camera, true))
 }
 
 /** A part on the bench: each end in its socket, in the hand, or lying loose. */
@@ -148,7 +148,13 @@ private fun onBench(
                 }
             }
     }
-    return PartView(part, pins, cam.scale, false, vm.renderer.bounds(part, pins, cam.scale, cam))
+    return PartView(
+        part,
+        pins,
+        cam.scale,
+        false,
+        vm.renderer.bounds(part, pins, cam.scale, cam, false),
+    )
 }
 
 /**

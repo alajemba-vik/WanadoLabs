@@ -81,8 +81,8 @@ enum class ConditionKeyword(val json: String) {
 }
 
 /**
- * What a condition is evaluated against: the bench now, and [elapsedMs], the milliseconds since the
- * last check. That stays a Double of milliseconds because the simulation ticks in them.
+ * What a condition is evaluated against: the bench now, and [elapsed], the time since the last
+ * check.
  */
 class ConditionContext(
     val facts: Map<String, Any>,
@@ -90,7 +90,7 @@ class ConditionContext(
     val field: Field,
     val events: Set<String>,
     val state: MutableMap<Int, Double>,
-    val elapsedMs: Double,
+    val elapsed: Duration,
 )
 
 /**
@@ -195,7 +195,9 @@ fun Condition.eval(context: ConditionContext): Boolean =
         }
         is Condition.Hold -> {
             val heldMs =
-                if (condition.eval(context)) (context.state[slot] ?: 0.0) + context.elapsedMs
+                if (condition.eval(context))
+                    (context.state[slot] ?: 0.0) +
+                        context.elapsed.toDouble(DurationUnit.MILLISECONDS)
                 else 0.0
             context.state[slot] = heldMs
             heldMs >= duration.toDouble(DurationUnit.MILLISECONDS)

@@ -13,7 +13,6 @@ import com.wanadolabs.fields.electronics.BenchCalibration as Cal
 import com.wanadolabs.fields.electronics.DEFAULT_POT_POSITION
 import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.Pin
-import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.metalBrush
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
@@ -28,9 +27,14 @@ import kotlin.math.sin
  */
 
 /** A slide switch: a steel body with the knob at the side it joins. */
-internal fun DrawScope.drawSwitch(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?) {
+internal fun DrawScope.drawSwitch(
+    part: Part,
+    pins: Map<String, Offset>,
+    s: Float,
+    inTray: Boolean,
+) {
     val c = pins[Pin.P2] ?: return
-    seatPins(part, pins, s, cam)
+    seatPins(part, pins, s, inTray)
     val w = 8.6f * s
     val h = 4.4f * s
     val tl = c - Offset(w / 2, h / 2)
@@ -82,9 +86,14 @@ internal fun DrawScope.drawSwitch(part: Part, pins: Map<String, Offset>, s: Floa
 }
 
 /** A tactile push button: four legs, a square body and a round cap that sinks when pressed. */
-internal fun DrawScope.drawButton(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?) {
+internal fun DrawScope.drawButton(
+    part: Part,
+    pins: Map<String, Offset>,
+    s: Float,
+    inTray: Boolean,
+) {
     val c = center(pins)
-    seatPins(part, pins, s, cam)
+    seatPins(part, pins, s, inTray)
     for (foot in pins.values) leg(foot, c + (foot - c) * .55f, s)
     val down = part.flag(PartKey.PRESSED)
     val base = 6.2f * s
@@ -133,9 +142,9 @@ internal fun DrawScope.drawButton(part: Part, pins: Map<String, Offset>, s: Floa
 }
 
 /** A trimmer potentiometer: a blue square body and a white rotor turned to the wiper position. */
-internal fun DrawScope.drawPot(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?) {
+internal fun DrawScope.drawPot(part: Part, pins: Map<String, Offset>, s: Float, inTray: Boolean) {
     val wiper = pins[Pin.P2] ?: return
-    seatPins(part, pins, s, cam)
+    seatPins(part, pins, s, inTray)
     val c = wiper + Offset(0f, -Cal.POT_LIFT.toFloat() * s)
     for (foot in pins.values) leg(foot, Offset(foot.x, c.y + 3.6f * s), s)
     val w = 9.5f * s
