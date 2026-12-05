@@ -15,13 +15,13 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.core.lab.FeedbackKind
+import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
-import com.wanadolabs.ui.screens.lab.FeedbackKind
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
-import com.wanadolabs.ui.screens.lab.StepKind
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space

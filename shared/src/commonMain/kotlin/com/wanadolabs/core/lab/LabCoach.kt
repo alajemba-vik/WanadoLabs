@@ -1,10 +1,10 @@
 package com.wanadolabs.core.lab
 
 /** What kind of news a coach message is, as reported in [LabRunner.messageKind]. */
-object FeedbackKind {
-    const val GOOD = "good"
-    const val BAD = "bad"
-    const val INFO = "info"
+enum class FeedbackKind {
+    GOOD,
+    BAD,
+    INFO,
 }
 
 /**
@@ -16,7 +16,8 @@ internal class LabCoach(private val reactions: Reactions) {
     var message = ""
         private set
 
-    var kind = ""
+    /** Null before the first message. */
+    var kind: FeedbackKind? = null
         private set
 
     /** Goes up every time the message changes, so the screen can tell a repeat from old news. */
@@ -27,17 +28,22 @@ internal class LabCoach(private val reactions: Reactions) {
 
     fun reset() {
         message = ""
-        kind = ""
+        kind = null
     }
 
-    fun say(text: String, kind: String) {
+    fun say(text: String, kind: FeedbackKind) {
         message = text.trim()
         this.kind = kind
         seq++
     }
 
     /** Says the reaction for [key] about [owner], if the lab or workshop has one. */
-    fun reactTo(key: String, owner: String, kind: String, facts: Map<String, Any>) {
+    fun reactTo(
+        key: String,
+        owner: String,
+        kind: FeedbackKind,
+        facts: Map<String, Any>,
+    ) {
         reactions.text(key, owner, facts)?.let { say(it, kind) }
     }
 

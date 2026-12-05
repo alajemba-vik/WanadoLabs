@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
+import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer

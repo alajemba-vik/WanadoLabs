@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
@@ -130,8 +131,9 @@ fun BenchProgress(
 }
 
 /**
- * The stars a lab earned, out of [MAX_STARS]: the middle one larger and raised, as on a podium.
- * [size] is about one star's height. With [reveal] the earned stars grow in one after another.
+ * The stars a lab earned, out of [LabRunner.MAX_STARS]: the middle one larger and raised, as on a
+ * podium. [size] is about one star's height. With [reveal] the earned stars grow in one after
+ * another.
  */
 @Composable
 fun StarRow(
@@ -140,7 +142,7 @@ fun StarRow(
     modifier: Modifier = Modifier,
     reveal: Boolean = false,
 ) {
-    val earned = stars.coerceIn(0, MAX_STARS)
+    val earned = stars.coerceIn(0, LabRunner.MAX_STARS)
     val entrance =
         if (reveal && !Motion.reduced) {
             remember(earned) { Animatable(0f) }
@@ -148,14 +150,14 @@ fun StarRow(
                     LaunchedEffect(motion) { motion.animateTo(1f, tween(REVEAL_MILLIS)) }
                 }
         } else null
-    val description = stringResource(Res.string.progress_star_rating, earned, MAX_STARS)
+    val description = stringResource(Res.string.progress_star_rating, earned, LabRunner.MAX_STARS)
     Canvas(
         modifier.size(width = size * ROW_WIDTH, height = size * ROW_HEIGHT).semantics {
             contentDescription = description
         }
     ) {
         val unit = this.size.width / ROW_WIDTH
-        repeat(MAX_STARS) { index ->
+        repeat(LabRunner.MAX_STARS) { index ->
             val middle = index == 1
             val center = Offset(unit * (.56f + index), unit * if (middle) .50f else .75f)
             // Each earned star grows in a little after the one before it.
@@ -193,8 +195,6 @@ private fun starPath(
         close()
     }
 
-/** The most stars a lab can earn. */
-private const val MAX_STARS = 3
 private const val REVEAL_MILLIS = 530
 
 // The row's size in star units: three stars side by side with a little air, and room for the

@@ -1,7 +1,9 @@
 package com.wanadolabs.ui.screens.lab
 
+import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
+import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.ui.mascot.MascotPose
 import org.jetbrains.compose.resources.StringResource
 
@@ -23,11 +25,8 @@ data class LabUi(
     val feedback: String = "",
     /** The session's own news (the bench is tidy), shown in place of [feedback] when set. */
     val feedbackNote: StringResource? = null,
-    /**
-     * What kind of news the feedback is: one of [FeedbackKind]. Comes from the reaction, not its
-     * wording.
-     */
-    val feedbackKind: String = "",
+    /** What kind of news the feedback is. Comes from the reaction, not its wording. */
+    val feedbackKind: FeedbackKind? = null,
     val pose: MascotPose = MascotPose.POINT,
     val recover: List<String> = emptyList(),
     val facts: Map<String, Any> = emptyMap(),
@@ -101,22 +100,6 @@ data class CoachPrompt(
     val pose: MascotPose,
     val action: StringResource,
 )
-
-/** What kind of news a reaction is, as the lab runner reports it. */
-internal object FeedbackKind {
-    const val GOOD = "good"
-    const val BAD = "bad"
-}
-
-/** The kinds of lab step the screen treats differently. */
-internal object StepKind {
-    /** Choose something on the bench or the circuit diagram. */
-    const val PICK = "pick"
-    /** Read, then continue. */
-    const val SAY = "say"
-    /** Answer a question before seeing what happens. */
-    const val PREDICT = "predict"
-}
 
 /** The part type of the multimeter on the bench. */
 internal const val METER_TYPE = "meter"

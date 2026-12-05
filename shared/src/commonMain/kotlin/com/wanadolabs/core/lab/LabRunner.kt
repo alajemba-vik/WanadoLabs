@@ -71,8 +71,8 @@ class LabRunner(
     val message: String
         get() = coach.message
 
-    /** One of [FeedbackKind], or empty before the first message. */
-    val messageKind: String
+    /** What kind of news [message] is; null before the first message. */
+    val messageKind: FeedbackKind?
         get() = coach.kind
 
     val messageSeq: Int
@@ -115,7 +115,8 @@ class LabRunner(
             "Check where your last part went against the step, then adjust it."
 
     /**
-     * One star for finishing, one for breaking nothing, one for needing no hint or second guess.
+     * One star for finishing, one for breaking nothing, one for needing no hint or second guess:
+     * [MAX_STARS] in all.
      */
     val stars: Int
         get() =
@@ -384,7 +385,7 @@ class LabRunner(
      * A remark from Puff-Puff about something on the bench that is not part of a step (a wrong
      * drawer, a tidy bench).
      */
-    fun tell(text: String, kind: String) = coach.say(text, kind)
+    fun tell(text: String, kind: FeedbackKind) = coach.say(text, kind)
 
     // ---- Internals -------------------------------------------------------------------------
 
@@ -452,6 +453,8 @@ class LabRunner(
     companion object {
         /** The event raised once, when the goal is met after the last step. */
         const val LAB_COMPLETED = "lab.completed"
+        /** The most stars a run can earn; see [stars]. */
+        const val MAX_STARS = 3
         /** A safety cap on how many steps one update may finish. */
         private const val MAX_STEPS_PER_UPDATE = 8
     }

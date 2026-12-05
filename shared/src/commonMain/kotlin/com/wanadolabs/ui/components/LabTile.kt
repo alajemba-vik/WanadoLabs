@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.core.lab.LabActivity
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.ui.theme.Border
@@ -58,16 +59,16 @@ import wanadolabs.shared.generated.resources.tile_up_next
  * does not know (from a newer lab pack) is shown as plain "Lab".
  */
 fun activityName(activity: String): StringResource =
-    when (activity) {
-        "build" -> Res.string.tile_activity_build
-        "identify" -> Res.string.tile_activity_identify
-        "choose" -> Res.string.tile_activity_choose
-        "free" -> Res.string.tile_activity_free
-        "tune" -> Res.string.tile_activity_tune
-        "predict" -> Res.string.tile_activity_predict
-        "measure" -> Res.string.tile_activity_measure
-        "fix" -> Res.string.tile_activity_fix
-        else -> Res.string.tile_activity_lab
+    when (LabActivity.of(activity)) {
+        LabActivity.BUILD -> Res.string.tile_activity_build
+        LabActivity.IDENTIFY -> Res.string.tile_activity_identify
+        LabActivity.CHOOSE -> Res.string.tile_activity_choose
+        LabActivity.FREE -> Res.string.tile_activity_free
+        LabActivity.TUNE -> Res.string.tile_activity_tune
+        LabActivity.PREDICT -> Res.string.tile_activity_predict
+        LabActivity.MEASURE -> Res.string.tile_activity_measure
+        LabActivity.FIX -> Res.string.tile_activity_fix
+        null -> Res.string.tile_activity_lab
     }
 
 /**

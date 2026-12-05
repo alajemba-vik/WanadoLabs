@@ -7,10 +7,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
-import com.wanadolabs.core.json.bool
-import com.wanadolabs.core.json.get
+import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
+import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabInfo
@@ -161,15 +161,18 @@ class LabSession(
     private fun refresh() {
         if (runner.facts[CIRCUIT_STATUS] == SHORT && ui.facts[CIRCUIT_STATUS] != SHORT)
             warningFeedback++
+        // Every event but the lab's completion is something breaking (a burned LED, a blown fuse).
         for (event in runner.pendingEvents) {
-            if (event == FUSE_BLOWN || event.endsWith(BURNED_SUFFIX)) warningFeedback++
-            if (event == LAB_COMPLETED) {
+            if (event == LabRunner.LAB_COMPLETED) {
                 if (!recorded) {
                     progress.record(info.id, runner.stars)
                     recorded = true
                 }
-                showNets = lab.raw[SHOW_NETS_ON_DONE].bool(false)
-            } else renderer.eventPos(event, runner.scene)?.let(effects::smokeAt)
+                showNets = lab.showNetsOnDone
+            } else {
+                warningFeedback++
+                renderer.eventPos(event, runner.scene)?.let(effects::smokeAt)
+            }
         }
         runner.pendingEvents.clear()
         if (runner.messageSeq != lastSeq) {
@@ -209,7 +212,7 @@ class LabSession(
         runner.rest(partId, at)
     }
 
-    fun notice(text: String, kind: String) {
+    fun notice(text: String, kind: FeedbackKind) {
         runner.tell(text, kind)
         refresh()
     }
@@ -418,9 +421,5 @@ class LabSession(
         const val NEVER = -100f
         /** How long a reaction stays on the guide card. */
         const val REACTION_SECONDS = 5f
-        const val FUSE_BLOWN = "fuse.blown"
-        const val BURNED_SUFFIX = ".burned"
-        const val LAB_COMPLETED = "lab.completed"
-        const val SHOW_NETS_ON_DONE = "showNetsOnDone"
     }
 }

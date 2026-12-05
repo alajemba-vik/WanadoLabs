@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.DIALOG_WIDTH_EXPANDED
 import com.wanadolabs.ui.components.FloatingCard
@@ -165,7 +166,7 @@ internal fun ResultSheet(
 private fun ResultScore(ui: LabUi) {
     var counting by remember { mutableStateOf(Motion.reduced) }
     LaunchedEffect(Unit) { counting = true }
-    val allStars = ui.stars == MAX_STARS
+    val allStars = ui.stars == LabRunner.MAX_STARS
     Txt(
         stringResource(
             if (allStars) Res.string.result_brilliant else Res.string.guide_lab_complete
@@ -263,7 +264,6 @@ private fun Celebration(puffPuff: Boolean, compact: Boolean) {
 private const val ENTER_MILLIS = 215
 private const val XP_MILLIS = 420
 private const val XP_PER_STAR = 10
-private const val MAX_STARS = 3
 private val STAR = 30.dp
 /** The veil over the bench: lighter on a wide screen, where more of the build shows around it. */
 private const val VEIL = .24f

@@ -29,6 +29,29 @@ object StepKind {
     val all = setOf(DO, SAY, PREDICT, PICK, PROBE)
 }
 
+/**
+ * What a lab asks the learner to do, by the [tag] lab files and the catalogue use for it in their
+ * "activity" field.
+ */
+enum class LabActivity(val tag: String) {
+    BUILD("build"),
+    IDENTIFY("identify"),
+    CHOOSE("choose"),
+    FREE("free"),
+    TUNE("tune"),
+    PREDICT("predict"),
+    MEASURE("measure"),
+    FIX("fix");
+
+    companion object {
+        /** What a lab file that names no activity is. */
+        val DEFAULT = BUILD
+
+        /** The activity tagged [tag], or null for a tag this version does not know. */
+        fun of(tag: String): LabActivity? = entries.firstOrNull { it.tag == tag }
+    }
+}
+
 /** One round of a pick step: what to ask, which answers count and what to say to a wrong one. */
 class PickRound(
     val say: String,
@@ -96,11 +119,8 @@ class LabSpec(
     val hideValues: Boolean,
     val solution: List<JsonElement>,
     val factNames: Set<String>,
-    /**
-     * The whole lab file, for optional settings the runner does not need (for example
-     * "showNetsOnDone").
-     */
-    val raw: JsonElement,
+    /** Whether the bench reveals which holes are joined once the lab is done. */
+    val showNetsOnDone: Boolean,
 )
 
 /** A rectangle in millimetres written as {"x", "y", "w", "h"}; null when absent. */
@@ -122,7 +142,7 @@ fun parseLab(text: String): LabSpec {
         project = json["project"].str(),
         order = json["order"].int(),
         title = json["title"].str(),
-        activity = json["activity"].str("build"),
+        activity = json["activity"].str(LabActivity.DEFAULT.tag),
         learned = json["learned"].str(),
         workspace = json["workspace"]?.get("type").str(),
         instrument =
@@ -151,7 +171,7 @@ fun parseLab(text: String): LabSpec {
         hideValues = json["hideValues"].bool(false),
         solution = json["solution"].items,
         factNames = conditions.factNames,
-        raw = json,
+        showNetsOnDone = json["showNetsOnDone"].bool(false),
     )
 }
 
