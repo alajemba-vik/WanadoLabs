@@ -1,10 +1,5 @@
 package com.wanadolabs
 
-// This import must match your project's generated resources package. It is
-// <rootProject.name lower-cased>.shared.generated.resources (the module that holds this file is
-// "shared"). If the build cannot
-// find "Res", open any generated file under build/generated/compose/resourceGenerator and copy its
-// package.
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight

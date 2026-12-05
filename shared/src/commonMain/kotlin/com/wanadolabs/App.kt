@@ -1,7 +1,7 @@
 package com.wanadolabs
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +22,8 @@ import com.wanadolabs.ui.screens.splash.ContentPhase
 import com.wanadolabs.ui.screens.splash.SplashScreen
 import com.wanadolabs.ui.screens.splash.SplashViewModel
 import com.wanadolabs.ui.theme.Ink
+import com.wanadolabs.ui.theme.Motion
+import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The whole app. Each platform's entry point starts Koin, then shows this. */
@@ -41,12 +43,12 @@ fun App() {
                 (!expanded && maxWidth >= COMPACT_WIDTH && maxHeight < SIDEWAYS_MAX_HEIGHT),
             // Every clickable in the app uses WanadoLabs' own highlight instead of the platform's
             // grey ripple.
-            androidx.compose.foundation.LocalIndication provides WorkshopIndication,
+            LocalIndication provides WorkshopIndication,
         ) {
             // The loading screen fades into the app rather than cutting to it.
             Crossfade(
                 state.phase == ContentPhase.READY,
-                animationSpec = tween(320),
+                animationSpec = Motion.tween(SPLASH_FADE.inWholeMilliseconds.toInt()),
                 label = "app-state",
             ) { ready ->
                 if (!ready) SplashScreen(state.phase, splash::load)
@@ -61,3 +63,5 @@ fun App() {
         }
     }
 }
+
+private val SPLASH_FADE = 320.milliseconds
