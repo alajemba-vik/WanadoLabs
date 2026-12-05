@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -33,10 +32,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
+import com.wanadolabs.ui.theme.tweenOver
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.mascot_say_hello
@@ -67,7 +68,7 @@ fun ExcitedMascot(
     val waving = stringResource(Res.string.mascot_waving)
     val tapModifier =
         modifier
-            .size(size * 1.5f)
+            .size(size * STAGE)
             .clickable(role = Role.Button, onClickLabel = helloLabel) {
                 taps++
                 onTap()
@@ -86,7 +87,7 @@ fun ExcitedMascot(
         loop.animateFloat(
             0f,
             1f,
-            infiniteRepeatable(tween(WELCOME_CYCLE_MILLIS, easing = LinearEasing)),
+            infiniteRepeatable(tweenOver(WELCOME_CYCLE, LinearEasing)),
             label = "Welcome cycle",
         )
     Box(tapModifier, contentAlignment = Alignment.Center) {
@@ -190,4 +191,10 @@ private fun arc(
     return if (progress in 0f..1f) sin((progress * PI).toFloat()) else 0f
 }
 
-private const val WELCOME_CYCLE_MILLIS = 4200
+private val WELCOME_CYCLE = 4200.milliseconds
+
+/**
+ * Puff-Puff stands in a box this much larger than himself: it holds his sparks, and all of it is
+ * tappable.
+ */
+private const val STAGE = 1.5f

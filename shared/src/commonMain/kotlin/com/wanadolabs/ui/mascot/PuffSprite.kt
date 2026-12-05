@@ -22,7 +22,7 @@ import com.wanadolabs.ui.components.rememberIllustration
 import com.wanadolabs.ui.theme.Motion
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Puff-Puff's four faces, in reading order in the 2 × 2 sprite sheet. */
+/** Puff-Puff's four faces, in reading order in the sprite sheet ([SHEET_SIDE] by [SHEET_SIDE]). */
 internal enum class PuffPose {
     Calm,
     Focus,
@@ -82,11 +82,11 @@ internal fun PuffSprite(
     ) { shown ->
         val painter =
             remember(atlas, shown) {
-                val cell = IntSize(atlas.width / 2, atlas.height / 2)
+                val cell = IntSize(atlas.width / SHEET_SIDE, atlas.height / SHEET_SIDE)
                 val slot = shown.ordinal
                 BitmapPainter(
                     atlas,
-                    IntOffset(cell.width * (slot % 2), cell.height * (slot / 2)),
+                    IntOffset(cell.width * (slot % SHEET_SIDE), cell.height * (slot / SHEET_SIDE)),
                     cell,
                 )
             }
@@ -100,4 +100,7 @@ internal fun PuffSprite(
 }
 
 private const val SPRITE_SHEET = "puff-poses.png"
+
+/** Faces across and down the sprite sheet. */
+private const val SHEET_SIDE = 2
 private val FACE_FADE = 180.milliseconds

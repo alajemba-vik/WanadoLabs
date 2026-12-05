@@ -6,7 +6,6 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,9 +27,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.smoothstep
 import com.wanadolabs.ui.theme.Motion
+import com.wanadolabs.ui.theme.tweenOver
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.mascot_get_hint
@@ -60,7 +61,7 @@ private fun CelebratingPuff(modifier: Modifier) {
     val timeline = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         timeline.snapTo(0f)
-        timeline.animateTo(1f, tween(CELEBRATE_MILLIS, easing = LinearEasing))
+        timeline.animateTo(1f, tweenOver(CELEBRATE, LinearEasing))
     }
     Box(
         modifier.graphicsLayer {
@@ -89,7 +90,7 @@ private fun BreathingPuff(pose: PuffPose, modifier: Modifier) {
         idle.animateFloat(
             0f,
             1f,
-            infiniteRepeatable(tween(BREATH_MILLIS), RepeatMode.Reverse),
+            infiniteRepeatable(tweenOver(BREATH), RepeatMode.Reverse),
             label = "Breath",
         )
     Box(
@@ -113,7 +114,6 @@ fun TappableMascot(
     size: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = stringResource(Res.string.mascot_get_hint),
     milestone: Int = 0,
 ) {
     val motion = remember { Animatable(1f) }
@@ -122,6 +122,7 @@ fun TappableMascot(
     var previousTaps by remember { mutableIntStateOf(taps) }
     var celebratingStep by remember { mutableStateOf(false) }
     val reduced = Motion.reduced
+    val label = stringResource(Res.string.mascot_get_hint)
     val description = stringResource(Res.string.mascot_named, label)
     LaunchedEffect(taps, milestone, reduced) {
         val advanced = milestone > previousMilestone
@@ -131,7 +132,7 @@ fun TappableMascot(
         if ((advanced || tapped) && !reduced) {
             celebratingStep = advanced
             motion.snapTo(0f)
-            motion.animateTo(1f, tween(REACT_MILLIS, easing = LinearEasing))
+            motion.animateTo(1f, tweenOver(REACT, LinearEasing))
         } else {
             motion.snapTo(1f)
         }
@@ -145,7 +146,7 @@ fun TappableMascot(
             }
             .semantics { contentDescription = description }
     ) {
-        val reacting = !reduced && motion.value in 0.12f..0.68f
+        val reacting = !reduced && motion.value in REACTING_FACE
         val expression =
             when {
                 !reacting -> pose
@@ -169,6 +170,9 @@ fun TappableMascot(
     }
 }
 
-private const val CELEBRATE_MILLIS = 980
-private const val BREATH_MILLIS = 1800
-private const val REACT_MILLIS = 580
+private val CELEBRATE = 980.milliseconds
+private val BREATH = 1800.milliseconds
+private val REACT = 580.milliseconds
+
+/** The part of a tap's reaction during which Puff-Puff shows the reacting face. */
+private val REACTING_FACE = .12f..0.68f

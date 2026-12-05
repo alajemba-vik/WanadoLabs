@@ -1,7 +1,6 @@
 package com.wanadolabs.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
@@ -18,6 +17,8 @@ import androidx.compose.ui.node.invalidateDraw
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
+import com.wanadolabs.ui.theme.tweenOver
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 
 /**
@@ -32,7 +33,7 @@ object WorkshopIndication : IndicationNodeFactory {
 
     override fun equals(other: Any?) = other === this
 
-    override fun hashCode() = 7
+    override fun hashCode() = WorkshopIndication::class.hashCode()
 
     private class Node(private val source: InteractionSource) : Modifier.Node(), DrawModifierNode {
         private val wash = Animatable(0f)
@@ -61,7 +62,7 @@ object WorkshopIndication : IndicationNodeFactory {
                     launch {
                         wash.animateTo(
                             target,
-                            tween(if (target > wash.value) FADE_IN_MILLIS else FADE_OUT_MILLIS),
+                            tweenOver(if (target > wash.value) FADE_IN else FADE_OUT),
                         )
                     }
                     invalidateDraw()
@@ -82,6 +83,6 @@ object WorkshopIndication : IndicationNodeFactory {
 
     private const val PRESSED = .12f
     private const val HOVERED = .05f
-    private const val FADE_IN_MILLIS = 90
-    private const val FADE_OUT_MILLIS = 220
+    private val FADE_IN = 90.milliseconds
+    private val FADE_OUT = 220.milliseconds
 }
