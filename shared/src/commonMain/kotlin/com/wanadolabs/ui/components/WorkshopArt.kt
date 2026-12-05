@@ -43,24 +43,6 @@ fun WorkshopArt(
 }
 
 /**
- * The old form, where a non-null [powerOnKey] asked for the power-on. Kept until the onboarding
- * screen moves to [PoweredWorkshopArt].
- */
-@Deprecated("Use WorkshopArt for a still picture, PoweredWorkshopArt for one that switches on.")
-@Composable
-fun WorkshopArt(
-    art: Illustration,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-    powerOnKey: String?,
-) {
-    val powered = PoweredIllustration.entries.firstOrNull { it.illustration == art }
-    if (powerOnKey != null && powered != null)
-        PoweredWorkshopArt(powered, powerOnKey, modifier, description)
-    else WorkshopArt(art, modifier, description)
-}
-
-/**
  * The illustrations that can switch on, and how: the circuits' LED lights, the computer's case fan
  * spins up. Positions are shares of the picture's width and height, radii shares of its width, so
  * they hold at any size.

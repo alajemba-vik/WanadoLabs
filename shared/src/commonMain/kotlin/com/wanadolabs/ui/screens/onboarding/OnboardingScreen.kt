@@ -54,13 +54,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.PlatformBackHandler
+import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.PoweredIllustration
+import com.wanadolabs.ui.components.PoweredWorkshopArt
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.TalkBubble
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopArt
-import com.wanadolabs.ui.components.WorkshopObject
 import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.mascot.ExcitedMascot
 import com.wanadolabs.ui.theme.Dim
@@ -73,7 +75,8 @@ private class Step(
     val puff: String,
     val title: String,
     val detail: String,
-    val art: WorkshopObject,
+    /** The page's picture, drawn into the modifier it is given. */
+    val art: @Composable (Modifier) -> Unit,
     val action: String,
 )
 
@@ -85,14 +88,16 @@ private val STEPS =
             "Hi, I'm Puff-Puff! I'm so glad you're here!",
             "Learn electronics by building.",
             "WanadoLabs is a pocket workshop. You'll light up LEDs, wire real circuits and build a computer, one short lab at a time. No experience needed: we start from the very beginning.",
-            WorkshopObject.Circuit,
+            { modifier ->
+                PoweredWorkshopArt(PoweredIllustration.Circuit, "welcome-circuit", modifier)
+            },
             "Continue",
         ),
         Step(
             "I'll be right beside you. Stuck? Just tap me for a hint.",
             "How a lab works",
             "Each lab is a small project. Pick up a part, plug it in, and see what happens. If something burns out, we learn from it and try again.",
-            WorkshopObject.Meter,
+            { modifier -> WorkshopArt(Illustration.Meter, modifier) },
             "Start my first lab",
         ),
     )
@@ -168,11 +173,7 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
                     }
                     val art: @Composable () -> Unit = {
                         Arrive(delayMs = 60, still = still, from = Arrival.Drop) {
-                            WorkshopArt(
-                                s.art,
-                                Modifier.widthIn(max = 640.dp).fillMaxWidth().height(artHeight),
-                                powerOnKey = "welcome-$shown",
-                            )
+                            s.art(Modifier.widthIn(max = 640.dp).fillMaxWidth().height(artHeight))
                         }
                     }
                     val words: @Composable () -> Unit = {

@@ -29,9 +29,6 @@ enum class Illustration(val file: String) {
     ElectronicsHeroScene("living-science/hero-sculptural-base.webp"),
 }
 
-/** The old name of [Illustration], until the lab and onboarding screens move to the new one. */
-typealias WorkshopObject = Illustration
-
 /** The folder of bundled illustrations, under composeResources. */
 private const val ILLUSTRATIONS = "files/illustrations/"
 

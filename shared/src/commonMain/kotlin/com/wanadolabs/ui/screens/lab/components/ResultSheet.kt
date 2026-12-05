@@ -36,13 +36,13 @@ import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.DIALOG_WIDTH_EXPANDED
 import com.wanadolabs.ui.components.FloatingCard
+import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.StarRow
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopArt
-import com.wanadolabs.ui.components.WorkshopObject
 import com.wanadolabs.ui.components.rememberEntrance
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.MascotPose
@@ -248,7 +248,7 @@ private fun Celebration(puffPuff: Boolean, compact: Boolean) {
                 .background(Ink.glow.copy(alpha = GLOW_ALPHA))
         )
         WorkshopArt(
-            WorkshopObject.Badge,
+            Illustration.Badge,
             Modifier.size(art).align(if (puffPuff) Alignment.CenterStart else Alignment.Center),
         )
         if (puffPuff)
