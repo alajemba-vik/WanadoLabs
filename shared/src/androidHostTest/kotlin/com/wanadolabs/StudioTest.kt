@@ -123,14 +123,12 @@ class StudioTest {
     fun firebaseErrorsReadAsSentences() {
         assertEquals(
             "There is already an account with that email. Try signing in.",
-            AuthRepositoryImpl.friendly(parseJson("{\"error\":{\"message\":\"EMAIL_EXISTS\"}}")),
+            AuthRepositoryImpl.sentenceFor("EMAIL_EXISTS"),
         )
         assertEquals(
             "Choose a password with at least 6 characters.",
-            AuthRepositoryImpl.friendly(
-                parseJson(
-                    "{\"error\":{\"message\":\"WEAK_PASSWORD : Password should be at least 6 characters\"}}"
-                )
+            AuthRepositoryImpl.sentenceFor(
+                "WEAK_PASSWORD : Password should be at least 6 characters"
             ),
         )
     }

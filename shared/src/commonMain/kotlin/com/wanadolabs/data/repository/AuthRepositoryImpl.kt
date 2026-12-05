@@ -10,7 +10,6 @@ import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.bodyOr
 import com.wanadolabs.data.remote.dto.AuthReplyDto
-import com.wanadolabs.data.remote.dto.ErrorReplyDto
 import com.wanadolabs.data.remote.dto.PasswordResetDto
 import com.wanadolabs.data.remote.dto.PasswordSignInDto
 import com.wanadolabs.data.remote.dto.ProfileUpdateDto
@@ -33,7 +32,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlinx.serialization.json.JsonElement
 
 /**
  * Email-and-password accounts through Firebase Authentication's REST API, so the same code runs on
@@ -188,23 +186,11 @@ class AuthRepositoryImpl(
         private val REFRESH_MARGIN = 1.minutes
         private const val PREF_ACCOUNT = "account"
 
-        /** Firebase answers with codes like EMAIL_EXISTS; people should see a sentence instead. */
-        fun friendly(reply: JsonElement?): String? =
-            reply
-                ?.let {
-                    runCatching {
-                        NetworkJson.decodeFromJsonElement(ErrorReplyDto.serializer(), it)
-                    }
-                }
-                ?.getOrNull()
-                ?.message
-                .let(::sentenceFor)
-
         /**
-         * The sentence for a Firebase error [code] (which may carry details after a space or
-         * colon), or null when there is no code.
+         * The sentence people read for a Firebase error [code] such as EMAIL_EXISTS (which may
+         * carry details after a space or colon), or null when there is no code.
          */
-        private fun sentenceFor(code: String?): String? {
+        internal fun sentenceFor(code: String?): String? {
             if (code.isNullOrBlank()) return null
             return when (code.substringBefore(' ').substringBefore(':')) {
                 "EMAIL_EXISTS" -> "There is already an account with that email. Try signing in."
