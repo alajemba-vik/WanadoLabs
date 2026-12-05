@@ -2,21 +2,15 @@ package com.wanadolabs.core.lab
 
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
-import com.wanadolabs.core.field.PartSpecKey
-import com.wanadolabs.core.json.boolean
-import com.wanadolabs.core.json.get
-import com.wanadolabs.core.json.str
-import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
-import com.wanadolabs.core.sim.SimResult
 import kotlin.time.Duration
-import kotlinx.serialization.json.JsonElement
 
 /**
  * Runs one lab: owns the scene, applies the learner's actions, asks the field's simulator what
  * happened, and decides when steps and the goal are done. What Puff-Puff says is chosen by
- * [LabCoach]. No UI and no field-specific code.
+ * [LabCoach], the parts the lab begins with are laid out by [StartingParts], and what the run costs
+ * is kept by [LabScore]. No UI and no field-specific code.
  */
 class LabRunner(
     val lab: LabSpec,
@@ -29,8 +23,6 @@ class LabRunner(
 ) {
 
     val scene = Scene(lab.workspace)
-    var result: SimResult = SimResult(emptyMap())
-        private set
 
     var facts: Map<String, Any> = emptyMap()
         private set
@@ -44,17 +36,19 @@ class LabRunner(
     var completed = false
         private set
 
-    var mistakes = 0
-        private set
+    private val score = LabScore()
 
-    var destroyed = 0
-        private set
+    /** Every slip so far; see [LabScore.mistakes]. */
+    val mistakes: Int
+        get() = score.mistakes
 
-    var hintsUsed = 0
-        private set
+    /** Parts broken so far. */
+    val destroyed: Int
+        get() = score.destroyed
 
-    var predictWrong = 0
-        private set
+    /** The stars the run has earned, out of [MAX_STARS]; none until the lab is [completed]. */
+    val stars: Int
+        get() = score.stars(completed)
 
     /** A prediction stays visible with its feedback until the learner deliberately continues. */
     var predictionAnswered = false
@@ -79,20 +73,17 @@ class LabRunner(
     val messageSeq: Int
         get() = coach.seq
 
-    private val initial = LinkedHashMap<String, Part>()
+    private val startingParts = StartingParts(lab, field, scene)
     private val eventsAll = LinkedHashSet<String>()
     private val stepState = LinkedHashMap<Int, Double>()
-    private val hintsUsedByStep = LinkedHashMap<Int, Int>()
     private val goalState = LinkedHashMap<Int, Double>()
-    private val probeLive = LinkedHashSet<String>()
-    private val probeDead = LinkedHashSet<String>()
+    private val probes = ProbeTaps()
     /**
      * The option chosen for each answered prediction, by step index, so the question can be
      * reviewed later.
      */
     private val predictChoices = LinkedHashMap<Int, Int>()
     private var started = false
-    private var unnamedParts = 0
 
     val currentStep: StepSpec?
         get() = lab.steps.getOrNull(stepIndex)
@@ -123,70 +114,30 @@ class LabRunner(
         get() = (guidance as? CoachMessage.Text)?.text.orEmpty()
 
     /**
-     * One star for finishing, one for breaking nothing, one for needing no hint or second guess:
-     * [MAX_STARS] in all.
-     */
-    val stars: Int
-        get() =
-            if (!completed) 0
-            else
-                1 +
-                    (if (destroyed == 0) 1 else 0) +
-                    (if (hintsUsed == 0 && predictWrong == 0) 1 else 0)
-
-    /**
      * Sets the lab up from the start, as [version], one of [LabSpec.versions] (random by default).
      */
     fun start(version: Variant = lab.versions.random()) {
         reset()
-        lab.preplaced.forEach { addPart(it, inTray = false) }
-        lab.tray.forEach { addPart(it, inTray = true) }
-        scene.parts.removeAll { it.id in version.remove }
-        version.parts.forEach { addPart(it, it[PartSpecKey.TRAY]?.boolean == true) }
-        for (part in scene.parts) initial[part.id] = part.copy()
+        startingParts.lay(version)
         update(Duration.ZERO)
         coach.watch(facts)
         started = true
     }
 
     private fun reset() {
-        scene.parts.clear()
-        initial.clear()
         eventsAll.clear()
         stepState.clear()
         goalState.clear()
-        hintsUsedByStep.clear()
-        probeLive.clear()
-        probeDead.clear()
+        probes.clear()
         predictChoices.clear()
         pendingEvents.clear()
         stepIndex = 0
         roundIndex = 0
         completed = false
-        mistakes = 0
-        destroyed = 0
-        hintsUsed = 0
-        predictWrong = 0
+        score.reset()
         predictionAnswered = false
         coach.reset()
-        unnamedParts = 0
         started = false
-    }
-
-    /**
-     * Adds the part [spec] describes, replacing one with the same id. A part with no id is named
-     * after its type and a running number ("resistor3").
-     */
-    private fun addPart(spec: JsonElement, inTray: Boolean) {
-        val type = spec[PartSpecKey.TYPE].str()
-        if (field.partTypes[type] == null)
-            throw LabFormatException("Unknown part type '$type' in ${lab.id}")
-        val id = spec[PartSpecKey.ID].str("").ifEmpty { type + (++unnamedParts) }
-        val part = field.newPart(id, type, spec)
-        part.inTray = inTray
-        if (inTray) for (pin in part.pins.keys.toList()) part.pins[pin] = null
-        scene.parts.removeAll { it.id == id }
-        scene.parts.add(part)
     }
 
     // ---- Learner actions -------------------------------------------------------------------
@@ -197,66 +148,31 @@ class LabRunner(
     fun fit(partId: String, anchor: String): Map<String, String>? = field.fit(scene, partId, anchor)
 
     /** Places a part that moves as one piece. Returns false if it does not fit there. */
-    fun place(partId: String, anchor: String): Boolean {
-        val pins = fit(partId, anchor) ?: return false
-        val part = scene.part(partId) ?: return false
-        for ((pin, socket) in pins) part.pins[pin] = socket
-        part.inTray = false
-        part.restingAt.clear()
-        update(Duration.ZERO)
-        return true
-    }
+    fun place(partId: String, anchor: String): Boolean = changed(field.place(scene, partId, anchor))
 
     /**
      * Puts a part down on the bench, out of any socket, with each connector at the given spot
      * (millimetres). Connectors not listed stay where they are. Returns false for a part that
      * cannot be moved.
      */
-    fun rest(partId: String, at: Map<String, PointMm>): Boolean {
-        val part = scene.part(partId) ?: return false
-        if (part.fixed) return false
-        for ((pin, spot) in at) if (pin in part.pins) {
-            part.pins[pin] = null
-            part.restingAt[pin] = spot
-        }
-        part.inTray = false
-        update(Duration.ZERO)
-        return true
-    }
+    fun rest(partId: String, at: Map<String, PointMm>): Boolean = changed(scene.rest(partId, at))
 
     /** Whether one free connector (a wire end, a probe) may go into [socket]. */
     fun canSetPin(partId: String, pin: String, socket: String): Boolean =
         field.canSetPin(scene, partId, pin, socket)
 
     /** Moves one free connector. Pass null to lift it. */
-    fun setPin(partId: String, pin: String, socket: String?): Boolean {
-        val part = scene.part(partId) ?: return false
-        if (socket != null && !canSetPin(partId, pin, socket)) return false
-        if (socket == null && (part.fixed || pin !in part.pins)) return false
-        part.pins[pin] = socket
-        if (socket != null) part.restingAt.remove(pin)
-        part.inTray = false
-        update(Duration.ZERO)
-        return true
-    }
+    fun setPin(partId: String, pin: String, socket: String?): Boolean =
+        changed(field.setPin(scene, partId, pin, socket))
 
     /** Puts a part back in the parts tray, out of every socket. */
-    fun toTray(partId: String): Boolean {
-        val part = scene.part(partId) ?: return false
-        if (part.fixed) return false
-        for (pin in part.pins.keys.toList()) part.pins[pin] = null
-        part.restingAt.clear()
-        part.inTray = true
-        update(Duration.ZERO)
-        return true
-    }
+    fun toTray(partId: String): Boolean = changed(scene.toTray(partId))
 
-    fun act(partId: String, action: ActionKind, value: Double = 1.0): Boolean {
-        val part = scene.part(partId) ?: return false
-        if (!field.act(part, action, value)) return false
-        update(Duration.ZERO)
-        return true
-    }
+    /**
+     * Applies [action] to a part, if it supports it. [value] is a press's depth or a dial's turn.
+     */
+    fun act(partId: String, action: ActionKind, value: Double = 1.0): Boolean =
+        changed(scene.part(partId)?.let { field.act(it, action, value) } == true)
 
     /**
      * Submitting a listed prediction shows its explanation; the learner chooses when to continue.
@@ -267,12 +183,11 @@ class LabRunner(
             return false
         val right = option == step.answer
         predictChoices[stepIndex] = option
-        if (!right) {
-            predictWrong++
-            mistakes++
-        }
         if (right) coach.say(CoachMessage.Right(step.why), FeedbackKind.GOOD)
-        else coach.say(CoachMessage.NotQuite(step.why), FeedbackKind.BAD)
+        else {
+            score.wrongPrediction()
+            coach.say(CoachMessage.NotQuite(step.why), FeedbackKind.BAD)
+        }
         predictionAnswered = deferPredictionAdvance
         if (!deferPredictionAdvance) advance()
         update(Duration.ZERO)
@@ -307,7 +222,7 @@ class LabRunner(
             update(Duration.ZERO)
             return true
         }
-        mistakes++
+        score.mistake()
         val picked = scene.part(target)?.let { field.label(it) } ?: target.substringAfter(':')
         coach.say(
             if (round.wrong.isEmpty()) CoachMessage.WrongPick(picked)
@@ -328,7 +243,7 @@ class LabRunner(
             return null
         }
         val live = field.isLive(scene, socket)
-        if (live) probeLive.add(socket) else probeDead.add(socket)
+        probes.record(socket, live)
         update(Duration.ZERO)
         return live
     }
@@ -339,9 +254,7 @@ class LabRunner(
      */
     fun takeHint(): CoachMessage {
         val hints = hintsForCurrentStep()
-        val usedHere = hintsUsedByStep[stepIndex] ?: 0
-        hintsUsed++
-        hintsUsedByStep[stepIndex] = usedHere + 1
+        val usedHere = score.takeHint(stepIndex)
         return (hints.getOrNull(usedHere) ?: hints.lastOrNull())?.let(CoachMessage::Text)
             ?: guidance
     }
@@ -350,14 +263,15 @@ class LabRunner(
         currentStep?.hints?.takeIf { it.isNotEmpty() } ?: lab.hints
 
     fun hintsUsedForCurrentStep(): Int =
-        (hintsUsedByStep[stepIndex] ?: 0).coerceAtMost(hintsForCurrentStep().size)
+        score.hintsAt(stepIndex).coerceAtMost(hintsForCurrentStep().size)
 
+    /** Every hole tapped in the lab's probe steps. */
     val testedSockets: Set<String>
-        get() = probeLive + probeDead
+        get() = probes.tested
 
     /** Tested sockets that turned out to be live, so a dead result is never shown as a pass. */
     val liveSockets: Set<String>
-        get() = probeLive
+        get() = probes.liveSockets
 
     /**
      * The option the learner chose for the prediction at [step], or null if it has not been
@@ -371,12 +285,7 @@ class LabRunner(
 
     /** Restores the damaged part as it began the lab, and forgets the event that broke it. */
     fun recover(option: Recover): Boolean {
-        val fresh = initial[option.replace] ?: return false
-        val part = scene.part(option.replace) ?: return false
-        part.numbers.clear()
-        part.numbers.putAll(fresh.numbers)
-        part.texts.clear()
-        part.texts.putAll(fresh.texts)
+        if (!startingParts.restore(option.replace)) return false
         eventsAll.remove(option.after)
         update(Duration.ZERO)
         return true
@@ -384,17 +293,27 @@ class LabRunner(
 
     /** Advances time by [elapsed]: things heat up and burn, and timed conditions count. */
     fun tick(elapsed: Duration) {
-        if (started && !completed) update(elapsed) else if (started) refresh(elapsed)
+        when {
+            !started -> {}
+            completed -> refresh(elapsed)
+            else -> update(elapsed)
+        }
     }
 
     /** Whether a part began this lab in the parts tray (so it has a drawer to go back to). */
-    fun startedInTray(partId: String): Boolean = initial[partId]?.inTray == true
+    fun startedInTray(partId: String): Boolean = startingParts.startedInTray(partId)
 
     // ---- Internals -------------------------------------------------------------------------
 
-    /** A field marks a broken part with a "dead…" value (an LED's "dead" after it burns). */
+    /** After a learner's move: brings the lab up to date when [done], and passes [done] on. */
+    private fun changed(done: Boolean): Boolean {
+        if (done) update(Duration.ZERO)
+        return done
+    }
+
+    /** Whether part [id] carries a [DAMAGE] mark. */
     private fun isDamaged(id: String): Boolean =
-        scene.part(id)?.numbers?.keys?.any { it.startsWith("dead") } == true
+        scene.part(id)?.numbers?.keys?.any { it.startsWith(DAMAGE) } == true
 
     private fun advance() {
         stepIndex++
@@ -405,15 +324,14 @@ class LabRunner(
 
     /** Solves the circuit, lets time act on it, and reacts to anything that broke. */
     private fun refresh(elapsed: Duration) {
-        result = field.simulator.solve(scene)
+        var result = field.simulator.solve(scene)
         val events = field.tick(scene, result, elapsed)
         if (events.isNotEmpty()) result = field.simulator.solve(scene)
-        facts = field.factsOf(scene, result, probeLive.size, probeDead.size)
+        facts = field.factsOf(scene, result, probes.liveCount, probes.deadCount)
         for (event in events) {
             eventsAll.add(event)
             pendingEvents.add(event)
-            destroyed++
-            mistakes++
+            score.broke()
             coach.reactTo(
                 EVENT_PREFIX + event,
                 event.substringBeforeLast('.'),
@@ -426,7 +344,7 @@ class LabRunner(
     /** Refreshes, then moves past every step that is now done, and checks the goal. */
     private fun update(elapsed: Duration) {
         refresh(elapsed)
-        if (started) mistakes += coach.reactToChanges(facts)
+        if (started) score.mistake(coach.reactToChanges(facts))
         fun context(state: MutableMap<Int, Double>) =
             ConditionContext(facts, scene, field, eventsAll, state, elapsed)
         var guard = 0
@@ -435,8 +353,7 @@ class LabRunner(
             val done =
                 when (step.kind) {
                     StepKind.DO -> step.done?.eval(context(stepState)) ?: false
-                    StepKind.PROBE ->
-                        probeLive.size >= step.needLive && probeDead.size >= step.needDead
+                    StepKind.PROBE -> probes.satisfy(step)
                     else -> false
                 }
             if (!done) break
@@ -460,6 +377,8 @@ class LabRunner(
         const val MAX_STARS = 3
         /** Where a lab's words for a wrong pick name the part that was picked. */
         private const val PICKED = "{picked}"
+        /** A field marks a broken part with a value named so (an LED's "dead" after it burns). */
+        private const val DAMAGE = "dead"
         /** A safety cap on how many steps one update may finish. */
         private const val MAX_STEPS_PER_UPDATE = 8
     }

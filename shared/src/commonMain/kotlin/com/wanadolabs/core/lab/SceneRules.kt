@@ -1,11 +1,13 @@
 package com.wanadolabs.core.lab
 
 import com.wanadolabs.core.field.Field
+import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 
-// What a field's scene allows (where a part fits, where a lead end may go) and what it shows (the
-// facts a lab tests). The lab runner asks these; they change nothing.
+// What a field's scene allows (where a part fits, where a lead end may go), the learner's moves
+// that follow those rules, and what the scene shows (the facts a lab tests). The lab runner calls
+// these; each move returns false, changing nothing, when it is not allowed.
 
 /** Facts about the learner's probe taps start with this: "probe.live", "probe.dead". */
 internal const val PROBE_FACTS = "probe."
@@ -37,6 +39,49 @@ internal fun Field.canSetPin(scene: Scene, partId: String, pin: String, socket: 
         val owner = occupiedSockets(scene)[socket]
         if (owner != null && owner != "$partId.$pin") return false
     }
+    return true
+}
+
+/** Plugs a one-piece part in at [anchor], when it fits there. */
+internal fun Field.place(scene: Scene, partId: String, anchor: String): Boolean {
+    val pins = fit(scene, partId, anchor) ?: return false
+    val part = scene.part(partId) ?: return false
+    for ((pin, socket) in pins) part.pins[pin] = socket
+    part.inTray = false
+    part.restingAt.clear()
+    return true
+}
+
+/** Moves one free connector into [socket], or lifts it out with null. */
+internal fun Field.setPin(scene: Scene, partId: String, pin: String, socket: String?): Boolean {
+    val part = scene.part(partId) ?: return false
+    if (socket != null && !canSetPin(scene, partId, pin, socket)) return false
+    if (socket == null && (part.fixed || pin !in part.pins)) return false
+    part.pins[pin] = socket
+    if (socket != null) part.restingAt.remove(pin)
+    part.inTray = false
+    return true
+}
+
+/** Lays a movable part's connectors on the bench at the spots in [at], out of their sockets. */
+internal fun Scene.rest(partId: String, at: Map<String, PointMm>): Boolean {
+    val part = part(partId) ?: return false
+    if (part.fixed) return false
+    for ((pin, spot) in at) if (pin in part.pins) {
+        part.pins[pin] = null
+        part.restingAt[pin] = spot
+    }
+    part.inTray = false
+    return true
+}
+
+/** Puts a movable part back in the parts tray, out of every socket. */
+internal fun Scene.toTray(partId: String): Boolean {
+    val part = part(partId) ?: return false
+    if (part.fixed) return false
+    part.unplug()
+    part.restingAt.clear()
+    part.inTray = true
     return true
 }
 

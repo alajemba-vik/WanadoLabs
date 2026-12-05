@@ -25,6 +25,11 @@ class Part(val id: String, val type: String) {
         numbers[key] = if (flag(key)) 0.0 else 1.0
     }
 
+    /** Takes every connector out of its socket. */
+    fun unplug() {
+        for (pin in pins.keys.toList()) pins[pin] = null
+    }
+
     fun allPinsSet(): Boolean = pins.values.all { it != null }
 
     fun placed(): Boolean = !inTray && allPinsSet()
@@ -51,9 +56,9 @@ class Scene(val workspace: String) {
     /** Socket to "partId.pin" for every occupied socket, ignoring parts that may share sockets. */
     fun occupancy(sharing: (Part) -> Boolean): Map<String, String> {
         val out = LinkedHashMap<String, String>()
-        for (p in parts) {
-            if (sharing(p)) continue
-            for ((pin, socket) in p.pins) if (socket != null) out[socket] = p.id + "." + pin
+        for (part in parts) {
+            if (sharing(part)) continue
+            for ((pin, socket) in part.pins) if (socket != null) out[socket] = part.id + "." + pin
         }
         return out
     }
