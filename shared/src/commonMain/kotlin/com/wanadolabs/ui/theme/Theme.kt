@@ -45,6 +45,7 @@ object Ink {
     val night = Color(0xFF30254B)       // physical lab chrome remains purposefully dark
     val nightRaised = Color(0xFF494060)
     val nightLine = Color(0xFF7C728C)
+    val handle = Color(0xFF9589A6)      // drag handles and resize grips: findable, but quieter than any action
     val canvas = Color(0xFFFAF8F4)
     val canvasWarm = Color(0xFFFFE6C1)
     val surface = Color(0xFFFFFDFA)

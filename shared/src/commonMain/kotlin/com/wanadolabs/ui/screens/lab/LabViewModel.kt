@@ -86,24 +86,38 @@ class LabViewModel(
     var touched = false; private set
     private var puffPuffDismissed by mutableStateOf(false)
 
-    // Where the learner has moved the lab's floating pieces. They stay put from step to step and on a restart;
-    // "Reset layout" in Lab options puts everything back in its own place.
-    /** Puff-Puff's centre in the guide's overlay, in pixels; null keeps the guide card in its default corner. */
-    var guidePin by mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
-    /** True while the guide card is tucked into Puff-Puff. */
+    // The learner's arrangement of the guide card, the reading and the parts organiser. It outlives steps and
+    // restarts; "Reset workspace layout" in Lab options puts everything back without touching the experiment.
+    internal val workspace = Workspace()
+    var guidePin by workspace::guidePin
+    var guideSize by workspace::guideSize
+    var readoutShift by workspace::readoutShift
+    var readoutScale by workspace::readoutScale
+    var trayAt by workspace::trayAt
+    var trayScale by workspace::trayScale
+    /** True while the guide card is tucked into Puff-Puff. Hiding it changes nothing about the step. */
     var guideTucked by mutableStateOf(false)
-    /** How far the reading strip has been dragged from its place under the top bar, in pixels. */
-    var readoutShift by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
-    /** The edge the parts rack is docked to; null lets the bench choose (the bottom, or the right on a phone held sideways). */
-    // The rack's edge is a habit of the hand (left-handed people often want it on the left), so it is kept for every lab.
-    var trayDock by mutableStateOf(com.wanadolabs.data.prefGet(TRAY_DOCK_KEY)?.let { saved -> com.wanadolabs.ui.bench.TrayDock.entries.firstOrNull { it.name == saved } })
-        private set
-    fun dockTray(dock: com.wanadolabs.ui.bench.TrayDock) { trayDock = dock; com.wanadolabs.data.prefSet(TRAY_DOCK_KEY, dock.name) }
-    val layoutMoved: Boolean get() = guidePin != null || readoutShift != androidx.compose.ui.geometry.Offset.Zero || trayDock != null
-    fun resetLayout() {
-        guidePin = null; readoutShift = androidx.compose.ui.geometry.Offset.Zero; trayDock = null
-        com.wanadolabs.data.prefSet(TRAY_DOCK_KEY, "")
+    fun scaleTray(s: Float, save: Boolean = true) { trayScale = s.coerceIn(SCALE_MIN, SCALE_MAX); if (save) workspace.save() }
+    fun scaleReadout(s: Float, save: Boolean = true) { readoutScale = s.coerceIn(SCALE_MIN, SCALE_MAX); if (save) workspace.save() }
+    fun sizeGuide(size: androidx.compose.ui.unit.DpSize?, save: Boolean = true) { guideSize = size; if (save) workspace.save() }
+    val layoutMoved: Boolean get() = workspace.moved
+    /**
+     * Arrange workspace mode: resize grips and outlines show on the panels, and the experiment ignores touches so
+     * nothing on the bench changes by accident. Moving panels works in both modes; resizing only here.
+     */
+    var arranging by mutableStateOf(false)
+    fun finishArranging() { workspace.save(); arranging = false }
+    /**
+     * Called when the learner lets go of a panel they moved. The first time ever, Puff-Puff mentions that the
+     * workspace can also be resized; resize handles are hidden in normal use, so this is how people find out.
+     */
+    fun panelMoved() {
+        workspace.save()
+        if (coach == null && !arranging && progress.puffPuffOn && !progress.hasSeenCoach("arrange-workspace")) startCoach("arrange-workspace", listOf(
+            CoachPrompt("Make the bench yours", "You can move the step card, the reading and the parts organiser anywhere. To make them bigger or smaller, choose Arrange workspace in Lab options.", "happy", "Got it")
+        ))
     }
+    fun resetLayout() = workspace.reset()
     var time = 0f; private set
 
     private var lastSeq = 0
@@ -406,4 +420,4 @@ class LabViewModel(
     val selectedText: PartText? get() = selected?.let { id -> runner.scene.part(id)?.type ?: id }?.let { partTexts[it] }
 }
 
-private const val TRAY_DOCK_KEY = "bench.tray.dock.v1"
+
