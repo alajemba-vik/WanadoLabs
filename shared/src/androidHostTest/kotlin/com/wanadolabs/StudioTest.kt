@@ -32,7 +32,7 @@ class StudioTest {
 
     @Test
     fun jsonWriterRoundTrips() {
-        val j =
+        val parsed =
             jsonOf(
                 "text" to "quote \" slash \\ newline \n tab \t é",
                 "n" to 3,
@@ -42,8 +42,8 @@ class StudioTest {
                 "list" to listOf(1, "a", null),
                 "obj" to mapOf("k" to "v"),
             )
-        assertEquals(j, parseJson(j.toJson()))
-        assertEquals(j, parseJson(j.toJson(pretty = true)))
+        assertEquals(parsed, parseJson(parsed.toJson()))
+        assertEquals(parsed, parseJson(parsed.toJson(pretty = true)))
         assertEquals("{\"n\":3}", jsonOf("n" to 3.0).toJson())
     }
 
@@ -53,8 +53,8 @@ class StudioTest {
             .walkTopDown()
             .filter { it.isFile && it.parentFile.name == "labs" }
             .forEach {
-                val j = parseJson(it.readText())
-                assertEquals(j, parseJson(j.toJson()), it.path)
+                val parsed = parseJson(it.readText())
+                assertEquals(parsed, parseJson(parsed.toJson()), it.path)
             }
     }
 
@@ -95,9 +95,9 @@ class StudioTest {
             val (json, problems) =
                 LabAuthor.check("Here you go.\n```json\n${lab(path)}\n```", field)
             assertTrue(problems.isEmpty(), "$path: $problems")
-            val j = parseJson(assertNotNull(json))
-            assertTrue(j["id"]!!.string!!.startsWith("user/"))
-            assertEquals("mine", j["project"]!!.string)
+            val parsed = parseJson(assertNotNull(json))
+            assertTrue(parsed["id"]!!.string!!.startsWith("user/"))
+            assertEquals("mine", parsed["project"]!!.string)
         }
     }
 

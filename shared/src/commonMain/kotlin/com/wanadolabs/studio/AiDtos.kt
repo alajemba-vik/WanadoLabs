@@ -71,7 +71,8 @@ data class ChatChoiceDto(
 data class ImageRequestDto(
     val model: String,
     val prompt: String,
-    val n: Int = 1,
+    // How many pictures to draw.
+    @SerialName("n") val count: Int = 1,
     val size: String? = null,
     @SerialName("response_format") val responseFormat: String? = null,
 )

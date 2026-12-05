@@ -15,31 +15,31 @@ class ProgressRepositoryTest {
 
     @Test
     fun keepsBestStars() {
-        val r = repo()
-        r.record("a", 2)
-        r.record("a", 1)
-        r.record("b", 3)
-        assertEquals(2, r.stars("a"))
-        assertTrue(r.completed("b"))
-        assertEquals(5, r.totalStars(listOf("a", "b", "c")))
-        assertEquals(50, r.xp(listOf("a", "b")))
+        val progress = repo()
+        progress.record("a", 2)
+        progress.record("a", 1)
+        progress.record("b", 3)
+        assertEquals(2, progress.stars("a"))
+        assertTrue(progress.completed("b"))
+        assertEquals(5, progress.totalStars(listOf("a", "b", "c")))
+        assertEquals(50, progress.xp(listOf("a", "b")))
     }
 
     @Test
     fun streakCountsConsecutiveDays() {
-        val r = repo()
-        r.record("a", 1)
-        assertEquals(1, r.streak())
-        r.record("b", 1)
-        assertEquals(1, r.streak())
+        val progress = repo()
+        progress.record("a", 1)
+        assertEquals(1, progress.streak())
+        progress.record("b", 1)
+        assertEquals(1, progress.streak())
         day = 101
-        r.record("c", 1)
-        assertEquals(2, r.streak())
+        progress.record("c", 1)
+        assertEquals(2, progress.streak())
         day = 102
-        assertEquals(2, r.streak())
+        assertEquals(2, progress.streak())
         day = 103
-        assertEquals(0, r.streak())
-        r.record("d", 1)
-        assertEquals(1, r.streak())
+        assertEquals(0, progress.streak())
+        progress.record("d", 1)
+        assertEquals(1, progress.streak())
     }
 }

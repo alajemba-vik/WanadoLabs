@@ -64,8 +64,8 @@ class LabFilesTest {
     @Test
     fun everyLabIsValid() {
         val problems = ArrayList<String>()
-        for (f in labFiles()) {
-            val lab = parseLab(f.readText())
+        for (labFile in labFiles()) {
+            val lab = parseLab(labFile.readText())
             val field =
                 fields[lab.field]
                     ?: run {
@@ -80,13 +80,13 @@ class LabFilesTest {
     @Test
     fun everyLabCanBeCompleted() {
         val problems = ArrayList<String>()
-        for (f in labFiles()) {
-            val lab = parseLab(f.readText())
+        for (labFile in labFiles()) {
+            val lab = parseLab(labFile.readText())
             val field = fields.getValue(lab.field)
-            val r = reactions(lab.field)
+            val labReactions = reactions(lab.field)
             val variants = if (lab.variants.isEmpty()) listOf(-1) else lab.variants.indices.toList()
-            for (v in variants) LabCheck.runSolution(lab, field, r, v)?.let {
-                problems.add("${lab.id} variant $v: $it")
+            for (variant in variants) LabCheck.runSolution(lab, field, labReactions, variant)?.let {
+                problems.add("${lab.id} variant $variant: $it")
             }
         }
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
@@ -120,11 +120,11 @@ class LabFilesTest {
 
     @Test
     fun manifestMatchesFilesOnDisk() {
-        val m = parseManifest(File(packs(), "manifest.json").readText())
-        for (p in m.packs) for (f in p.files) {
-            val file = File(packs(), "${p.id}/${p.version}/${f.path}")
+        val manifest = parseManifest(File(packs(), "manifest.json").readText())
+        for (pack in manifest.packs) for (packFile in pack.files) {
+            val file = File(packs(), "${pack.id}/${pack.version}/${packFile.path}")
             assertTrue(file.isFile, "missing ${file.path}")
-            assertEquals(f.sha256, Sha256.hex(file.readBytes()), "checksum of ${file.path}")
+            assertEquals(packFile.sha256, Sha256.hex(file.readBytes()), "checksum of ${file.path}")
         }
     }
 

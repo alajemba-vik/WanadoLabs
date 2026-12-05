@@ -42,10 +42,10 @@ class LabRunnerTest {
 
     @Test
     fun jsonAccessorsReadNestedValues() {
-        val j = parseJson("""{"a":[1,2.5,-3e2,true,null],"b":{"c":"x\n−\"y\""}}""")
-        assertEquals(listOf(1.0, 2.5, -300.0), j["a"]!!.items.take(3).map { it.number })
-        assertEquals(true, j["a"]!!.items[3].boolean)
-        assertEquals("x\n−\"y\"", j["b"]!!["c"]!!.string)
+        val parsed = parseJson("""{"a":[1,2.5,-3e2,true,null],"b":{"c":"x\n−\"y\""}}""")
+        assertEquals(listOf(1.0, 2.5, -300.0), parsed["a"]!!.items.take(3).map { it.number })
+        assertEquals(true, parsed["a"]!!.items[3].boolean)
+        assertEquals("x\n−\"y\"", parsed["b"]!!["c"]!!.string)
     }
 
     @Test
@@ -70,85 +70,85 @@ class LabRunnerTest {
 
     @Test
     fun perfectRunEarnsThreeStars() {
-        val r = runner()
-        assertEquals("Which?", r.instruction)
-        assertTrue(r.answer(1))
-        assertEquals(1, r.stepIndex)
-        assertTrue(r.place("r470", "D:7"))
-        assertTrue(r.completed)
-        assertEquals(3, r.stars)
-        assertEquals(0, r.mistakes)
+        val run = runner()
+        assertEquals("Which?", run.instruction)
+        assertTrue(run.answer(1))
+        assertEquals(1, run.stepIndex)
+        assertTrue(run.place("r470", "D:7"))
+        assertTrue(run.completed)
+        assertEquals(3, run.stars)
+        assertEquals(0, run.mistakes)
     }
 
     @Test
     fun wrongGuessCostsAStar() {
-        val r = runner()
-        assertFalse(r.answer(0))
-        r.place("r470", "D:7")
-        assertTrue(r.completed)
-        assertEquals(2, r.stars)
+        val run = runner()
+        assertFalse(run.answer(0))
+        run.place("r470", "D:7")
+        assertTrue(run.completed)
+        assertEquals(2, run.stars)
     }
 
     @Test
     fun burningTheLedThenRecovering() {
-        val r = runner()
-        r.answer(1)
-        assertTrue(r.place("r100", "D:7"))
-        assertEquals("Far too much current!", r.message)
-        assertFalse(r.completed)
-        repeat(14) { r.tick(50.0) }
-        assertEquals("BURNED", r.facts["led1.status"])
-        assertEquals("70 mA is 3.5 times the limit.", r.message)
-        assertEquals(1, r.recoverOptions().size)
-        assertTrue(r.toTray("r100"))
-        assertTrue(r.recover(r.recoverOptions().first()))
-        assertTrue(r.recoverOptions().isEmpty())
-        assertTrue(r.place("r470", "D:7"))
-        assertTrue(r.completed)
-        assertEquals(2, r.stars)
-        assertEquals(1, r.destroyed)
+        val run = runner()
+        run.answer(1)
+        assertTrue(run.place("r100", "D:7"))
+        assertEquals("Far too much current!", run.message)
+        assertFalse(run.completed)
+        repeat(14) { run.tick(50.0) }
+        assertEquals("BURNED", run.facts["led1.status"])
+        assertEquals("70 mA is 3.5 times the limit.", run.message)
+        assertEquals(1, run.recoverOptions().size)
+        assertTrue(run.toTray("r100"))
+        assertTrue(run.recover(run.recoverOptions().first()))
+        assertTrue(run.recoverOptions().isEmpty())
+        assertTrue(run.place("r470", "D:7"))
+        assertTrue(run.completed)
+        assertEquals(2, run.stars)
+        assertEquals(1, run.destroyed)
     }
 
     @Test
     fun dimResistorGetsAReactionButDoesNotFinish() {
-        val r = runner()
-        r.answer(1)
-        r.place("r2200", "D:7")
-        assertEquals("Safe but dim.", r.message)
-        assertFalse(r.completed)
-        assertTrue(r.stepsDone)
+        val run = runner()
+        run.answer(1)
+        run.place("r2200", "D:7")
+        assertEquals("Safe but dim.", run.message)
+        assertFalse(run.completed)
+        assertTrue(run.stepsDone)
     }
 
     @Test
     fun placementRules() {
-        val r = runner()
-        assertFalse(r.place("r470", "D:27"), "runs off the board")
-        assertFalse(r.place("r470", "T+:8"), "rigid parts do not go in rails")
-        assertFalse(r.place("r470", "C:7"), "C:12 is taken by the LED")
-        assertFalse(r.place("battery", "D:7"), "fixed parts do not move")
-        assertTrue(r.place("r470", "D:7"))
-        assertTrue(r.place("r470", "E:7"), "a part may move over its own holes")
-        assertFalse(r.setPin("feed", "a", "D:7") && false)
-        assertFalse(r.setPin("feed", "b", "E:7"), "occupied hole")
-        assertFalse(r.setPin("feed", "b", "BAT"), "only the connector fits the battery")
-        assertTrue(r.setPin("feed", "b", "B:7"))
+        val run = runner()
+        assertFalse(run.place("r470", "D:27"), "runs off the board")
+        assertFalse(run.place("r470", "T+:8"), "rigid parts do not go in rails")
+        assertFalse(run.place("r470", "C:7"), "C:12 is taken by the LED")
+        assertFalse(run.place("battery", "D:7"), "fixed parts do not move")
+        assertTrue(run.place("r470", "D:7"))
+        assertTrue(run.place("r470", "E:7"), "a part may move over its own holes")
+        assertFalse(run.setPin("feed", "a", "D:7") && false)
+        assertFalse(run.setPin("feed", "b", "E:7"), "occupied hole")
+        assertFalse(run.setPin("feed", "b", "BAT"), "only the connector fits the battery")
+        assertTrue(run.setPin("feed", "b", "B:7"))
     }
 
     @Test
     fun hintsCostTheThirdStar() {
-        val r = runner()
-        r.hint()
-        r.answer(1)
-        r.place("r470", "D:7")
-        assertEquals(2, r.stars)
+        val run = runner()
+        run.hint()
+        run.answer(1)
+        run.place("r470", "D:7")
+        assertEquals(2, run.stars)
     }
 
     @Test
     fun flipOnPlacedLedIsReported() {
-        val r = runner()
-        r.answer(1)
-        r.place("r470", "D:7")
-        r.act("led1", ActionKind.FLIP)
-        assertEquals("REVERSED", r.facts["led1.status"])
+        val run = runner()
+        run.answer(1)
+        run.place("r470", "D:7")
+        run.act("led1", ActionKind.FLIP)
+        assertEquals("REVERSED", run.facts["led1.status"])
     }
 }

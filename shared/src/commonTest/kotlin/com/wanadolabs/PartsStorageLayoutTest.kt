@@ -135,9 +135,12 @@ class PartsStorageLayoutTest {
                 Offset(300f, 250f),
             )) {
             val tray = Tray(size, TrayDock.Bottom, 80f, 1f, lead = 60f, at = at)
-            val r = tray.rackBounds(4)
-            assertTrue(r.left >= 0f && r.right <= size.width, "x kept on the bench for $at")
-            assertTrue(r.top >= 60f && r.bottom <= size.height, "y kept below the top bar for $at")
+            val rack = tray.rackBounds(4)
+            assertTrue(rack.left >= 0f && rack.right <= size.width, "x kept on the bench for $at")
+            assertTrue(
+                rack.top >= 60f && rack.bottom <= size.height,
+                "y kept below the top bar for $at",
+            )
         }
     }
 

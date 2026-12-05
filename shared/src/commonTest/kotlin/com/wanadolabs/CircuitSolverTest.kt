@@ -14,18 +14,19 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CircuitSolverTest {
-    private val f = ElectronicsField
-    private var n = 0
+    private val field = ElectronicsField
+    private var nextId = 0
 
     private fun scene(vararg parts: String): Scene {
-        val s = Scene(Breadboard.TYPE)
+        val circuit = Scene(Breadboard.TYPE)
         for (json in parts) {
-            val j = parseJson(json)
-            val p = f.newPart(j["id"]?.string ?: "p${n++}", j["type"]!!.string!!, j)
-            p.inTray = false
-            s.parts.add(p)
+            val spec = parseJson(json)
+            val part =
+                field.newPart(spec["id"]?.string ?: "p${nextId++}", spec["type"]!!.string!!, spec)
+            part.inTray = false
+            circuit.parts.add(part)
         }
-        return s
+        return circuit
     }
 
     private val power = """{"id":"conn","type":"connector","on":true,"red":"T+:2","black":"B-:2"}"""
@@ -36,11 +37,14 @@ class CircuitSolverTest {
     private fun res(ohms: Int, at: String = "D:7", id: String = "r1") =
         """{"id":"$id","type":"resistor","ohms":$ohms,"at":"$at"}"""
 
-    private fun facts(s: Scene) = f.simulator.solve(s).facts
+    private fun facts(scene: Scene) = field.simulator.solve(scene).facts
 
     private fun near(expected: Double, actual: Any?, tol: Double = 0.005) {
-        val a = actual as Double
-        assertTrue(abs(a - expected) <= abs(expected) * tol + 1e-9, "expected $expected but was $a")
+        val value = actual as Double
+        assertTrue(
+            abs(value - expected) <= abs(expected) * tol + 1e-9,
+            "expected $expected but was $value",
+        )
     }
 
     @Test
@@ -62,12 +66,12 @@ class CircuitSolverTest {
 
     @Test
     fun dimAndFaint() {
-        val a = facts(scene(power, feed, res(2200), led, ret))
-        near(3.18, a["led1.mA"])
-        assertEquals("DIM", a["led1.status"])
-        val b = facts(scene(power, feed, res(10000), led, ret))
-        near(0.70, b["led1.mA"])
-        assertEquals("FAINT", b["led1.status"])
+        val dim = facts(scene(power, feed, res(2200), led, ret))
+        near(3.18, dim["led1.mA"])
+        assertEquals("DIM", dim["led1.status"])
+        val faint = facts(scene(power, feed, res(10000), led, ret))
+        near(0.70, faint["led1.mA"])
+        assertEquals("FAINT", faint["led1.status"])
     }
 
     @Test
@@ -89,16 +93,16 @@ class CircuitSolverTest {
 
     @Test
     fun flipActionSwapsLegs() {
-        val s = scene(power, feed, res(470), led, ret)
-        f.act(s.part("led1")!!, ActionKind.FLIP, 1.0)
-        assertEquals("REVERSED", facts(s)["led1.status"])
-        f.act(s.part("led1")!!, ActionKind.FLIP, 1.0)
-        assertEquals("GOOD", facts(s)["led1.status"])
+        val circuit = scene(power, feed, res(470), led, ret)
+        field.act(circuit.part("led1")!!, ActionKind.FLIP, 1.0)
+        assertEquals("REVERSED", facts(circuit)["led1.status"])
+        field.act(circuit.part("led1")!!, ActionKind.FLIP, 1.0)
+        assertEquals("GOOD", facts(circuit)["led1.status"])
     }
 
     @Test
     fun switchOpensAndCloses() {
-        val s =
+        val circuit =
             scene(
                 power,
                 """{"id":"feed","type":"jumper","a":"T+:6","b":"A:6"}""",
@@ -107,9 +111,9 @@ class CircuitSolverTest {
                 led,
                 ret,
             )
-        assertEquals("OPEN", facts(s)["circuit.status"])
-        f.act(s.part("sw")!!, ActionKind.TOGGLE, 1.0)
-        assertEquals("GOOD", facts(s)["led1.status"])
+        assertEquals("OPEN", facts(circuit)["circuit.status"])
+        field.act(circuit.part("sw")!!, ActionKind.TOGGLE, 1.0)
+        assertEquals("GOOD", facts(circuit)["led1.status"])
     }
 
     @Test
@@ -183,7 +187,7 @@ class CircuitSolverTest {
                 """{"type":"jumper","a":"B:16","b":"B-:16"}""",
             )
         near(5.0, facts(scene(*parts))["led1.mA"])
-        val s =
+        val circuit =
             scene(
                 power,
                 feed,
@@ -193,7 +197,7 @@ class CircuitSolverTest {
                 """{"id":"led1","type":"led","at":"C:15"}""",
                 """{"type":"jumper","a":"B:16","b":"B-:16"}""",
             )
-        assertEquals("BURNING", facts(s)["led1.status"])
+        assertEquals("BURNING", facts(circuit)["led1.status"])
     }
 
     @Test
@@ -254,28 +258,28 @@ class CircuitSolverTest {
 
     @Test
     fun ammeterAcrossBatteryBlowsFuse() {
-        val s =
+        val circuit =
             scene(
                 power,
                 """{"id":"meter","type":"meter","mode":"mA","red":"T+:3","black":"B-:3"}""",
             )
-        val events = f.tick(s, f.simulator.solve(s), 0.0)
+        val events = field.tick(circuit, field.simulator.solve(circuit), 0.0)
         assertEquals(listOf("fuse.blown"), events)
-        assertEquals("FUSE", facts(s)["meter.text"])
-        f.act(s.part("meter")!!, ActionKind.TURN, 1.0)
-        assertEquals("OK", facts(s)["meter.status"])
-        near(9.0, facts(s)["meter.value"])
+        assertEquals("FUSE", facts(circuit)["meter.text"])
+        field.act(circuit.part("meter")!!, ActionKind.TURN, 1.0)
+        assertEquals("OK", facts(circuit)["meter.status"])
+        near(9.0, facts(circuit)["meter.value"])
     }
 
     @Test
     fun continuityNeedsPowerOff() {
         val off = """{"id":"conn","type":"connector","red":"T+:2","black":"B-:2"}"""
-        fun beep(a: String, b: String) =
+        fun beep(red: String, black: String) =
             facts(
                 scene(
                     off,
                     feed,
-                    """{"id":"meter","type":"meter","mode":"CONT","red":"$a","black":"$b"}""",
+                    """{"id":"meter","type":"meter","mode":"CONT","red":"$red","black":"$black"}""",
                 )
             )["meter.beep"]
         assertEquals(true, beep("T+:2", "A:7"))
@@ -332,20 +336,20 @@ class CircuitSolverTest {
 
     @Test
     fun ledBurnsOutAfterDelay() {
-        val s = scene(power, feed, res(100), led, ret)
+        val circuit = scene(power, feed, res(100), led, ret)
         var events = emptyList<String>()
-        repeat(12) { events = events + f.tick(s, f.simulator.solve(s), 50.0) }
+        repeat(12) { events = events + field.tick(circuit, field.simulator.solve(circuit), 50.0) }
         assertEquals(listOf("led1.burned"), events)
-        val x = facts(s)
+        val x = facts(circuit)
         assertEquals("BURNED", x["led1.status"])
         assertEquals("OPEN", x["circuit.status"])
-        near(70.0, s.part("led1")!!.num["peakmA"])
-        near(3.5, s.part("led1")!!.num["peakTimes"])
+        near(70.0, circuit.part("led1")!!.num["peakmA"])
+        near(3.5, circuit.part("led1")!!.num["peakTimes"])
     }
 
     @Test
     fun pushButton() {
-        val s =
+        val circuit =
             scene(
                 power,
                 """{"type":"jumper","a":"T+:5","b":"A:5"}""",
@@ -354,11 +358,11 @@ class CircuitSolverTest {
                 led,
                 ret,
             )
-        assertEquals("OFF", facts(s)["led1.status"])
-        f.act(s.part("btn")!!, ActionKind.PRESS, 1.0)
-        assertEquals("GOOD", facts(s)["led1.status"])
-        f.act(s.part("btn")!!, ActionKind.PRESS, 0.0)
-        assertEquals("OFF", facts(s)["led1.status"])
+        assertEquals("OFF", facts(circuit)["led1.status"])
+        field.act(circuit.part("btn")!!, ActionKind.PRESS, 1.0)
+        assertEquals("GOOD", facts(circuit)["led1.status"])
+        field.act(circuit.part("btn")!!, ActionKind.PRESS, 0.0)
+        assertEquals("OFF", facts(circuit)["led1.status"])
     }
 
     @Test
@@ -369,7 +373,7 @@ class CircuitSolverTest {
         assertTrue(Breadboard.exists("T+:8"))
         assertFalse(Breadboard.exists("T+:1"))
         assertEquals(25, Breadboard.all().count { it.startsWith("T+:") })
-        assertTrue(f.joined(scene(feed), "T+:20", "C:7"))
-        assertFalse(f.joined(scene(feed), "T+:20", "G:7"))
+        assertTrue(field.joined(scene(feed), "T+:20", "C:7"))
+        assertFalse(field.joined(scene(feed), "T+:20", "G:7"))
     }
 }
