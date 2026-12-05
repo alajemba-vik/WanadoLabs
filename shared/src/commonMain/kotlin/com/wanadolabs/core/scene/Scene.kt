@@ -20,6 +20,11 @@ class Part(val id: String, val type: String) {
 
     fun flag(key: String): Boolean = (num[key] ?: 0.0) != 0.0
 
+    /** Flips an on/off property: a switch, a power supply's rocker. */
+    fun toggle(key: String) {
+        num[key] = if (flag(key)) 0.0 else 1.0
+    }
+
     fun allPinsSet(): Boolean = pins.values.all { it != null }
 
     fun placed(): Boolean = !inTray && allPinsSet()

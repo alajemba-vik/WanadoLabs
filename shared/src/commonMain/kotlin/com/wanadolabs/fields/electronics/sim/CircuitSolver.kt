@@ -4,7 +4,12 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import com.wanadolabs.core.sim.Simulator
+import com.wanadolabs.fields.electronics.DEFAULT_LED_COLOR
+import com.wanadolabs.fields.electronics.DEFAULT_OHMS
+import com.wanadolabs.fields.electronics.DEFAULT_POT_OHMS
+import com.wanadolabs.fields.electronics.DEFAULT_POT_POSITION
 import com.wanadolabs.fields.electronics.ElectronicsField
+import com.wanadolabs.fields.electronics.METER_OFF
 import com.wanadolabs.utils.fixed
 import kotlin.math.abs
 import kotlin.math.min
@@ -62,16 +67,22 @@ class CircuitSolver : Simulator {
                     }
                     "pot" ->
                         facts[p.id + ".ohms"] =
-                            maxOf(1.0, (p.num["p"] ?: 0.5) * (p.num["ohms"] ?: 5000.0))
+                            maxOf(
+                                1.0,
+                                (p.num["p"] ?: DEFAULT_POT_POSITION) *
+                                    (p.num["ohms"] ?: DEFAULT_POT_OHMS),
+                            )
                 }
                 continue
             }
             when (p.type) {
                 "resistor" ->
-                    resistors.add(Res(root(p, "a"), root(p, "b"), p.num["ohms"] ?: 470.0, p, "r"))
+                    resistors.add(
+                        Res(root(p, "a"), root(p, "b"), p.num["ohms"] ?: DEFAULT_OHMS, p, "r")
+                    )
                 "pot" -> {
-                    val total = p.num["ohms"] ?: 5000.0
-                    val pos = (p.num["p"] ?: 0.5).coerceIn(0.0, 1.0)
+                    val total = p.num["ohms"] ?: DEFAULT_POT_OHMS
+                    val pos = (p.num["p"] ?: DEFAULT_POT_POSITION).coerceIn(0.0, 1.0)
                     resistors.add(
                         Res(root(p, "p1"), root(p, "p2"), maxOf(1.0, pos * total), null, "pot")
                     )
@@ -92,7 +103,7 @@ class CircuitSolver : Simulator {
                             p.id,
                             root(p, "anode"),
                             root(p, "cathode"),
-                            VF[p.str["color"] ?: "red"] ?: 2.0,
+                            VF[p.str["color"] ?: DEFAULT_LED_COLOR] ?: 2.0,
                             p.flag("dead"),
                         )
                     )
@@ -228,14 +239,14 @@ class CircuitSolver : Simulator {
         facts["circuit.status"] = if (shorted) "SHORT" else if (batterymA > 0.05) "OK" else "OPEN"
 
         meter?.let { m ->
-            val mode = m.str["mode"] ?: "OFF"
+            val mode = m.str["mode"] ?: METER_OFF
             val ready = !m.inTray && m.allPinsSet()
             var value = 0.0
             var raw = 0.0
             var beep = false
             val text: String
             when {
-                mode == "OFF" -> text = ""
+                mode == METER_OFF -> text = ""
                 mode == "mA" && m.flag("deadFuse") -> text = "FUSE"
                 !ready -> text = if (mode == "CONT") "OL" else "0.00"
                 mode == "V" -> {
@@ -268,7 +279,7 @@ class CircuitSolver : Simulator {
             }
             facts[m.id + ".status"] =
                 when {
-                    mode == "OFF" -> "OFF"
+                    mode == METER_OFF -> "OFF"
                     text == "FUSE" || text == "PWR" -> text
                     mode == "V" && value < -0.05 -> "NEG"
                     beep -> "BEEP"

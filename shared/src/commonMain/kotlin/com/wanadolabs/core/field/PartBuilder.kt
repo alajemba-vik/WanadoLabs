@@ -1,0 +1,55 @@
+package com.wanadolabs.core.field
+
+import com.wanadolabs.core.json.boolean
+import com.wanadolabs.core.json.members
+import com.wanadolabs.core.json.number
+import com.wanadolabs.core.json.string
+import com.wanadolabs.core.scene.Part
+import kotlinx.serialization.json.JsonElement
+
+/** Keys of a part spec that describe the part itself rather than its properties. */
+private val IDENTITY_KEYS = setOf("id", "type", "tray")
+
+/**
+ * Builds a part the way every field does: its pins start empty, [defaults] set its usual values,
+ * then the lab file's [spec] overrides them. A pin named in the spec is plugged in (after
+ * [pinValue] tidies the socket name), "at" places the whole part with [Field.pinsFor] in
+ * [workspace], and any other number, flag or text becomes a property. [special] can claim a key
+ * first, for a field's own shorthand; it returns true when it handled the key.
+ */
+fun Field.buildPart(
+    id: String,
+    type: String,
+    spec: JsonElement,
+    workspace: String,
+    pinValue: (String) -> String = { it },
+    special: (part: Part, key: String, value: JsonElement) -> Boolean = { _, _, _ -> false },
+    defaults: Part.() -> Unit,
+): Part {
+    val partType = partTypes.getValue(type)
+    val part = Part(id, type)
+    for (pin in partType.pins) part.pins[pin] = null
+    part.defaults()
+    var anchor: String? = null
+    for ((key, value) in spec.members) {
+        val number = value.number
+        val flag = value.boolean
+        val text = value.string
+        when {
+            key in IDENTITY_KEYS -> {}
+            key == "at" -> anchor = text
+            key in partType.pins -> part.pins[key] = text?.let(pinValue)
+            special(part, key, value) -> {}
+            number != null -> part.num[key] = number
+            flag != null -> part.num[key] = if (flag) 1.0 else 0.0
+            text != null -> part.str[key] = text
+        }
+    }
+    anchor?.let { at ->
+        val pins =
+            pinsFor(part, at, workspace)
+                ?: throw IllegalArgumentException("Part '$id' does not fit at '$at'")
+        part.pins.putAll(pins)
+    }
+    return part
+}

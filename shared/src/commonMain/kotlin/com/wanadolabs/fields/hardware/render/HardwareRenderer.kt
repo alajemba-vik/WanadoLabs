@@ -22,6 +22,7 @@ import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.fields.hardware.HardwareField
+import com.wanadolabs.fields.hardware.PcSim
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
 import com.wanadolabs.ui.bench.RenderCtx
@@ -778,7 +779,7 @@ object HardwareRenderer : FieldRenderer {
             Size(60f * s, .6f * s),
             CornerRadius(.3f * s),
         )
-        val big = (part.num["watts"] ?: 320.0) >= 300
+        val big = (part.num["watts"] ?: PcSim.DEFAULT_GPU_WATTS) >= TRIPLE_FAN_WATTS
         val fans = if (big) listOf(-24f, 0f, 24f) else listOf(-14f, 14f)
         for (fx in fans) {
             drawCircle(Color.Black.copy(alpha = .45f), 7.9f * s, c + Offset(fx * s, 1f * s))
@@ -864,7 +865,7 @@ object HardwareRenderer : FieldRenderer {
         )
         text(
             ctx,
-            "${(part.num["watts"] ?: 650.0).roundToInt()} W",
+            "${(part.num["watts"] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W",
             c + Offset(10f * s, 4f * s),
             3.0f * s,
             SHROUD,
@@ -1181,3 +1182,6 @@ object HardwareRenderer : FieldRenderer {
 
     override fun eventPos(event: String, scene: Scene): PointMm? = null
 }
+
+/** A graphics card drawing this many watts or more gets three fans. */
+private const val TRIPLE_FAN_WATTS = 300.0

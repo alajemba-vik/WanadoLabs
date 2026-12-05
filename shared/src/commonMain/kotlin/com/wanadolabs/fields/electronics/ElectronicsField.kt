@@ -4,11 +4,9 @@ import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.ActionKind.*
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartType
+import com.wanadolabs.core.field.buildPart
 import com.wanadolabs.core.json.boolean
 import com.wanadolabs.core.json.get
-import com.wanadolabs.core.json.members
-import com.wanadolabs.core.json.number
-import com.wanadolabs.core.json.string
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
@@ -28,7 +26,7 @@ object ElectronicsField : Field {
     override val id = "electronics"
     override val simulator: Simulator = CircuitSolver()
 
-    val METER_MODES = listOf("OFF", "V", "mA", "CONT")
+    val METER_MODES = listOf(METER_OFF, "V", "mA", "CONT")
     const val BURN_MS = 550.0
     const val FUSE_MA = 400.0
 
@@ -115,44 +113,38 @@ object ElectronicsField : Field {
         }
     }
 
-    override fun newPart(id: String, type: String, spec: JsonElement): Part {
-        val t = partTypes.getValue(type)
-        val p = Part(id, type)
-        for (pin in t.pins) p.pins[pin] = null
-        when (type) {
-            "resistor" -> p.num["ohms"] = 470.0
-            "led" -> p.str["color"] = "red"
-            "pot" -> {
-                p.num["ohms"] = 5000.0
-                p.num["p"] = 0.5
+    override fun newPart(id: String, type: String, spec: JsonElement): Part =
+        buildPart(
+            id,
+            type,
+            spec,
+            Breadboard.TYPE,
+            pinValue = Breadboard::normalise,
+            // A connector that starts "on" is already snapped onto the battery.
+            special = { part, key, value ->
+                (key == "on" && type == "connector").also { claimed ->
+                    if (claimed && value.boolean == true) part.pins["cap"] = "BAT"
+                }
+            },
+        ) {
+            when (type) {
+                "resistor" -> num["ohms"] = DEFAULT_OHMS
+                "led" -> str["color"] = DEFAULT_LED_COLOR
+                "pot" -> {
+                    num["ohms"] = DEFAULT_POT_OHMS
+                    num["p"] = DEFAULT_POT_POSITION
+                }
+                "switch" -> num["pos"] = 0.0
+                "button" -> num["pressed"] = 0.0
+                "meter" -> str["mode"] = METER_OFF
+                "battery" -> fixed = true
+                "jumper" -> str["color"] = "yellow"
             }
-            "switch" -> p.num["pos"] = 0.0
-            "button" -> p.num["pressed"] = 0.0
-            "meter" -> p.str["mode"] = "OFF"
-            "battery" -> p.fixed = true
-            "jumper" -> p.str["color"] = "yellow"
         }
-        var anchor: String? = null
-        for ((k, v) in spec.members) {
-            when {
-                k == "id" || k == "type" || k == "tray" -> {}
-                k == "at" -> anchor = v.string
-                k in t.pins -> p.pins[k] = v.string?.let { Breadboard.normalise(it) }
-                k == "on" && type == "connector" -> if (v.boolean == true) p.pins["cap"] = "BAT"
-                v.number != null -> p.num[k] = v.number!!
-                v.boolean != null -> p.num[k] = if (v.boolean!!) 1.0 else 0.0
-                v.string != null -> p.str[k] = v.string!!
-            }
-        }
-        if (anchor != null)
-            pinsFor(p, anchor, Breadboard.TYPE)?.let { p.pins.putAll(it) }
-                ?: throw IllegalArgumentException("Part '$id' does not fit at '$anchor'")
-        return p
-    }
 
     override fun act(part: Part, action: ActionKind, value: Double): Boolean {
         when (part.type to action) {
-            "switch" to TOGGLE -> part.num["pos"] = if (part.flag("pos")) 0.0 else 1.0
+            "switch" to TOGGLE -> part.toggle("pos")
             "button" to PRESS -> part.num["pressed"] = if (value != 0.0) 1.0 else 0.0
             "pot" to TURN -> part.num["p"] = value.coerceIn(0.0, 1.0)
             "led" to FLIP -> {
@@ -167,7 +159,7 @@ object ElectronicsField : Field {
             "meter" to TOGGLE ->
                 part.str["mode"] =
                     METER_MODES[
-                        (METER_MODES.indexOf(part.str["mode"] ?: "OFF") + 1) % METER_MODES.size]
+                        (METER_MODES.indexOf(part.str["mode"] ?: METER_OFF) + 1) % METER_MODES.size]
             else -> return false
         }
         return true
