@@ -3,6 +3,7 @@ package com.wanadolabs.core.lab
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartSpecKey
+import com.wanadolabs.core.field.STATUS_FACT_SUFFIX
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.int
 import com.wanadolabs.core.json.num
@@ -132,10 +133,13 @@ object LabCheck {
         return null
     }
 
-    /** The facts worth showing when a solution goes wrong. */
+    /**
+     * The facts worth showing when a solution goes wrong: statuses, and the electronics readings a
+     * lab author looks at first (currents, the meter and, when the goal failed, brightness).
+     */
     private fun keyFacts(runner: LabRunner, withBrightness: Boolean = false) =
         runner.facts.filterKeys {
-            it.endsWith("status") ||
+            it.endsWith(STATUS_FACT_SUFFIX) ||
                 it.endsWith("mA") ||
                 it.startsWith("meter") ||
                 (withBrightness && it.endsWith("brightness"))

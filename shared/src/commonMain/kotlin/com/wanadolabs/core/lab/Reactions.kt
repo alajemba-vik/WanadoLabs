@@ -1,8 +1,7 @@
 package com.wanadolabs.core.lab
 
 import com.wanadolabs.utils.fixed
-import kotlin.math.abs
-import kotlin.math.roundToLong
+import com.wanadolabs.utils.trimZero
 
 /** Reaction keys for an event start with this: "event:led1.burned". */
 internal const val EVENT_PREFIX = "event:"
@@ -39,39 +38,22 @@ internal class Reactions(private val sources: List<Map<String, String>>) {
         return prefix + "*." + name.substringAfterLast('.') + value
     }
 
-    /** Replaces each {name} with the owner's fact of that name, or a bench-wide fact. */
-    private fun fill(text: String, owner: String, facts: Map<String, Any>): String {
-        val out = StringBuilder()
-        var i = 0
-        while (i < text.length) {
-            val char = text[i]
-            val end = if (char == '{') text.indexOf('}', i) else -1
-            if (end > 0) {
-                val name = text.substring(i + 1, end)
-                val value = facts["$owner.$name"] ?: facts[name]
-                out.append(
-                    when (value) {
-                        null -> "{$name}"
-                        is Number -> short(value.toDouble())
-                        else -> value.toString()
-                    }
-                )
-                i = end + 1
-            } else {
-                out.append(char)
-                i++
+    /**
+     * Replaces each {name} with the owner's fact of that name, or a bench-wide fact; a name with no
+     * fact stays as written. Numbers are shown to one decimal place, without a trailing ".0".
+     */
+    private fun fill(text: String, owner: String, facts: Map<String, Any>): String =
+        PLACEHOLDER.replace(text) { match ->
+            val name = match.groupValues[1]
+            when (val value = facts["$owner.$name"] ?: facts[name]) {
+                null -> match.value
+                is Number -> trimZero(fixed(value.toDouble(), 1))
+                else -> value.toString()
             }
         }
-        return out.toString()
-    }
-
-    /** A whole number without decimals, anything else to one decimal place. */
-    private fun short(value: Double): String =
-        if (abs(value - value.roundToLong()) < WHOLE) value.roundToLong().toString()
-        else fixed(value, 1)
 
     private companion object {
-        /** Within this of a whole number, a value is shown without decimals. */
-        const val WHOLE = 0.05
+        /** A {name} in a reaction's text. */
+        val PLACEHOLDER = Regex("""\{([^}]*)\}""")
     }
 }

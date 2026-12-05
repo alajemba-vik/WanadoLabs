@@ -24,16 +24,20 @@ import kotlinx.serialization.json.JsonNull
 sealed class Condition {
     abstract val slot: Int
 
+    /**
+     * The fact [name] equals [expected] (written "is"), or, without one, is a number between [min]
+     * and [max] (each optional).
+     */
     class Fact(
         override val slot: Int,
         val name: String,
-        val isValue: String?,
+        val expected: String?,
         val min: Double?,
         val max: Double?,
     ) : Condition()
 
-    /** A part id or part type, plugged in fully, optionally into exactly the sockets [at]. */
-    class Placed(override val slot: Int, val what: String, val at: List<String>) : Condition()
+    /** A part, by id or type, plugged in fully, optionally into exactly the sockets [at]. */
+    class Placed(override val slot: Int, val partOrType: String, val at: List<String>) : Condition()
 
     class Removed(override val slot: Int, val id: String) : Condition()
 
@@ -44,14 +48,14 @@ sealed class Condition {
     class ProbesOn(override val slot: Int, val part: String, val sockets: List<String>) :
         Condition()
 
-    class All(override val slot: Int, val list: List<Condition>) : Condition()
+    class All(override val slot: Int, val conditions: List<Condition>) : Condition()
 
-    class AnyOf(override val slot: Int, val list: List<Condition>) : Condition()
+    class AnyOf(override val slot: Int, val conditions: List<Condition>) : Condition()
 
     class Not(override val slot: Int, val condition: Condition) : Condition()
 
     /** True once each condition has been true in order. Remembers its progress. */
-    class Seq(override val slot: Int, val list: List<Condition>) : Condition()
+    class Seq(override val slot: Int, val conditions: List<Condition>) : Condition()
 
     /** True once the inner condition has stayed true for [duration] ("ms" in a lab file). */
     class Hold(override val slot: Int, val condition: Condition, val duration: Duration) :
@@ -150,6 +154,7 @@ class ConditionParser {
     private fun parseList(json: JsonElement?): List<Condition> = json.items.mapNotNull { parse(it) }
 
     private companion object {
+        /** How long a "hold" lasts when the lab gives no "ms". */
         val DEFAULT_HOLD = 1.seconds
         /** The instrument whose probes a "probesOn" condition watches when the lab names none. */
         const val DEFAULT_PROBE_PART = "meter"
@@ -162,7 +167,7 @@ fun Condition.eval(context: ConditionContext): Boolean =
             val value = context.facts[name]
             when {
                 value == null -> false
-                isValue != null -> value.toString() == isValue
+                expected != null -> value.toString() == expected
                 value is Number ->
                     (min == null || value.toDouble() >= min) &&
                         (max == null || value.toDouble() <= max)
@@ -171,7 +176,7 @@ fun Condition.eval(context: ConditionContext): Boolean =
         }
         is Condition.Placed ->
             context.scene.parts.any { part ->
-                (part.id == what || part.type == what) &&
+                (part.id == partOrType || part.type == partOrType) &&
                     part.placed() &&
                     (at.isEmpty() || part.pins.values.filterNotNull().toSet() == at.toSet())
             }
@@ -182,25 +187,25 @@ fun Condition.eval(context: ConditionContext): Boolean =
         is Condition.Joined -> context.field.joined(context.scene, from, to)
         is Condition.Event -> name in context.events
         is Condition.ProbesOn -> probesOn(context)
-        is Condition.All -> list.all { it.eval(context) }
-        is Condition.AnyOf -> list.any { it.eval(context) }
+        is Condition.All -> conditions.all { it.eval(context) }
+        is Condition.AnyOf -> conditions.any { it.eval(context) }
         is Condition.Not -> !condition.eval(context)
         is Condition.Seq -> {
             var reached = (context.state[slot] ?: 0.0).toInt()
-            if (reached < list.size && list[reached].eval(context)) {
+            if (reached < conditions.size && conditions[reached].eval(context)) {
                 reached++
                 context.state[slot] = reached.toDouble()
             }
-            reached >= list.size
+            reached >= conditions.size
         }
+        // The state holds how long the condition has held so far, in milliseconds.
         is Condition.Hold -> {
-            val heldMs =
+            val held =
                 if (condition.eval(context))
-                    (context.state[slot] ?: 0.0) +
-                        context.elapsed.toDouble(DurationUnit.MILLISECONDS)
-                else 0.0
-            context.state[slot] = heldMs
-            heldMs >= duration.toDouble(DurationUnit.MILLISECONDS)
+                    (context.state[slot] ?: 0.0).milliseconds + context.elapsed
+                else Duration.ZERO
+            context.state[slot] = held.toDouble(DurationUnit.MILLISECONDS)
+            held >= duration
         }
     }
 

@@ -1,5 +1,6 @@
 package com.wanadolabs.core.lab
 
+import com.wanadolabs.core.field.STATUS_FACT_SUFFIX
 import com.wanadolabs.core.field.StatusScale
 
 /** What kind of news a coach message is, as reported in [LabRunner.messageKind]. */
@@ -90,6 +91,6 @@ internal class LabCoach(private val reactions: Reactions, private val scale: Sta
 
     private fun statusFacts(facts: Map<String, Any>): Map<String, String> =
         facts
-            .filter { it.key.endsWith(".status") && it.value is String }
+            .filter { it.key.endsWith(STATUS_FACT_SUFFIX) && it.value is String }
             .mapValues { it.value as String }
 }

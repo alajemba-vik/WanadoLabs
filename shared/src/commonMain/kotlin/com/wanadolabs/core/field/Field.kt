@@ -41,10 +41,13 @@ class PartType(
     val instrument: Boolean = false,
 )
 
+/** The ending of a part's status fact ("led1.status" = "BURNING"), which the coach reacts to. */
+const val STATUS_FACT_SUFFIX = ".status"
+
 /**
- * How Puff-Puff weighs a change in a part's status (the facts ending ".status"). When several
- * change at once the one earliest in [bySeverity] is spoken (unlisted statuses rank last). A part
- * entering one of [mistakes] counts against the learner; entering one of [good] is praise.
+ * How Puff-Puff weighs a change in a part's status (the facts ending [STATUS_FACT_SUFFIX]). When
+ * several change at once the one earliest in [bySeverity] is spoken (unlisted statuses rank last).
+ * A part entering one of [mistakes] counts against the learner; entering one of [good] is praise.
  */
 class StatusScale(
     val bySeverity: List<String>,

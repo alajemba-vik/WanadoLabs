@@ -1,7 +1,14 @@
 package com.wanadolabs.utils
 
-/** SHA-256 in plain Kotlin, used to check downloaded pack files on every platform. */
+/**
+ * SHA-256 in plain Kotlin, used to check downloaded pack files on every platform. The working names
+ * follow the standard (FIPS 180-4, section 6.2): [K] the round constants, `w` the message schedule,
+ * `a` to `h` the working variables, `s0`/`s1` the Σ and σ functions, `ch`, `maj`, `t1` and `t2`.
+ */
 object Sha256 {
+    private const val HEX_DIGITS = "0123456789abcdef"
+
+    /** The round constants: the first 32 bits of the cube roots of the first 64 primes. */
     private val K =
         intArrayOf(
             0x428a2f98,
@@ -70,8 +77,10 @@ object Sha256 {
             -0x398e870e,
         )
 
+    /** The digest of [data] as 64 lower-case hex digits. */
     fun hex(data: ByteArray): String {
-        val h =
+        // The initial hash value: the first 32 bits of the square roots of the first 8 primes.
+        val hash =
             intArrayOf(
                 0x6a09e667,
                 -0x4498517b,
@@ -82,21 +91,22 @@ object Sha256 {
                 0x1f83d9ab,
                 0x5be0cd19,
             )
-        val bitLen = data.size.toLong() * 8
-        val padLen = ((data.size + 9 + 63) / 64) * 64
-        val msg = ByteArray(padLen)
-        data.copyInto(msg)
-        msg[data.size] = 0x80.toByte()
-        for (i in 0 until 8) msg[padLen - 1 - i] = (bitLen ushr (8 * i)).toByte()
+        // The message, a 1 bit, zeros, and its length in bits, filling whole 64-byte blocks.
+        val bitLength = data.size.toLong() * 8
+        val paddedLength = ((data.size + 9 + 63) / 64) * 64
+        val padded = ByteArray(paddedLength)
+        data.copyInto(padded)
+        padded[data.size] = 0x80.toByte()
+        for (i in 0 until 8) padded[paddedLength - 1 - i] = (bitLength ushr (8 * i)).toByte()
         val w = IntArray(64)
-        var off = 0
-        while (off < padLen) {
+        var block = 0
+        while (block < paddedLength) {
             for (i in 0 until 16) {
                 w[i] =
-                    ((msg[off + 4 * i].toInt() and 0xff) shl 24) or
-                        ((msg[off + 4 * i + 1].toInt() and 0xff) shl 16) or
-                        ((msg[off + 4 * i + 2].toInt() and 0xff) shl 8) or
-                        (msg[off + 4 * i + 3].toInt() and 0xff)
+                    ((padded[block + 4 * i].toInt() and 0xff) shl 24) or
+                        ((padded[block + 4 * i + 1].toInt() and 0xff) shl 16) or
+                        ((padded[block + 4 * i + 2].toInt() and 0xff) shl 8) or
+                        (padded[block + 4 * i + 3].toInt() and 0xff)
             }
             for (i in 16 until 64) {
                 val s0 =
@@ -105,22 +115,22 @@ object Sha256 {
                     w[i - 2].rotateRight(17) xor w[i - 2].rotateRight(19) xor (w[i - 2] ushr 10)
                 w[i] = w[i - 16] + s0 + w[i - 7] + s1
             }
-            var a = h[0]
-            var b = h[1]
-            var c = h[2]
-            var d = h[3]
-            var e = h[4]
-            var f = h[5]
-            var g = h[6]
-            var hh = h[7]
+            var a = hash[0]
+            var b = hash[1]
+            var c = hash[2]
+            var d = hash[3]
+            var e = hash[4]
+            var f = hash[5]
+            var g = hash[6]
+            var h = hash[7]
             for (i in 0 until 64) {
                 val s1 = e.rotateRight(6) xor e.rotateRight(11) xor e.rotateRight(25)
                 val ch = (e and f) xor (e.inv() and g)
-                val t1 = hh + s1 + ch + K[i] + w[i]
+                val t1 = h + s1 + ch + K[i] + w[i]
                 val s0 = a.rotateRight(2) xor a.rotateRight(13) xor a.rotateRight(22)
                 val maj = (a and b) xor (a and c) xor (b and c)
                 val t2 = s0 + maj
-                hh = g
+                h = g
                 g = f
                 f = e
                 e = d + t1
@@ -129,18 +139,20 @@ object Sha256 {
                 b = a
                 a = t1 + t2
             }
-            h[0] += a
-            h[1] += b
-            h[2] += c
-            h[3] += d
-            h[4] += e
-            h[5] += f
-            h[6] += g
-            h[7] += hh
-            off += 64
+            hash[0] += a
+            hash[1] += b
+            hash[2] += c
+            hash[3] += d
+            hash[4] += e
+            hash[5] += f
+            hash[6] += g
+            hash[7] += h
+            block += 64
         }
-        val sb = StringBuilder()
-        for (x in h) for (s in 28 downTo 0 step 4) sb.append("0123456789abcdef"[(x ushr s) and 0xf])
-        return sb.toString()
+        return buildString {
+            for (word in hash) for (shift in 28 downTo 0 step 4) {
+                append(HEX_DIGITS[(word ushr shift) and 0xf])
+            }
+        }
     }
 }
