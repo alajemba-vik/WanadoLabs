@@ -35,8 +35,8 @@ object LabCheck {
             // A lab with variants is always played as one of them, so only those are checked.
             val variants = if (lab.variants.isEmpty()) listOf(-1) else lab.variants.indices.toList()
             for (variant in variants) checkStart(lab, field, variant, errors)
-        } catch (e: LabFormatException) {
-            errors.add(e.message ?: "Bad lab file")
+        } catch (error: LabFormatException) {
+            errors.add(error.message ?: "Bad lab file")
         }
         return errors
     }

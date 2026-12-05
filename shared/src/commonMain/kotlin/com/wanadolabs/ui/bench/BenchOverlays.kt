@@ -18,12 +18,16 @@ import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
 import kotlin.math.max
+import kotlin.time.Duration.Companion.milliseconds
 
 // What the bench draws over the parts: socket flashes, the selection, smoke, name tags and the
 // magnifier above a finger.
 
 /** Smoke from a burnt part: a pale grey that reads on the dark mat. */
 private val Smoke = Color(0xFFBEC3C8)
+
+/** How long a tapped hole's ring takes to widen and fade. */
+private val FLASH = 900.milliseconds
 
 /** The magnifier: its radius, how far above the finger it floats, and how much it enlarges. */
 private const val LENS_RADIUS = 48f
@@ -34,10 +38,10 @@ private const val LENS_ZOOM = 2f
 /** A ring that widens and fades where a probe tapped a hole: coral when live, grey when dead. */
 internal fun DrawScope.drawFlashes(vm: LabSession) {
     val cam = vm.camera
-    for (f in vm.flashes) vm.field.socketPos(vm.runner.scene.workspace, f.socket)?.let {
-        val age = (vm.time - f.at) / 0.9f
+    for (flash in vm.flashes) vm.field.socketPos(vm.runner.scene.workspace, flash.socket)?.let {
+        val age = (vm.time - flash.at) / FLASH.clockSeconds
         drawCircle(
-            (if (f.live) Ink.pop else Ink.line).copy(alpha = 1f - age),
+            (if (flash.live) Ink.pop else Ink.line).copy(alpha = 1f - age),
             (1.2f + 2.5f * age) * cam.scale,
             cam.toPx(it),
         )

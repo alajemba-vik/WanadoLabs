@@ -78,12 +78,12 @@ fun BenchView(
         val side = dock != TrayDock.Bottom
         // A bigger organiser is the same organiser drawn at a larger scale: deeper, with wider
         // drawers and bigger parts.
-        val k = if (home) 1f else vm.trayScale
+        val scale = if (home) 1f else vm.trayScale
         return Tray(
             inner,
             dock,
-            (if (side) sidePx else trayPx) * k,
-            dp * k,
+            (if (side) sidePx else trayPx) * scale,
+            dp * scale,
             lead = top,
             inset = start,
             hardware = vm.field.id == HARDWARE_FIELD,

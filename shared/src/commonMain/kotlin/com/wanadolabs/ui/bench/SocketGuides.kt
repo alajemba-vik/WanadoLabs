@@ -10,11 +10,25 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.theme.Ink
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.DurationUnit
 
 // Where a part can go: the target socket, the sockets a carried part would land in, and the burst
 // when it goes in.
+
+/** How long the burst lasts when a part goes in; shorter, and without motion, when reduced. */
+private val SNAP = 420.milliseconds
+private val SNAP_STILL = 180.milliseconds
+
+/** A duration as Float seconds, the unit of the lab's clock (`LabSession.time`). */
+internal val Duration.clockSeconds: Float
+    get() = toDouble(DurationUnit.SECONDS).toFloat()
+
+/** A ring and four sparks, flying out diagonally, round each socket a part just went into. */
 internal fun DrawScope.drawPlacementSnap(
     vm: LabSession,
     snap: PlacementSnap?,
@@ -22,7 +36,7 @@ internal fun DrawScope.drawPlacementSnap(
     still: Boolean,
 ) {
     if (snap == null || vm.runner.scene.part(snap.part.id) !== snap.part) return
-    val phase = (vm.time - snap.at) / if (still) .18f else .42f
+    val phase = (vm.time - snap.at) / (if (still) SNAP_STILL else SNAP).clockSeconds
     if (phase !in 0f..1f) return
     val expansion = 1f - (1f - phase) * (1f - phase)
     for (socket in snap.sockets) {
@@ -35,7 +49,7 @@ internal fun DrawScope.drawPlacementSnap(
         val alpha = (1f - phase) * .88f
         ring(at, (6f + 17f * expansion) * dp, Ink.brand.copy(alpha = alpha), 2 * dp)
         for (i in 0..3) {
-            val angle = .785f + i * 1.571f
+            val angle = (PI / 4 + i * PI / 2).toFloat()
             val direction = Offset(cos(angle), sin(angle))
             val start = at + direction * ((8f + 19f * expansion) * dp)
             drawLine(
@@ -49,6 +63,7 @@ internal fun DrawScope.drawPlacementSnap(
     }
 }
 
+/** A circle outline of [width] round [at]. */
 internal fun DrawScope.ring(at: Offset, radius: Float, color: Color, width: Float) =
     drawCircle(color, radius, at, style = Stroke(width))
 
