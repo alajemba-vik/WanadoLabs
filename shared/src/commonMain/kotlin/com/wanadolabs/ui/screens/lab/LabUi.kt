@@ -31,7 +31,8 @@ data class LabUi(
     /** What kind of news the feedback is. Comes from the reaction, not its wording. */
     val feedbackKind: FeedbackKind? = null,
     val pose: MascotPose = MascotPose.Point,
-    val recover: List<String> = emptyList(),
+    /** The labels of the buttons that repair a broken build, such as fitting a new LED. */
+    val recoverButtons: List<String> = emptyList(),
     val facts: Map<String, Any> = emptyMap(),
     val checks: List<String> = emptyList(),
     val testedChecks: Set<String> = emptySet(),
@@ -41,9 +42,9 @@ data class LabUi(
     val answer: Int = -1,
     /**
      * After the lab: how many parts still need putting away (used parts back in their drawers,
-     * nothing left lying on the bench), or -1 when there was nothing to tidy.
+     * nothing left lying on the bench), or null when there was nothing to tidy.
      */
-    val tidyLeft: Int = -1,
+    val tidyLeft: Int? = null,
 )
 
 /**
@@ -55,7 +56,7 @@ internal fun LabRunner.toUi(
     reacting: Boolean,
     note: SessionNote?,
     hintOpen: Boolean,
-    tidyLeft: Int,
+    tidyLeft: Int?,
 ): LabUi {
     val step = currentStep
     val kind = note?.kind ?: messageKind
@@ -87,7 +88,7 @@ internal fun LabRunner.toUi(
         feedbackNote = note?.text.takeIf { reacting },
         feedbackKind = kind,
         pose = pose,
-        recover = recoverOptions().map { it.button },
+        recoverButtons = recoverOptions().map { it.button },
         facts = facts,
         checks = step?.checks.orEmpty(),
         testedChecks = testedSockets,

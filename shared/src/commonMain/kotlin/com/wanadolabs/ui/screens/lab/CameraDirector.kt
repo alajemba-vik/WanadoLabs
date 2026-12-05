@@ -37,14 +37,18 @@ internal class CameraDirector(
     var spotlightBeside by mutableStateOf(true)
         private set
 
-    private var viewW = 0f
-    private var viewH = 0f
+    private var viewWidth = 0f
+    private var viewHeight = 0f
     private var viewLeft = 0f
     private var viewTop = 0f
-    private var pad = 0f
+    private var padding = 0f
+    /** The camera's scale showing the whole lab; 0 until the viewport is known. */
     private var overviewScale = 0f
-    /** The step (or the overview) the camera last framed, so a step is framed only once. */
-    private var lastFocusKey = ""
+    /**
+     * The step the camera last framed, so a step is framed only once; null when it has not framed
+     * the current one (the lab just opened, the overview is showing, or the screen changed).
+     */
+    private var framed: FramedStep? = null
     /** True until the learner or the lab moves the camera off the opening view of the whole lab. */
     private var entryOverview = true
     /**
@@ -53,13 +57,16 @@ internal class CameraDirector(
      */
     private var spotlightPart: RectMm? = null
 
-    private val stepKey: String
-        get() = "${runner.stepIndex}/${runner.completed}"
+    /**
+     * The step the lab is on now, as the camera frames it: finishing the lab counts as a new one.
+     */
+    private val currentStep: FramedStep
+        get() = FramedStep(runner.stepIndex, runner.completed)
 
     /** Back to the opening view, as when the lab starts again. */
     fun reset() {
         spotlightPart = null
-        lastFocusKey = ""
+        framed = null
         entryOverview = true
     }
 
@@ -74,41 +81,49 @@ internal class CameraDirector(
         left: Float,
         top: Float,
     ) {
-        if (width == viewW && height == viewH && left == viewLeft && top == viewTop) return
-        viewW = width
-        viewH = height
+        if (width == viewWidth && height == viewHeight && left == viewLeft && top == viewTop) return
+        viewWidth = width
+        viewHeight = height
         viewLeft = left
         viewTop = top
-        pad = padding
+        this.padding = padding
         camera.ox = left + width / 2
         camera.oy = top + height / 2
         noteOverviewScale()
-        lastFocusKey = ""
-        if (spotlightPart != null) {
-            // Rotation changes both the room on the bench and whether the description sits beside
-            // or below the part. Never reuse the old screen-space framing.
-            entryOverview = false
-            frameSpotlight(snap = true)
-            lastFocusKey = stepKey
-        } else if (entryOverview) {
-            camera.fit(overviewRect(), viewW, viewH, pad, snap = true)
-            lastFocusKey = OVERVIEW
-        } else refocus(snap = true)
+        framed = null
+        when {
+            spotlightPart != null -> {
+                // Rotation changes both the room on the bench and whether the description sits
+                // beside or below the part. Never reuse the old screen-space framing.
+                entryOverview = false
+                frameSpotlight(snap = true)
+                framed = currentStep
+            }
+            entryOverview -> camera.fit(overviewRect(), viewWidth, viewHeight, padding, snap = true)
+            else -> refocus(snap = true)
+        }
     }
 
     /** Frames the current step's work, once per step, unless the lab is still on its overview. */
     fun refocus(snap: Boolean = false) {
         if (entryOverview) return
-        val key = stepKey
-        if (key == lastFocusKey || viewW <= 0f) return
-        lastFocusKey = key
-        camera.fit(focusRect(), viewW, viewH, pad, snap || Motion.reduced, cap = stepZoomCap())
+        val step = currentStep
+        if (step == framed || viewWidth <= 0f) return
+        framed = step
+        camera.fit(
+            focusRect(),
+            viewWidth,
+            viewHeight,
+            padding,
+            snap || Motion.reduced,
+            cap = stepZoomCap(),
+        )
     }
 
     /** Frames the current step now, whatever the camera was doing. */
     fun focusTask() {
         entryOverview = false
-        lastFocusKey = ""
+        framed = null
         refocus()
     }
 
@@ -130,8 +145,9 @@ internal class CameraDirector(
     fun showOverview() {
         spotlightPart = null
         entryOverview = true
-        if (viewW > 0f) camera.fit(overviewRect(), viewW, viewH, pad, snap = Motion.reduced)
-        lastFocusKey = OVERVIEW
+        if (viewWidth > 0f)
+            camera.fit(overviewRect(), viewWidth, viewHeight, padding, snap = Motion.reduced)
+        framed = null
     }
 
     /**
@@ -152,7 +168,7 @@ internal class CameraDirector(
             )
         // Mark this step as already framed, so the per-frame refocus doesn't pull the camera away.
         entryOverview = false
-        lastFocusKey = stepKey
+        framed = currentStep
         frameSpotlight(snap = Motion.reduced)
     }
 
@@ -163,8 +179,9 @@ internal class CameraDirector(
         spotlightPart = null
     }
 
-    fun step(dtSec: Float) {
-        camera.step(dtSec)
+    /** Moves the camera on by [seconds] of the session's clock. */
+    fun step(seconds: Float) {
+        camera.step(seconds)
         val zoomed = overviewScale > 0f && camera.targetScale > overviewScale * ZOOMED_IN_PAST
         if (zoomed != zoomedIn) zoomedIn = zoomed
     }
@@ -172,10 +189,10 @@ internal class CameraDirector(
     /** Frames the spotlit part in its share of the viewport for the current shape of screen. */
     private fun frameSpotlight(snap: Boolean) {
         val part = spotlightPart ?: return
-        spotlightBeside = viewW > viewH * BESIDE_ASPECT
-        val w = if (spotlightBeside) viewW * Spotlight.PART_SHARE else viewW
-        val h = if (spotlightBeside) viewH else viewH * Spotlight.PART_SHARE
-        camera.fitInto(part, viewLeft, viewTop, w, h, pad, snap || Motion.reduced)
+        spotlightBeside = viewWidth > viewHeight * BESIDE_ASPECT
+        val w = if (spotlightBeside) viewWidth * Spotlight.PART_SHARE else viewWidth
+        val h = if (spotlightBeside) viewHeight else viewHeight * Spotlight.PART_SHARE
+        camera.fitInto(part, viewLeft, viewTop, w, h, padding, snap || Motion.reduced)
     }
 
     /** The lab's own overview, or the whole workspace when the lab sets none. */
@@ -184,11 +201,11 @@ internal class CameraDirector(
 
     private fun noteOverviewScale() {
         val bounds = overviewBounds
-        if (viewW > 0f && viewH > 0f)
+        if (viewWidth > 0f && viewHeight > 0f)
             overviewScale =
                 minOf(
-                    (viewW - 2 * pad) / bounds.w.toFloat(),
-                    (viewH - 2 * pad) / bounds.h.toFloat(),
+                    (viewWidth - 2 * padding) / bounds.w.toFloat(),
+                    (viewHeight - 2 * padding) / bounds.h.toFloat(),
                 )
     }
 
@@ -229,8 +246,10 @@ internal class CameraDirector(
         )
     }
 
+    /** A step as the camera frames it. */
+    private data class FramedStep(val index: Int, val completed: Boolean)
+
     private companion object {
-        const val OVERVIEW = "overview"
         /** One press of zoom in or out. */
         const val ZOOM_STEP = 1.5f
         /** How much closer than the overview a step may frame on its own. */

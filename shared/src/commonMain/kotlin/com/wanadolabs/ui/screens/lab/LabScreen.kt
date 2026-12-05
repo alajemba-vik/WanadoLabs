@@ -132,7 +132,7 @@ private fun LabBench(
 
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val room = remember(session) { BenchRoom() }
-    val hasTools = instrument != null || ui.recover.isNotEmpty() || session.resultClosed
+    val hasTools = instrument != null || ui.recoverButtons.isNotEmpty() || session.resultClosed
 
     Box(Modifier.fillMaxSize()) {
         BenchSurface(Modifier.matchParentSize())
@@ -157,7 +157,6 @@ private fun LabBench(
             room.chromeBottom,
             onBack,
             onOpenLab,
-            requestLeave,
         )
     }
 }
@@ -336,8 +335,8 @@ private fun LabTools(
             )
         }
         // These float over the bench, not on a card: full width would cover the circuit.
-        ui.recover.forEachIndexed { i, label ->
-            QuietButton(label, { session.recover(i) }, fillOnCompact = false)
+        ui.recoverButtons.forEachIndexed { index, label ->
+            QuietButton(label, { session.recover(index) }, fillOnCompact = false)
         }
         if (session.resultClosed)
             WorkshopAction(

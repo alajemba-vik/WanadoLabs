@@ -168,7 +168,8 @@ private fun LabProgress(ui: LabUi) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        val total = ui.totalSteps.coerceAtLeast(1)
+        // LabUi counts at least one step, so a lab without steps still reads "1 / 1".
+        val total = ui.totalSteps
         val current = if (ui.completed) total else (ui.step + 1).coerceIn(1, total)
         Txt(
             if (ui.completed) stringResource(Res.string.toolbar_complete)
@@ -192,10 +193,9 @@ private fun StepTrack(
     completed: Boolean,
     modifier: Modifier,
 ) {
-    val count = total.coerceAtLeast(1)
-    val fraction = if (completed) 1f else step.toFloat().div(count).coerceIn(0f, 1f)
+    val fraction = if (completed) 1f else step.toFloat().div(total).coerceIn(0f, 1f)
     val segment = RoundedCornerShape(Dim.radiusSm)
-    if (count > MAX_SEGMENTS) {
+    if (total > MAX_SEGMENTS) {
         Box(
             modifier
                 .height(TRACK_HEIGHT)
@@ -211,11 +211,11 @@ private fun StepTrack(
         modifier.progressSemantics(fraction),
         horizontalArrangement = Arrangement.spacedBy(Space.xxs),
     ) {
-        repeat(count) { i ->
+        repeat(total) { index ->
             val color =
                 when {
-                    completed || i < step -> Ink.mint
-                    i == step -> Ink.glow
+                    completed || index < step -> Ink.mint
+                    index == step -> Ink.glow
                     else -> Ink.nightLine
                 }
             Box(Modifier.weight(1f).height(TRACK_HEIGHT).clip(segment).background(color))

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.lab.LabRunner
+import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.DIALOG_WIDTH_EXPANDED
 import com.wanadolabs.ui.components.FloatingCard
@@ -76,7 +77,7 @@ import wanadolabs.shared.generated.resources.result_xp
  * every other dialog. The veil is light, so the finished build (the lit LED, the booted PC) stays
  * in view around it: that is the reward. It starts at [veilTop], below the top bar, so the learner
  * can still leave the lab or open its options. In a short landscape window the card lays out in two
- * columns so nothing needs scrolling.
+ * columns so nothing needs scrolling. [onNext] opens the next lab, and is null when there is none.
  */
 @Composable
 internal fun ResultSheet(
@@ -175,7 +176,11 @@ private fun ResultScore(ui: LabUi) {
         Type.displayLg,
         align = TextAlign.Center,
     )
-    val xp by animateIntAsState(if (counting) ui.stars * XP_PER_STAR else 0, Motion.tween(XP_COUNT))
+    val xp by
+        animateIntAsState(
+            if (counting) ui.stars * LabProgress.XP_PER_STAR else 0,
+            Motion.tween(XP_COUNT),
+        )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
@@ -224,7 +229,8 @@ private fun ResultActions(
             )
             QuietButton(
                 stringResource(
-                    if (ui.tidyLeft > 0) Res.string.guide_tidy_up else Res.string.result_inspect
+                    if ((ui.tidyLeft ?: 0) > 0) Res.string.guide_tidy_up
+                    else Res.string.result_inspect
                 ),
                 session::dismissResult,
                 Modifier.weight(1f),
@@ -263,7 +269,6 @@ private fun Celebration(puffPuff: Boolean, compact: Boolean) {
 
 private val ENTER = 215.milliseconds
 private val XP_COUNT = 420.milliseconds
-private const val XP_PER_STAR = 10
 private val STAR = 30.dp
 /** The veil over the bench: lighter on a wide screen, where more of the build shows around it. */
 private const val VEIL = .24f

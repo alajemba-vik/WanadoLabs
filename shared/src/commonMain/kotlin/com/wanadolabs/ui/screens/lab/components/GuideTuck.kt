@@ -15,9 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -31,7 +28,6 @@ import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.raisedShadow
-import kotlin.math.max
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -60,7 +56,7 @@ internal class TuckMotion(tucked: Boolean) {
             launch {
                 delay(GULP_DELAY)
                 gulp.animateTo(1f, Motion.tween(GULP_IN))
-                gulp.animateTo(0f, spring(dampingRatio = .38f, stiffness = 520f))
+                gulp.animateTo(0f, GULP_SETTLE)
             }
             open.animateTo(0f, Motion.tween(TUCK, easing = SUCK_IN))
         }
@@ -74,8 +70,8 @@ internal class TuckMotion(tucked: Boolean) {
         }
         coroutineScope {
             gulp.animateTo(1f, Motion.tween(WIND_UP))
-            launch { gulp.animateTo(0f, spring(dampingRatio = .45f, stiffness = 420f)) }
-            open.animateTo(1f, spring(dampingRatio = .62f, stiffness = 380f))
+            launch { gulp.animateTo(0f, WIND_UP_SETTLE) }
+            open.animateTo(1f, SPIT_OUT)
         }
         return true
     }
@@ -85,59 +81,12 @@ internal class TuckMotion(tucked: Boolean) {
         val GULP_IN = 110.milliseconds
         val TUCK = 340.milliseconds
         val WIND_UP = 120.milliseconds
+        /** Puff-Puff's wobble back to size after a gulp, and after the wind-up. */
+        val GULP_SETTLE = spring<Float>(dampingRatio = .38f, stiffness = 520f)
+        val WIND_UP_SETTLE = spring<Float>(dampingRatio = .45f, stiffness = 420f)
+        /** The card popping back out, a touch past its size before it settles. */
+        val SPIT_OUT = spring<Float>(dampingRatio = .62f, stiffness = 380f)
     }
-}
-
-/**
- * The geometry the guide's layout and its gestures share. Plain fields: it is written during
- * layout.
- */
-internal class GuideGeometry {
-    var bounds = Rect.Zero
-    var cardSize = Size.Zero
-    /** Where Puff-Puff sits inside the open card, from its top-left corner. */
-    var mascotLocal = Offset.Zero
-    /** Puff-Puff's centre this frame, in the overlay. */
-    var mascot = Offset.Zero
-    var bubbleRadius = 0f
-    /** How far above the bottom the card's home sits, clear of the organiser's home. */
-    var homeLift = 0f
-
-    fun update(
-        bounds: Rect,
-        mascotLocal: Offset,
-        bubbleRadius: Float,
-        homeLift: Float,
-    ) {
-        this.bounds = bounds
-        this.mascotLocal = mascotLocal
-        this.bubbleRadius = bubbleRadius
-        this.homeLift = homeLift
-    }
-
-    fun cardTopLeft(pin: Offset?): Offset {
-        val raw =
-            if (pin == null) Offset(bounds.left, bounds.bottom - homeLift - cardSize.height)
-            else pin - mascotLocal
-        return Offset(
-            raw.x.coerceIn(bounds.left, max(bounds.left, bounds.right - cardSize.width)),
-            raw.y.coerceIn(bounds.top, max(bounds.top, bounds.bottom - cardSize.height)),
-        )
-    }
-
-    fun clampPin(pin: Offset) = cardTopLeft(pin) + mascotLocal
-
-    fun clampBubble(centre: Offset) =
-        Offset(
-            centre.x.coerceIn(
-                bounds.left + bubbleRadius,
-                max(bounds.left + bubbleRadius, bounds.right - bubbleRadius),
-            ),
-            centre.y.coerceIn(
-                bounds.top + bubbleRadius,
-                max(bounds.top + bubbleRadius, bounds.bottom - bubbleRadius),
-            ),
-        )
 }
 
 /**

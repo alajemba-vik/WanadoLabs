@@ -58,12 +58,12 @@ import wanadolabs.shared.generated.resources.spotlight_cutaway
  * around the part (which the camera has zoomed to), a dotted leader runs from the part to its
  * description, and the description sits in the free space beside it, or below it on a tall screen.
  * Tap the dim area or the close button to dismiss; the camera stays zoomed until the top bar's
- * zoom-out button is used.
+ * zoom-out button is used. [endInset] is the safe area along the trailing edge, kept clear.
  */
 @Composable
 internal fun BoxWithConstraintsScope.PartSpotlight(
     session: LabSession,
-    rackEnd: Dp,
+    endInset: Dp,
     loadImage: suspend (String) -> ImageBitmap?,
 ) {
     val text = session.selectedText ?: return
@@ -73,7 +73,7 @@ internal fun BoxWithConstraintsScope.PartSpotlight(
     }
     val shown = rememberEntrance(ENTER)
     val beside = session.director.spotlightBeside
-    val benchWidth = maxWidth - rackEnd
+    val benchWidth = maxWidth - endInset
     SpotlightDim(session, shown, beside, benchWidth)
 
     // The focused part owns the left portion of a wide bench. The description begins after a
@@ -82,12 +82,12 @@ internal fun BoxWithConstraintsScope.PartSpotlight(
     val place =
         if (beside)
             Modifier.align(Alignment.CenterStart)
-                .padding(start = benchWidth * Spotlight.CARD_START, end = Space.md + rackEnd)
+                .padding(start = benchWidth * Spotlight.CARD_START, end = Space.md + endInset)
                 .widthIn(max = BESIDE_WIDTH)
                 .heightIn(max = maxHeight - Space.xxl)
         else
             Modifier.align(Alignment.BottomCenter)
-                .padding(start = Space.md, end = Space.md + rackEnd, bottom = Space.md)
+                .padding(start = Space.md, end = Space.md + endInset, bottom = Space.md)
                 .widthIn(max = BELOW_WIDTH)
                 .heightIn(max = maxHeight * BELOW_HEIGHT_SHARE)
     FloatingCard(place.safeDrawingPadding().fillMaxWidth(), entrance = shown) {

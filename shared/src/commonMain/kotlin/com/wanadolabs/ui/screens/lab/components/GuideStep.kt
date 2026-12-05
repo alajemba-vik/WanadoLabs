@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.ui.components.Callout
@@ -33,15 +34,12 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.guide_about_part
 import wanadolabs.shared.generated.resources.guide_done_text
 import wanadolabs.shared.generated.resources.guide_hint_count
-import wanadolabs.shared.generated.resources.guide_not_quite
-import wanadolabs.shared.generated.resources.guide_right
 import wanadolabs.shared.generated.resources.guide_try_this
 
 /*
  * The guide card's body: what the step says, its answers, Puff-Puff's feedback, the hint and the
  * actions that belong to the step itself.
  */
-
 /**
  * The instruction and everything that belongs to it, scrolling on its own when it is long. A
  * question stays pinned above its answers, so scrolling the answers never hides what is asked.
@@ -147,7 +145,7 @@ private fun CurrentStep(
     val tryThis =
         session.lab.whatIf.takeIf { ui.completed && it.isNotBlank() && it != session.lab.learned }
     if (tryThis != null) Callout(tryThis, label = stringResource(Res.string.guide_try_this))
-    if (ui.completed && ui.tidyLeft >= 0) TidyUp(ui.tidyLeft)
+    if (ui.completed) ui.tidyLeft?.let { TidyUp(it) }
     if (ui.checks.isNotEmpty()) CheckProgress(ui.checks, ui.testedChecks, ui.liveChecks)
     // Tapping a part always offers to learn about it, even while Puff-Puff is explaining
     // something.
@@ -172,20 +170,21 @@ private fun Feedback(
     text: String,
 ) {
     val why = if (ui.chosen != null) session.lab.steps.getOrNull(ui.step)?.why.orEmpty() else ""
-    val right = ui.chosen == ui.answer
-    val feedback =
+    val explanation =
         when {
-            why.isNotBlank() ->
-                stringResource(
-                    if (right) Res.string.guide_right else Res.string.guide_not_quite,
-                    why,
-                )
-            else -> ui.feedbackNote?.resolve() ?: ui.feedback?.words().orEmpty()
+            why.isBlank() -> null
+            ui.chosen == ui.answer -> CoachMessage.Right(why)
+            else -> CoachMessage.NotQuite(why)
         }
+    val feedback =
+        explanation?.words() ?: ui.feedbackNote?.resolve() ?: ui.feedback?.words().orEmpty()
     if (feedback.isBlank() || feedback == text) return
     val kind =
-        if (why.isNotBlank()) (if (right) FeedbackKind.GOOD else FeedbackKind.BAD)
-        else ui.feedbackKind
+        when (explanation) {
+            is CoachMessage.Right -> FeedbackKind.GOOD
+            is CoachMessage.NotQuite -> FeedbackKind.BAD
+            else -> ui.feedbackKind
+        }
     Callout(
         feedback,
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },

@@ -28,9 +28,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /**
- * What the learner has open on top of the lab, besides its floating panels: a part's spotlight, the
- * result, a question before restarting or leaving, the lab's options, and Puff-Puff's tip. The back
- * button peels these off from the top (see LabBench).
+ * What the lab screen itself has open over the lab: the lab's options, a question before restarting
+ * or leaving, and whether focus mode has slimmed the top bar. A part's spotlight, the result and
+ * Puff-Puff's tips belong to the session. The back button peels these off from the top (see
+ * LabBench).
  */
 internal class LabLayers {
     var optionsOpen by mutableStateOf(false)
@@ -38,6 +39,10 @@ internal class LabLayers {
     var prompt by mutableStateOf<LabPrompt?>(null)
 }
 
+/**
+ * Everything over the lab besides its floating panels: a part's spotlight, the result, a question
+ * before restarting or leaving, the lab's options, and Puff-Puff's tip, from the bottom up.
+ */
 @Composable
 internal fun LabOverlays(
     session: LabSession,
@@ -48,7 +53,6 @@ internal fun LabOverlays(
     chromeBottom: Dp,
     onBack: () -> Unit,
     onOpenLab: (String) -> Unit,
-    requestLeave: () -> Unit,
 ) {
     // An inspection is a focused mode, not a card layered beneath the toolbar. It intentionally
     // dims the app chrome as well as the bench, leaving only the subject and its explanation
@@ -87,11 +91,10 @@ internal fun LabOverlays(
             LabOptions(
                 session,
                 layers.focusMode,
-                { layers.focusMode = it },
+                onFocusModeChange = { layers.focusMode = it },
                 close = { layers.optionsOpen = false },
-            ) {
-                if (it == LabPrompt.Leave) requestLeave() else layers.prompt = it
-            }
+                onRestart = { layers.prompt = LabPrompt.Restart },
+            )
     }
     session.coach?.let {
         CoachOverlay(it, session::dismissCoach)

@@ -54,20 +54,29 @@ import wanadolabs.shared.generated.resources.lab_restart_body
 import wanadolabs.shared.generated.resources.lab_restart_title
 import wanadolabs.shared.generated.resources.pref_label_components
 
-internal enum class LabPrompt {
-    Restart,
-    Leave,
+/**
+ * A question before throwing work away: its [title], its [body], and the button that goes ahead
+ * ([confirm]). The safe choice, keep building, is the other button.
+ */
+internal enum class LabPrompt(
+    val title: StringResource,
+    val body: StringResource,
+    val confirm: StringResource,
+) {
+    Restart(Res.string.lab_restart_title, Res.string.lab_restart_body, Res.string.action_restart),
+    Leave(Res.string.lab_leave_title, Res.string.lab_leave_body, Res.string.action_leave),
 }
 
+/** Lab options: how the lab is shown, the camera, and starting the lab again ([onRestart]). */
 @Composable
 internal fun LabOptions(
     session: LabSession,
     focusMode: Boolean,
-    onFocusChange: (Boolean) -> Unit,
+    onFocusModeChange: (Boolean) -> Unit,
     close: () -> Unit,
-    onSessionAction: (LabPrompt) -> Unit,
+    onRestart: () -> Unit,
 ) {
-    fun then(action: () -> Unit): () -> Unit = {
+    fun andClose(action: () -> Unit): () -> Unit = {
         action()
         close()
     }
@@ -76,7 +85,7 @@ internal fun LabOptions(
             SwitchRow(
                 stringResource(Res.string.lab_options_focus_mode),
                 focusMode,
-                { onFocusChange(!focusMode) },
+                { onFocusModeChange(!focusMode) },
             )
             HairlineDivider()
             SwitchRow(
@@ -90,7 +99,7 @@ internal fun LabOptions(
             OptionAction(
                 Res.string.lab_options_arrange,
                 Glyph.Frame,
-                then(session.workspace::startArranging),
+                andClose(session.workspace::startArranging),
             )
             // Puts the guide, the reading and the organiser back in their places. The experiment
             // is not touched.
@@ -99,7 +108,7 @@ internal fun LabOptions(
                 OptionAction(
                     Res.string.lab_options_reset_layout,
                     Glyph.Restart,
-                    then(session.workspace::reset),
+                    andClose(session.workspace::reset),
                 )
             }
         }
@@ -108,33 +117,31 @@ internal fun LabOptions(
                 CameraControl(
                     Res.string.camera_zoom_in,
                     Glyph.ZoomIn,
-                    then(session.director::zoomIn),
+                    andClose(session.director::zoomIn),
                 )
                 CameraControl(
                     Res.string.camera_zoom_out,
                     Glyph.ZoomOut,
-                    then(session.director::zoomOut),
+                    andClose(session.director::zoomOut),
                 )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 CameraControl(
                     Res.string.camera_fit_bench,
                     Glyph.Expand,
-                    then(session::showOverview),
+                    andClose(session::showOverview),
                 )
                 CameraControl(
                     Res.string.camera_current_step,
                     Glyph.Frame,
-                    then(session.director::focusTask),
+                    andClose(session.director::focusTask),
                 )
             }
         }
         ListGroup(stringResource(Res.string.lab_options_this_lab)) {
             // Leaving is the back button's job, which every lab screen shows; the menu only acts
             // on the lab itself.
-            OptionAction(Res.string.lab_restart, Glyph.Restart) {
-                onSessionAction(LabPrompt.Restart)
-            }
+            OptionAction(Res.string.lab_restart, Glyph.Restart, onRestart)
         }
     }
 }
@@ -145,29 +152,14 @@ internal fun LabConfirmation(
     cancel: () -> Unit,
     confirm: () -> Unit,
 ) {
-    val restarting = prompt == LabPrompt.Restart
-    WorkshopDialog(
-        stringResource(
-            if (restarting) Res.string.lab_restart_title else Res.string.lab_leave_title
-        ),
-        onClose = cancel,
-    ) {
-        Txt(
-            stringResource(
-                if (restarting) Res.string.lab_restart_body else Res.string.lab_leave_body
-            ),
-            Type.body,
-            Ink.ink2,
-        )
+    WorkshopDialog(stringResource(prompt.title), onClose = cancel) {
+        Txt(stringResource(prompt.body), Type.body, Ink.ink2)
         // The safe choice is the main button; the one that throws work away is the quiet one, so
         // a hurried tap keeps the build.
         DialogActions(
             primary = stringResource(Res.string.action_keep_building),
             onPrimary = cancel,
-            secondary =
-                stringResource(
-                    if (restarting) Res.string.action_restart else Res.string.action_leave
-                ),
+            secondary = stringResource(prompt.confirm),
             onSecondary = confirm,
         )
     }

@@ -22,12 +22,19 @@ import wanadolabs.shared.generated.resources.guide_hint
 import wanadolabs.shared.generated.resources.guide_next
 import wanadolabs.shared.generated.resources.guide_previous
 
+/** One quiet action in the guide's footer: its [label] and what it does. */
+internal class QuietAction(val label: String, val onClick: () -> Unit)
+
 /** The footer's actions: quiet ones, and Continue when the step can move on. */
-internal class GuideActions(val quiet: List<Pair<String, () -> Unit>>, val continues: Boolean) {
+internal class GuideActions(val quiet: List<QuietAction>, val continues: Boolean) {
     val any: Boolean
         get() = continues || quiet.isNotEmpty()
 }
 
+/**
+ * The actions the guide offers for the step being [viewed]: moving between the steps already done
+ * ([setReview], null for the [current] one), the hints, and Continue.
+ */
 @Composable
 internal fun guideActions(
     session: LabSession,
@@ -43,19 +50,19 @@ internal fun guideActions(
     val backToCurrent = stringResource(Res.string.camera_current_step)
     val hint = stringResource(Res.string.guide_hint)
     val anotherHint = stringResource(Res.string.guide_another_hint)
-    val quiet =
-        buildList<Pair<String, () -> Unit>> {
-            if (viewed > 0 && !(current && ui.completed)) add(previous to { setReview(viewed - 1) })
-            if (!current) {
-                if (viewed + 1 < ui.step) add(next to { setReview(viewed + 1) })
-                add(backToCurrent to { setReview(null) })
-            }
-            // Once the hint is open it stays open for this step: there is nothing to gain from
-            // hiding what was already read.
-            if (canHint && !session.hints.open) add(hint to session::toggleHint)
-            if (canHint && session.hints.open && session.hints.hasAnother)
-                add(anotherHint to session::anotherHint)
+    val quiet = buildList {
+        if (viewed > 0 && !(current && ui.completed))
+            add(QuietAction(previous) { setReview(viewed - 1) })
+        if (!current) {
+            if (viewed + 1 < ui.step) add(QuietAction(next) { setReview(viewed + 1) })
+            add(QuietAction(backToCurrent) { setReview(null) })
         }
+        // Once the hint is open it stays open for this step: there is nothing to gain from
+        // hiding what was already read.
+        if (canHint && !session.hints.open) add(QuietAction(hint, session::toggleHint))
+        if (canHint && session.hints.open && session.hints.hasAnother)
+            add(QuietAction(anotherHint, session::anotherHint))
+    }
     return GuideActions(quiet, continues = working && ui.canContinue)
 }
 
@@ -78,9 +85,9 @@ internal fun GuideFooter(actions: GuideActions, onContinue: () -> Unit) {
         // Quiet actions wrap onto a second line rather than squeezing Continue at narrow widths
         // or large text.
         FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            leading.forEach { (label, click) -> GuideAction(label, click) }
+            leading.forEach { GuideAction(it.label, it.onClick) }
         }
-        trailing?.let { (label, click) -> GuideAction(label, click) }
+        trailing?.let { GuideAction(it.label, it.onClick) }
         if (actions.continues)
             PushButton(
                 stringResource(Res.string.guide_continue),

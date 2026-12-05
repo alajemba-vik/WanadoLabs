@@ -31,6 +31,7 @@ import com.wanadolabs.ui.screens.lab.Panel
 import com.wanadolabs.ui.screens.lab.Workspace
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Space
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -59,16 +60,16 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
 ) {
     var review by remember(session) { mutableStateOf<Int?>(null) }
     // Which step was showing when the card was tucked away, so Puff-Puff can show a dot for
-    // anything new.
-    var seenStep by remember(session) { mutableStateOf(if (session.guideTucked) ui.step else -1) }
+    // anything new; null while it has not been tucked.
+    var seenStep by remember(session) { mutableStateOf(if (session.guideTucked) ui.step else null) }
     val tuck = remember(session) { TuckMotion(session.guideTucked) }
-    val geo = remember(session) { GuideGeometry() }
+    val geometry = remember(session) { GuideGeometry() }
     val scope = rememberCoroutineScope()
     if (!visible) return
 
     val workspace = session.workspace
     val density = LocalDensity.current
-    val px = { d: Dp -> with(density) { d.toPx() } }
+    val px = { length: Dp -> with(density) { length.toPx() } }
     val margin = px(Space.md)
     // The card may go anywhere below the top bar, over the organiser or the reading if the
     // learner wants it there.
@@ -79,27 +80,27 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
             (px(maxWidth) - margin).coerceAtLeast(margin),
             (px(maxHeight) - margin).coerceAtLeast(margin),
         )
-    val mascotLocal =
+    val mascotInCard =
         Offset(px(Space.md + PUFF_IN_CARD / 2), px(Space.xs + HANDLE_STRIP + Dim.touch / 2))
     val bubbleRadius = px(PUFF_DISC) / 2f
     val lift = px(homeLift)
-    geo.update(bounds, mascotLocal, bubbleRadius, lift)
-    val roomW = with(density) { bounds.width.coerceAtLeast(0f).toDp() }
-    val roomH = with(density) { bounds.height.coerceAtLeast(0f).toDp() }
+    geometry.update(bounds, mascotInCard, bubbleRadius, lift)
+    val roomWidth = with(density) { bounds.width.coerceAtLeast(0f).toDp() }
+    val roomHeight = with(density) { bounds.height.coerceAtLeast(0f).toDp() }
     // A size the learner chose wins over the screen's default, as long as the card still fits on
     // the bench.
     val chosen = workspace.guideSize
-    val fixedHeight = chosen?.height?.let { minOf(it, roomH) }
+    val fixedHeight = chosen?.height?.let { minOf(it, roomHeight) }
     val frame =
         GuideFrame(
-            width = minOf(chosen?.width ?: maxCardWidth, roomW),
-            cardMax = fixedHeight ?: minOf(maxCardHeight, roomH),
+            width = minOf(chosen?.width ?: maxCardWidth, roomWidth),
+            cardMax = fixedHeight ?: minOf(maxCardHeight, roomHeight),
             fixedHeight = fixedHeight,
         )
-    val resize = guideResize(workspace, geo, DpSize(roomW, roomH))
+    val resize = guideResize(workspace, geometry, DpSize(roomWidth, roomHeight))
 
     val tuckIn: () -> Unit = {
-        workspace.guidePin = geo.mascot
+        workspace.guidePin = geometry.mascotCentre
         workspace.save()
         session.tuckGuide()
         seenStep = ui.step
@@ -111,7 +112,7 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
             if (tuck.spitOut()) {
                 // Where the card actually came to rest (it is kept on screen) is where Puff-Puff
                 // now lives.
-                workspace.guidePin = geo.mascot
+                workspace.guidePin = geometry.mascotCentre
                 workspace.save()
             }
         }
@@ -119,13 +120,13 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     // Moves the card (or the tucked Puff-Puff) with the finger, never past the edges of the bench.
     val moveBy by
         rememberUpdatedState<(Offset) -> Unit>({ delta ->
-            val from = workspace.guidePin ?: geo.mascot
+            val from = workspace.guidePin ?: geometry.mascotCentre
             workspace.guidePin =
-                if (session.guideTucked) geo.clampBubble(from + delta)
-                else geo.clampPin(from + delta)
+                if (session.guideTucked) geometry.clampBubble(from + delta)
+                else geometry.clampPin(from + delta)
         })
     val drag = Modifier.guideDrag(session) { moveBy(it) }
-    val moveActions = guideMoveActions(workspace, geo)
+    val moveActions = guideMoveActions(workspace, geometry)
 
     Layout(
         content = {
@@ -154,26 +155,78 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
         // Read here, not only in composition: the layout must run again whenever the room around
         // the card changes (the rack moving, the screen turning), or the card would keep a stale
         // position.
-        geo.update(bounds, mascotLocal, bubbleRadius, lift)
-        val cardW = frame.width.roundToPx()
+        geometry.update(bounds, mascotInCard, bubbleRadius, lift)
+        val cardWidth = frame.width.roundToPx()
         val card =
             measurables[0].measure(
                 Constraints(
-                    minWidth = cardW,
-                    maxWidth = cardW,
+                    minWidth = cardWidth,
+                    maxWidth = cardWidth,
                     maxHeight = frame.cardMax.roundToPx(),
                 )
             )
         val puff = measurables[1].measure(Constraints())
         layout(constraints.maxWidth, constraints.maxHeight) {
-            geo.cardSize = Size(card.width.toFloat(), card.height.toFloat())
-            val topLeft = geo.cardTopLeft(workspace.guidePin)
-            geo.mascot = topLeft + geo.mascotLocal
+            geometry.cardSize = Size(card.width.toFloat(), card.height.toFloat())
+            val topLeft = geometry.cardTopLeft(workspace.guidePin)
+            geometry.mascotCentre = topLeft + geometry.mascotInCard
             val open = tuck.open.value
-            if (open > SHOWN) placeCard(card, topLeft, geo, open)
-            if (open < 1f - SHOWN) placeBubble(puff, geo, workspace.guidePin, open, tuck)
+            if (open > SHOWN) placeCard(card, topLeft, geometry, open)
+            if (open < 1f - SHOWN) placeBubble(puff, geometry, workspace.guidePin, open, tuck)
         }
     }
+}
+
+/**
+ * The geometry the guide's layout and its gestures share. Plain fields: it is written during
+ * layout.
+ */
+internal class GuideGeometry {
+    var bounds = Rect.Zero
+    var cardSize = Size.Zero
+    /** Where Puff-Puff sits inside the open card, from its top-left corner. */
+    var mascotInCard = Offset.Zero
+    /** Puff-Puff's centre this frame, in the overlay. */
+    var mascotCentre = Offset.Zero
+    var bubbleRadius = 0f
+    /** How far above the bottom the card's home sits, clear of the organiser's home. */
+    var homeLift = 0f
+
+    fun update(
+        bounds: Rect,
+        mascotInCard: Offset,
+        bubbleRadius: Float,
+        homeLift: Float,
+    ) {
+        this.bounds = bounds
+        this.mascotInCard = mascotInCard
+        this.bubbleRadius = bubbleRadius
+        this.homeLift = homeLift
+    }
+
+    fun cardTopLeft(pin: Offset?): Offset {
+        val raw =
+            if (pin == null) Offset(bounds.left, bounds.bottom - homeLift - cardSize.height)
+            else pin - mascotInCard
+        return Offset(
+            raw.x.coerceIn(bounds.left, max(bounds.left, bounds.right - cardSize.width)),
+            raw.y.coerceIn(bounds.top, max(bounds.top, bounds.bottom - cardSize.height)),
+        )
+    }
+
+    fun clampPin(pin: Offset) = cardTopLeft(pin) + mascotInCard
+
+    fun clampBubble(centre: Offset) =
+        Offset(
+            centre.x.coerceIn(
+                bounds.left + bubbleRadius,
+                max(bounds.left + bubbleRadius, bounds.right - bubbleRadius),
+            ),
+            centre.y.coerceIn(
+                bounds.top + bubbleRadius,
+                max(bounds.top + bubbleRadius, bounds.bottom - bubbleRadius),
+            ),
+        )
 }
 
 /**
@@ -183,7 +236,7 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
 private fun Placeable.PlacementScope.placeCard(
     card: Placeable,
     topLeft: Offset,
-    geo: GuideGeometry,
+    geometry: GuideGeometry,
     open: Float,
 ) {
     card.placeWithLayer(topLeft.x.roundToInt(), topLeft.y.roundToInt()) {
@@ -192,7 +245,10 @@ private fun Placeable.PlacementScope.placeCard(
         scaleY = scale
         alpha = (open * CARD_FADE).coerceIn(0f, 1f)
         transformOrigin =
-            TransformOrigin(geo.mascotLocal.x / card.width, geo.mascotLocal.y / card.height)
+            TransformOrigin(
+                geometry.mascotInCard.x / card.width,
+                geometry.mascotInCard.y / card.height,
+            )
     }
 }
 
@@ -202,17 +258,17 @@ private fun Placeable.PlacementScope.placeCard(
  */
 private fun Placeable.PlacementScope.placeBubble(
     puff: Placeable,
-    geo: GuideGeometry,
+    geometry: GuideGeometry,
     pin: Offset?,
     open: Float,
     tuck: TuckMotion,
 ) {
     val progress = open.coerceIn(0f, 1f)
-    val home = geo.clampBubble(pin ?: geo.mascot)
+    val home = geometry.clampBubble(pin ?: geometry.mascotCentre)
     val centre =
         Offset(
-            home.x + (geo.mascot.x - home.x) * progress,
-            home.y + (geo.mascot.y - home.y) * progress,
+            home.x + (geometry.mascotCentre.x - home.x) * progress,
+            home.y + (geometry.mascotCentre.y - home.y) * progress,
         )
     puff.placeWithLayer(
         (centre.x - puff.width / 2f).roundToInt(),
@@ -236,13 +292,15 @@ private fun Placeable.PlacementScope.placeBubble(
 @Composable
 private fun guideResize(
     workspace: Workspace,
-    geo: GuideGeometry,
+    geometry: GuideGeometry,
     room: DpSize,
 ): ResizeHandlers {
     val density = LocalDensity.current
     fun currentSize() =
         workspace.guideSize
-            ?: with(density) { DpSize(geo.cardSize.width.toDp(), geo.cardSize.height.toDp()) }
+            ?: with(density) {
+                DpSize(geometry.cardSize.width.toDp(), geometry.cardSize.height.toDp())
+            }
     fun fit(size: DpSize) =
         DpSize(
             size.width.coerceIn(minOf(GUIDE_MIN_WIDTH, room.width), room.width),
@@ -250,7 +308,7 @@ private fun guideResize(
         )
     val resizeBy by
         rememberUpdatedState<(Offset) -> Unit>({ delta ->
-            if (workspace.guidePin == null) workspace.guidePin = geo.mascot
+            if (workspace.guidePin == null) workspace.guidePin = geometry.mascotCentre
             val from = currentSize()
             val by = with(density) { DpSize(delta.x.toDp(), delta.y.toDp()) }
             workspace.sizeGuide(
@@ -269,17 +327,19 @@ private fun guideResize(
 @Composable
 private fun guideMoveActions(
     workspace: Workspace,
-    geo: GuideGeometry,
+    geometry: GuideGeometry,
 ): List<CustomAccessibilityAction> {
     val moveTop = stringResource(Res.string.guide_move_top)
     val moveBottom = stringResource(Res.string.guide_move_bottom)
     return listOf(
         CustomAccessibilityAction(moveTop) {
-            workspace.guidePin = geo.clampPin(Offset(geo.mascot.x, Float.NEGATIVE_INFINITY))
+            workspace.guidePin =
+                geometry.clampPin(Offset(geometry.mascotCentre.x, Float.NEGATIVE_INFINITY))
             true
         },
         CustomAccessibilityAction(moveBottom) {
-            workspace.guidePin = geo.clampPin(Offset(geo.mascot.x, Float.POSITIVE_INFINITY))
+            workspace.guidePin =
+                geometry.clampPin(Offset(geometry.mascotCentre.x, Float.POSITIVE_INFINITY))
             true
         },
     )

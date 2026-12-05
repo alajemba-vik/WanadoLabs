@@ -25,9 +25,9 @@ internal class TidyCheck(private val runner: LabRunner) {
         return done
     }
 
-    /** Parts still to put away, or -1 when there is nothing to tidy. */
-    val left: Int
-        get() = if (runner.completed && needed) partsOut() else -1
+    /** Parts still to put away, or null when there is nothing to tidy. */
+    val left: Int?
+        get() = if (runner.completed && needed) partsOut() else null
 
     /**
      * Parts that came out of the cabinet and are not back in it, plus anything left lying on the
