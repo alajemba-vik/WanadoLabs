@@ -30,25 +30,71 @@ class PartsStorageLayoutTest {
             for (density in listOf(1f, 2f, 3f)) {
                 val upright = Size(390f * density, 800f * density)
                 val sideways = Size(760f * density, 340f * density)
-                val layouts = listOf(
-                    Tray(upright, TrayDock.Bottom, 80f * density, density, inset = 12f * density, hardware = hardware),
-                    Tray(sideways, TrayDock.End, 116f * density, density, lead = 94f * density, hardware = hardware),
-                    // Moved by the learner: to the centre and to each corner of the bench.
-                    Tray(upright, TrayDock.Bottom, 80f * density, density, lead = 60f * density, at = Offset(100f, 300f) * density, hardware = hardware),
-                    Tray(sideways, TrayDock.End, 116f * density, density, lead = 94f * density, at = Offset.Zero, hardware = hardware),
-                    Tray(sideways, TrayDock.End, 116f * density, density, lead = 94f * density, at = Offset(1e6f, 1e6f), hardware = hardware)
-                )
+                val layouts =
+                    listOf(
+                        Tray(
+                            upright,
+                            TrayDock.Bottom,
+                            80f * density,
+                            density,
+                            inset = 12f * density,
+                            hardware = hardware,
+                        ),
+                        Tray(
+                            sideways,
+                            TrayDock.End,
+                            116f * density,
+                            density,
+                            lead = 94f * density,
+                            hardware = hardware,
+                        ),
+                        // Moved by the learner: to the centre and to each corner of the bench.
+                        Tray(
+                            upright,
+                            TrayDock.Bottom,
+                            80f * density,
+                            density,
+                            lead = 60f * density,
+                            at = Offset(100f, 300f) * density,
+                            hardware = hardware,
+                        ),
+                        Tray(
+                            sideways,
+                            TrayDock.End,
+                            116f * density,
+                            density,
+                            lead = 94f * density,
+                            at = Offset.Zero,
+                            hardware = hardware,
+                        ),
+                        Tray(
+                            sideways,
+                            TrayDock.End,
+                            116f * density,
+                            density,
+                            lead = 94f * density,
+                            at = Offset(1e6f, 1e6f),
+                            hardware = hardware,
+                        ),
+                    )
                 for (tray in layouts) {
                     for (count in listOf(1, 2, 4, 12)) {
-                        for (scroll in listOf(0f, tray.maxScroll(count) / 2f, tray.maxScroll(count))) {
+                        for (scroll in
+                            listOf(0f, tray.maxScroll(count) / 2f, tray.maxScroll(count))) {
                             val bounds = tray.rackBounds(count)
                             for (i in 0 until count) {
                                 val center = tray.slotCenter(i, count, scroll)
                                 assertEquals(i, tray.slotAt(center, count, scroll))
                                 assertTrue(tray.pocket(i, count, scroll).contains(center))
-                                if (bounds.contains(center)) assertTrue(tray.contains(center, count))
+                                if (bounds.contains(center))
+                                    assertTrue(tray.contains(center, count))
                             }
-                            assertFalse(tray.contains(Offset(bounds.left - 10f * density, bounds.center.y), count))
+                            assertFalse(
+                                tray.contains(
+                                    Offset(bounds.left - 10f * density, bounds.center.y),
+                                    count,
+                                )
+                            )
                         }
                     }
                 }
@@ -60,7 +106,15 @@ class PartsStorageLayoutTest {
     fun movingTheOrganiserMovesItsContentsWithIt() {
         val home = Tray(Size(800f, 600f), TrayDock.Bottom, 80f, 1f, lead = 60f)
         val shift = Offset(-150f, -300f)
-        val moved = Tray(Size(800f, 600f), TrayDock.Bottom, 80f, 1f, lead = 60f, at = home.rackOrigin(3) + shift)
+        val moved =
+            Tray(
+                Size(800f, 600f),
+                TrayDock.Bottom,
+                80f,
+                1f,
+                lead = 60f,
+                at = home.rackOrigin(3) + shift,
+            )
         for (i in 0 until 3) {
             // A part goes back to the drawer where the organiser is now, not where it used to be.
             assertEquals(home.slotCenter(i, 3, 0f) + shift, moved.slotCenter(i, 3, 0f))
@@ -72,7 +126,14 @@ class PartsStorageLayoutTest {
     @Test
     fun theOrganiserStaysWholeAndBelowTheTopBar() {
         val size = Size(800f, 600f)
-        for (at in listOf(Offset(-500f, -500f), Offset(5000f, 5000f), Offset(-500f, 5000f), Offset(5000f, -500f), Offset(300f, 250f))) {
+        for (at in
+            listOf(
+                Offset(-500f, -500f),
+                Offset(5000f, 5000f),
+                Offset(-500f, 5000f),
+                Offset(5000f, -500f),
+                Offset(300f, 250f),
+            )) {
             val tray = Tray(size, TrayDock.Bottom, 80f, 1f, lead = 60f, at = at)
             val r = tray.rackBounds(4)
             assertTrue(r.left >= 0f && r.right <= size.width, "x kept on the bench for $at")

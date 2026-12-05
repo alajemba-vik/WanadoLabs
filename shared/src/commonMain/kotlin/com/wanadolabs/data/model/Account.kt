@@ -7,7 +7,7 @@ data class Account(
     val name: String,
     val idToken: String,
     val refreshToken: String,
-    val expiresAt: Long
+    val expiresAt: Long,
 )
 
 class AuthException(message: String) : Exception(message)

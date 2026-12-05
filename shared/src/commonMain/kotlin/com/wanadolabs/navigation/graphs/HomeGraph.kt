@@ -31,7 +31,7 @@ fun NavGraphBuilder.homeGraph(navController: NavController, fields: List<FieldIn
                 onOpenLab = ::openLab,
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
                 onOpenProfile = { navController.navigate(NavDestinations.Profile(it)) },
-                onOpenStudio = { navController.navigate(NavDestinations.Studio) }
+                onOpenStudio = { navController.navigate(NavDestinations.Studio) },
             )
         }
     }
@@ -41,7 +41,11 @@ fun NavGraphBuilder.homeGraph(navController: NavController, fields: List<FieldIn
     }
     composable<NavDestinations.Studio> {
         Page(NavDestinations.Studio) {
-            StudioScreen(back, ::openLab, onOpenAccount = { navController.navigate(NavDestinations.Profile("signin")) })
+            StudioScreen(
+                back,
+                ::openLab,
+                onOpenAccount = { navController.navigate(NavDestinations.Profile("signin")) },
+            )
         }
     }
     composable<NavDestinations.Profile> { entry ->
@@ -50,8 +54,13 @@ fun NavGraphBuilder.homeGraph(navController: NavController, fields: List<FieldIn
             AccountScreen(
                 onBack = back,
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
-                mode = when (route.mode) { "signup" -> ProfileMode.SIGN_UP; "signin" -> ProfileMode.SIGN_IN; else -> ProfileMode.OVERVIEW },
-                onOpenLab = ::openLab
+                mode =
+                    when (route.mode) {
+                        "signup" -> ProfileMode.SIGN_UP
+                        "signin" -> ProfileMode.SIGN_IN
+                        else -> ProfileMode.OVERVIEW
+                    },
+                onOpenLab = ::openLab,
             )
         }
     }

@@ -12,20 +12,22 @@ import com.wanadolabs.navigation.graphs.onboardingGraph
 import com.wanadolabs.ui.components.LocalExpanded
 
 /**
- * The app's pages. A first visit starts with the welcome flow, later ones at Home. Each page keeps its
- * saved state (above all its scroll position) while another is on top of it, so going back from a lab
- * lands exactly where the list was left.
+ * The app's pages. A first visit starts with the welcome flow, later ones at Home. Each page keeps
+ * its saved state (above all its scroll position) while another is on top of it, so going back from
+ * a lab lands exactly where the list was left.
  */
 @Composable
 fun AppNavHost(
     fields: List<FieldInfo>,
     onboardingSeen: Boolean,
     firstLabId: String?,
-    onOnboardingFinished: () -> Unit
+    onOnboardingFinished: () -> Unit,
 ) {
     val navController = rememberNavController()
     LaunchedEffect(navController) { navController.bindToPlatformNavigation() }
-    val start = remember { if (onboardingSeen) NavDestinations.Home else NavDestinations.Onboarding }
+    val start = remember {
+        if (onboardingSeen) NavDestinations.Home else NavDestinations.Onboarding
+    }
     val transitions = NavTransitions(desktop = LocalExpanded.current)
 
     NavHost(
@@ -34,7 +36,7 @@ fun AppNavHost(
         enterTransition = transitions.enter,
         exitTransition = transitions.exit,
         popEnterTransition = transitions.popEnter,
-        popExitTransition = transitions.popExit
+        popExitTransition = transitions.popExit,
     ) {
         onboardingGraph(navController, firstLabId, onOnboardingFinished)
         homeGraph(navController, fields)

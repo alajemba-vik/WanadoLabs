@@ -15,7 +15,8 @@ import com.wanadolabs.data.AndroidApp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
-        // Pages are light paper (Ink.paper), so the system bars get dark icons. A lab, whose bench is dark,
+        // Pages are light paper (Ink.paper), so the system bars get dark icons. A lab, whose bench
+        // is dark,
         // switches them to light while it is open (LightSystemBarIcons).
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),

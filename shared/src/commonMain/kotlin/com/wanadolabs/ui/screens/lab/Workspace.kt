@@ -9,21 +9,29 @@ import androidx.compose.ui.unit.DpSize
 import com.wanadolabs.data.local.PreferencesManager
 
 /** The three things floating over the bench that the learner can arrange. */
-internal enum class Panel { Guide, Readout, Tray }
+internal enum class Panel {
+    Guide,
+    Readout,
+    Tray,
+}
 
 /**
- * The learner's arrangement of the lab, like the things on a real workbench: where the guide card, the reading
- * and the parts organiser sit, and how big each one is. Every panel owns its own position and size; moving or
- * resizing one never moves another, and never touches the bench camera or the experiment.
+ * The learner's arrangement of the lab, like the things on a real workbench: where the guide card,
+ * the reading and the parts organiser sit, and how big each one is. Every panel owns its own
+ * position and size; moving or resizing one never moves another, and never touches the bench camera
+ * or the experiment.
  *
- * Positions are in screen space (pixels while the lab runs), so zooming or panning the bench moves the equipment
- * and not the panels. They are saved in dp, one arrangement per shape of screen (a phone held upright, a phone
- * held sideways, a wide screen), and brought back inside the screen whenever it changes size.
+ * Positions are in screen space (pixels while the lab runs), so zooming or panning the bench moves
+ * the equipment and not the panels. They are saved in dp, one arrangement per shape of screen (a
+ * phone held upright, a phone held sideways, a wide screen), and brought back inside the screen
+ * whenever it changes size.
  */
 internal class Workspace(private val prefs: PreferencesManager) {
     /** Puff-Puff's centre in the guide's overlay; null keeps the guide card in its home corner. */
     var guidePin by mutableStateOf<Offset?>(null)
-    /** The guide card's size as the learner set it; null lets the card size itself to its content. */
+    /**
+     * The guide card's size as the learner set it; null lets the card size itself to its content.
+     */
     var guideSize by mutableStateOf<DpSize?>(null)
     /** How far the reading has been dragged from its home under the top bar. */
     var readoutShift by mutableStateOf(Offset.Zero)
@@ -37,17 +45,28 @@ internal class Workspace(private val prefs: PreferencesManager) {
     private var key = ""
     private var density = 0f
 
-    val moved: Boolean get() = guidePin != null || guideSize != null || readoutShift != Offset.Zero ||
-        readoutScale != 1f || trayAt != null || trayScale != 1f
+    val moved: Boolean
+        get() =
+            guidePin != null ||
+                guideSize != null ||
+                readoutShift != Offset.Zero ||
+                readoutScale != 1f ||
+                trayAt != null ||
+                trayScale != 1f
 
-    /** Switches to the arrangement saved for this shape of screen ([shape]), loading it the first time. */
+    /**
+     * Switches to the arrangement saved for this shape of screen ([shape]), loading it the first
+     * time.
+     */
     fun use(shape: String, density: Float) {
         if (shape == key && density == this.density) return
-        key = shape; this.density = density
+        key = shape
+        this.density = density
         clear()
         val parts = prefs.getString(prefKey())?.split('|') ?: return
         if (parts.size != 7 || parts[0] != "v2") return
-        fun pair(i: Int) = parts[i].split(',').mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 2 }
+        fun pair(i: Int) =
+            parts[i].split(',').mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 2 }
         guidePin = pair(1)?.let { Offset(it[0] * density, it[1] * density) }
         guideSize = pair(2)?.let { DpSize(Dp(it[0]), Dp(it[1])) }
         readoutShift = pair(3)?.let { Offset(it[0] * density, it[1] * density) } ?: Offset.Zero
@@ -56,21 +75,41 @@ internal class Workspace(private val prefs: PreferencesManager) {
         trayScale = parts[6].toFloatOrNull()?.coerceIn(SCALE_MIN, SCALE_MAX) ?: 1f
     }
 
-    /** Saves the arrangement for the current shape of screen. Called when a gesture ends, not on every frame. */
+    /**
+     * Saves the arrangement for the current shape of screen. Called when a gesture ends, not on
+     * every frame.
+     */
     fun save() {
         if (key.isEmpty() || density <= 0f) return
         fun px(o: Offset?) = o?.let { "${it.x / density},${it.y / density}" }.orEmpty()
-        prefs.putString(prefKey(), listOf(
-            "v2", px(guidePin), guideSize?.let { "${it.width.value},${it.height.value}" }.orEmpty(),
-            px(readoutShift.takeIf { it != Offset.Zero }), readoutScale.toString(), px(trayAt), trayScale.toString()
-        ).joinToString("|"))
+        prefs.putString(
+            prefKey(),
+            listOf(
+                    "v2",
+                    px(guidePin),
+                    guideSize?.let { "${it.width.value},${it.height.value}" }.orEmpty(),
+                    px(readoutShift.takeIf { it != Offset.Zero }),
+                    readoutScale.toString(),
+                    px(trayAt),
+                    trayScale.toString(),
+                )
+                .joinToString("|"),
+        )
     }
 
     /** Puts every panel back in its home spot at its own size. The experiment is not touched. */
-    fun reset() { clear(); save() }
+    fun reset() {
+        clear()
+        save()
+    }
 
     private fun clear() {
-        guidePin = null; guideSize = null; readoutShift = Offset.Zero; readoutScale = 1f; trayAt = null; trayScale = 1f
+        guidePin = null
+        guideSize = null
+        readoutShift = Offset.Zero
+        readoutScale = 1f
+        trayAt = null
+        trayScale = 1f
     }
 
     private fun prefKey() = "bench.workspace.v2.$key"
@@ -81,8 +120,9 @@ internal const val SCALE_MIN = .8f
 internal const val SCALE_MAX = 1.8f
 
 /** The shape of screen a saved arrangement belongs to. */
-internal fun workspaceShape(width: Dp, height: Dp): String = when {
-    width >= Dp(1024f) -> "wide"
-    width > height -> "sideways"
-    else -> "upright"
-}
+internal fun workspaceShape(width: Dp, height: Dp): String =
+    when {
+        width >= Dp(1024f) -> "wide"
+        width > height -> "sideways"
+        else -> "upright"
+    }

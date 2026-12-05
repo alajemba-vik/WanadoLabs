@@ -30,15 +30,18 @@ data class AccountUiState(
     /** The sign-in or sign-up form: waiting for the server, and what it said. */
     val formBusy: Boolean = false,
     val formMessage: String = "",
-    val formMessageIsGood: Boolean = false
+    val formMessageIsGood: Boolean = false,
 )
 
-/** The profile page: who is signed in, progress kept on this device, the person's own labs, and signing in. */
+/**
+ * The profile page: who is signed in, progress kept on this device, the person's own labs, and
+ * signing in.
+ */
 class AccountViewModel(
     private val content: ContentRepository,
     private val progress: ProgressRepository,
     private val auth: AuthRepository,
-    private val userLabs: UserLabsRepository
+    private val userLabs: UserLabsRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AccountUiState())
     val uiState: StateFlow<AccountUiState> = _uiState.asStateFlow()
@@ -46,10 +49,11 @@ class AccountViewModel(
     init {
         refresh()
         viewModelScope.launch {
-            snapshotFlow { auth.account to userLabs.labs }.collect { (account, labs) ->
-                _uiState.update { it.copy(account = account, myLabs = labs) }
-                refresh()
-            }
+            snapshotFlow { auth.account to userLabs.labs }
+                .collect { (account, labs) ->
+                    _uiState.update { it.copy(account = account, myLabs = labs) }
+                    refresh()
+                }
         }
     }
 
@@ -58,19 +62,29 @@ class AccountViewModel(
         val mine = userLabs.labs.map { USER_LAB_PREFIX + it.id }
         _uiState.update {
             it.copy(
-                fields = content.catalog?.fields.orEmpty().filter { f -> f.active && f.labs.isNotEmpty() },
-                journey = progress.snapshot(ids), progress = progress.snapshot(ids + mine), totalLabs = ids.size
+                fields =
+                    content.catalog?.fields.orEmpty().filter { f ->
+                        f.active && f.labs.isNotEmpty()
+                    },
+                journey = progress.snapshot(ids),
+                progress = progress.snapshot(ids + mine),
+                totalLabs = ids.size,
             )
         }
     }
 
-    /** Creates an account or signs in, then fetches the person's labs. Problems are shown on the form. */
+    /**
+     * Creates an account or signs in, then fetches the person's labs. Problems are shown on the
+     * form.
+     */
     fun submit(signUp: Boolean, name: String, email: String, password: String) {
         val state = _uiState.value
         if (state.formBusy) return
         when {
-            email.isBlank() || password.isBlank() -> return formMessage("Enter your email and a password.", good = false)
-            signUp && password.length < 6 -> return formMessage("Your password needs at least 6 characters.", good = false)
+            email.isBlank() || password.isBlank() ->
+                return formMessage("Enter your email and a password.", good = false)
+            signUp && password.length < 6 ->
+                return formMessage("Your password needs at least 6 characters.", good = false)
         }
         _uiState.update { it.copy(formBusy = true, formMessage = "") }
         viewModelScope.launch {
@@ -87,12 +101,18 @@ class AccountViewModel(
     fun sendPasswordReset(email: String) {
         if (email.isBlank()) return formMessage("Type your email above first.", good = false)
         viewModelScope.launch {
-            try { auth.sendPasswordReset(email); formMessage("We sent a reset link to $email.", good = true) }
-            catch (e: Exception) { formMessage(e.message ?: "Could not send the email.", good = false) }
+            try {
+                auth.sendPasswordReset(email)
+                formMessage("We sent a reset link to $email.", good = true)
+            } catch (e: Exception) {
+                formMessage(e.message ?: "Could not send the email.", good = false)
+            }
         }
     }
 
     fun clearFormMessage() = _uiState.update { it.copy(formMessage = "") }
 
-    private fun formMessage(text: String, good: Boolean) = _uiState.update { it.copy(formMessage = text, formMessageIsGood = good) }
+    private fun formMessage(text: String, good: Boolean) = _uiState.update {
+        it.copy(formMessage = text, formMessageIsGood = good)
+    }
 }

@@ -13,33 +13,47 @@ import kotlinx.coroutines.flow.asStateFlow
 data class PathwayUiState(
     val workshop: FieldInfo? = null,
     val progress: LabProgress = LabProgress(),
-    /** Bytes still to download for each chapter's pack, by pack id; absent once a pack is on the device. */
-    val downloadSizes: Map<String, Long> = emptyMap()
+    /**
+     * Bytes still to download for each chapter's pack, by pack id; absent once a pack is on the
+     * device.
+     */
+    val downloadSizes: Map<String, Long> = emptyMap(),
 ) {
-    val labs: List<LabInfo> get() = workshop?.labs.orEmpty().sortedBy { it.order }
+    val labs: List<LabInfo>
+        get() = workshop?.labs.orEmpty().sortedBy { it.order }
+
     /** The first lab not yet finished: where the learner picks up. */
-    val next: LabInfo? get() = labs.firstOrNull { !progress.completed(it.id) }
+    val next: LabInfo?
+        get() = labs.firstOrNull { !progress.completed(it.id) }
 }
 
 /** One workshop's path: its chapters and labs, and how far the learner is along it. */
 class PathwayViewModel(
     private val fieldId: String,
     private val content: ContentRepository,
-    private val progress: ProgressRepository
+    private val progress: ProgressRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PathwayUiState())
     val uiState: StateFlow<PathwayUiState> = _uiState.asStateFlow()
 
-    init { refresh() }
+    init {
+        refresh()
+    }
 
     /** Reads the path again, e.g. when the learner comes back from a lab with new stars. */
     fun refresh() {
         val field = content.catalog?.field(fieldId)
         val labs = field?.labs.orEmpty()
-        _uiState.value = PathwayUiState(
-            workshop = field,
-            progress = progress.snapshot(labs.map { it.id }),
-            downloadSizes = field?.projects.orEmpty().associate { it.pack to content.downloadSize(it.pack) }.filterValues { it > 0 }
-        )
+        _uiState.value =
+            PathwayUiState(
+                workshop = field,
+                progress = progress.snapshot(labs.map { it.id }),
+                downloadSizes =
+                    field
+                        ?.projects
+                        .orEmpty()
+                        .associate { it.pack to content.downloadSize(it.pack) }
+                        .filterValues { it > 0 },
+            )
     }
 }

@@ -16,5 +16,8 @@ object Motion : KoinComponent {
     var reduced by mutableStateOf(prefs.getString("settings.reduce-motion") == "1")
         private set
 
-    fun reduce(on: Boolean) { reduced = on; prefs.putString("settings.reduce-motion", if (on) "1" else "0") }
+    fun reduce(on: Boolean) {
+        reduced = on
+        prefs.putString("settings.reduce-motion", if (on) "1" else "0")
+    }
 }

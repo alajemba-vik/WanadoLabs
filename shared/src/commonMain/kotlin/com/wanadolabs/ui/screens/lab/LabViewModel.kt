@@ -24,10 +24,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 sealed interface LabUiState {
-    /** Fetching the lab, and downloading its pack if it is not on the device yet: bytes [done] of [total]. */
+    /**
+     * Fetching the lab, and downloading its pack if it is not on the device yet: bytes [done] of
+     * [total].
+     */
     data class Loading(val done: Long = 0, val total: Long = 0) : LabUiState
+
     data class Failed(val message: String) : LabUiState
-    /** The lab is on the bench. [next] is the following lab in the same workshop, if there is one. */
+
+    /**
+     * The lab is on the bench. [next] is the following lab in the same workshop, if there is one.
+     */
     data class Ready(val session: LabSession, val next: LabInfo?) : LabUiState
 }
 
@@ -37,15 +44,20 @@ class LabViewModel(
     private val content: ContentRepository,
     private val userLabs: UserLabsRepository,
     private val progress: ProgressRepository,
-    private val prefs: PreferencesManager
+    private val prefs: PreferencesManager,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<LabUiState>(LabUiState.Loading())
     val uiState: StateFlow<LabUiState> = _uiState.asStateFlow()
     private var loading: Job? = null
 
-    init { load() }
+    init {
+        load()
+    }
 
-    /** Tries again after a failed download. Files already saved are kept, so it resumes where it stopped. */
+    /**
+     * Tries again after a failed download. Files already saved are kept, so it resumes where it
+     * stopped.
+     */
     fun retry() = load()
 
     /** A picture from the content packs, such as a part's cut-away drawing. */
@@ -55,21 +67,31 @@ class LabViewModel(
         loading?.cancel()
         _uiState.value = LabUiState.Loading()
         loading = viewModelScope.launch {
-            _uiState.value = try {
-                val session = open { done, total -> _uiState.value = LabUiState.Loading(done, total) }
-                LabUiState.Ready(session, nextLab(session))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LabUiState.Failed(e.message ?: "The lab could not be opened.")
-            }
+            _uiState.value =
+                try {
+                    val session = open { done, total ->
+                        _uiState.value = LabUiState.Loading(done, total)
+                    }
+                    LabUiState.Ready(session, nextLab(session))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    LabUiState.Failed(e.message ?: "The lab could not be opened.")
+                }
         }
     }
 
-    /** Lab numbers restart in every workshop, so "next" only makes sense within this lab's own workshop. */
+    /**
+     * Lab numbers restart in every workshop, so "next" only makes sense within this lab's own
+     * workshop.
+     */
     private fun nextLab(session: LabSession): LabInfo? {
         if (labId.startsWith(USER_LAB_PREFIX)) return null
-        return content.catalog?.field(session.lab.field)?.labs?.sortedBy { it.order }?.firstOrNull { it.order > session.info.order }
+        return content.catalog
+            ?.field(session.lab.field)
+            ?.labs
+            ?.sortedBy { it.order }
+            ?.firstOrNull { it.order > session.info.order }
     }
 
     /** Fetches everything the lab needs and checks the lab file before it is opened. */
@@ -77,31 +99,60 @@ class LabViewModel(
         val info: LabInfo
         val spec: LabSpec
         if (labId.startsWith(USER_LAB_PREFIX)) {
-            // A lab the person made in Lab Studio (or a Studio draft being tried out). It uses the same
+            // A lab the person made in Lab Studio (or a Studio draft being tried out). It uses the
+            // same
             // field, parts and pictures as the bundled labs, so the field's packs must be ready.
-            val mine = userLabs.get(labId.removePrefix(USER_LAB_PREFIX)) ?: throw PackException("This lab isn't on this device. Open My labs to sync it.")
+            val mine =
+                userLabs.get(labId.removePrefix(USER_LAB_PREFIX))
+                    ?: throw PackException(
+                        "This lab isn't on this device. Open My labs to sync it."
+                    )
             spec = parseLab(mine.json)
             info = LabInfo(labId, 0, mine.title, mine.activity, "core", "")
-            val packs = content.catalog?.field(spec.field)?.projects.orEmpty().map { it.pack }.distinct()
-            val total = packs.flatMap { content.missing(it) }.distinctBy { it.id }.sumOf { it.bytes }
+            val packs =
+                content.catalog?.field(spec.field)?.projects.orEmpty().map { it.pack }.distinct()
+            val total =
+                packs.flatMap { content.missing(it) }.distinctBy { it.id }.sumOf { it.bytes }
             var base = 0L
             for (pack in packs) {
                 var last = 0L
-                content.ensure(pack) { done, t -> last = t; onDownload(base + done, total) }
+                content.ensure(pack) { done, t ->
+                    last = t
+                    onDownload(base + done, total)
+                }
                 base += last
             }
         } else {
-            info = content.catalog?.lab(labId) ?: throw PackException("This lab is not in the catalog.")
+            info =
+                content.catalog?.lab(labId)
+                    ?: throw PackException("This lab is not in the catalog.")
             content.ensure(info.pack, onDownload)
             spec = content.lab(info)
         }
-        val field = FieldRegistry.get(spec.field) ?: throw PackException("This app version does not include the '${spec.field}' field.")
-        val renderer = RendererRegistry.get(field.id) ?: throw PackException("No renderer for '${field.id}'.")
+        val field =
+            FieldRegistry.get(spec.field)
+                ?: throw PackException(
+                    "This app version does not include the '${spec.field}' field."
+                )
+        val renderer =
+            RendererRegistry.get(field.id) ?: throw PackException("No renderer for '${field.id}'.")
         val problems = LabCheck.validate(spec, field)
-        if (problems.isNotEmpty()) throw PackException("This lab file has a problem: ${problems.first()}")
+        if (problems.isNotEmpty())
+            throw PackException("This lab file has a problem: ${problems.first()}")
         val probe = LabRunner(spec, field).also { it.start() }
         val images = HashMap<String, ImageBitmap?>()
-        for (key in renderer.imageKeys(probe.scene)) images[key] = content.image(key.substringBefore('/'), key.substringAfter('/'))
-        return LabSession(info, spec, field, renderer, content.reactions(field.id), content.partTexts(field.id), images, progress, prefs)
+        for (key in renderer.imageKeys(probe.scene)) images[key] =
+            content.image(key.substringBefore('/'), key.substringAfter('/'))
+        return LabSession(
+            info,
+            spec,
+            field,
+            renderer,
+            content.reactions(field.id),
+            content.partTexts(field.id),
+            images,
+            progress,
+            prefs,
+        )
     }
 }

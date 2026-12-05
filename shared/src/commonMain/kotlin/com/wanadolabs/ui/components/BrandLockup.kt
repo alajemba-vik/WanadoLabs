@@ -24,18 +24,53 @@ fun BrandMark(modifier: Modifier = Modifier) {
     Canvas(modifier.size(32.dp)) {
         val factor = size.minDimension / 120f
         scale(factor, factor, Offset.Zero) {
-            drawRoundRect(Ink.ink, size = androidx.compose.ui.geometry.Size(120f, 120f), cornerRadius = CornerRadius(25f, 25f))
+            drawRoundRect(
+                Ink.ink,
+                size = androidx.compose.ui.geometry.Size(120f, 120f),
+                cornerRadius = CornerRadius(25f, 25f),
+            )
             val rail = Stroke(15f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawPath(Path().apply { moveTo(24f,24f); lineTo(24f,52f); cubicTo(24f,69.3333f,32.6667f,78f,50f,78f); lineTo(69f,78f) }, Ink.brandLight, style = rail)
-            drawPath(Path().apply { moveTo(96f,96f); lineTo(96f,68f); cubicTo(96f,50.6667f,87.3333f,42f,70f,42f); lineTo(51f,42f) }, Ink.brandLight, style = rail)
-            drawPath(Path().apply { moveTo(60f,44f); lineTo(76f,60f); lineTo(60f,76f); lineTo(44f,60f); close() }, Ink.apricot)
+            drawPath(
+                Path().apply {
+                    moveTo(24f, 24f)
+                    lineTo(24f, 52f)
+                    cubicTo(24f, 69.3333f, 32.6667f, 78f, 50f, 78f)
+                    lineTo(69f, 78f)
+                },
+                Ink.brandLight,
+                style = rail,
+            )
+            drawPath(
+                Path().apply {
+                    moveTo(96f, 96f)
+                    lineTo(96f, 68f)
+                    cubicTo(96f, 50.6667f, 87.3333f, 42f, 70f, 42f)
+                    lineTo(51f, 42f)
+                },
+                Ink.brandLight,
+                style = rail,
+            )
+            drawPath(
+                Path().apply {
+                    moveTo(60f, 44f)
+                    lineTo(76f, 60f)
+                    lineTo(60f, 76f)
+                    lineTo(44f, 60f)
+                    close()
+                },
+                Ink.apricot,
+            )
         }
     }
 }
 
 @Composable
 fun BrandLockup(modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
         BrandMark()
         Txt("WanadoLabs", Type.title, Ink.ink)
     }

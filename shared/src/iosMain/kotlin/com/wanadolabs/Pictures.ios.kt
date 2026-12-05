@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import kotlin.math.max
+import kotlin.math.roundToInt
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
@@ -20,8 +22,6 @@ import platform.UIKit.UIViewController
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 @Composable
 actual fun rememberPicturePicker(onPicked: (String?) -> Unit): () -> Unit {
@@ -39,11 +39,18 @@ private class PickerHolder {
         config.filter = PHPickerFilter.imagesFilter
         config.selectionLimit = 1
         val picker = PHPickerViewController(configuration = config)
-        val d = PickerDelegate { result -> delegate = null; done(result) }
+        val d = PickerDelegate { result ->
+            delegate = null
+            done(result)
+        }
         delegate = d
         picker.delegate = d
         val top = topController()
-        if (top == null) { delegate = null; done(null); return }
+        if (top == null) {
+            delegate = null
+            done(null)
+            return
+        }
         top.presentViewController(picker, animated = true, completion = null)
     }
 
@@ -54,17 +61,25 @@ private class PickerHolder {
     }
 }
 
-private class PickerDelegate(private val done: (String?) -> Unit) : NSObject(), PHPickerViewControllerDelegateProtocol {
+private class PickerDelegate(private val done: (String?) -> Unit) :
+    NSObject(), PHPickerViewControllerDelegateProtocol {
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
         picker.dismissViewControllerAnimated(true, completion = null)
-        val result = didFinishPicking.firstOrNull() as? PHPickerResult ?: run { done(null); return }
-        // Photos are often HEIC, which the drawing library can't read: UIKit turns them into JPEG first.
+        val result =
+            didFinishPicking.firstOrNull() as? PHPickerResult
+                ?: run {
+                    done(null)
+                    return
+                }
+        // Photos are often HEIC, which the drawing library can't read: UIKit turns them into JPEG
+        // first.
         result.itemProvider.loadDataRepresentationForTypeIdentifier("public.image") { data, _ ->
             val text = data?.let { raw ->
                 runCatching {
                     val jpeg = UIImageJPEGRepresentation(UIImage(data = raw), 0.92) ?: raw
                     shrinkPicture(jpeg.toBytes())
-                }.getOrNull()
+                }
+                    .getOrNull()
             }
             dispatch_async(dispatch_get_main_queue()) { done(text) }
         }
@@ -74,9 +89,12 @@ private class PickerDelegate(private val done: (String?) -> Unit) : NSObject(), 
 actual fun shrinkPicture(bytes: ByteArray, maxSide: Int): String {
     val image = Image.makeFromEncoded(bytes)
     val scale = minOf(1f, maxSide.toFloat() / max(image.width, image.height))
-    val w = (image.width * scale).roundToInt().coerceAtLeast(1); val h = (image.height * scale).roundToInt().coerceAtLeast(1)
+    val w = (image.width * scale).roundToInt().coerceAtLeast(1)
+    val h = (image.height * scale).roundToInt().coerceAtLeast(1)
     val surface = Surface.makeRasterN32Premul(w, h)
     surface.canvas.drawImageRect(image, Rect.makeWH(w.toFloat(), h.toFloat()))
-    val data = surface.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG, 82) ?: throw IllegalArgumentException("Couldn't save the picture.")
+    val data =
+        surface.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG, 82)
+            ?: throw IllegalArgumentException("Couldn't save the picture.")
     return base64Encode(data.bytes)
 }

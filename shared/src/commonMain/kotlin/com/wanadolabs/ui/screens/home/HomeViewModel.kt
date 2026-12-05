@@ -6,8 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.LabProgress
-import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.USER_LAB_PREFIX
+import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
@@ -29,20 +29,29 @@ data class HomeUiState(
     val signedIn: Boolean = false,
     val myLabs: List<UserLab> = emptyList(),
     val myLabsSyncing: Boolean = false,
-    val myLabsError: String = ""
+    val myLabsError: String = "",
 ) {
-    /** The first unfinished lab across the workshops, and its workshop: Home's one primary destination. */
-    val next: Pair<FieldInfo, LabInfo>? get() = fields.firstNotNullOfOrNull { field ->
-        field.labs.sortedBy { it.order }.firstOrNull { !progress.completed(it.id) }?.let { field to it }
-    }
+    /**
+     * The first unfinished lab across the workshops, and its workshop: Home's one primary
+     * destination.
+     */
+    val next: Pair<FieldInfo, LabInfo>?
+        get() = fields.firstNotNullOfOrNull { field ->
+            field.labs
+                .sortedBy { it.order }
+                .firstOrNull { !progress.completed(it.id) }
+                ?.let { field to it }
+        }
 }
 
-/** Home: the next lab, the workshops, progress, and the learner's own labs when they are signed in. */
+/**
+ * Home: the next lab, the workshops, progress, and the learner's own labs when they are signed in.
+ */
 class HomeViewModel(
     private val content: ContentRepository,
     private val progress: ProgressRepository,
     private val auth: AuthRepository,
-    private val userLabs: UserLabsRepository
+    private val userLabs: UserLabsRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -51,14 +60,24 @@ class HomeViewModel(
         refresh()
         // The account and the synced labs are observable state in their repositories.
         viewModelScope.launch {
-            snapshotFlow { MyLabs(auth.signedIn, userLabs.labs, userLabs.syncing, userLabs.error) }.collect { mine ->
-                _uiState.update { it.copy(signedIn = mine.signedIn, myLabs = mine.labs, myLabsSyncing = mine.syncing, myLabsError = mine.error) }
-                refresh()
-            }
+            snapshotFlow { MyLabs(auth.signedIn, userLabs.labs, userLabs.syncing, userLabs.error) }
+                .collect { mine ->
+                    _uiState.update {
+                        it.copy(
+                            signedIn = mine.signedIn,
+                            myLabs = mine.labs,
+                            myLabsSyncing = mine.syncing,
+                            myLabsError = mine.error,
+                        )
+                    }
+                    refresh()
+                }
         }
         // Whenever someone signs in, fetch their labs.
         viewModelScope.launch {
-            snapshotFlow { auth.account?.uid }.distinctUntilChanged().collect { uid -> if (uid != null) userLabs.refresh() }
+            snapshotFlow { auth.account?.uid }
+                .distinctUntilChanged()
+                .collect { uid -> if (uid != null) userLabs.refresh() }
         }
     }
 
@@ -66,11 +85,24 @@ class HomeViewModel(
     fun refresh() {
         val fields = content.catalog?.fields.orEmpty().filter { it.active }
         val ids = content.catalog?.fields.orEmpty().flatMap { it.labs }.map { it.id }
-        // The learner's own labs earn stars too, shown on their tiles; they don't count towards the catalog total.
+        // The learner's own labs earn stars too, shown on their tiles; they don't count towards the
+        // catalog total.
         val mine = userLabs.labs.map { USER_LAB_PREFIX + it.id }
         val all = progress.snapshot(ids + mine)
-        _uiState.update { it.copy(fields = fields, progress = all, journey = progress.snapshot(ids), totalLabs = ids.size) }
+        _uiState.update {
+            it.copy(
+                fields = fields,
+                progress = all,
+                journey = progress.snapshot(ids),
+                totalLabs = ids.size,
+            )
+        }
     }
 
-    private data class MyLabs(val signedIn: Boolean, val labs: List<UserLab>, val syncing: Boolean, val error: String)
+    private data class MyLabs(
+        val signedIn: Boolean,
+        val labs: List<UserLab>,
+        val syncing: Boolean,
+        val error: String,
+    )
 }

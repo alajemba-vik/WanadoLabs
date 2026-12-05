@@ -3,8 +3,8 @@ package com.wanadolabs.fields.electronics.sim
 import com.wanadolabs.core.scene.PointMm
 
 /**
- * A half-size solderless breadboard, in millimetres from its top-left corner.
- * Sockets are named "<row>:<column>", for example "A:7" or "T+:8".
+ * A half-size solderless breadboard, in millimetres from its top-left corner. Sockets are named
+ * "<row>:<column>", for example "A:7" or "T+:8".
  */
 object Breadboard {
     const val TYPE = "breadboard-half"
@@ -17,12 +17,23 @@ object Breadboard {
     val RAILS = listOf("T+", "T-", "B+", "B-")
     val UPPER = listOf("A", "B", "C", "D", "E")
     val LOWER = listOf("F", "G", "H", "I", "J")
-    val ROW_Y: Map<String, Double> = linkedMapOf(
-        "T+" to 4.53, "T-" to 7.07,
-        "A" to 13.53, "B" to 16.07, "C" to 18.61, "D" to 21.15, "E" to 23.69,
-        "F" to 31.31, "G" to 33.85, "H" to 36.39, "I" to 38.93, "J" to 41.47,
-        "B+" to 47.93, "B-" to 50.47
-    )
+    val ROW_Y: Map<String, Double> =
+        linkedMapOf(
+            "T+" to 4.53,
+            "T-" to 7.07,
+            "A" to 13.53,
+            "B" to 16.07,
+            "C" to 18.61,
+            "D" to 21.15,
+            "E" to 23.69,
+            "F" to 31.31,
+            "G" to 33.85,
+            "H" to 36.39,
+            "I" to 38.93,
+            "J" to 41.47,
+            "B+" to 47.93,
+            "B-" to 50.47,
+        )
 
     // The battery sits to the left of the board.
     const val BAT_X = -38.0
@@ -55,12 +66,13 @@ object Breadboard {
 
     fun colX(col: Int): Double = FIRST_X + (col - 1) * PITCH
 
-    fun pos(socket: String): PointMm? = when (normalise(socket)) {
-        "BAT" -> BAT_CAP
-        "BAT+" -> BAT_PLUS
-        "BAT-" -> BAT_MINUS
-        else -> parse(socket)?.let { (row, col) -> PointMm(colX(col), ROW_Y.getValue(row)) }
-    }
+    fun pos(socket: String): PointMm? =
+        when (normalise(socket)) {
+            "BAT" -> BAT_CAP
+            "BAT+" -> BAT_PLUS
+            "BAT-" -> BAT_MINUS
+            else -> parse(socket)?.let { (row, col) -> PointMm(colX(col), ROW_Y.getValue(row)) }
+        }
 
     /** Holes joined by one metal strip share a group. */
     fun group(socket: String): String {
@@ -75,7 +87,10 @@ object Breadboard {
 
     fun all(): List<String> {
         val out = ArrayList<String>()
-        for (row in ROW_Y.keys) for (col in 1..COLUMNS) { val n = name(row, col); if (exists(n)) out.add(n) }
+        for (row in ROW_Y.keys) for (col in 1..COLUMNS) {
+            val n = name(row, col)
+            if (exists(n)) out.add(n)
+        }
         return out
     }
 

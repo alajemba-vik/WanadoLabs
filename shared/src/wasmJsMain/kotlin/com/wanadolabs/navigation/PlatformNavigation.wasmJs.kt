@@ -11,14 +11,17 @@ import org.w3c.dom.PopStateEvent
 import org.w3c.dom.events.Event
 
 /**
- * The address bar shows the page after the #, such as #lab/electronics-p1-05, and the browser's back and forward
- * buttons move through the app. Because the addresses are our own, opening one (a shared link, a reload, or an
- * address typed by hand) is handled here; the library handles back and forward.
+ * The address bar shows the page after the #, such as #lab/electronics-p1-05, and the browser's
+ * back and forward buttons move through the app. Because the addresses are our own, opening one (a
+ * shared link, a reload, or an address typed by hand) is handled here; the library handles back and
+ * forward.
  */
 @OptIn(ExperimentalBrowserHistoryApi::class)
 actual suspend fun NavController.bindToPlatformNavigation() {
     openAddressBar()
-    val typedByHand: (Event) -> Unit = { event -> if ((event as PopStateEvent).state == null) openAddressBar() }
+    val typedByHand: (Event) -> Unit = { event ->
+        if ((event as PopStateEvent).state == null) openAddressBar()
+    }
     window.addEventListener("popstate", typedByHand)
     try {
         bindToBrowserNavigation { "#" + address(it) }
@@ -42,7 +45,9 @@ private fun address(entry: NavBackStackEntry): String {
         destination.hasRoute<NavDestinations.Workshop>() ->
             "workshop/" + entry.toRoute<NavDestinations.Workshop>().fieldId
         destination.hasRoute<NavDestinations.Profile>() ->
-            entry.toRoute<NavDestinations.Profile>().mode.let { if (it.isEmpty()) "profile" else "profile?mode=$it" }
+            entry.toRoute<NavDestinations.Profile>().mode.let {
+                if (it.isEmpty()) "profile" else "profile?mode=$it"
+            }
         else -> destination.route.orEmpty()
     }
 }

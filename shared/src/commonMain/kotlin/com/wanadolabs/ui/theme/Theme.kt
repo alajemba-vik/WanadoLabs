@@ -14,38 +14,45 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Colour tokens. Roles, so every screen uses them the same way:
- * - Page background: `paper`. Cards and rows: `surface` with a `line` hairline. Quiet fills: `canvasWarm`, `paper2`.
+ * - Page background: `paper`. Cards and rows: `surface` with a `line` hairline. Quiet fills:
+ *   `canvasWarm`, `paper2`.
  * - Primary action: `apricot` face, `apricotDark` lower edge. Destructive action: `brandDark`.
  * - Text: `ink`, then `ink2` for secondary, `muted` for captions and labels.
- * - Accents with a meaning: `glow`/`star` progress and reward, `electricDark` tools and hints, `goodLight` success, `bad` danger.
+ * - Accents with a meaning: `glow`/`star` progress and reward, `electricDark` tools and hints,
+ *   `goodLight` success, `bad` danger.
  * - Selected, current and up next: `brandLight`. Never `goodLight`, which says "done".
  * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for Build a PC.
  */
 object Ink {
     // Living Science: a quiet paper field lets the lilac objects, amber glass and mint casings do
-    // the expressive work. These roles are shared by every platform rather than recolouring one page.
-    val brand = Color(0xFF6547A8)       // plum accent
+    // the expressive work. These roles are shared by every platform rather than recolouring one
+    // page.
+    val brand = Color(0xFF6547A8) // plum accent
     val brandLight = Color(0xFFE5D6F7)
     val brandDark = Color(0xFF4A347C)
-    val electric = Color(0xFF8A6BC2)    // technical moments without a competing blue system
+    val electric = Color(0xFF8A6BC2) // technical moments without a competing blue system
     val electricDark = Color(0xFF5B4389)
-    val forest = Color(0xFF6547A8)      // retained role name: primary interactive ink
+    val forest = Color(0xFF6547A8) // retained role name: primary interactive ink
     val forestEdge = Color(0xFF4A347C)
-    val lcd = Color(0xFFF5F0C8)         // backlit instrument display
-    val glow = Color(0xFFFFC477)        // warm illumination and progress
+    val lcd = Color(0xFFF5F0C8) // backlit instrument display
+    val glow = Color(0xFFFFC477) // warm illumination and progress
     val glowDark = Color(0xFFC98D51)
     val mint = Color(0xFF8ECAB4)
     val mintDark = Color(0xFF3C7364)
-    val mintLight = Color(0xFFDDEFEA)   // Build a PC's workshop tint, cooler than goodLight so it never reads as "done"
+    val mintLight =
+        Color(
+            0xFFDDEFEA
+        ) // Build a PC's workshop tint, cooler than goodLight so it never reads as "done"
     val apricot = Color(0xFFFFC477)
     val apricotDark = Color(0xFFC98D51)
     val pop = Color(0xFFE78BA8)
     val ink = Color(0xFF30254B)
     val ink2 = Color(0xFF514561)
-    val night = Color(0xFF30254B)       // physical lab chrome remains purposefully dark
+    val night = Color(0xFF30254B) // physical lab chrome remains purposefully dark
     val nightRaised = Color(0xFF494060)
     val nightLine = Color(0xFF7C728C)
-    val handle = Color(0xFF9589A6)      // drag handles and resize grips: findable, but quieter than any action
+    val handle =
+        Color(0xFF9589A6) // drag handles and resize grips: findable, but quieter than any action
     val canvas = Color(0xFFFAF8F4)
     val canvasWarm = Color(0xFFFFE6C1)
     val surface = Color(0xFFFFFDFA)
@@ -64,7 +71,10 @@ object Ink {
     val star = Color(0xFFFFC477)
 }
 
-/** Typefaces. They start as system fonts and are replaced by InstallBundledFonts once the font files are added. */
+/**
+ * Typefaces. They start as system fonts and are replaced by InstallBundledFonts once the font files
+ * are added.
+ */
 object Fonts {
     var display: FontFamily = FontFamily.Default
     var body: FontFamily = FontFamily.Default
@@ -73,25 +83,128 @@ object Fonts {
 }
 
 object Type {
-    val displayXl get() = TextStyle(fontFamily = Fonts.display, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
-    val displayLg get() = TextStyle(fontFamily = Fonts.display, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
-    val title get() = TextStyle(fontFamily = Fonts.display, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
-    val button get() = TextStyle(fontFamily = Fonts.display, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
-    val body get() = TextStyle(fontFamily = Fonts.body, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal)
-    val bodyStrong get() = TextStyle(fontFamily = Fonts.body, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-    val bubble get() = TextStyle(fontFamily = Fonts.body, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-    val caption get() = TextStyle(fontFamily = Fonts.body, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
-    val label get() = TextStyle(fontFamily = Fonts.body, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.em)
-    val reading get() = TextStyle(fontFamily = Fonts.readout, fontSize = 36.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
-    /** Any number that changes or sits in a column (lab numbers, XP, stars, counts): equal-width digits. */
-    val number get() = TextStyle(fontFamily = Fonts.display, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
-    val formula get() = TextStyle(fontFamily = Fonts.mono, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
+    val displayXl
+        get() =
+            TextStyle(
+                fontFamily = Fonts.display,
+                fontSize = 34.sp,
+                lineHeight = 38.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.01).em,
+            )
+
+    val displayLg
+        get() =
+            TextStyle(
+                fontFamily = Fonts.display,
+                fontSize = 26.sp,
+                lineHeight = 31.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.01).em,
+            )
+
+    val title
+        get() =
+            TextStyle(
+                fontFamily = Fonts.display,
+                fontSize = 19.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+    val button
+        get() =
+            TextStyle(
+                fontFamily = Fonts.display,
+                fontSize = 16.sp,
+                lineHeight = 21.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+    val body
+        get() =
+            TextStyle(
+                fontFamily = Fonts.body,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Normal,
+            )
+
+    val bodyStrong
+        get() =
+            TextStyle(
+                fontFamily = Fonts.body,
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+    val bubble
+        get() =
+            TextStyle(
+                fontFamily = Fonts.body,
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
+            )
+
+    val caption
+        get() =
+            TextStyle(
+                fontFamily = Fonts.body,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+            )
+
+    val label
+        get() =
+            TextStyle(
+                fontFamily = Fonts.body,
+                fontSize = 11.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.1.em,
+            )
+
+    val reading
+        get() =
+            TextStyle(
+                fontFamily = Fonts.readout,
+                fontSize = 36.sp,
+                lineHeight = 38.sp,
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum",
+            )
+
+    /**
+     * Any number that changes or sits in a column (lab numbers, XP, stars, counts): equal-width
+     * digits.
+     */
+    val number
+        get() =
+            TextStyle(
+                fontFamily = Fonts.display,
+                fontSize = 19.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum",
+            )
+
+    val formula
+        get() =
+            TextStyle(
+                fontFamily = Fonts.mono,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+            )
 }
 
 /**
- * The spacing scale. Every padding, margin and gap in app chrome comes from here, so every screen has
- * the same rhythm. Use the named roles first; fall back to the raw steps only inside a component.
- * Drawing code on the bench (renderers, BenchView) works in millimetres and is exempt.
+ * The spacing scale. Every padding, margin and gap in app chrome comes from here, so every screen
+ * has the same rhythm. Use the named roles first; fall back to the raw steps only inside a
+ * component. Drawing code on the bench (renderers, BenchView) works in millimetres and is exempt.
  */
 object Space {
     // Raw steps, on a 4dp grid.
@@ -147,16 +260,29 @@ object Dim {
     val row = 56.dp
     val tray = 80.dp
     val touch = 44.dp
-    /** Minimum hit target for a standalone icon button (Material: 48dp, Apple HIG: 44pt) — bigger than SPEC.md's 42dp. */
+    /**
+     * Minimum hit target for a standalone icon button (Material: 48dp, Apple HIG: 44pt) — bigger
+     * than SPEC.md's 42dp.
+     */
     val iconButton = 48.dp
 }
 
 /**
- * Elevation per SPEC.md section 15. `raised` is for things resting on the paper (the pocket meter, cards);
- * `floating` is for things hovering over the bench (speech bubble, detail panel, dialogs).
+ * Elevation per SPEC.md section 15. `raised` is for things resting on the paper (the pocket meter,
+ * cards); `floating` is for things hovering over the bench (speech bubble, detail panel, dialogs).
  */
 fun Modifier.raisedShadow(shape: Shape = RoundedCornerShape(Dim.radiusMd)): Modifier =
-    shadow(6.dp, shape, ambientColor = Ink.ink.copy(alpha = 0.18f), spotColor = Ink.ink.copy(alpha = 0.18f))
+    shadow(
+        6.dp,
+        shape,
+        ambientColor = Ink.ink.copy(alpha = 0.18f),
+        spotColor = Ink.ink.copy(alpha = 0.18f),
+    )
 
 fun Modifier.floatingShadow(shape: Shape = RoundedCornerShape(Dim.radiusLg)): Modifier =
-    shadow(18.dp, shape, ambientColor = Ink.ink.copy(alpha = 0.45f), spotColor = Ink.ink.copy(alpha = 0.45f))
+    shadow(
+        18.dp,
+        shape,
+        ambientColor = Ink.ink.copy(alpha = 0.45f),
+        spotColor = Ink.ink.copy(alpha = 0.45f),
+    )

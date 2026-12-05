@@ -37,19 +37,26 @@ fun App() {
         CompositionLocalProvider(
             LocalCompact provides (maxWidth < COMPACT_WIDTH),
             LocalExpanded provides expanded,
-            LocalSideways provides (!expanded && maxWidth >= COMPACT_WIDTH && maxHeight < SIDEWAYS_MAX_HEIGHT),
-            // Every clickable in the app uses WanadoLabs' own highlight instead of the platform's grey ripple.
-            androidx.compose.foundation.LocalIndication provides WorkshopIndication
+            LocalSideways provides
+                (!expanded && maxWidth >= COMPACT_WIDTH && maxHeight < SIDEWAYS_MAX_HEIGHT),
+            // Every clickable in the app uses WanadoLabs' own highlight instead of the platform's
+            // grey ripple.
+            androidx.compose.foundation.LocalIndication provides WorkshopIndication,
         ) {
             // The loading screen fades into the app rather than cutting to it.
-            Crossfade(state.phase == ContentPhase.READY, animationSpec = tween(320), label = "app-state") { ready ->
+            Crossfade(
+                state.phase == ContentPhase.READY,
+                animationSpec = tween(320),
+                label = "app-state",
+            ) { ready ->
                 if (!ready) SplashScreen(state.phase, splash::load)
-                else AppNavHost(
-                    fields = state.fields,
-                    onboardingSeen = state.onboardingSeen,
-                    firstLabId = state.firstLabId,
-                    onOnboardingFinished = splash::finishOnboarding
-                )
+                else
+                    AppNavHost(
+                        fields = state.fields,
+                        onboardingSeen = state.onboardingSeen,
+                        firstLabId = state.firstLabId,
+                        onOnboardingFinished = splash::finishOnboarding,
+                    )
             }
         }
     }

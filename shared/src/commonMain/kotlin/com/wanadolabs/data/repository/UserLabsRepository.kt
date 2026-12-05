@@ -9,10 +9,15 @@ interface UserLabsRepository {
     val error: String
     /** An unsaved lab from Lab Studio, so "Try it" can open it on the bench before it is saved. */
     var draft: UserLab?
+
     /** Shows the device copy at once, then replaces it with what the server has. */
     suspend fun refresh()
+
     fun get(id: String): UserLab?
+
     suspend fun save(lab: UserLab): UserLab
+
     suspend fun delete(id: String)
+
     fun clear()
 }

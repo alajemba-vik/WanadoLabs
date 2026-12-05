@@ -20,13 +20,17 @@ import com.wanadolabs.ui.theme.Ink
 import kotlinx.coroutines.launch
 
 /**
- * The app's own press highlight, used by every clickable through LocalIndication: a soft forest-green
- * wash with rounded corners that fades in on press and out on release, a lighter wash on hover, and a
- * forest ring for keyboard focus. It replaces the platform's grey ripple, which looked foreign here.
+ * The app's own press highlight, used by every clickable through LocalIndication: a soft
+ * forest-green wash with rounded corners that fades in on press and out on release, a lighter wash
+ * on hover, and a forest ring for keyboard focus. It replaces the platform's grey ripple, which
+ * looked foreign here.
  */
 object WorkshopIndication : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = Node(interactionSource)
+    override fun create(interactionSource: InteractionSource): DelegatableNode =
+        Node(interactionSource)
+
     override fun equals(other: Any?) = other === this
+
     override fun hashCode() = 7
 
     private class Node(private val source: InteractionSource) : Modifier.Node(), DrawModifierNode {
@@ -47,7 +51,12 @@ object WorkshopIndication : IndicationNodeFactory {
                         is FocusInteraction.Focus -> focused = true
                         is FocusInteraction.Unfocus -> focused = false
                     }
-                    val target = when { presses.isNotEmpty() -> PRESSED; hovered -> HOVERED; else -> 0f }
+                    val target =
+                        when {
+                            presses.isNotEmpty() -> PRESSED
+                            hovered -> HOVERED
+                            else -> 0f
+                        }
                     launch { wash.animateTo(target, tween(if (target > wash.value) 90 else 220)) }
                     invalidateDraw()
                 }
@@ -57,8 +66,10 @@ object WorkshopIndication : IndicationNodeFactory {
         override fun ContentDrawScope.draw() {
             drawContent()
             val radius = CornerRadius(Dim.radiusSm.toPx())
-            if (wash.value > 0f) drawRoundRect(Ink.forest.copy(alpha = wash.value), cornerRadius = radius)
-            if (focused) drawRoundRect(Ink.forest, cornerRadius = radius, style = Stroke(2f * density))
+            if (wash.value > 0f)
+                drawRoundRect(Ink.forest.copy(alpha = wash.value), cornerRadius = radius)
+            if (focused)
+                drawRoundRect(Ink.forest, cornerRadius = radius, style = Stroke(2f * density))
             if (wash.isRunning) invalidateDraw()
         }
     }

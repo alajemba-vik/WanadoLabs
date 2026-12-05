@@ -9,10 +9,17 @@ import com.wanadolabs.data.model.Account
 interface AuthRepository {
     val account: Account?
     val signedIn: Boolean
+
     suspend fun signUp(name: String, email: String, password: String)
+
     suspend fun signIn(email: String, password: String)
+
     suspend fun sendPasswordReset(email: String)
+
     fun signOut()
-    /** A valid ID token for calls made on the person's behalf, refreshed when it is about to expire. */
+
+    /**
+     * A valid ID token for calls made on the person's behalf, refreshed when it is about to expire.
+     */
     suspend fun token(): String
 }

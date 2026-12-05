@@ -24,36 +24,46 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 
 /** Which edge of a [TalkBubble] its tail points out of, towards whoever is speaking. */
-enum class TailSide { Start, Bottom }
+enum class TailSide {
+    Start,
+    Bottom,
+}
 
 /**
- * A speech bubble's outline: a rounded box with a small tail pointing at the speaker, cut as one shape so
- * the border runs round the tail without a seam.
+ * A speech bubble's outline: a rounded box with a small tail pointing at the speaker, cut as one
+ * shape so the border runs round the tail without a seam.
  */
 class TalkBubbleShape(private val side: TailSide, private val density: Density) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
         val tail = with(this.density) { 12.dp.toPx() }
         val radius = with(this.density) { Dim.radiusMd.toPx() }
-        val body = Path().apply {
-            val left = if (side == TailSide.Start) tail else 0f
-            val bottom = if (side == TailSide.Bottom) size.height - tail else size.height
-            addRoundRect(RoundRect(left, 0f, size.width, bottom, CornerRadius(radius)))
-        }
-        val point = Path().apply {
-            if (side == TailSide.Start) {
-                // Tail on the left, a little above the middle, leaning down towards the speaker.
-                val y = (size.height * .5f).coerceAtMost(size.height - radius)
-                moveTo(tail + 1f, y - tail * .7f)
-                lineTo(0f, y + tail * .35f)
-                lineTo(tail + 1f, y + tail * .55f)
-            } else {
-                val x = size.width * .5f
-                moveTo(x - tail * .7f, size.height - tail - 1f)
-                lineTo(x, size.height)
-                lineTo(x + tail * .7f, size.height - tail - 1f)
+        val body =
+            Path().apply {
+                val left = if (side == TailSide.Start) tail else 0f
+                val bottom = if (side == TailSide.Bottom) size.height - tail else size.height
+                addRoundRect(RoundRect(left, 0f, size.width, bottom, CornerRadius(radius)))
             }
-            close()
-        }
+        val point =
+            Path().apply {
+                if (side == TailSide.Start) {
+                    // Tail on the left, a little above the middle, leaning down towards the
+                    // speaker.
+                    val y = (size.height * .5f).coerceAtMost(size.height - radius)
+                    moveTo(tail + 1f, y - tail * .7f)
+                    lineTo(0f, y + tail * .35f)
+                    lineTo(tail + 1f, y + tail * .55f)
+                } else {
+                    val x = size.width * .5f
+                    moveTo(x - tail * .7f, size.height - tail - 1f)
+                    lineTo(x, size.height)
+                    lineTo(x + tail * .7f, size.height - tail - 1f)
+                }
+                close()
+            }
         return Outline.Generic(Path.combine(PathOperation.Union, body, point))
     }
 }
@@ -68,10 +78,17 @@ fun TalkBubble(text: String, modifier: Modifier = Modifier, side: TailSide = Tai
     val shape = TalkBubbleShape(side, density)
     val tail = 12.dp
     Box(
-        modifier.clip(shape).background(Ink.surface).border(Border.outline, Ink.line, shape)
+        modifier
+            .clip(shape)
+            .background(Ink.surface)
+            .border(Border.outline, Ink.line, shape)
             .padding(
-                start = Space.lg + if (side == TailSide.Start) tail else 0.dp, end = Space.lg,
-                top = Space.md, bottom = Space.md + if (side == TailSide.Bottom) tail else 0.dp
+                start = Space.lg + if (side == TailSide.Start) tail else 0.dp,
+                end = Space.lg,
+                top = Space.md,
+                bottom = Space.md + if (side == TailSide.Bottom) tail else 0.dp,
             )
-    ) { Txt(text, Type.bubble) }
+    ) {
+        Txt(text, Type.bubble)
+    }
 }

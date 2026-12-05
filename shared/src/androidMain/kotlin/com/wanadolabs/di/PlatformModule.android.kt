@@ -8,5 +8,9 @@ import org.koin.dsl.module
 
 actual val platformModule = module {
     // The same file the app has always used, so progress saved before this change is kept.
-    single<Settings> { SharedPreferencesSettings(AndroidApp.context.getSharedPreferences("wanadolabs", Context.MODE_PRIVATE)) }
+    single<Settings> {
+        SharedPreferencesSettings(
+            AndroidApp.context.getSharedPreferences("wanadolabs", Context.MODE_PRIVATE)
+        )
+    }
 }

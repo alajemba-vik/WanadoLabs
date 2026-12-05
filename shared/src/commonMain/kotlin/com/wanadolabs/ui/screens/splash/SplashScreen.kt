@@ -26,11 +26,14 @@ fun SplashScreen(phase: ContentPhase, onRetry: () -> Unit) {
     Column(
         Modifier.fillMaxSize().background(Ink.ink).safeDrawingPadding().padding(Space.xxl),
         verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (phase == ContentPhase.OFFLINE) {
             Mascot("burned", 110.dp)
-            Message("Connect once to download your first labs", "After that they work without a connection.")
+            Message(
+                "Connect once to download your first labs",
+                "After that they work without a connection.",
+            )
             PushButton("Try again", onRetry, Modifier.widthIn(min = 200.dp, max = 360.dp))
         } else {
             Mascot("focus", 110.dp)
@@ -42,5 +45,6 @@ fun SplashScreen(phase: ContentPhase, onRetry: () -> Unit) {
 @Composable
 private fun Message(title: String, text: String) {
     Txt(title, Type.displayLg, Ink.paper, Modifier.widthIn(max = 440.dp), align = TextAlign.Center)
-    if (text.isNotEmpty()) Txt(text, Type.body, Ink.paper, Modifier.widthIn(max = 440.dp), align = TextAlign.Center)
+    if (text.isNotEmpty())
+        Txt(text, Type.body, Ink.paper, Modifier.widthIn(max = 440.dp), align = TextAlign.Center)
 }
