@@ -16,7 +16,9 @@ import kotlinx.serialization.json.JsonElement
  */
 class RenderCtx(
     val facts: Map<String, Any>,
+    /** Pictures by the keys in [FieldRenderer.imageKeys]; null for one that did not load. */
     val images: Map<String, ImageBitmap?>,
+    /** The lab's clock, in seconds, for anything that moves (a glow's flicker, a fan). */
     val timeSec: Float,
     val measurer: TextMeasurer,
     val hideValues: Boolean,
