@@ -9,12 +9,15 @@ import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.model.CORE_PACK
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.data.model.USER_LAB_PREFIX
+import com.wanadolabs.data.model.isUserLabId
+import com.wanadolabs.data.model.savedLabIdOf
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.ui.bench.RendererRegistry
+import com.wanadolabs.ui.components.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,11 +40,8 @@ sealed interface LabUiState {
      */
     data class Loading(val done: Long = 0, val total: Long = 0) : LabUiState
 
-    /**
-     * The lab could not be opened: [reason] in the app's words, with [detail] filled into it, or,
-     * for a problem reported by the content packs themselves, just their [detail].
-     */
-    data class Failed(val reason: StringResource?, val detail: String = "") : LabUiState
+    /** The lab could not be opened, and [message] says why. */
+    data class Failed(val message: UiText) : LabUiState
 
     /**
      * The lab is on the bench. [next] is the following lab in the same workshop, if there is one.
@@ -87,20 +87,20 @@ class LabViewModel(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (problem: LabOpenException) {
-                    LabUiState.Failed(problem.reason, problem.detail)
+                    LabUiState.Failed(UiText.Resource(problem.reason, problem.detail))
                 } catch (error: Exception) {
-                    error.message?.takeIf { it.isNotBlank() }?.let { LabUiState.Failed(null, it) }
-                        ?: LabUiState.Failed(Res.string.labload_failed)
+                    // A problem the content packs reported in their own words.
+                    LabUiState.Failed(UiText.of(error, Res.string.labload_failed))
                 }
         }
     }
 
     /**
      * Lab numbers restart in every workshop, so "next" only makes sense within this lab's own
-     * workshop.
+     * workshop. A person's own lab has none.
      */
     private fun nextLab(session: LabSession): LabInfo? {
-        if (labId.startsWith(USER_LAB_PREFIX)) return null
+        if (isUserLabId(labId)) return null
         return content.catalog
             ?.field(session.lab.field)
             ?.labs
@@ -109,38 +109,10 @@ class LabViewModel(
     }
 
     /** Fetches everything the lab needs and checks the lab file before it is opened. */
-    private suspend fun open(onDownload: (Long, Long) -> Unit): LabSession {
-        val info: LabInfo
-        val spec: LabSpec
-        if (labId.startsWith(USER_LAB_PREFIX)) {
-            // A lab the person made in Lab Studio (or a Studio draft being tried out). It uses the
-            // same field, parts and pictures as the bundled labs, so the field's packs must be
-            // ready.
-            val mine =
-                userLabs.get(labId.removePrefix(USER_LAB_PREFIX))
-                    ?: throw LabOpenException(Res.string.labload_not_on_device)
-            spec = parseLab(mine.json)
-            info = LabInfo(labId, 0, mine.title, mine.activity, "core", "")
-            val packs =
-                content.catalog?.field(spec.field)?.chapters.orEmpty().map { it.pack }.distinct()
-            val total =
-                packs.flatMap { content.missing(it) }.distinctBy { it.id }.sumOf { it.bytes }
-            var base = 0L
-            for (pack in packs) {
-                var last = 0L
-                content.ensure(pack) { done, packTotal ->
-                    last = packTotal
-                    onDownload(base + done, total)
-                }
-                base += last
-            }
-        } else {
-            info =
-                content.catalog?.lab(labId)
-                    ?: throw LabOpenException(Res.string.labload_not_in_catalog)
-            content.ensure(info.pack, onDownload)
-            spec = content.lab(info)
-        }
+    private suspend fun open(onDownload: (done: Long, total: Long) -> Unit): LabSession {
+        val savedId = savedLabIdOf(labId)
+        val (info, spec) =
+            if (savedId != null) openSavedLab(savedId, onDownload) else openCatalogLab(onDownload)
         val field =
             FieldRegistry.get(spec.field)
                 ?: throw LabOpenException(Res.string.labload_missing_field, spec.field)
@@ -150,10 +122,12 @@ class LabViewModel(
         val problems = LabCheck.validate(spec, field)
         if (problems.isNotEmpty())
             throw LabOpenException(Res.string.labload_problem, problems.first())
-        val probe = LabRunner(spec, field).also { it.start() }
-        val images = HashMap<String, ImageBitmap?>()
-        for (key in renderer.imageKeys(probe.scene)) images[key] =
-            content.image(key.substringBefore('/'), key.substringAfter('/'))
+        // The pictures the opening bench draws, keyed "pack/path".
+        val opening = LabRunner(spec, field).also { it.start() }
+        val images =
+            renderer.imageKeys(opening.scene).associateWith { key ->
+                content.image(key.substringBefore('/'), key.substringAfter('/'))
+            }
         return LabSession(
             info,
             spec,
@@ -166,7 +140,51 @@ class LabViewModel(
             prefs,
         )
     }
+
+    /** A lab from the catalog: its pack is downloaded if needed, then its file read. */
+    private suspend fun openCatalogLab(
+        onDownload: (done: Long, total: Long) -> Unit
+    ): Pair<LabInfo, LabSpec> {
+        val info =
+            content.catalog?.lab(labId) ?: throw LabOpenException(Res.string.labload_not_in_catalog)
+        content.ensure(info.pack, onDownload)
+        return info to content.lab(info)
+    }
+
+    /**
+     * A lab the person made in Lab Studio (or a Studio draft being tried out). It uses the same
+     * field, parts and pictures as the bundled labs, so every pack of its field must be ready.
+     */
+    private suspend fun openSavedLab(
+        savedId: String,
+        onDownload: (done: Long, total: Long) -> Unit,
+    ): Pair<LabInfo, LabSpec> {
+        val mine = userLabs.get(savedId) ?: throw LabOpenException(Res.string.labload_not_on_device)
+        val spec = parseLab(mine.json)
+        downloadFieldPacks(spec.field, onDownload)
+        val info =
+            LabInfo(id = labId, title = mine.title, activity = mine.activity, pack = CORE_PACK)
+        return info to spec
+    }
+
+    /** Downloads every pack of [fieldId], reporting the bytes of all of them as one download. */
+    private suspend fun downloadFieldPacks(
+        fieldId: String,
+        onDownload: (done: Long, total: Long) -> Unit,
+    ) {
+        val packs = content.catalog?.field(fieldId)?.chapters.orEmpty().map { it.pack }.distinct()
+        val total = packs.flatMap { content.missing(it) }.distinctBy { it.id }.sumOf { it.bytes }
+        var finished = 0L
+        for (pack in packs) {
+            var packBytes = 0L
+            content.ensure(pack) { done, packTotal ->
+                packBytes = packTotal
+                onDownload(finished + done, total)
+            }
+            finished += packBytes
+        }
+    }
 }
 
-/** Why a lab could not be opened, in the app's own words. */
+/** Why a lab could not be opened, in the app's own words: [reason] with [detail] filled in. */
 private class LabOpenException(val reason: StringResource, val detail: String = "") : Exception()

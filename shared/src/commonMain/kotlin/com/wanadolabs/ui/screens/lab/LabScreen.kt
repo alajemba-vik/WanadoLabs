@@ -44,6 +44,7 @@ import com.wanadolabs.ui.bench.hasPartsStorage
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.WorkshopAction
+import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.playContinuityTone
 import com.wanadolabs.ui.screens.lab.components.FocusToolbar
 import com.wanadolabs.ui.screens.lab.components.InstrumentReadout
@@ -84,14 +85,8 @@ fun LabScreen(
             Box(Modifier.fillMaxSize()) {
                 BenchSurface(Modifier.matchParentSize())
                 val loading = state as? LabUiState.Loading
-                val failed = state as? LabUiState.Failed
                 PreparingLab(
-                    failed
-                        ?.let {
-                            it.reason?.let { reason -> stringResource(reason, it.detail) }
-                                ?: it.detail
-                        }
-                        .orEmpty(),
+                    (state as? LabUiState.Failed)?.message?.resolve(),
                     loading?.done ?: 0L,
                     loading?.total ?: 0L,
                     onCancel = onBack,

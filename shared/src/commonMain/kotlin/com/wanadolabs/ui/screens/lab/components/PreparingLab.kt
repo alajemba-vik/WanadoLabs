@@ -38,11 +38,11 @@ import wanadolabs.shared.generated.resources.preparing_try_again
 /**
  * What a lab shows before it opens. Usually a moment; when its pack is not on the device yet, a
  * download with its size and progress, which can be cancelled, and retried (resuming) if it fails.
- * [error] says why the lab could not be opened, or is empty.
+ * [error] says why the lab could not be opened, or is null while it is still opening.
  */
 @Composable
 internal fun PreparingLab(
-    error: String,
+    error: String?,
     done: Long,
     total: Long,
     onCancel: () -> Unit,
@@ -53,19 +53,19 @@ internal fun PreparingLab(
         verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Mascot(if (error.isEmpty()) MascotPose.Focus else MascotPose.Burned, PUFF)
-        val w = Modifier.widthIn(max = TEXT_WIDTH).fillMaxWidth()
+        Mascot(if (error == null) MascotPose.Focus else MascotPose.Burned, PUFF)
+        val textColumn = Modifier.widthIn(max = TEXT_WIDTH).fillMaxWidth()
         @Composable
         fun Line(
             text: String,
             style: TextStyle,
             color: Color,
-        ) = Txt(text, style, color, w, align = TextAlign.Center)
+        ) = Txt(text, style, color, textColumn, align = TextAlign.Center)
         when {
-            error.isNotEmpty() -> {
+            error != null -> {
                 Line(stringResource(Res.string.preparing_failed), Type.title, Ink.ink)
                 Line(error, Type.body, Ink.ink2)
-                Column(w, verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                Column(textColumn, verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     PushButton(
                         stringResource(Res.string.preparing_try_again),
                         onRetry,
@@ -81,7 +81,7 @@ internal fun PreparingLab(
             total > 0 -> {
                 Line(stringResource(Res.string.preparing_downloading), Type.title, Ink.ink)
                 Line(stringResource(Res.string.preparing_offline), Type.body, Ink.ink2)
-                WorkshopProgress(done.toFloat() / total, w)
+                WorkshopProgress(done.toFloat() / total, textColumn)
                 Line(
                     stringResource(
                         Res.string.preparing_progress,
@@ -91,7 +91,7 @@ internal fun PreparingLab(
                     Type.caption,
                     Ink.ink2,
                 )
-                QuietButton(stringResource(Res.string.preparing_cancel), onCancel, w)
+                QuietButton(stringResource(Res.string.preparing_cancel), onCancel, textColumn)
             }
             else -> Line(stringResource(Res.string.preparing_getting_ready), Type.body, Ink.ink)
         }
