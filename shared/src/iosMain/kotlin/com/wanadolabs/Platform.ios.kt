@@ -1,12 +1,10 @@
 package com.wanadolabs.data
 
-import com.wanadolabs.bundledBytes
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import platform.AVFAudio.AVAudioPlayer
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
@@ -31,7 +29,7 @@ internal fun NSData.toBytes(): ByteArray {
 }
 
 @OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
-private fun ByteArray.toNSData(): NSData =
+internal fun ByteArray.toNSData(): NSData =
     if (isEmpty()) NSData()
     else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
@@ -55,20 +53,5 @@ actual suspend fun packCacheWrite(path: String, bytes: ByteArray) =
     }
 
 actual val packCacheIsPersistent: Boolean = true
-
-private var continuityPlayer: AVAudioPlayer? = null
-
-@OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
-internal actual suspend fun playContinuityTone() {
-    val player =
-        continuityPlayer
-            ?: AVAudioPlayer(
-                    data = bundledBytes("files/audio/continuity.wav").toNSData(),
-                    error = null,
-                )
-                .also { continuityPlayer = it }
-    player.currentTime = 0.0
-    player.play()
-}
 
 actual val isWeb: Boolean = false

@@ -20,9 +20,6 @@ expect suspend fun packCacheWrite(path: String, bytes: ByteArray)
  */
 expect val packCacheIsPersistent: Boolean
 
-/** Sounds once when the bench multimeter first detects continuity. */
-internal expect suspend fun playContinuityTone()
-
 /**
  * True in the browser build (where words like "this browser" apply, and a local Ollama can be
  * reached).

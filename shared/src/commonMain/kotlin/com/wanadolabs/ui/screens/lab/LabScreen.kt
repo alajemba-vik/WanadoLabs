@@ -34,7 +34,6 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.data.playContinuityTone
 import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.fields.electronics.ElectronicsPart
 import com.wanadolabs.ui.LightSystemBarIcons
@@ -45,6 +44,7 @@ import com.wanadolabs.ui.bench.hasPartsStorage
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.WorkshopAction
+import com.wanadolabs.ui.playContinuityTone
 import com.wanadolabs.ui.screens.lab.components.FocusToolbar
 import com.wanadolabs.ui.screens.lab.components.InstrumentReadout
 import com.wanadolabs.ui.screens.lab.components.InstrumentType
