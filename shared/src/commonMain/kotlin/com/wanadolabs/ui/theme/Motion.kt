@@ -19,12 +19,12 @@ import org.koin.core.component.inject
 object Motion : KoinComponent {
     private const val PREF_KEY = "settings.reduce-motion"
     private val prefs: PreferencesManager by inject()
-    var reduced by mutableStateOf(prefs.getString(PREF_KEY) == "1")
+    var reduced by mutableStateOf(prefs.getFlag(PREF_KEY) == true)
         private set
 
     fun reduce(on: Boolean) {
         reduced = on
-        prefs.putString(PREF_KEY, if (on) "1" else "0")
+        prefs.putFlag(PREF_KEY, on)
     }
 
     /** A tween that becomes instant when motion is reduced: every animation's still version. */

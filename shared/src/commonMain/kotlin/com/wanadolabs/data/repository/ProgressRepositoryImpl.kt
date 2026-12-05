@@ -44,9 +44,9 @@ class ProgressRepositoryImpl(
     override var puffPuffOn by flag("settings.puff-puff", default = true)
     override var walkthroughsOn by flag("settings.walkthroughs", default = true)
 
-    override fun hasSeenCoach(key: String): Boolean = prefs.getString(coachKey(key)) == ON
+    override fun hasSeenCoach(key: String): Boolean = prefs.getFlag(coachKey(key)) == true
 
-    override fun markCoachSeen(key: String) = prefs.putString(coachKey(key), ON)
+    override fun markCoachSeen(key: String) = prefs.putFlag(coachKey(key), true)
 
     override fun snapshot(labIds: List<String>): LabProgress =
         LabProgress(labIds.associateWith { stars(it) }.filterValues { it > 0 }, streak())
@@ -59,21 +59,19 @@ class ProgressRepositoryImpl(
 
     private fun coachKey(key: String) = "coach.$key"
 
-    /** A setting kept as "1" or "0" under [key]; [default] until the person changes it. */
+    /** A setting kept under [key]; [default] until the person changes it. */
     private fun flag(key: String, default: Boolean) =
         object : ReadWriteProperty<Any?, Boolean> {
             override fun getValue(thisRef: Any?, property: KProperty<*>): Boolean =
-                prefs.getString(key)?.let { it == ON } ?: default
+                prefs.getFlag(key) ?: default
 
             override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) =
-                prefs.putString(key, if (value) ON else OFF)
+                prefs.putFlag(key, value)
         }
 
     private companion object {
         const val PREF_STREAK_DAY = "streak.day"
         const val PREF_STREAK_COUNT = "streak.count"
-        const val ON = "1"
-        const val OFF = "0"
     }
 }
 

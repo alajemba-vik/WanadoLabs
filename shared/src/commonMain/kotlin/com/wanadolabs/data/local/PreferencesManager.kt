@@ -11,4 +11,18 @@ class PreferencesManager(private val settings: Settings) {
     fun getString(key: String): String? = settings.getStringOrNull(key)
 
     fun putString(key: String, value: String) = settings.putString(key, value)
+
+    /**
+     * A yes-or-no setting, or null when it was never set. Flags are stored as the text "1" or "0"
+     * rather than with the store's own booleans: that is how devices already saved them, and
+     * Android's store refuses to read a saved text as a boolean.
+     */
+    fun getFlag(key: String): Boolean? = getString(key)?.let { it == FLAG_ON }
+
+    fun putFlag(key: String, value: Boolean) = putString(key, if (value) FLAG_ON else FLAG_OFF)
+
+    private companion object {
+        const val FLAG_ON = "1"
+        const val FLAG_OFF = "0"
+    }
 }
