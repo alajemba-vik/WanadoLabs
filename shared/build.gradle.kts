@@ -1,3 +1,5 @@
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -7,6 +9,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.buildkonfig)
 }
 
 kotlin {
@@ -55,10 +58,20 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.multiplatform.settings)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.koin.android)
+            implementation(libs.ktor.client.okhttp)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -69,5 +82,33 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlin.testJunit)
         }
+    }
+}
+
+// Configuration the app reads as BuildKonfig.*. A value set in local.properties wins; otherwise the
+// project's own public addresses below are used, so a fresh clone builds and runs as is.
+// None of these are secrets: Firestore's rules, not the API key, keep each person's labs private.
+val localProperties =
+    Properties().apply {
+        rootProject.file("local.properties").takeIf { it.isFile }?.reader()?.use(::load)
+    }
+
+fun config(name: String, default: String): String = localProperties.getProperty(name) ?: default
+
+buildkonfig {
+    packageName = "com.wanadolabs"
+    defaultConfigs {
+        // Where content packs are downloaded from. Blank uses only the copy bundled in the app.
+        buildConfigField(
+            STRING, "PACKS_BASE_URL", config("PACKS_BASE_URL", "https://wanadolabs.web.app/packs")
+        )
+        // Firebase console > Project settings > General > Your apps (Web app). Blank hides
+        // accounts and "My labs".
+        buildConfigField(
+            STRING,
+            "FIREBASE_API_KEY",
+            config("FIREBASE_API_KEY", "AIzaSyC05QbDGhpZmLviqVg1BURs54WFgBAwlx8"),
+        )
+        buildConfigField(STRING, "FIREBASE_PROJECT_ID", config("FIREBASE_PROJECT_ID", "wanadolabs"))
     }
 }
