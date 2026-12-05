@@ -15,13 +15,11 @@ plugins {
 
 kotlin {
     // Android, through the Android Gradle plugin's Kotlin Multiplatform library plugin.
-    // If sync reports that "android" is unknown here, your plugin version uses the older
-    // name for this block: rename "android {" to "androidLibrary {".
     android {
         namespace = "com.wanadolabs.shared"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
-        // Matches androidApp's JVM 11. If sync rejects this block, delete it.
+        // Matches androidApp's JVM 11.
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
@@ -29,13 +27,13 @@ kotlin {
         androidResources {
             enable = true
         }
-        // Creates the androidHostTest source set, where LabFilesTest runs on the computer's JVM.
+        // Creates the androidHostTest source set: tests that run on the computer's JVM.
         withHostTest {}
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
-            baseName = "Shared"   // iosApp imports this name
+            baseName = "Shared" // iosApp imports this name
             isStatic = true
         }
     }
