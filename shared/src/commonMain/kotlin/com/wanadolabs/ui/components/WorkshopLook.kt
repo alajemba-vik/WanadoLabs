@@ -1,6 +1,8 @@
 package com.wanadolabs.ui.components
 
 import androidx.compose.ui.graphics.Color
+import com.wanadolabs.fields.electronics.ElectronicsField
+import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.ui.theme.Ink
 import org.jetbrains.compose.resources.StringResource
 import wanadolabs.shared.generated.resources.Res
@@ -18,13 +20,13 @@ enum class WorkshopLook(
     val tint: Color,
 ) {
     Electronics(
-        ELECTRONICS_FIELD,
+        ElectronicsField.ID,
         Res.string.artwork_electronics,
         PoweredIllustration.ElectronicsWorkshop,
         Ink.canvasWarm,
     ),
     Hardware(
-        HARDWARE_FIELD,
+        HardwareField.ID,
         Res.string.artwork_computer,
         PoweredIllustration.Computer,
         Ink.mintLight,
@@ -47,7 +49,9 @@ enum class WorkshopLook(
 }
 
 /** The catalogue id of the Build a PC workshop. */
-const val HARDWARE_FIELD = "hardware"
+@Deprecated("Use HardwareField.ID", ReplaceWith("HardwareField.ID"))
+const val HARDWARE_FIELD = HardwareField.ID
 
 /** The catalogue id of the Electronics workshop. */
-const val ELECTRONICS_FIELD = "electronics"
+@Deprecated("Use ElectronicsField.ID", ReplaceWith("ElectronicsField.ID"))
+const val ELECTRONICS_FIELD = ElectronicsField.ID

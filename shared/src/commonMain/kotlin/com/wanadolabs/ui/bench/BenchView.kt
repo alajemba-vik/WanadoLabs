@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.ui.components.HARDWARE_FIELD
+import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Motion
@@ -86,7 +86,7 @@ fun BenchView(
             dp * scale,
             lead = top,
             inset = start,
-            hardware = vm.field.id == HARDWARE_FIELD,
+            hardware = vm.field.id == HardwareField.ID,
             at = if (home) null else vm.trayAt,
         )
     }

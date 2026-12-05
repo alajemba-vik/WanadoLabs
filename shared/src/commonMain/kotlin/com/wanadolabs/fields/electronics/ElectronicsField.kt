@@ -25,7 +25,10 @@ import kotlinx.serialization.json.JsonElement
 
 /** The Electronics field: breadboard circuits. Registers its parts and its solver with the core. */
 object ElectronicsField : Field {
-    override val id = "electronics"
+    /** The workshop's catalogue id, as lab files and Lab Studio name it. */
+    const val ID = "electronics"
+
+    override val id = ID
     override val simulator: Simulator = CircuitSolver()
 
     /** How long an LED survives above its maximum current before it burns out. */

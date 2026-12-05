@@ -17,8 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.ui.components.Chip
-import com.wanadolabs.ui.components.HARDWARE_FIELD
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.PaddedCard
@@ -109,7 +109,7 @@ fun StudioConversation(session: StudioSession, fields: List<Pair<String, String>
                 stringResource(
                     when {
                         editing -> Res.string.studio_hint_refine
-                        session.fieldId == HARDWARE_FIELD -> Res.string.studio_hint_hardware
+                        session.fieldId == HardwareField.ID -> Res.string.studio_hint_hardware
                         else -> Res.string.studio_hint_electronics
                     }
                 ),
@@ -152,7 +152,7 @@ fun StudioConversation(session: StudioSession, fields: List<Pair<String, String>
 private val WORKING_PUFF = 40.dp
 
 private fun ideas(fieldId: String): List<StringResource> =
-    if (fieldId == HARDWARE_FIELD)
+    if (fieldId == HardwareField.ID)
         listOf(
             Res.string.studio_idea_hardware_1,
             Res.string.studio_idea_hardware_2,

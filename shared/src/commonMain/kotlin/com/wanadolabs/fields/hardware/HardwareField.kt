@@ -16,10 +16,13 @@ import kotlinx.serialization.json.JsonElement
 
 /** The PC Hardware field: build a desktop PC part by part. */
 object HardwareField : Field {
+    /** The workshop's catalogue id, as lab files and Lab Studio name it. */
+    const val ID = "hardware"
+
     private const val DEFAULT_GPU_NAME = "RX-320"
     private const val DEFAULT_SSD_GB = 1000.0
 
-    override val id = "hardware"
+    override val id = ID
     override val simulator: Simulator = Simulator { scene -> PcSim.solve(scene) }
 
     override val partTypes: Map<String, PartType> =

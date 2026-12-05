@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.ui.components.ELECTRONICS_FIELD
+import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.ui.components.ElectronicsHero
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.Glyph
@@ -53,7 +53,7 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
     val field = next.field
     val lab = next.lab
     val look = WorkshopLook.forField(field.id)
-    val electronics = field.id == ELECTRONICS_FIELD
+    val electronics = field.id == ElectronicsField.ID
     // The approved Electronics hero is a lilac studio scene. Workshop colours still distinguish the
     // catalogue cards below it, but should not turn this primary discovery moment honey-coloured.
     val heroTint = if (electronics) Ink.brandLight else look.tint
