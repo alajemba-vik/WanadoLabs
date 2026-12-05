@@ -1,5 +1,7 @@
 package com.wanadolabs.fields.electronics
 
+import com.wanadolabs.core.field.DAMAGE_MARK
+
 /*
  * The names the Electronics field shares with its lab files: part types, pin names, the keys of a
  * part's values, the multimeter's modes, and the facts and events the solver reports. Each is
@@ -92,7 +94,7 @@ object PartKey {
     const val SWITCH_SIDE = "pos"
     const val PRESSED = "pressed"
     const val FLIPPED = "flip"
-    const val DEAD = "dead"
+    const val DEAD = DAMAGE_MARK
 
     /**
      * "dead" for a plain LED, "dead.red" and so on for one RGB channel. The lab runner finds a

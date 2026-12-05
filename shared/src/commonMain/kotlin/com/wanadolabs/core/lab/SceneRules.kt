@@ -13,6 +13,13 @@ import com.wanadolabs.core.sim.SimResult
 internal const val PROBE_FACTS = "probe."
 
 /**
+ * What a probe tap found: a live hole or a dead one. The same words name the tap counts in the
+ * facts and in a probe step's "need" in the lab file.
+ */
+internal const val LIVE_TAP = "live"
+internal const val DEAD_TAP = "dead"
+
+/**
  * Where a one-piece part's connectors would land at [anchor], or null if it does not fit there:
  * every socket must exist and be free of other parts.
  */
@@ -108,7 +115,7 @@ internal fun Field.factsOf(
         for ((pin, socket) in part.pins) facts[part.id + ".at." + pin] =
             if (socket == null) "" else socketGroup(socket)
     }
-    facts[PROBE_FACTS + "live"] = liveTaps.toDouble()
-    facts[PROBE_FACTS + "dead"] = deadTaps.toDouble()
+    facts[PROBE_FACTS + LIVE_TAP] = liveTaps.toDouble()
+    facts[PROBE_FACTS + DEAD_TAP] = deadTaps.toDouble()
     return facts
 }

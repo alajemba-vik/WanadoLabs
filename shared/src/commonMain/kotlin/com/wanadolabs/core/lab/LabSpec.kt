@@ -225,8 +225,8 @@ private fun parseStep(step: JsonElement, index: Int, conditions: ConditionParser
                     round["highlight"].str(""),
                 )
             },
-        needLive = step["need"]?.get("live").int(0),
-        needDead = step["need"]?.get("dead").int(0),
+        needLive = step["need"]?.get(LIVE_TAP).int(0),
+        needDead = step["need"]?.get(DEAD_TAP).int(0),
         filter = step["filter"].str(""),
         chip = step["chip"].str(""),
         namesOn = step["names"].bool(false),
