@@ -248,7 +248,7 @@ class StudioSession(
         blurbEdited = saved.blurb.isNotBlank()
         pictureError = null
         _messages.clear()
-        say(UiText.Resource(Res.string.studio_opened, saved.title))
+        say(UiText.Resource(Res.string.studio_opened, title))
         publishDraft()
     }
 

@@ -51,10 +51,10 @@ internal fun RotateHint(
     modifier: Modifier,
 ) {
     val prefs = koinInject<PreferencesManager>()
-    var pending by remember { mutableStateOf(prefs.getString(ROTATE_HINT_KEY) != SEEN) }
+    var pending by remember { mutableStateOf(!prefs.hasSeen(ROTATE_HINT_KEY)) }
     fun dismiss() {
         pending = false
-        prefs.putString(ROTATE_HINT_KEY, SEEN)
+        prefs.markSeen(ROTATE_HINT_KEY)
     }
     // Turning the phone is the hint working: no need to show it again.
     LaunchedEffect(rotated) { if (rotated && pending) dismiss() }
@@ -92,7 +92,6 @@ internal fun RotateHint(
 }
 
 private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
-private const val SEEN = "seen"
 private val SHOWN_FOR = 6.seconds
 private val FADE = 200.milliseconds
 private val ROTATE_GLYPH = 22.dp

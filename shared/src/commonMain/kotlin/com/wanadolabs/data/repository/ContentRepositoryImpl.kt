@@ -117,7 +117,7 @@ class ContentRepositoryImpl(
      * download.
      */
     override suspend fun ensure(packId: String, onProgress: (done: Long, total: Long) -> Unit) {
-        pack(packId) ?: throw PackException("Unknown pack '$packId'")
+        pack(packId) ?: throw PackException(PackProblem.UNKNOWN_PACK, packId)
         val todo = missing(packId)
         val total = todo.sumOf { it.bytes }
         var done = 0L
@@ -141,7 +141,7 @@ class ContentRepositoryImpl(
             val bytes = attempt { source.file(pack, file.path) }
             if (bytes != null && file.matches(bytes)) return bytes
         }
-        throw PackException("The download stopped. Check your connection and try again.")
+        throw PackException(PackProblem.DOWNLOAD_STOPPED)
     }
 
     /**
@@ -203,7 +203,8 @@ class ContentRepositoryImpl(
 
     override suspend fun lab(info: LabInfo): LabSpec =
         parseLab(
-            text(info.pack, info.file) ?: throw PackException("Lab file ${info.file} is missing")
+            text(info.pack, info.file)
+                ?: throw PackException(PackProblem.LAB_FILE_MISSING, info.file)
         )
 
     override suspend fun reactions(fieldId: String): Map<String, String> =

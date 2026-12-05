@@ -155,6 +155,32 @@
     <string name="settings_about_body">A pocket workshop for learning electronics and PC building by doing: real parts, real mistakes, nothing to buy or break.</string>
     <string name="settings_built_with">Built once with Kotlin Multiplatform and Compose Multiplatform. The same app runs on Android, iOS and the web.</string>
 
+    <!-- Problems from the servers: the account, saved labs and lab packs -->
+    <string name="problem_unreachable">Could not reach %1$s. Check your connection.</string>
+    <string name="problem_sign_in_for_labs">Sign in to use your labs.</string>
+    <string name="problem_sign_in_to_save">Sign in to save labs to your account.</string>
+    <string name="problem_refresh_failed">Could not refresh your sign-in. Check your connection.</string>
+    <string name="problem_server_error">Something went wrong (%1$d). Try again.</string>
+    <string name="problem_email_exists">There is already an account with that email. Try signing in.</string>
+    <string name="problem_wrong_credentials">That email and password don’t match an account.</string>
+    <string name="problem_invalid_email">That doesn’t look like an email address.</string>
+    <string name="problem_weak_password">Choose a password with at least 6 characters.</string>
+    <string name="problem_missing_password">Enter a password.</string>
+    <string name="problem_too_many_attempts">Too many tries. Wait a few minutes and try again.</string>
+    <string name="problem_user_disabled">This account has been turned off.</string>
+    <string name="problem_sign_in_again">Please sign in again.</string>
+    <string name="problem_email_sign_in_off">Email sign-in is not switched on for this app yet.</string>
+    <string name="problem_not_allowed">Your account isn’t allowed to do that. Try signing out and in again.</string>
+    <string name="problem_no_database">The labs database isn’t set up yet (Firestore).</string>
+    <string name="problem_lab_not_found">That lab wasn’t found.</string>
+    <string name="problem_labs_unreachable">Could not reach your labs (%1$d).</string>
+    <string name="problem_labs_load_failed">Could not load your labs.</string>
+    <string name="problem_unknown_pack">Unknown pack ‘%1$s’</string>
+    <string name="problem_download_stopped">The download stopped. Check your connection and try again.</string>
+    <string name="problem_lab_file_missing">Lab file %1$s is missing</string>
+    <string name="problem_pack_http">HTTP %1$d for %2$s</string>
+    <string name="saved_lab_untitled">Untitled lab</string>
+
     <!-- The splash -->
     <string name="splash_offline_title">Connect once to download your first labs</string>
     <string name="splash_offline_body">After that they work without a connection.</string>

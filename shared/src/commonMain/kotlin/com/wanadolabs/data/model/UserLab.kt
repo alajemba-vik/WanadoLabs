@@ -3,8 +3,9 @@ package com.wanadolabs.data.model
 import kotlinx.serialization.Serializable
 
 /**
- * One lab a person made. [json] is the whole lab file, exactly as the lab runner reads it. [blurb]
- * is the person's own description for its card and [picture] its card picture (base64 JPEG), both
+ * One lab a person made. [title] is blank when the server copy has none; the screens then call it
+ * an untitled lab. [json] is the whole lab file, exactly as the lab runner reads it. [blurb] is the
+ * person's own description for its card and [picture] its card picture (base64 JPEG), both
  * optional. [updatedAt] is in milliseconds since 1970.
  */
 @Serializable

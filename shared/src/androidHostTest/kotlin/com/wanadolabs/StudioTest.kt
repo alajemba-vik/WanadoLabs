@@ -5,6 +5,7 @@ import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.string
 import com.wanadolabs.core.json.toJson
+import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.repository.AuthRepositoryImpl
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.hardware.HardwareField
@@ -120,16 +121,21 @@ class StudioTest {
     }
 
     @Test
-    fun firebaseErrorsReadAsSentences() {
+    fun firebaseErrorsNameTheirProblem() {
         assertEquals(
-            "There is already an account with that email. Try signing in.",
-            AuthRepositoryImpl.sentenceFor("EMAIL_EXISTS"),
+            AccountProblem.EMAIL_EXISTS,
+            AuthRepositoryImpl.accountError("EMAIL_EXISTS")?.problem,
         )
         assertEquals(
-            "Choose a password with at least 6 characters.",
-            AuthRepositoryImpl.sentenceFor(
-                "WEAK_PASSWORD : Password should be at least 6 characters"
-            ),
+            AccountProblem.WEAK_PASSWORD,
+            AuthRepositoryImpl.accountError(
+                    "WEAK_PASSWORD : Password should be at least 6 characters"
+                )
+                ?.problem,
         )
+        val unknown = AuthRepositoryImpl.accountError("QUOTA_EXCEEDED")
+        assertEquals(AccountProblem.OTHER_CODE, unknown?.problem)
+        assertEquals("Quota exceeded", unknown?.detail)
+        assertEquals(null, AuthRepositoryImpl.accountError(""))
     }
 }

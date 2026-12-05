@@ -23,6 +23,7 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.saved_lab_untitled
 import wanadolabs.shared.generated.resources.tile_open_lab
 import wanadolabs.shared.generated.resources.tile_saved_lab_place
 
@@ -41,7 +42,8 @@ fun SavedLabTile(
 ) {
     val look = WorkshopLook.forField(lab.field)
     val id = lab.labId
-    val openLabel = stringResource(Res.string.tile_open_lab, lab.title)
+    val title = savedLabTitle(lab)
+    val openLabel = stringResource(Res.string.tile_open_lab, title)
     val place = stringResource(Res.string.tile_saved_lab_place, stringResource(look.title))
     WorkshopCard(modifier.fillMaxWidth()) {
         Row(
@@ -56,7 +58,7 @@ fun SavedLabTile(
             val picture = remember(lab.picture) { pictureFrom(lab.picture) }
             ArtThumb(look, Modifier.size(ART_THUMB), picture)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                Txt(lab.title, Type.bodyStrong, maxLines = 2)
+                Txt(title, Type.bodyStrong, maxLines = 2)
                 Txt(lab.blurb.ifBlank { place }, Type.caption, Ink.ink2, maxLines = 2)
                 StarRow(stars, STARS, Modifier.padding(top = Space.xxs))
             }
@@ -67,3 +69,8 @@ fun SavedLabTile(
 
 private val TILE_MIN_HEIGHT = 84.dp
 private val STARS = 14.dp
+
+/** The title a made lab is shown with: its own, or "Untitled lab" when it has none. */
+@Composable
+fun savedLabTitle(lab: UserLab): String =
+    lab.title.ifBlank { stringResource(Res.string.saved_lab_untitled) }

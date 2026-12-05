@@ -26,6 +26,7 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.home.components.HomeHero
 import com.wanadolabs.ui.screens.home.components.HomeWorkshops
 import com.wanadolabs.ui.theme.Ink
@@ -113,11 +114,11 @@ fun HomeScreen(
             ChapterSection(
                 stringResource(
                     Res.string.home_chapter,
-                    next.chapterNumber,
+                    chapter.number,
                     stringResource(WorkshopLook.forField(next.workshop.id).title),
                 ),
-                chapter.title,
-                next.chapterLabs,
+                chapter.info.title,
+                chapter.labs,
                 state.progress.stars,
                 next.lab.id,
                 onOpenLab,
@@ -155,7 +156,7 @@ private fun MyLabs(
         instead = if (signedIn) null else ({ StudioInvite(onOpenStudio, onSignIn) }),
     ) {
         if (signedIn) QuietButton(openStudio, onOpenStudio, Modifier.fillMaxWidth())
-        if (myLabs.error.isNotEmpty()) Txt(myLabs.error, Type.caption, Ink.brandDark)
+        myLabs.error?.let { Txt(it.resolve(), Type.caption, Ink.brandDark) }
     }
 }
 

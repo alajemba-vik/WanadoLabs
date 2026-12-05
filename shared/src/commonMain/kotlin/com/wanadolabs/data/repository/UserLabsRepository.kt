@@ -6,8 +6,8 @@ import com.wanadolabs.data.model.UserLab
 interface UserLabsRepository {
     val labs: List<UserLab>
     val syncing: Boolean
-    /** Why the last [refresh] failed, or "" when it worked. */
-    val error: String
+    /** Why the last [refresh] failed, or null when it worked. The screens put it into words. */
+    val error: Throwable?
     /** An unsaved lab from Lab Studio, so "Try it" can open it on the bench before it is saved. */
     var draft: UserLab?
 

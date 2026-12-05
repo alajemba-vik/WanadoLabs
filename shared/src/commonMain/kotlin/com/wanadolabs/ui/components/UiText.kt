@@ -20,9 +20,14 @@ sealed interface UiText {
     data class Plain(val text: String) : UiText
 
     companion object {
-        /** The exception's own message when it has one, otherwise [fallback]. */
+        /**
+         * The words for a typed failure from the data layer; for any other error its own message
+         * when it has one, otherwise [fallback].
+         */
         fun of(error: Throwable, fallback: StringResource): UiText =
-            error.message?.takeIf { it.isNotBlank() }?.let(::Plain) ?: Resource(fallback)
+            dataProblemWords(error)
+                ?: error.message?.takeIf { it.isNotBlank() }?.let(::Plain)
+                ?: Resource(fallback)
     }
 }
 

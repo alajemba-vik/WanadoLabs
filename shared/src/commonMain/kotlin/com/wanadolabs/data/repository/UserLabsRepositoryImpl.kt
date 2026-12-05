@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.wanadolabs.BuildKonfig
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.AccountException
+import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.model.LabTooLargeException
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.oversizedPart
@@ -47,7 +48,7 @@ class UserLabsRepositoryImpl(
     override var syncing by mutableStateOf(false)
         private set
 
-    override var error by mutableStateOf("")
+    override var error by mutableStateOf<Throwable?>(null)
         private set
 
     override var draft: UserLab? = null
@@ -71,14 +72,14 @@ class UserLabsRepositoryImpl(
             cachedFor = account.uid
         }
         syncing = true
-        error = ""
+        error = null
         try {
             networkResult { fetchAll(account.uid) }
                 .onSuccess {
                     labs = it.sortedByDescending(UserLab::updatedAt)
                     writeCache(account.uid, labs)
                 }
-                .onFailure { error = it.message ?: "Could not load your labs." }
+                .onFailure { error = it }
         } finally {
             syncing = false
         }
@@ -97,7 +98,8 @@ class UserLabsRepositoryImpl(
                     .let { response ->
                         response.bodyOr<FirestoreListDto> {
                             AccountException(
-                                "Could not reach your labs (${response.status.value})."
+                                AccountProblem.LABS_UNREACHABLE,
+                                response.status.value,
                             )
                         }
                     }
@@ -111,8 +113,7 @@ class UserLabsRepositoryImpl(
         if (draft?.id == id) draft else labs.firstOrNull { it.id == id }
 
     override suspend fun save(lab: UserLab): Result<UserLab> = networkResult {
-        val account =
-            auth.account ?: throw AccountException("Sign in to save labs to your account.")
+        val account = auth.account ?: throw AccountException(AccountProblem.SIGN_IN_TO_SAVE)
         // Checked here so a long lab gets a clear reason rather than the database's bare refusal.
         lab.oversizedPart()?.let { throw LabTooLargeException(it) }
         val saved =
@@ -146,7 +147,7 @@ class UserLabsRepositoryImpl(
         draft = null
     }
 
-    /** One Firestore call on the person's behalf. A failure throws a sentence people can read. */
+    /** One Firestore call on the person's behalf. A failure throws an [AccountException]. */
     private suspend fun call(
         method: HttpMethod,
         url: String,
@@ -169,17 +170,18 @@ class UserLabsRepositoryImpl(
     private suspend fun firestoreError(response: HttpResponse): AccountException {
         val message = response.errorMessage()
         val status = response.status.value
-        return AccountException(
-            when (status) {
-                401,
-                403 -> "Your account isn't allowed to do that. Try signing out and in again."
-                404 ->
-                    if (message.contains("database", ignoreCase = true))
-                        "The labs database isn't set up yet (Firestore)."
-                    else "That lab wasn't found."
-                else -> message.ifBlank { "Could not reach your labs ($status)." }
-            }
-        )
+        return when (status) {
+            401,
+            403 -> AccountException(AccountProblem.NOT_ALLOWED)
+            404 ->
+                AccountException(
+                    if (message.contains("database", ignoreCase = true)) AccountProblem.NO_DATABASE
+                    else AccountProblem.LAB_NOT_FOUND
+                )
+            else ->
+                if (message.isBlank()) AccountException(AccountProblem.LABS_UNREACHABLE, status)
+                else AccountException(AccountProblem.SERVER_MESSAGE, detail = message)
+        }
     }
 
     private fun cacheKey(uid: String) = "$PREF_CACHE_PREFIX$uid"

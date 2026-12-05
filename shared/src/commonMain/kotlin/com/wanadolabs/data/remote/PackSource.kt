@@ -3,6 +3,7 @@ package com.wanadolabs.data.remote
 import com.wanadolabs.bundledBytes
 import com.wanadolabs.data.model.PackInfo
 import com.wanadolabs.data.repository.PackException
+import com.wanadolabs.data.repository.PackProblem
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
 import io.ktor.client.statement.bodyAsBytes
@@ -39,7 +40,7 @@ class RemotePackSource(baseUrl: String, private val http: HttpClient) : PackSour
                 timeout { requestTimeoutMillis = FILE_TIMEOUT.inWholeMilliseconds }
             }
         if (!response.status.isSuccess())
-            throw PackException("HTTP ${response.status.value} for $url")
+            throw PackException(PackProblem.HTTP_FAILED, url, response.status.value)
         return response.bodyAsBytes()
     }
 

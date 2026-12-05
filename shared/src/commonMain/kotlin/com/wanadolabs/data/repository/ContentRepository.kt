@@ -8,7 +8,27 @@ import com.wanadolabs.data.model.PackInfo
 import com.wanadolabs.data.model.PackManifest
 import com.wanadolabs.data.model.PartText
 
-class PackException(message: String) : Exception(message)
+/** Why a lab pack could not be had. The screens put each into words (strings_screens.xml). */
+enum class PackProblem {
+    /** The catalog names a pack the manifest doesn't list; the detail is its id. */
+    UNKNOWN_PACK,
+    /** A file never arrived whole, even after retries. */
+    DOWNLOAD_STOPPED,
+    /** A lab's file isn't in its pack; the detail is the file's path. */
+    LAB_FILE_MISSING,
+    /** The pack server refused a file; the detail is its address. */
+    HTTP_FAILED,
+}
+
+/**
+ * A lab pack could not be had because of [problem]. [status] is the HTTP status for
+ * [PackProblem.HTTP_FAILED]; [detail] is what the problem names. The message is for logs only.
+ */
+class PackException(
+    val problem: PackProblem,
+    val detail: String = "",
+    val status: Int? = null,
+) : Exception(listOfNotNull(problem.name, status, detail.ifBlank { null }).joinToString(" "))
 
 /**
  * The only way the app reaches lab content: workshops, labs, part descriptions and pictures. It

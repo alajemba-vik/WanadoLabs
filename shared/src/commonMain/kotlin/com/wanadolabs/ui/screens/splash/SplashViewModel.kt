@@ -40,9 +40,7 @@ class SplashViewModel(
     private val prefs: PreferencesManager,
 ) : ViewModel() {
     private val _uiState =
-        MutableStateFlow(
-            SplashUiState(onboardingSeen = prefs.getString(ONBOARDING_KEY) == ONBOARDING_SEEN)
-        )
+        MutableStateFlow(SplashUiState(onboardingSeen = prefs.hasSeen(ONBOARDING_KEY)))
     val uiState: StateFlow<SplashUiState> = _uiState.asStateFlow()
 
     init {
@@ -66,12 +64,11 @@ class SplashViewModel(
     }
 
     fun finishOnboarding() {
-        prefs.putString(ONBOARDING_KEY, ONBOARDING_SEEN)
+        prefs.markSeen(ONBOARDING_KEY)
         _uiState.update { it.copy(onboardingSeen = true) }
     }
 
     private companion object {
         const val ONBOARDING_KEY = "onboarding.workshop.v1"
-        const val ONBOARDING_SEEN = "seen"
     }
 }

@@ -13,7 +13,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** One chapter of the path: its place (from 1), and its labs in path order. */
-data class PathwayChapter(val info: ChapterInfo, val number: Int, val labs: List<LabInfo>)
+data class PathwayChapter(val info: ChapterInfo, val number: Int, val labs: List<LabInfo>) {
+    companion object {
+        /** The chapter at [index] in [workshop]'s chapters. */
+        fun at(workshop: WorkshopInfo, index: Int): PathwayChapter {
+            val info = workshop.chapters[index]
+            return PathwayChapter(info, index + 1, info.labs.inPathOrder())
+        }
+    }
+}
 
 data class PathwayUiState(
     val workshop: WorkshopInfo? = null,
@@ -29,9 +37,11 @@ data class PathwayUiState(
 
     val chapters: List<PathwayChapter>
         get() =
-            workshop?.chapters.orEmpty().mapIndexed { index, chapter ->
-                PathwayChapter(chapter, index + 1, chapter.labs.inPathOrder())
-            }
+            workshop
+                ?.let { workshop ->
+                    workshop.chapters.indices.map { index -> PathwayChapter.at(workshop, index) }
+                }
+                .orEmpty()
 
     /** The first lab not yet finished: where the learner picks up. */
     val next: LabInfo?

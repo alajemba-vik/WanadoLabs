@@ -89,7 +89,7 @@ class LabViewModel(
                 } catch (problem: LabOpenException) {
                     LabUiState.Failed(UiText.Resource(problem.reason, problem.detail))
                 } catch (error: Exception) {
-                    // A problem the content packs reported in their own words.
+                    // A failure from the data layer, worded the way every screen words it.
                     LabUiState.Failed(UiText.of(error, Res.string.labload_failed))
                 }
         }

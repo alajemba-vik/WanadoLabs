@@ -19,6 +19,8 @@ import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopLook
+import com.wanadolabs.ui.components.resolve
+import com.wanadolabs.ui.components.savedLabTitle
 import com.wanadolabs.ui.screens.studio.MyLabsState
 import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.theme.Ink
@@ -62,7 +64,7 @@ fun StudioMyLabs(
             )
             return@PaddedCard
         }
-        if (myLabs.error.isNotEmpty()) Txt(myLabs.error, Type.caption, Ink.bad)
+        myLabs.error?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
         if (myLabs.labs.isEmpty())
             Txt(
                 stringResource(
@@ -106,7 +108,7 @@ private fun SavedLabRow(
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Column(Modifier.fillMaxWidth()) {
-            Txt(lab.title, Type.bodyStrong, Ink.ink)
+            Txt(savedLabTitle(lab), Type.bodyStrong, Ink.ink)
             Eyebrow(stringResource(WorkshopLook.forField(lab.field).title))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {

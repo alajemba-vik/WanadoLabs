@@ -57,7 +57,7 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
     val open = { onOpenLab(lab.id) }
     val eyebrow =
         stringResource(Res.string.home_next_lab, twoDigits(lab.order), stringResource(look.title))
-    val blurb = next.chapter?.let { it.blurb.ifBlank { it.title } }.orEmpty()
+    val blurb = next.chapter?.info?.let { it.blurb.ifBlank { it.title } }.orEmpty()
     val art: @Composable (Modifier) -> Unit = { modifier ->
         if (look.heroScene) ElectronicsHero(modifier)
         else PoweredWorkshopArt(look.powered, lab.id, modifier)

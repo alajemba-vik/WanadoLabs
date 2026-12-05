@@ -61,7 +61,7 @@ fun FirestoreDocumentDto.toUserLab(): UserLab? {
     if (id.isBlank() || json.isBlank()) return null
     return UserLab(
         id = id,
-        title = stringAt(LabField.TITLE, "Untitled lab"),
+        title = stringAt(LabField.TITLE),
         field = stringAt(LabField.FIELD),
         activity = stringAt(LabField.ACTIVITY, LabActivity.DEFAULT.tag),
         json = json,

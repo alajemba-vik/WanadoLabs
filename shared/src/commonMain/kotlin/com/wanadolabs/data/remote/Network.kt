@@ -10,12 +10,15 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Url
 import kotlin.coroutines.cancellation.CancellationException
 
-/** The server could not be reached at all: no connection, a wrong address, or a timeout. */
-class NetworkException(host: String) : Exception("Could not reach $host. Check your connection.")
+/**
+ * The server at [host] could not be reached at all: no connection, a wrong address, or a timeout.
+ * The screens put it into words; the message is for logs only.
+ */
+class NetworkException(val host: String) : Exception("Unreachable: $host")
 
 /**
  * Sends a request. Each engine reports an unreachable server its own way; here every such failure
- * becomes one [NetworkException], so the message people see is the same on every platform.
+ * becomes one [NetworkException], so what people read is the same on every platform.
  */
 suspend fun HttpClient.send(url: String, build: HttpRequestBuilder.() -> Unit): HttpResponse =
     try {

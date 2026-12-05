@@ -57,13 +57,12 @@ data class WorkshopInfo(
     val labs: List<LabInfo>
         get() = chapters.flatMap { it.labs }
 
-    /** Where the chapter holding [labId] sits in [chapters], or -1 when no chapter holds it. */
-    fun chapterIndexOf(labId: String): Int = chapters.indexOfFirst { chapter ->
-        chapter.labs.any { it.id == labId }
-    }
+    /** Where the chapter holding [labId] sits in [chapters], or null when no chapter holds it. */
+    fun chapterIndexOf(labId: String): Int? =
+        chapters.indexOfFirst { chapter -> chapter.labs.any { it.id == labId } }.takeIf { it >= 0 }
 
     /** The chapter holding [labId], if any. */
-    fun chapterOf(labId: String): ChapterInfo? = chapters.getOrNull(chapterIndexOf(labId))
+    fun chapterOf(labId: String): ChapterInfo? = chapterIndexOf(labId)?.let(chapters::get)
 }
 
 /** A chapter: a group of labs delivered in one pack. */

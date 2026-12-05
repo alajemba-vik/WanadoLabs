@@ -7,6 +7,7 @@ import com.wanadolabs.BuildKonfig
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Account
 import com.wanadolabs.data.model.AccountException
+import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.bodyOr
 import com.wanadolabs.data.remote.dto.AuthReplyDto
@@ -80,7 +81,7 @@ class AuthRepositoryImpl(
 
     /** A valid ID token for Firestore calls, refreshed a minute before it would expire. */
     override suspend fun token(): Result<String> = networkResult {
-        val current = account ?: throw AccountException("Sign in to use your labs.")
+        val current = account ?: throw AccountException(AccountProblem.SIGN_IN_FOR_LABS)
         val expires = Instant.fromEpochMilliseconds(current.expiresAt)
         if (Clock.System.now() < expires - REFRESH_MARGIN) return@networkResult current.idToken
         val response =
@@ -99,10 +100,8 @@ class AuthRepositoryImpl(
         if (!response.status.isSuccess()) {
             // A revoked or expired refresh token means the person has to sign in again.
             if (response.status.value in 400..403) signOut()
-            throw AccountException(
-                sentenceFor(response.errorMessage())
-                    ?: "Could not refresh your sign-in. Check your connection."
-            )
+            throw accountError(response.errorMessage())
+                ?: AccountException(AccountProblem.REFRESH_FAILED)
         }
         val reply = response.reply<TokenRefreshReplyDto>()
         val fresh =
@@ -116,8 +115,8 @@ class AuthRepositoryImpl(
     }
 
     /**
-     * Calls one of the accounts endpoints, such as `signUp`. A failure throws the sentence for
-     * Firebase's error code.
+     * Calls one of the accounts endpoints, such as `signUp`. A failure throws the problem
+     * Firebase's error code names.
      */
     private suspend inline fun <reified B : Any> post(endpoint: String, request: B): HttpResponse {
         val response =
@@ -128,15 +127,13 @@ class AuthRepositoryImpl(
                 setBody(request)
             }
         if (!response.status.isSuccess())
-            throw AccountException(
-                sentenceFor(response.errorMessage())
-                    ?: "Something went wrong (${response.status.value}). Try again."
-            )
+            throw accountError(response.errorMessage())
+                ?: AccountException(AccountProblem.SERVER_ERROR, response.status.value)
         return response
     }
 
     private suspend inline fun <reified T> HttpResponse.reply(): T = bodyOr {
-        AccountException("Something went wrong (${status.value}). Try again.")
+        AccountException(AccountProblem.SERVER_ERROR, status.value)
     }
 
     /** Firebase's REST endpoints identify the project by its web API key. */
@@ -187,27 +184,36 @@ class AuthRepositoryImpl(
         private const val PREF_ACCOUNT = "account"
 
         /**
-         * The sentence people read for a Firebase error [code] such as EMAIL_EXISTS (which may
-         * carry details after a space or colon), or null when there is no code.
+         * The failure a Firebase error [code] such as EMAIL_EXISTS names (the code may carry
+         * details after a space or colon), or null when there is no code.
          */
-        internal fun sentenceFor(code: String?): String? {
+        internal fun accountError(code: String?): AccountException? {
             if (code.isNullOrBlank()) return null
-            return when (code.substringBefore(' ').substringBefore(':')) {
-                "EMAIL_EXISTS" -> "There is already an account with that email. Try signing in."
-                "EMAIL_NOT_FOUND",
-                "INVALID_PASSWORD",
-                "INVALID_LOGIN_CREDENTIALS" -> "That email and password don't match an account."
-                "INVALID_EMAIL" -> "That doesn't look like an email address."
-                "WEAK_PASSWORD" -> "Choose a password with at least 6 characters."
-                "MISSING_PASSWORD" -> "Enter a password."
-                "TOO_MANY_ATTEMPTS_TRY_LATER" -> "Too many tries. Wait a few minutes and try again."
-                "USER_DISABLED" -> "This account has been turned off."
-                "TOKEN_EXPIRED",
-                "INVALID_REFRESH_TOKEN",
-                "USER_NOT_FOUND" -> "Please sign in again."
-                "OPERATION_NOT_ALLOWED" -> "Email sign-in is not switched on for this app yet."
-                else -> code.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
-            }
+            val problem =
+                when (code.substringBefore(' ').substringBefore(':')) {
+                    "EMAIL_EXISTS" -> AccountProblem.EMAIL_EXISTS
+                    "EMAIL_NOT_FOUND",
+                    "INVALID_PASSWORD",
+                    "INVALID_LOGIN_CREDENTIALS" -> AccountProblem.WRONG_CREDENTIALS
+                    "INVALID_EMAIL" -> AccountProblem.INVALID_EMAIL
+                    "WEAK_PASSWORD" -> AccountProblem.WEAK_PASSWORD
+                    "MISSING_PASSWORD" -> AccountProblem.MISSING_PASSWORD
+                    "TOO_MANY_ATTEMPTS_TRY_LATER" -> AccountProblem.TOO_MANY_ATTEMPTS
+                    "USER_DISABLED" -> AccountProblem.USER_DISABLED
+                    "TOKEN_EXPIRED",
+                    "INVALID_REFRESH_TOKEN",
+                    "USER_NOT_FOUND" -> AccountProblem.SIGN_IN_AGAIN
+                    "OPERATION_NOT_ALLOWED" -> AccountProblem.EMAIL_SIGN_IN_OFF
+                    else ->
+                        return AccountException(
+                            AccountProblem.OTHER_CODE,
+                            detail =
+                                code.replace('_', ' ').lowercase().replaceFirstChar {
+                                    it.uppercase()
+                                },
+                        )
+                }
+            return AccountException(problem)
         }
     }
 }

@@ -3,7 +3,6 @@ package com.wanadolabs.ui.screens.home
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.wanadolabs.data.model.ChapterInfo
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.data.model.WorkshopInfo
@@ -12,6 +11,7 @@ import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
+import com.wanadolabs.ui.screens.pathway.PathwayChapter
 import com.wanadolabs.ui.screens.studio.MyLabsState
 import com.wanadolabs.ui.screens.studio.myLabsState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,16 +53,9 @@ class NextLab(
     workshopLabs: List<LabInfo>,
     progress: LabProgress,
 ) {
-    private val chapterIndex = workshop.chapterIndexOf(lab.id)
-
-    /** The chapter holding the lab, if the catalogue places it in one. */
-    val chapter: ChapterInfo? = workshop.chapters.getOrNull(chapterIndex)
-
-    /** The chapter's place in its workshop, from 1. */
-    val chapterNumber: Int = chapterIndex + 1
-
-    /** The chapter's labs in path order. */
-    val chapterLabs: List<LabInfo> = chapter?.labs.orEmpty().inPathOrder()
+    /** The chapter holding the lab, with its number and labs, if the catalogue places it in one. */
+    val chapter: PathwayChapter? =
+        workshop.chapterIndexOf(lab.id)?.let { index -> PathwayChapter.at(workshop, index) }
 
     /** The unfinished lab after this one in the same workshop: a quiet preview below the hero. */
     val upAfter: LabInfo? = workshopLabs.firstOrNull {
