@@ -10,8 +10,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import com.wanadolabs.data.model.LabProgress
-import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.data.model.labId
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -58,7 +58,7 @@ fun MyLabsSection(
                 }
             else ->
                 labs.forEach { lab ->
-                    SavedLabTile(lab, progress.stars(USER_LAB_PREFIX + lab.id), onOpenLab)
+                    SavedLabTile(lab, progress.stars(lab.labId), onOpenLab)
                 }
         }
         footer()

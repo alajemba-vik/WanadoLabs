@@ -5,7 +5,6 @@ import com.wanadolabs.studio.AuthorStep
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.ui.components.UiText
-import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_status_fixing
@@ -22,20 +21,17 @@ import wanadolabs.shared.generated.resources.studio_too_long_title
 class StudioMessage(val fromPerson: Boolean, val text: UiText, val isError: Boolean = false)
 
 /** What the lab author is doing, in words for Studio's working line. */
-internal suspend fun AuthorStep.words(): UiText =
+internal fun AuthorStep.words(): UiText =
     when (this) {
         is AuthorStep.Reading -> UiText.Resource(Res.string.studio_status_reading, workshopTitle)
         AuthorStep.Writing -> UiText.Resource(Res.string.studio_status_writing)
-        // UiText has no plural form, so the count is put into words here.
         is AuthorStep.Fixing ->
-            UiText.Plain(
-                getPluralString(
-                    Res.plurals.studio_status_fixing,
-                    problems,
-                    problems,
-                    attempt,
-                    LabAuthor.MAX_ATTEMPTS,
-                )
+            UiText.Plural(
+                Res.plurals.studio_status_fixing,
+                problems,
+                problems,
+                attempt,
+                LabAuthor.MAX_ATTEMPTS,
             )
         AuthorStep.Testing -> UiText.Resource(Res.string.studio_status_testing)
     }

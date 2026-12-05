@@ -14,8 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.data.model.labId
 import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -40,7 +40,7 @@ fun SavedLabTile(
     modifier: Modifier = Modifier,
 ) {
     val look = WorkshopLook.forField(lab.field)
-    val id = USER_LAB_PREFIX + lab.id
+    val id = lab.labId
     val openLabel = stringResource(Res.string.tile_open_lab, lab.title)
     val place = stringResource(Res.string.tile_saved_lab_place, stringResource(look.title))
     WorkshopCard(modifier.fillMaxWidth()) {
