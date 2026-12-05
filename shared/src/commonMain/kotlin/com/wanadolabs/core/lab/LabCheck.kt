@@ -8,6 +8,7 @@ import com.wanadolabs.core.json.items
 import com.wanadolabs.core.json.num
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.strings
+import com.wanadolabs.core.scene.RectMm
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -15,70 +16,90 @@ import kotlinx.serialization.json.JsonElement
  * completable.
  */
 object LabCheck {
+    /** How far a step's focus may stick out of the overview, in millimetres, for rounding. */
+    private const val FOCUS_SLACK = 0.01
 
+    /** A "wait" in a solution is played in ticks of this many milliseconds. */
+    private const val WAIT_TICK_MS = 50.0
+
+    /** Every problem with [lab] as a sentence; empty when it is fine to open. */
     fun validate(lab: LabSpec, field: Field): List<String> {
         val errors = ArrayList<String>()
         if (lab.field != field.id)
             errors.add("Lab field '${lab.field}' does not match '${field.id}'")
+        checkParts(lab, field, errors)
+        if (lab.steps.map { it.id }.toSet().size != lab.steps.size) errors.add("Duplicate step ids")
+        for (step in lab.steps) checkStep(step, lab, field, errors)
+        if (errors.isNotEmpty()) return errors
+        try {
+            // A lab with variants is always played as one of them, so only those are checked.
+            val variants = if (lab.variants.isEmpty()) listOf(-1) else lab.variants.indices.toList()
+            for (variant in variants) checkStart(lab, field, variant, errors)
+        } catch (e: LabFormatException) {
+            errors.add(e.message ?: "Bad lab file")
+        }
+        return errors
+    }
+
+    private fun checkParts(lab: LabSpec, field: Field, errors: MutableList<String>) {
         val ids = HashSet<String>()
-        for (spec in lab.preplaced + lab.tray + lab.variants.flatMap { it.parts }) {
+        val startingParts = lab.preplaced + lab.tray
+        for (spec in startingParts + lab.variants.flatMap { it.parts }) {
             val type = spec["type"].str()
             if (field.partTypes[type] == null) {
                 errors.add("Unknown part type '$type'")
                 continue
             }
             val id = spec["id"].str("")
-            if (id.isNotEmpty() && spec in lab.preplaced + lab.tray && !ids.add(id))
+            if (id.isNotEmpty() && spec in startingParts && !ids.add(id))
                 errors.add("Duplicate part id '$id'")
         }
-        if (lab.steps.map { it.id }.toSet().size != lab.steps.size) errors.add("Duplicate step ids")
-        for (s in lab.steps) {
-            if (s.kind !in KINDS) errors.add("Step '${s.id}' has unknown kind '${s.kind}'")
-            if (s.kind == "do" && s.done == null) errors.add("Step '${s.id}' has no doneWhen")
-            if (s.kind == "predict" && (s.options.size < 2 || s.answer !in s.options.indices))
-                errors.add("Step '${s.id}' needs options and a valid answer")
-            if (s.kind == "pick" && s.rounds.isEmpty()) errors.add("Step '${s.id}' has no rounds")
-            val f = s.focus
-            val o = lab.overview
-            if (
-                f != null &&
-                    o != null &&
-                    (f.x < o.x - 0.01 ||
-                        f.y < o.y - 0.01 ||
-                        f.x + f.w > o.x + o.w + 0.01 ||
-                        f.y + f.h > o.y + o.h + 0.01)
-            )
-                errors.add("Step '${s.id}' focus is outside the overview")
-            if (s.pointAt.isNotEmpty() && !field.socketExists(lab.workspace, s.pointAt))
-                errors.add("Step '${s.id}' points at missing socket '${s.pointAt}'")
-        }
-        if (errors.isNotEmpty()) return errors
-        try {
-            for (v in listOf(-1) + lab.variants.indices) {
-                if (v == -1 && lab.variants.isNotEmpty()) continue
-                val r = LabRunner(lab, field)
-                r.start(v)
-                val seen = HashMap<String, String>()
-                for (p in r.scene.parts) {
-                    val shares = field.partTypes[p.type]?.sharesSockets == true
-                    for ((pin, socket) in p.pins) {
-                        if (socket == null) continue
-                        if (!field.socketExists(lab.workspace, socket))
-                            errors.add("${p.id}.$pin is in missing socket '$socket'")
-                        else if (!shares)
-                            seen.put(socket, p.id)?.let { other ->
-                                if (other != p.id)
-                                    errors.add("Socket '$socket' holds both $other and ${p.id}")
-                            }
+    }
+
+    private fun checkStep(step: StepSpec, lab: LabSpec, field: Field, errors: MutableList<String>) {
+        val name = "Step '${step.id}'"
+        if (step.kind !in StepKind.all) errors.add("$name has unknown kind '${step.kind}'")
+        if (step.kind == StepKind.DO && step.done == null) errors.add("$name has no doneWhen")
+        if (
+            step.kind == StepKind.PREDICT &&
+                (step.options.size < 2 || step.answer !in step.options.indices)
+        )
+            errors.add("$name needs options and a valid answer")
+        if (step.kind == StepKind.PICK && step.rounds.isEmpty()) errors.add("$name has no rounds")
+        val focus = step.focus
+        val overview = lab.overview
+        if (focus != null && overview != null && !focus.within(overview))
+            errors.add("$name focus is outside the overview")
+        if (step.pointAt.isNotEmpty() && !field.socketExists(lab.workspace, step.pointAt))
+            errors.add("$name points at missing socket '${step.pointAt}'")
+    }
+
+    private fun RectMm.within(outer: RectMm) =
+        x >= outer.x - FOCUS_SLACK &&
+            y >= outer.y - FOCUS_SLACK &&
+            x + w <= outer.x + outer.w + FOCUS_SLACK &&
+            y + h <= outer.y + outer.h + FOCUS_SLACK
+
+    /** Starts the lab as [variant]: every part must sit in a real socket, one part per socket. */
+    private fun checkStart(lab: LabSpec, field: Field, variant: Int, errors: MutableList<String>) {
+        val runner = LabRunner(lab, field)
+        runner.start(variant)
+        val owners = HashMap<String, String>()
+        for (part in runner.scene.parts) {
+            val shares = field.partTypes[part.type]?.sharesSockets == true
+            for ((pin, socket) in part.pins) {
+                if (socket == null) continue
+                if (!field.socketExists(lab.workspace, socket))
+                    errors.add("${part.id}.$pin is in missing socket '$socket'")
+                else if (!shares)
+                    owners.put(socket, part.id)?.let { other ->
+                        if (other != part.id)
+                            errors.add("Socket '$socket' holds both $other and ${part.id}")
                     }
-                }
-                for (name in lab.factNames) if (name !in r.facts && !name.startsWith("probe."))
-                    errors.add("Fact '$name' is never produced")
             }
-        } catch (e: LabFormatException) {
-            errors.add(e.message ?: "Bad lab file")
         }
-        return errors
+        for (name in lab.factNames) if (name !in runner.facts && !name.startsWith("probe."))
+            errors.add("Fact '$name' is never produced")
     }
 
     /**
@@ -92,72 +113,84 @@ object LabCheck {
         variant: Int = -1,
     ): String? {
         if (lab.solution.isEmpty()) return "No solution block"
-        val r = LabRunner(lab, field, reactions)
-        r.start(variant)
+        val runner = LabRunner(lab, field, reactions)
+        runner.start(variant)
+        // A lab with variants may record one solution per variant: [{"variants": [[…], […]]}].
+        val perVariant = lab.solution.first()["variants"]
         val ops =
-            if (variant >= 0 && lab.solution.firstOrNull()?.get("variants") != null)
-                lab.solution.first()["variants"]!!.items[variant].items
+            if (variant >= 0 && perVariant != null) perVariant.items[variant].items
             else lab.solution
-        for ((n, op) in ops.withIndex()) {
-            val ok = apply(r, op)
-            if (!ok)
-                return "Solution step ${n + 1} failed: $op (at lab step ${r.stepIndex}, facts ${r.facts.filterKeys { it.endsWith("status") || it.endsWith("mA") || it.startsWith("meter") }})"
+        for ((index, op) in ops.withIndex()) {
+            if (!apply(runner, op))
+                return "Solution step ${index + 1} failed: $op " +
+                    "(at lab step ${runner.stepIndex}, facts ${keyFacts(runner)})"
         }
-        if (!r.completed)
-            return "Solution ran but the goal was not met (lab step ${r.stepIndex} of ${lab.steps.size}; facts ${r.facts.filterKeys { it.endsWith("status") || it.endsWith("mA") || it.startsWith("meter") || it.endsWith("brightness") }})"
+        if (!runner.completed)
+            return "Solution ran but the goal was not met " +
+                "(lab step ${runner.stepIndex} of ${lab.steps.size}; " +
+                "facts ${keyFacts(runner, withBrightness = true)})"
         return null
     }
 
-    private fun apply(r: LabRunner, op: JsonElement): Boolean {
+    /** The facts worth showing when a solution goes wrong. */
+    private fun keyFacts(runner: LabRunner, withBrightness: Boolean = false) =
+        runner.facts.filterKeys {
+            it.endsWith("status") ||
+                it.endsWith("mA") ||
+                it.startsWith("meter") ||
+                (withBrightness && it.endsWith("brightness"))
+        }
+
+    /** Plays one recorded solution step. Returns false when the lab refused it. */
+    private fun apply(runner: LabRunner, op: JsonElement): Boolean {
         op["place"]?.let {
-            return r.place(it.str(), op["at"].str())
+            return runner.place(it.str(), op["at"].str())
         }
         op["pin"]?.let {
-            val l = it.strings()
-            return r.setPin(l[0], l[1], l.getOrNull(2))
+            // [part, pin, socket]; no socket lifts the pin.
+            val names = it.strings()
+            return runner.setPin(names[0], names[1], names.getOrNull(2))
         }
         op["remove"]?.let {
-            return r.toTray(it.str())
+            return runner.toTray(it.str())
         }
         op["toggle"]?.let {
-            return r.act(it.str(), ActionKind.TOGGLE)
+            return runner.act(it.str(), ActionKind.TOGGLE)
         }
         op["press"]?.let {
-            return r.act(it.str(), ActionKind.PRESS, op["down"].num(1.0))
+            return runner.act(it.str(), ActionKind.PRESS, op["down"].num(1.0))
         }
         op["turn"]?.let {
-            return r.act(it.str(), ActionKind.TURN, op["to"].num())
+            return runner.act(it.str(), ActionKind.TURN, op["to"].num())
         }
         op["flip"]?.let {
-            return r.act(it.str(), ActionKind.FLIP)
+            return runner.act(it.str(), ActionKind.FLIP)
         }
         op["answer"]?.let {
-            r.answer(it.int())
+            runner.answer(it.int())
             return true
         }
         op["next"]?.let {
-            return r.next()
+            return runner.next()
         }
         op["pick"]?.let {
-            return r.pick(it.str())
+            return runner.pick(it.str())
         }
         op["tap"]?.let {
-            return r.tapSocket(it.str()) != null
+            return runner.tapSocket(it.str()) != null
         }
         op["wait"]?.let {
             var left = it.num()
             while (left > 0) {
-                r.tick(50.0)
-                left -= 50
+                runner.tick(WAIT_TICK_MS)
+                left -= WAIT_TICK_MS
             }
             return true
         }
         op["recover"]?.let {
-            val o = r.recoverOptions().getOrNull(it.int()) ?: return false
-            return r.recover(o)
+            val option = runner.recoverOptions().getOrNull(it.int()) ?: return false
+            return runner.recover(option)
         }
         return false
     }
-
-    private val KINDS = setOf("do", "say", "predict", "pick", "probe")
 }

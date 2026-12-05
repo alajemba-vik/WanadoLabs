@@ -15,171 +15,198 @@ import kotlinx.serialization.json.JsonNull
 
 /**
  * A test over facts and the scene. Lab files build these from JSON; nothing here knows any field.
+ * [slot] is the condition's own place in the runner's state map, used by the conditions that
+ * remember progress ([Seq] and [Hold]).
  */
-sealed class Cond {
-    abstract val key: Int
+sealed class Condition {
+    abstract val slot: Int
 
     class Fact(
-        override val key: Int,
+        override val slot: Int,
         val name: String,
         val isValue: String?,
         val min: Double?,
         val max: Double?,
-    ) : Cond()
+    ) : Condition()
 
-    class Placed(override val key: Int, val what: String, val at: List<String>) : Cond()
+    /** A part id or part type, plugged in fully, optionally into exactly the sockets [at]. */
+    class Placed(override val slot: Int, val what: String, val at: List<String>) : Condition()
 
-    class Removed(override val key: Int, val id: String) : Cond()
+    class Removed(override val slot: Int, val id: String) : Condition()
 
-    class Joined(override val key: Int, val a: String, val b: String) : Cond()
+    class Joined(override val slot: Int, val from: String, val to: String) : Condition()
 
-    class Event(override val key: Int, val name: String) : Cond()
+    class Event(override val slot: Int, val name: String) : Condition()
 
-    class ProbesOn(override val key: Int, val part: String, val sockets: List<String>) : Cond()
+    class ProbesOn(override val slot: Int, val part: String, val sockets: List<String>) :
+        Condition()
 
-    class All(override val key: Int, val list: List<Cond>) : Cond()
+    class All(override val slot: Int, val list: List<Condition>) : Condition()
 
-    class AnyOf(override val key: Int, val list: List<Cond>) : Cond()
+    class AnyOf(override val slot: Int, val list: List<Condition>) : Condition()
 
-    class Not(override val key: Int, val cond: Cond) : Cond()
+    class Not(override val slot: Int, val condition: Condition) : Condition()
 
     /** True once each condition has been true in order. Remembers its progress. */
-    class Seq(override val key: Int, val list: List<Cond>) : Cond()
+    class Seq(override val slot: Int, val list: List<Condition>) : Condition()
 
     /** True once the inner condition has stayed true for [ms] milliseconds. */
-    class Hold(override val key: Int, val cond: Cond, val ms: Double) : Cond()
+    class Hold(override val slot: Int, val condition: Condition, val ms: Double) : Condition()
 }
 
-class CondContext(
+/** The keyword that starts each kind of condition in a lab file, in the order they are tried. */
+enum class ConditionKeyword(val json: String) {
+    ALL("all"),
+    ANY("any"),
+    NOT("not"),
+    SEQ("seq"),
+    HOLD("hold"),
+    FACT("fact"),
+    PLACED("placed"),
+    REMOVED("removed"),
+    JOINED("joined"),
+    EVENT("event"),
+    PROBES_ON("probesOn");
+
+    companion object {
+        /** The keyword [json] starts with, or null when it is not a condition. */
+        fun of(json: JsonElement?): ConditionKeyword? = entries.firstOrNull {
+            json[it.json] != null
+        }
+    }
+}
+
+/** What a condition is evaluated against: the bench now, and the time since the last check. */
+class ConditionContext(
     val facts: Map<String, Any>,
     val scene: Scene,
     val field: Field,
     val events: Set<String>,
     val state: MutableMap<Int, Double>,
-    val dtMs: Double,
+    val elapsedMs: Double,
 )
 
-class CondParser {
-    companion object {
-        /** The keyword that starts each kind of condition in a lab file. */
-        val KEYWORDS =
-            listOf(
-                "all",
-                "any",
-                "not",
-                "seq",
-                "hold",
-                "fact",
-                "placed",
-                "removed",
-                "joined",
-                "event",
-                "probesOn",
-            )
-    }
-
-    private var next = 0
+/**
+ * Builds conditions from a lab file. One parser is used for a whole lab, so every condition gets
+ * its own state slot, and it collects the fact names the lab refers to for the lab checker.
+ */
+class ConditionParser {
+    private var nextSlot = 0
     val factNames = LinkedHashSet<String>()
 
-    fun parse(j: JsonElement?): Cond? {
-        if (j == null || j is JsonNull) return null
-        val k = next++
-        j["all"]?.let { a ->
-            return Cond.All(k, a.items.mapNotNull { parse(it) })
+    fun parse(json: JsonElement?): Condition? {
+        if (json == null || json is JsonNull) return null
+        val slot = nextSlot++
+        val keyword =
+            ConditionKeyword.of(json) ?: throw LabFormatException("Unknown condition: $json")
+        val value = json[keyword.json]
+        return when (keyword) {
+            ConditionKeyword.ALL -> Condition.All(slot, parseList(value))
+            ConditionKeyword.ANY -> Condition.AnyOf(slot, parseList(value))
+            ConditionKeyword.NOT ->
+                Condition.Not(
+                    slot,
+                    parse(value) ?: throw LabFormatException("Empty 'not' condition"),
+                )
+            ConditionKeyword.SEQ -> Condition.Seq(slot, parseList(value))
+            ConditionKeyword.HOLD ->
+                Condition.Hold(
+                    slot,
+                    parse(value) ?: throw LabFormatException("Empty 'hold' condition"),
+                    json["ms"].num(DEFAULT_HOLD_MS),
+                )
+            ConditionKeyword.FACT -> {
+                val name = value.str()
+                factNames.add(name)
+                val expected = json["is"]
+                Condition.Fact(
+                    slot,
+                    name,
+                    expected.string ?: expected.boolean?.toString(),
+                    json["min"]?.number,
+                    json["max"]?.number,
+                )
+            }
+            ConditionKeyword.PLACED -> Condition.Placed(slot, value.str(), json["at"].strings())
+            ConditionKeyword.REMOVED -> Condition.Removed(slot, value.str())
+            ConditionKeyword.JOINED -> {
+                val sockets = value.strings()
+                if (sockets.size != 2) throw LabFormatException("'joined' needs two sockets")
+                Condition.Joined(slot, sockets[0], sockets[1])
+            }
+            ConditionKeyword.EVENT -> Condition.Event(slot, value.str())
+            ConditionKeyword.PROBES_ON ->
+                Condition.ProbesOn(slot, json["part"].str(DEFAULT_PROBE_PART), value.strings())
         }
-        j["any"]?.let { a ->
-            return Cond.AnyOf(k, a.items.mapNotNull { parse(it) })
-        }
-        j["not"]?.let { n ->
-            return Cond.Not(k, parse(n) ?: throw LabFormatException("Empty 'not' condition"))
-        }
-        j["seq"]?.let { a ->
-            return Cond.Seq(k, a.items.mapNotNull { parse(it) })
-        }
-        j["hold"]?.let { h ->
-            return Cond.Hold(
-                k,
-                parse(h) ?: throw LabFormatException("Empty 'hold' condition"),
-                j["ms"].num(1000.0),
-            )
-        }
-        j["fact"]?.let { f ->
-            val name = f.str()
-            factNames.add(name)
-            val isJ = j["is"]
-            val isValue = isJ.string ?: isJ.boolean?.toString()
-            return Cond.Fact(k, name, isValue, j["min"]?.number, j["max"]?.number)
-        }
-        j["placed"]?.let { p ->
-            return Cond.Placed(k, p.str(), j["at"].strings())
-        }
-        j["removed"]?.let { r ->
-            return Cond.Removed(k, r.str())
-        }
-        j["joined"]?.let { a ->
-            val l = a.strings()
-            if (l.size != 2) throw LabFormatException("'joined' needs two sockets")
-            return Cond.Joined(k, l[0], l[1])
-        }
-        j["event"]?.let { e ->
-            return Cond.Event(k, e.str())
-        }
-        j["probesOn"]?.let { a ->
-            return Cond.ProbesOn(k, j["part"].str("meter"), a.strings())
-        }
-        throw LabFormatException("Unknown condition: $j")
+    }
+
+    private fun parseList(json: JsonElement?): List<Condition> = json.items.mapNotNull { parse(it) }
+
+    private companion object {
+        const val DEFAULT_HOLD_MS = 1000.0
+        /** The instrument whose probes a "probesOn" condition watches when the lab names none. */
+        const val DEFAULT_PROBE_PART = "meter"
     }
 }
 
-fun Cond.eval(c: CondContext): Boolean =
+fun Condition.eval(context: ConditionContext): Boolean =
     when (this) {
-        is Cond.Fact -> {
-            val v = c.facts[name]
+        is Condition.Fact -> {
+            val value = context.facts[name]
             when {
-                v == null -> false
-                isValue != null -> v.toString() == isValue
-                v is Number ->
-                    (min == null || v.toDouble() >= min) && (max == null || v.toDouble() <= max)
+                value == null -> false
+                isValue != null -> value.toString() == isValue
+                value is Number ->
+                    (min == null || value.toDouble() >= min) &&
+                        (max == null || value.toDouble() <= max)
                 else -> false
             }
         }
-        is Cond.Placed ->
-            c.scene.parts.any { p ->
-                (p.id == what || p.type == what) &&
-                    p.placed() &&
-                    (at.isEmpty() || p.pins.values.filterNotNull().toSet() == at.toSet())
+        is Condition.Placed ->
+            context.scene.parts.any { part ->
+                (part.id == what || part.type == what) &&
+                    part.placed() &&
+                    (at.isEmpty() || part.pins.values.filterNotNull().toSet() == at.toSet())
             }
-        // Off the board counts as removed, whether it went back to the tray or is lying on the
-        // bench.
-        is Cond.Removed ->
-            c.scene.part(id)?.let { it.inTray || it.pins.values.all { pin -> pin == null } } ?: true
-        is Cond.Joined -> c.field.joined(c.scene, a, b)
-        is Cond.Event -> name in c.events
-        is Cond.ProbesOn -> {
-            val p = c.scene.part(part)
-            val have = p?.pins?.values?.filterNotNull()?.map { c.field.socketGroup(it) }?.sorted()
-            val want = sockets.map { c.field.socketGroup(it) }.sorted()
-            p != null &&
-                p.allPinsSet() &&
-                have == want &&
-                (want.distinct().size > 1 || p.pins.values.filterNotNull().distinct().size > 1)
-        }
-        is Cond.All -> list.all { it.eval(c) }
-        is Cond.AnyOf -> list.any { it.eval(c) }
-        is Cond.Not -> !cond.eval(c)
-        is Cond.Seq -> {
-            var i = (c.state[key] ?: 0.0).toInt()
-            if (i < list.size && list[i].eval(c)) {
-                i++
-                c.state[key] = i.toDouble()
+        // Off the board counts as removed, whether it went back to the tray or lies on the bench.
+        is Condition.Removed ->
+            context.scene.part(id)?.let { it.inTray || it.pins.values.all { pin -> pin == null } }
+                ?: true
+        is Condition.Joined -> context.field.joined(context.scene, from, to)
+        is Condition.Event -> name in context.events
+        is Condition.ProbesOn -> probesOn(context)
+        is Condition.All -> list.all { it.eval(context) }
+        is Condition.AnyOf -> list.any { it.eval(context) }
+        is Condition.Not -> !condition.eval(context)
+        is Condition.Seq -> {
+            var reached = (context.state[slot] ?: 0.0).toInt()
+            if (reached < list.size && list[reached].eval(context)) {
+                reached++
+                context.state[slot] = reached.toDouble()
             }
-            i >= list.size
+            reached >= list.size
         }
-        is Cond.Hold -> {
-            val t = if (cond.eval(c)) (c.state[key] ?: 0.0) + c.dtMs else 0.0
-            c.state[key] = t
-            t >= ms
+        is Condition.Hold -> {
+            val heldMs =
+                if (condition.eval(context)) (context.state[slot] ?: 0.0) + context.elapsedMs
+                else 0.0
+            context.state[slot] = heldMs
+            heldMs >= ms
         }
     }
+
+/**
+ * Every probe of the part sits in the wanted strips. When the wanted sockets are all in one strip,
+ * the probes must still be in different holes.
+ */
+private fun Condition.ProbesOn.probesOn(context: ConditionContext): Boolean {
+    val probe = context.scene.part(part) ?: return false
+    val sockets = probe.pins.values.filterNotNull()
+    val have = sockets.map { context.field.socketGroup(it) }.sorted()
+    val want = this.sockets.map { context.field.socketGroup(it) }.sorted()
+    return probe.allPinsSet() &&
+        have == want &&
+        (want.distinct().size > 1 || sockets.distinct().size > 1)
+}
 
 class LabFormatException(message: String) : Exception(message)

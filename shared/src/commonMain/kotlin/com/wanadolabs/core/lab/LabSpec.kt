@@ -13,6 +13,23 @@ import com.wanadolabs.core.scene.RectMm
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 
+/** The kinds of step a lab file may use, as written in its "kind" field. */
+object StepKind {
+    /** Change something on the bench until [StepSpec.done] holds. */
+    const val DO = "do"
+    /** Read, then continue. */
+    const val SAY = "say"
+    /** Answer a question before seeing what happens. */
+    const val PREDICT = "predict"
+    /** Choose something on the bench or the reference card, in rounds. */
+    const val PICK = "pick"
+    /** Tap holes to find out which are live. */
+    const val PROBE = "probe"
+
+    val all = setOf(DO, SAY, PREDICT, PICK, PROBE)
+}
+
+/** One round of a pick step: what to ask, which answers count and what to say to a wrong one. */
 class PickRound(
     val say: String,
     val correct: List<String>,
@@ -22,13 +39,13 @@ class PickRound(
 
 class StepSpec(
     val id: String,
-    /** do, say, predict, pick or probe. */
+    /** One of [StepKind]. */
     val kind: String,
     val label: String,
     val say: String,
     val focus: RectMm?,
     val pointAt: String,
-    val done: Cond?,
+    val done: Condition?,
     val options: List<String>,
     val answer: Int,
     val why: String,
@@ -44,10 +61,13 @@ class StepSpec(
     val checks: List<String>,
 )
 
+/** A button offered after the event [after], putting the part [replace] back as it began. */
 class Recover(val after: String, val button: String, val replace: String)
 
+/** Another version of a lab: [parts] added to it and the parts named in [remove] taken out. */
 class Variant(val name: String, val parts: List<JsonElement>, val remove: List<String>)
 
+/** The reading shown above the bench: a part [type], the fact it shows and its label. */
 class Instrument(val type: String, val fact: String, val label: String)
 
 class LabSpec(
@@ -64,7 +84,7 @@ class LabSpec(
     val tray: List<JsonElement>,
     val steps: List<StepSpec>,
     val goalLabel: String,
-    val goal: Cond?,
+    val goal: Condition?,
     val goalSay: String,
     val overview: RectMm?,
     val reactions: Map<String, String>,
@@ -83,84 +103,84 @@ class LabSpec(
     val raw: JsonElement,
 )
 
-fun rectOf(j: JsonElement?): RectMm? =
-    if (j == null || j is JsonNull) null
-    else RectMm(j["x"].num(), j["y"].num(), j["w"].num(), j["h"].num())
+/** A rectangle in millimetres written as {"x", "y", "w", "h"}; null when absent. */
+fun rectOf(json: JsonElement?): RectMm? =
+    if (json == null || json is JsonNull) null
+    else RectMm(json["x"].num(), json["y"].num(), json["w"].num(), json["h"].num())
 
+/** Reads a lab file. Throws [LabFormatException] for a lab with no id or a broken condition. */
 fun parseLab(text: String): LabSpec {
-    val j = parseJson(text)
-    val cp = CondParser()
-    val steps =
-        j["steps"]?.items.orEmpty().mapIndexed { i, s ->
-            StepSpec(
-                id = s["id"].str("step$i"),
-                kind = s["kind"].str("do"),
-                label = s["label"].str(""),
-                say = s["say"].str(s["ask"].str("")),
-                focus = rectOf(s["focus"]),
-                pointAt = s["pointAt"].str(""),
-                done = cp.parse(s["doneWhen"]),
-                options = s["options"].strings(),
-                answer = s["answer"].int(-1),
-                why = s["why"].str(""),
-                rounds =
-                    s["rounds"]?.items.orEmpty().map { r ->
-                        PickRound(
-                            r["say"].str(),
-                            r["correct"].strings(),
-                            r["wrong"].str(""),
-                            r["highlight"].str(""),
-                        )
-                    },
-                needLive = s["need"]?.get("live").int(0),
-                needDead = s["need"]?.get("dead").int(0),
-                filter = s["filter"].str(""),
-                chip = s["chip"].str(""),
-                namesOn = s["names"].bool(false),
-                hints = s["hints"].strings(),
-                checks = s["checks"].strings(),
-            )
-        }
-    val goalJ = j["goal"]
+    val json = parseJson(text)
+    val conditions = ConditionParser()
+    val steps = json["steps"].items.mapIndexed { index, step -> parseStep(step, index, conditions) }
+    val goal = json["goal"]
     // A goal is either a condition itself ({"label": …, "all": […]}) or wraps one in "when".
-    val goalCondJ = goalJ?.let { g ->
-        if (CondParser.KEYWORDS.any { g[it] != null }) g else g["when"]
-    }
+    val goalCondition = goal?.let { if (ConditionKeyword.of(it) != null) it else it["when"] }
     return LabSpec(
-        id = j["id"].str().ifEmpty { throw LabFormatException("Lab has no id") },
-        field = j["field"].str(),
-        project = j["project"].str(),
-        order = j["order"].int(),
-        title = j["title"].str(),
-        activity = j["activity"].str("build"),
-        learned = j["learned"].str(),
-        workspace = j["workspace"]?.get("type").str(),
+        id = json["id"].str().ifEmpty { throw LabFormatException("Lab has no id") },
+        field = json["field"].str(),
+        project = json["project"].str(),
+        order = json["order"].int(),
+        title = json["title"].str(),
+        activity = json["activity"].str("build"),
+        learned = json["learned"].str(),
+        workspace = json["workspace"]?.get("type").str(),
         instrument =
-            j["instrument"]?.let {
+            json["instrument"]?.let {
                 Instrument(it["type"].str(), it["fact"].str(), it["label"].str(""))
             },
-        preplaced = j["preplaced"]?.items.orEmpty(),
-        tray = j["tray"]?.items.orEmpty(),
+        preplaced = json["preplaced"].items,
+        tray = json["tray"].items,
         steps = steps,
-        goalLabel = goalJ?.get("label").str("Goal"),
-        goal = cp.parse(goalCondJ),
-        goalSay = goalJ?.get("say").str(""),
-        overview = rectOf(j["overview"]),
-        reactions = j["reactions"].members.mapValues { it.value.str() },
+        goalLabel = goal?.get("label").str("Goal"),
+        goal = conditions.parse(goalCondition),
+        goalSay = goal?.get("say").str(""),
+        overview = rectOf(json["overview"]),
+        reactions = json["reactions"].members.mapValues { it.value.str() },
         recover =
-            j["recover"]?.items.orEmpty().map {
+            json["recover"].items.map {
                 Recover(it["after"].str(), it["button"].str(), it["replace"].str())
             },
         variants =
-            j["variants"]?.items.orEmpty().map {
-                Variant(it["name"].str(), it["parts"]?.items.orEmpty(), it["remove"].strings())
+            json["variants"].items.map {
+                Variant(it["name"].str(), it["parts"].items, it["remove"].strings())
             },
-        hints = j["hints"].strings(),
-        whatIf = j["whatIf"].str(""),
-        card = j["card"],
-        hideValues = j["hideValues"].bool(false),
-        solution = j["solution"]?.items.orEmpty(),
-        factNames = cp.factNames,
-        raw = j,
+        hints = json["hints"].strings(),
+        whatIf = json["whatIf"].str(""),
+        card = json["card"],
+        hideValues = json["hideValues"].bool(false),
+        solution = json["solution"].items,
+        factNames = conditions.factNames,
+        raw = json,
     )
 }
+
+private fun parseStep(step: JsonElement, index: Int, conditions: ConditionParser) =
+    StepSpec(
+        id = step["id"].str("step$index"),
+        kind = step["kind"].str(StepKind.DO),
+        label = step["label"].str(""),
+        say = step["say"].str(step["ask"].str("")),
+        focus = rectOf(step["focus"]),
+        pointAt = step["pointAt"].str(""),
+        done = conditions.parse(step["doneWhen"]),
+        options = step["options"].strings(),
+        answer = step["answer"].int(-1),
+        why = step["why"].str(""),
+        rounds =
+            step["rounds"].items.map { round ->
+                PickRound(
+                    round["say"].str(),
+                    round["correct"].strings(),
+                    round["wrong"].str(""),
+                    round["highlight"].str(""),
+                )
+            },
+        needLive = step["need"]?.get("live").int(0),
+        needDead = step["need"]?.get("dead").int(0),
+        filter = step["filter"].str(""),
+        chip = step["chip"].str(""),
+        namesOn = step["names"].bool(false),
+        hints = step["hints"].strings(),
+        checks = step["checks"].strings(),
+    )
