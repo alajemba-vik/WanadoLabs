@@ -1,11 +1,12 @@
 package com.wanadolabs.navigation
 
+import com.wanadolabs.data.model.USER_LAB_PREFIX
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
  * Every place in the app. Routes are type-safe; the serial names are what the web build shows in the
- * address bar after the #, so a lab can be bookmarked or shared as …/#lab/elec-p1-05.
+ * address bar after the #, so a lab can be bookmarked or shared as …/#lab/electronics-p1-05.
  */
 @Serializable
 sealed interface NavDestinations {
@@ -21,7 +22,17 @@ sealed interface NavDestinations {
 
     /** A lab on the bench; [labId] is a catalog id, or a person's own lab with the user-lab prefix. */
     @Serializable @SerialName("lab")
-    data class Lab(val labId: String) : NavDestinations
+    data class Lab(val labId: String) : NavDestinations {
+        companion object {
+            /** How a lab reads in the address bar: electronics/p1/05 becomes electronics-p1-05. */
+            fun address(labId: String): String =
+                if (labId.startsWith(USER_LAB_PREFIX)) labId else labId.replace('/', '-')
+
+            /** The lab id behind an [address], or the id itself when it already is one. */
+            fun idFromAddress(address: String): String =
+                if (address.startsWith(USER_LAB_PREFIX) || '/' in address) address else address.replace('-', '/')
+        }
+    }
 
     @Serializable @SerialName("studio")
     data object Studio : NavDestinations

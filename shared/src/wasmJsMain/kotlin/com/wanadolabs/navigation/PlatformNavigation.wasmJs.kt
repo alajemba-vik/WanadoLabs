@@ -1,9 +1,50 @@
 package com.wanadolabs.navigation
 
 import androidx.navigation.ExperimentalBrowserHistoryApi
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.bindToBrowserNavigation
+import androidx.navigation.toRoute
+import kotlinx.browser.window
+import org.w3c.dom.PopStateEvent
+import org.w3c.dom.events.Event
 
-/** The address bar shows the page after the #, and the browser's back and forward buttons move through the app. */
+/**
+ * The address bar shows the page after the #, such as #lab/electronics-p1-05, and the browser's back and forward
+ * buttons move through the app. Because the addresses are our own, opening one (a shared link, a reload, or an
+ * address typed by hand) is handled here; the library handles back and forward.
+ */
 @OptIn(ExperimentalBrowserHistoryApi::class)
-actual suspend fun NavController.bindToPlatformNavigation() = bindToBrowserNavigation()
+actual suspend fun NavController.bindToPlatformNavigation() {
+    openAddressBar()
+    val typedByHand: (Event) -> Unit = { event -> if ((event as PopStateEvent).state == null) openAddressBar() }
+    window.addEventListener("popstate", typedByHand)
+    try {
+        bindToBrowserNavigation { "#" + address(it) }
+    } finally {
+        window.removeEventListener("popstate", typedByHand)
+    }
+}
+
+/** Goes to the page named in the address bar, if it names one the app has. */
+private fun NavController.openAddressBar() {
+    val route = decodeURIComponent(window.location.hash.substringAfter('#', ""))
+    if (route.isNotEmpty()) runCatching { navigate(route) }
+}
+
+/** A readable address for each page that opens the same page when shared. */
+private fun address(entry: NavBackStackEntry): String {
+    val destination = entry.destination
+    return when {
+        destination.hasRoute<NavDestinations.Lab>() ->
+            "lab/" + NavDestinations.Lab.address(entry.toRoute<NavDestinations.Lab>().labId)
+        destination.hasRoute<NavDestinations.Workshop>() ->
+            "workshop/" + entry.toRoute<NavDestinations.Workshop>().fieldId
+        destination.hasRoute<NavDestinations.Profile>() ->
+            entry.toRoute<NavDestinations.Profile>().mode.let { if (it.isEmpty()) "profile" else "profile?mode=$it" }
+        else -> destination.route.orEmpty()
+    }
+}
+
+private external fun decodeURIComponent(encoded: String): String

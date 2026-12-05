@@ -13,7 +13,8 @@ fun NavGraphBuilder.labGraph(navController: NavController) {
     composable<NavDestinations.Lab> { entry ->
         val route = entry.toRoute<NavDestinations.Lab>()
         LabScreen(
-            labId = route.labId,
+            // A shared link carries the lab's address form (electronics-p1-05); turn it back into its id.
+            labId = NavDestinations.Lab.idFromAddress(route.labId),
             onBack = {
                 // Opened from a shared link there may be nothing beneath the lab: go home instead of closing.
                 if (!navController.popBackStack()) navController.navigate(NavDestinations.Home)
