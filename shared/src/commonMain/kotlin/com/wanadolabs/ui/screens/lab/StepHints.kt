@@ -15,9 +15,10 @@ class StepHints internal constructor(private val runner: LabRunner) {
         private set
 
     /** The hint showing; null until one is asked for. */
-    var text by mutableStateOf<CoachMessage?>(null)
+    var shown by mutableStateOf<CoachMessage?>(null)
         private set
 
+    /** How many hints the learner has taken on this step, of [count]. */
     val used: Int
         get() = runner.hintsUsedForCurrentStep()
 
@@ -29,16 +30,16 @@ class StepHints internal constructor(private val runner: LabRunner) {
 
     internal fun toggle() {
         open = !open
-        if (open && text == null) text = runner.takeHint()
+        if (open && shown == null) shown = runner.takeHint()
     }
 
     internal fun another() {
-        if (open && hasAnother) text = runner.takeHint()
+        if (open && hasAnother) shown = runner.takeHint()
     }
 
     /** Closes them for a new step. */
     internal fun reset() {
-        text = null
+        shown = null
         open = false
     }
 }

@@ -52,7 +52,8 @@ import wanadolabs.shared.generated.resources.readout_smaller
 
 /*
  * How the learner arranges the panels over the bench: moving them, resizing them, and bringing the
- * one they touch to the front. Shared by the guide card, the reading and the parts organiser.
+ * one they touch to the front. Shared by the guide card and the reading; the parts organiser is
+ * drawn, moved and resized by the bench itself.
  */
 
 /**
@@ -123,7 +124,7 @@ internal fun Modifier.movable(
     val home = remember { mutableStateOf(Rect.Zero) }
     val room = remember { mutableStateOf(Rect.Zero) }
     val current = rememberUpdatedState(shift)
-    val set = rememberUpdatedState(onShift)
+    val shiftTo = rememberUpdatedState(onShift)
     val insets = WindowInsets.safeDrawing
     val density = LocalDensity.current
     val margin = with(density) { Space.sm.toPx() }
@@ -169,14 +170,14 @@ internal fun Modifier.movable(
             ) { change, delta ->
                 change.consume()
                 at = clamp(at + delta)
-                set.value(at)
+                shiftTo.value(at)
             }
         }
         .semantics {
             customActions =
                 listOf(
                     CustomAccessibilityAction(resetLabel) {
-                        set.value(Offset.Zero)
+                        shiftTo.value(Offset.Zero)
                         end.value()
                         true
                     }

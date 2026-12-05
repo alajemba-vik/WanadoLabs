@@ -60,8 +60,9 @@ import wanadolabs.shared.generated.resources.readout_simulated
 
 /**
  * The reading strip over the bench: the instrument's name, its value and a status line, tucked to
- * one row until tapped open to show its gauge. It is drawn bigger by [scale]; [onScale] (while the
- * workspace is being arranged) lets the learner resize it from its corner.
+ * one row until tapped open to show its gauge. It is drawn bigger by [scale]. [onScale] is set only
+ * while the workspace is being arranged: the strip shows its outline and lets the learner resize it
+ * from its corner, saving when the gesture ends.
  */
 @Composable
 internal fun InstrumentReadout(
@@ -70,8 +71,7 @@ internal fun InstrumentReadout(
     completed: Boolean,
     modifier: Modifier = Modifier,
     scale: Float = 1f,
-    onScale: ((Float, Boolean) -> Unit)? = null,
-    arranging: Boolean = false,
+    onScale: ((scale: Float, save: Boolean) -> Unit)? = null,
 ) {
     // Made bigger by drawing everything inside at a larger density, so it is laid out (and kept on
     // screen) at its real size.
@@ -79,7 +79,7 @@ internal fun InstrumentReadout(
     CompositionLocalProvider(
         LocalDensity provides Density(outer.density * scale, outer.fontScale)
     ) {
-        ReadoutBody(instrument, facts, completed, modifier, scale, onScale, arranging)
+        ReadoutBody(instrument, facts, completed, modifier, scale, onScale)
     }
 }
 
@@ -90,8 +90,7 @@ private fun ReadoutBody(
     completed: Boolean,
     modifier: Modifier,
     scale: Float,
-    onScale: ((Float, Boolean) -> Unit)?,
-    arranging: Boolean,
+    onScale: ((scale: Float, save: Boolean) -> Unit)?,
 ) {
     val reading = reading(instrument, facts, completed)
     var tucked by remember(instrument) { mutableStateOf(true) }
@@ -106,7 +105,7 @@ private fun ReadoutBody(
             .clip(shape)
             .background(Ink.night)
             .then(
-                if (arranging) Modifier.arrangeOutline(shape)
+                if (onScale != null) Modifier.arrangeOutline(shape)
                 else Modifier.border(Border.hairline, Ink.nightLine, shape)
             )
             .padding(Space.xs),
@@ -212,7 +211,7 @@ private fun ReadoutDetail(
     reading: Readout,
     scale: Float,
     casingWidth: Int,
-    onScale: ((Float, Boolean) -> Unit)?,
+    onScale: ((scale: Float, save: Boolean) -> Unit)?,
 ) {
     val currentScale = rememberUpdatedState(scale)
     Box(Modifier.fillMaxWidth()) {

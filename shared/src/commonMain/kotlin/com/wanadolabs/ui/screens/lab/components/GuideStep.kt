@@ -129,7 +129,7 @@ private fun CurrentStep(
         AnswerChoices(ui.options, ui.chosen, ui.answer) { index -> session.answer(ui.step, index) }
     }
     Feedback(session, ui, text)
-    val hint = session.hints.text?.words().orEmpty()
+    val hint = session.hints.shown?.words().orEmpty()
     if (session.hints.open && hint.isNotEmpty())
         Callout(
             hint,

@@ -328,7 +328,6 @@ private fun LabTools(
                     },
                 session.workspace.readoutScale,
                 onScale = session.workspace::scaleReadout.takeIf { session.arranging },
-                arranging = session.arranging,
             )
         }
         // These float over the bench, not on a card: full width would cover the circuit.

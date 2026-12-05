@@ -52,17 +52,17 @@ internal fun RotateHint(
 ) {
     val prefs = koinInject<PreferencesManager>()
     var pending by remember { mutableStateOf(prefs.getString(ROTATE_HINT_KEY) != SEEN) }
-    fun done() {
+    fun dismiss() {
         pending = false
         prefs.putString(ROTATE_HINT_KEY, SEEN)
     }
     // Turning the phone is the hint working: no need to show it again.
-    LaunchedEffect(rotated) { if (rotated && pending) done() }
+    LaunchedEffect(rotated) { if (rotated && pending) dismiss() }
     val visible = pending && show
     LaunchedEffect(visible) {
         if (visible) {
             delay(SHOWN_FOR)
-            done()
+            dismiss()
         }
     }
     AnimatedVisibility(
@@ -79,7 +79,7 @@ internal fun RotateHint(
                     role = Role.Button,
                     onClickLabel = stringResource(Res.string.rotate_dismiss),
                 ) {
-                    done()
+                    dismiss()
                 }
                 .padding(horizontal = Space.lg, vertical = Space.sm),
             verticalAlignment = Alignment.CenterVertically,
