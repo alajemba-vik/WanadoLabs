@@ -108,7 +108,7 @@ private val MARKER_HALF = 8.dp
 
 /** "4 of 12 labs complete" and the percentage above a [WorkshopProgress] bar. */
 @Composable
-fun BenchProgress(
+fun LabCompletion(
     done: Int,
     total: Int,
     modifier: Modifier = Modifier,

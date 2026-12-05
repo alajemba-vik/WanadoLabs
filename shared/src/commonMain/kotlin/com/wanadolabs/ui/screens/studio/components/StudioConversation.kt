@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.WorkshopInfo
-import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
@@ -43,15 +42,7 @@ import wanadolabs.shared.generated.resources.studio_create
 import wanadolabs.shared.generated.resources.studio_example_body
 import wanadolabs.shared.generated.resources.studio_example_button
 import wanadolabs.shared.generated.resources.studio_example_title
-import wanadolabs.shared.generated.resources.studio_hint_electronics
-import wanadolabs.shared.generated.resources.studio_hint_hardware
 import wanadolabs.shared.generated.resources.studio_hint_refine
-import wanadolabs.shared.generated.resources.studio_idea_electronics_1
-import wanadolabs.shared.generated.resources.studio_idea_electronics_2
-import wanadolabs.shared.generated.resources.studio_idea_electronics_3
-import wanadolabs.shared.generated.resources.studio_idea_hardware_1
-import wanadolabs.shared.generated.resources.studio_idea_hardware_2
-import wanadolabs.shared.generated.resources.studio_idea_hardware_3
 import wanadolabs.shared.generated.resources.studio_refine
 import wanadolabs.shared.generated.resources.studio_what_build
 import wanadolabs.shared.generated.resources.studio_working
@@ -67,7 +58,7 @@ fun StudioConversation(session: StudioSession, workshops: List<WorkshopInfo>) {
     val scope = rememberCoroutineScope()
     val refining = session.lab != null
     val fresh = !refining && session.messages.isEmpty()
-    val prompts = promptsFor(session.fieldId)
+    val look = WorkshopLook.forField(session.fieldId)
     PaddedCard(tint = Ink.brandLight) {
         Txt(
             stringResource(
@@ -94,14 +85,14 @@ fun StudioConversation(session: StudioSession, workshops: List<WorkshopInfo>) {
         if (session.busy) WorkingLine(session)
         RequestInput(
             session,
-            if (refining) Res.string.studio_hint_refine else prompts.hint,
+            if (refining) Res.string.studio_hint_refine else look.studioHint,
         )
         if (fresh)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                prompts.ideas.forEach { id ->
+                look.studioIdeas.forEach { id ->
                     val idea = stringResource(id)
                     Chip(idea, false, { session.request = idea })
                 }
@@ -171,33 +162,6 @@ private const val WIDE_LINES = 5
 private const val PHONE_LINES = 3
 
 private val WORKING_PUFF = 40.dp
-
-/** What the request box suggests for one workshop: an example request and three ideas. */
-private class WorkshopPrompts(val hint: StringResource, val ideas: List<StringResource>)
-
-private val HARDWARE_PROMPTS =
-    WorkshopPrompts(
-        Res.string.studio_hint_hardware,
-        listOf(
-            Res.string.studio_idea_hardware_1,
-            Res.string.studio_idea_hardware_2,
-            Res.string.studio_idea_hardware_3,
-        ),
-    )
-
-private val ELECTRONICS_PROMPTS =
-    WorkshopPrompts(
-        Res.string.studio_hint_electronics,
-        listOf(
-            Res.string.studio_idea_electronics_1,
-            Res.string.studio_idea_electronics_2,
-            Res.string.studio_idea_electronics_3,
-        ),
-    )
-
-/** The prompts for the workshop [fieldId]; Electronics' for any workshop without its own. */
-private fun promptsFor(fieldId: String): WorkshopPrompts =
-    if (fieldId == HardwareField.ID) HARDWARE_PROMPTS else ELECTRONICS_PROMPTS
 
 /** The recorded example: what it is, and the button that plays it. */
 @Composable

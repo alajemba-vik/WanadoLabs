@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Words shared across the app (actions, progress), then the lab's options and Settings. The other
-  screens' words are in strings_screens.xml, Lab Studio's in strings_studio.xml and the lab's own in
+  Words shared across the app (actions, progress), then the lab's options. The other screens'
+  words (Settings among them) are in strings_screens.xml, Lab Studio's in strings_studio.xml and the lab's own in
   strings_lab.xml. Lab content (steps, hints, part descriptions) comes from the lab packs.
 -->
 <resources>
@@ -38,25 +38,4 @@
     <string name="camera_zoom_out">Zoom out</string>
     <string name="camera_fit_bench">Fit bench</string>
     <string name="camera_current_step">Current step</string>
-
-    <!-- Settings -->
-    <string name="settings_title">Settings</string>
-    <string name="settings_group_guidance">Guidance</string>
-    <string name="settings_puff">Show Puff-Puff</string>
-    <string name="settings_puff_detail">Your lab guide explains each step.</string>
-    <string name="settings_walkthroughs">Introduce new controls</string>
-    <string name="settings_walkthroughs_detail">Puff-Puff shows a control the first time it appears.</string>
-    <string name="settings_group_bench">Lab bench</string>
-    <string name="settings_label_components_detail">Names like “LED” or “Resistor” on the bench.</string>
-    <string name="settings_haptics">Haptic feedback</string>
-    <string name="settings_haptics_detail">Feel connections and dial clicks.</string>
-    <string name="settings_group_accessibility">Accessibility</string>
-    <string name="settings_reduce_motion">Reduce motion</string>
-    <string name="settings_reduce_motion_detail">Still illustrations and simpler transitions.</string>
-    <string name="settings_group_account">Account</string>
-    <string name="settings_signed_in">Signed in</string>
-    <string name="settings_sign_out">Sign out</string>
-    <string name="settings_about_title">About WanadoLabs</string>
-    <string name="settings_about_body">A pocket workshop for learning electronics and PC building by doing: real parts, real mistakes, nothing to buy or break.</string>
-    <string name="settings_built_with">Built once with Kotlin Multiplatform and Compose Multiplatform. The same app runs on Android, iOS and the web.</string>
 </resources>

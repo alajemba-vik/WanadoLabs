@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.ui.components.ElectronicsHero
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.Glyph
@@ -53,16 +52,14 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
     val workshop = next.workshop
     val lab = next.lab
     val look = WorkshopLook.forField(workshop.id)
-    val electronics = workshop.id == ElectronicsField.ID
-    // The approved Electronics hero is a lilac studio scene. Workshop colours still distinguish the
-    // catalogue cards below it, but should not turn this primary discovery moment honey-coloured.
-    val heroTint = if (electronics) Ink.brandLight else look.tint
+    // Workshop colours distinguish the catalogue cards below; the hero takes its own tint.
+    val heroTint = look.heroTint
     val open = { onOpenLab(lab.id) }
     val eyebrow =
         stringResource(Res.string.home_next_lab, twoDigits(lab.order), stringResource(look.title))
     val blurb = next.chapter?.let { it.blurb.ifBlank { it.title } }.orEmpty()
     val art: @Composable (Modifier) -> Unit = { modifier ->
-        if (electronics) ElectronicsHero(modifier)
+        if (look.heroScene) ElectronicsHero(modifier)
         else PoweredWorkshopArt(look.powered, lab.id, modifier)
     }
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {

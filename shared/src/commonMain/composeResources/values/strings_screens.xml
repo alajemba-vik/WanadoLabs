@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The words of the screens around the labs: Home, a workshop's page, Profile, Lab Studio, the
-  welcome and the splash, plus the shared tiles and controls they are built from. Keys start with
+  The words of the screens around the labs: Home, a workshop's page, Profile, Settings, Lab Studio,
+  the welcome and the splash, plus the shared tiles and controls they are built from. Keys start with
   where the words appear. Shared actions (Back, Close, Skip) live in strings.xml.
 -->
 <resources>
@@ -39,8 +39,8 @@
     <string name="sidebar_profile">Profile</string>
 
     <!-- Workshops and their pictures -->
-    <string name="artwork_electronics">Electronics</string>
-    <string name="artwork_computer">Build a PC</string>
+    <string name="workshop_electronics">Electronics</string>
+    <string name="workshop_hardware">Build a PC</string>
     <string name="artwork_hero_description">Illustration of a breadboard, resistor, LED and battery</string>
 
     <!-- Puff-Puff -->
@@ -133,6 +133,27 @@
     <string name="home_invite_title">Your ideas, ready to experiment.</string>
     <string name="home_invite_body">Create a lab in Studio. Sign in to save it across devices.</string>
     <string name="home_open_studio">Open Lab Studio</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_group_guidance">Guidance</string>
+    <string name="settings_puff">Show Puff-Puff</string>
+    <string name="settings_puff_detail">Your lab guide explains each step.</string>
+    <string name="settings_walkthroughs">Introduce new controls</string>
+    <string name="settings_walkthroughs_detail">Puff-Puff shows a control the first time it appears.</string>
+    <string name="settings_group_bench">Lab bench</string>
+    <string name="settings_label_components_detail">Names like “LED” or “Resistor” on the bench.</string>
+    <string name="settings_haptics">Haptic feedback</string>
+    <string name="settings_haptics_detail">Feel connections and dial clicks.</string>
+    <string name="settings_group_accessibility">Accessibility</string>
+    <string name="settings_reduce_motion">Reduce motion</string>
+    <string name="settings_reduce_motion_detail">Still illustrations and simpler transitions.</string>
+    <string name="settings_group_account">Account</string>
+    <string name="settings_signed_in">Signed in</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_about_title">About WanadoLabs</string>
+    <string name="settings_about_body">A pocket workshop for learning electronics and PC building by doing: real parts, real mistakes, nothing to buy or break.</string>
+    <string name="settings_built_with">Built once with Kotlin Multiplatform and Compose Multiplatform. The same app runs on Android, iOS and the web.</string>
 
     <!-- The splash -->
     <string name="splash_offline_title">Connect once to download your first labs</string>

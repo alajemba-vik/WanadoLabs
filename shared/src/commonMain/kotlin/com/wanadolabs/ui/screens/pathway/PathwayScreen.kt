@@ -15,10 +15,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.WorkshopInfo
-import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.ChapterSection
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.HairlineDivider
+import com.wanadolabs.ui.components.LabCompletion
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.PaddedCard
@@ -129,7 +129,7 @@ private fun WorkshopOverview(
         )
         // The page title already names the workshop, so the card leads with what you do in it.
         Txt(workshop.blurb, Type.body, Ink.ink2)
-        BenchProgress(done, workshop.labs.size, Modifier.fillMaxWidth())
+        LabCompletion(done, workshop.labs.size, Modifier.fillMaxWidth())
         // The next lab sits in the same card below a hairline, not in a second card nested inside.
         if (next != null) {
             HairlineDivider(start = 0.dp)

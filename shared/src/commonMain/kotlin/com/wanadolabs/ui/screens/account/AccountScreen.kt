@@ -5,7 +5,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -49,7 +48,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
-import kotlin.time.Duration
+import com.wanadolabs.ui.theme.tweenOver
 import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -155,12 +154,12 @@ private fun AccountForms(
                     SizeTransform { _, _ -> snap() }
                 )
             else
-                ((fadeIn(millisTween(FORM_FADE_IN, delay = FORM_FADE_IN_DELAY)) +
+                ((fadeIn(tweenOver(FORM_FADE_IN, delay = FORM_FADE_IN_DELAY)) +
                         scaleIn(
-                            millisTween(FORM_RESIZE),
+                            tweenOver(FORM_RESIZE),
                             initialScale = FORM_START_SCALE,
-                        )) togetherWith fadeOut(millisTween(FORM_FADE_OUT)))
-                    .using(SizeTransform(clip = false) { _, _ -> millisTween(FORM_RESIZE) })
+                        )) togetherWith fadeOut(tweenOver(FORM_FADE_OUT)))
+                    .using(SizeTransform(clip = false) { _, _ -> tweenOver(FORM_RESIZE) })
         },
         label = "account-form",
     ) { shown ->
@@ -183,10 +182,6 @@ private val FORM_FADE_IN_DELAY = 60.milliseconds
 private val FORM_FADE_OUT = 90.milliseconds
 private val FORM_RESIZE = 200.milliseconds
 private const val FORM_START_SCALE = .98f
-
-/** Compose's tween, which counts in whole milliseconds. */
-private fun <T> millisTween(duration: Duration, delay: Duration = Duration.ZERO) =
-    tween<T>(duration.inWholeMilliseconds.toInt(), delayMillis = delay.inWholeMilliseconds.toInt())
 
 /** Profile is narrower than a form page: one card wide. */
 private val PROFILE_WIDTH = 600.dp

@@ -36,8 +36,11 @@ object Motion : KoinComponent {
  * A tween over [duration] that always plays, for an animation that already shows its still version
  * some other way when motion is reduced (it is not composed, or it snaps to its end).
  */
-fun <T> tweenOver(duration: Duration, easing: Easing = FastOutSlowInEasing): TweenSpec<T> =
-    composeTween(duration.millis, easing = easing)
+fun <T> tweenOver(
+    duration: Duration,
+    easing: Easing = FastOutSlowInEasing,
+    delay: Duration = Duration.ZERO,
+): TweenSpec<T> = composeTween(duration.millis, delay.millis, easing)
 
 /** Compose's animation specs count whole milliseconds. */
 private val Duration.millis: Int

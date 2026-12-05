@@ -59,6 +59,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import com.wanadolabs.ui.theme.tweenOver
 import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -184,10 +185,10 @@ private fun pageChange(forward: Boolean): ContentTransform {
     val slide = spring<IntOffset>(dampingRatio = SLIDE_DAMPING, stiffness = SLIDE_STIFFNESS)
     val enter =
         slideInHorizontally(slide) { if (forward) it / SLIDE_SHARE else -it / SLIDE_SHARE } +
-            fadeIn(Motion.tween(PAGE_FADE_IN))
+            fadeIn(tweenOver(PAGE_FADE_IN))
     val exit =
         slideOutHorizontally(slide) { if (forward) -it / SLIDE_SHARE else it / SLIDE_SHARE } +
-            fadeOut(Motion.tween(PAGE_FADE_OUT))
+            fadeOut(tweenOver(PAGE_FADE_OUT))
     return enter togetherWith exit
 }
 

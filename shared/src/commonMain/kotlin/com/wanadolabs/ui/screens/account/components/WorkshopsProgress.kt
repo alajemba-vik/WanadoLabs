@@ -19,11 +19,11 @@ import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
-import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.ExpandableHeader
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.HairlineDivider
+import com.wanadolabs.ui.components.LabCompletion
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopLook
@@ -95,7 +95,7 @@ private fun WorkshopRow(workshop: WorkshopInfo, progress: LabProgress) {
                 )
                 GlyphIcon(Glyph.Star, STAR, Ink.glowDark)
             }
-            BenchProgress(progress.doneIn(labs), labs.size, Modifier.fillMaxWidth())
+            LabCompletion(progress.doneIn(labs), labs.size, Modifier.fillMaxWidth())
         }
     }
 }

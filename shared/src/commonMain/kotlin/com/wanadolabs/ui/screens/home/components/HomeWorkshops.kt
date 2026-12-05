@@ -28,9 +28,9 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.ui.components.ArtThumb
-import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
+import com.wanadolabs.ui.components.LabCompletion
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.PoweredWorkshopArt
 import com.wanadolabs.ui.components.Txt
@@ -187,7 +187,7 @@ private fun WorkshopShowcase(
                 }
                 Txt(workshop.blurb, Type.body, Ink.ink2)
                 Txt(workshopSize(workshop), Type.caption, Ink.muted)
-                BenchProgress(
+                LabCompletion(
                     done,
                     workshop.labs.size,
                     Modifier.fillMaxWidth().padding(top = Space.xs),
@@ -290,7 +290,7 @@ private fun WorkshopTile(
                 // Progress earns space on every device. It gives the catalogue a useful visual
                 // rhythm and means the learner does not have to parse a fraction to feel progress.
                 if (!LocalExpanded.current) Txt(workshopSize(workshop), Type.caption, Ink.ink2)
-                BenchProgress(
+                LabCompletion(
                     done,
                     workshop.labs.size,
                     Modifier.fillMaxWidth().padding(top = Space.xs),
