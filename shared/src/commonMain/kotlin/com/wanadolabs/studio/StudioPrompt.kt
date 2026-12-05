@@ -34,12 +34,10 @@ object StudioPrompt {
         // sample value.
         val facts = HashMap<String, MutableSet<String>>()
         for ((_, spec) in examples) {
-            val variants =
-                if (spec.variants.isEmpty()) listOf(-1) else spec.variants.indices.toList()
             // A variant whose start fails adds no samples; the checker reports it if it matters.
-            for (variant in variants) runCatching {
+            for (version in spec.versions) runCatching {
                 val runner = LabRunner(spec, field)
-                runner.start(variant)
+                runner.start(version)
                 for ((fact, value) in runner.facts) facts
                     .getOrPut(fact.replace(PART_ID, "<id>.")) { LinkedHashSet() }
                     .let { if (it.size < SAMPLES_PER_FACT) it.add(value.toString()) }

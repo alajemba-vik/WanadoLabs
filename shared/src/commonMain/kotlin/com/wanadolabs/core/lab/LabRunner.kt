@@ -10,7 +10,6 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
-import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.serialization.json.JsonElement
 
@@ -59,9 +58,6 @@ class LabRunner(
 
     /** A prediction stays visible with its feedback until the learner deliberately continues. */
     var predictionAnswered = false
-        private set
-
-    var variantName = ""
         private set
 
     /** Events since the screen last looked ("led1.burned", "lab.completed"); it clears them. */
@@ -138,19 +134,15 @@ class LabRunner(
                     (if (destroyed == 0) 1 else 0) +
                     (if (hintsUsed == 0 && predictWrong == 0) 1 else 0)
 
-    /** Sets the lab up from the start, as [variant] (-1 for none; random by default). */
-    fun start(
-        variant: Int = if (lab.variants.isEmpty()) -1 else Random.nextInt(lab.variants.size)
-    ) {
+    /**
+     * Sets the lab up from the start, as [version], one of [LabSpec.versions] (random by default).
+     */
+    fun start(version: Variant = lab.versions.random()) {
         reset()
         lab.preplaced.forEach { addPart(it, inTray = false) }
         lab.tray.forEach { addPart(it, inTray = true) }
-        val chosen = lab.variants.getOrNull(variant)
-        variantName = chosen?.name ?: ""
-        if (chosen != null) {
-            scene.parts.removeAll { it.id in chosen.remove }
-            chosen.parts.forEach { addPart(it, it[PartSpecKey.TRAY]?.boolean == true) }
-        }
+        scene.parts.removeAll { it.id in version.remove }
+        version.parts.forEach { addPart(it, it[PartSpecKey.TRAY]?.boolean == true) }
         for (part in scene.parts) initial[part.id] = part.copy()
         update(Duration.ZERO)
         coach.watch(facts)

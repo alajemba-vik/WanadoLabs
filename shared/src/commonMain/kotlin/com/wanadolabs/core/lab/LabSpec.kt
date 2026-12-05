@@ -87,8 +87,16 @@ class StepSpec(
 /** A button offered after the event [after], putting the part [replace] back as it began. */
 class Recover(val after: String, val button: String, val replace: String)
 
-/** Another version of a lab: [parts] added to it and the parts named in [remove] taken out. */
-class Variant(val name: String, val parts: List<JsonElement>, val remove: List<String>)
+/**
+ * Another version of a lab: [parts] added to it and the parts named in [remove] taken out.
+ * [solution] is the recorded play-through that completes this version.
+ */
+class Variant(
+    val name: String,
+    val parts: List<JsonElement>,
+    val remove: List<String>,
+    val solution: List<JsonElement>,
+)
 
 /** The reading shown above the bench: a part [type], the fact it shows and its label. */
 class Instrument(val type: String, val fact: String, val label: String)
@@ -121,7 +129,15 @@ class LabSpec(
     val factNames: Set<String>,
     /** Whether the bench reveals which holes are joined once the lab is done. */
     val showNetsOnDone: Boolean,
-)
+) {
+    /**
+     * The versions the lab is played as: each of its [variants], or, for a lab without any, the lab
+     * as written (a version that adds and removes nothing).
+     */
+    val versions: List<Variant> = variants.ifEmpty {
+        listOf(Variant(name = "", parts = emptyList(), remove = emptyList(), solution = solution))
+    }
+}
 
 /** A rectangle in millimetres written as {"x", "y", "w", "h"}; null when absent. */
 fun rectOf(json: JsonElement?): RectMm? =
@@ -139,6 +155,9 @@ fun parseLab(text: String): LabSpec {
     val goal = json[LabFileKey.GOAL]
     // A goal is either a condition itself ({"label": …, "all": […]}) or wraps one in "when".
     val goalCondition = goal?.let { if (ConditionKeyword.of(it) != null) it else it["when"] }
+    val solution = json[LabFileKey.SOLUTION].items
+    // A lab with variants may record one solution per variant: [{"variants": [[…], […]]}].
+    val perVariant = solution.firstOrNull()?.get(LabFileKey.VARIANTS)?.items
     return LabSpec(
         id = json[LabFileKey.ID].str().ifEmpty { throw LabFormatException("Lab has no id") },
         field = json[LabFileKey.FIELD].str(),
@@ -165,14 +184,19 @@ fun parseLab(text: String): LabSpec {
                 Recover(it["after"].str(), it["button"].str(), it["replace"].str())
             },
         variants =
-            json[LabFileKey.VARIANTS].items.map {
-                Variant(it["name"].str(), it["parts"].items, it["remove"].strings())
+            json[LabFileKey.VARIANTS].items.mapIndexed { index, variant ->
+                Variant(
+                    variant["name"].str(),
+                    variant["parts"].items,
+                    variant["remove"].strings(),
+                    if (perVariant == null) solution else perVariant.getOrNull(index).items,
+                )
             },
         hints = json[LabFileKey.HINTS].strings(),
         whatIf = json[LabFileKey.WHAT_IF].str(""),
         card = json[LabFileKey.CARD],
         hideValues = json[LabFileKey.HIDE_VALUES].bool(false),
-        solution = json[LabFileKey.SOLUTION].items,
+        solution = solution,
         factNames = conditions.factNames,
         showNetsOnDone = json[LabFileKey.SHOW_NETS_ON_DONE].bool(false),
     )

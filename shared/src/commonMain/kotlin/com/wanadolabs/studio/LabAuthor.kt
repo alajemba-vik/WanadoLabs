@@ -157,17 +157,17 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
             try {
                 problems.addAll(LabCheck.validate(spec, field))
                 if (problems.isEmpty()) {
-                    val variants =
-                        if (spec.variants.isEmpty()) listOf(-1) else spec.variants.indices.toList()
-                    for (variant in variants) LabCheck.runSolution(
+                    for (version in spec.versions) LabCheck.runSolution(
                             spec,
                             field,
                             emptyMap(),
-                            variant,
+                            version,
                         )
                         ?.let { problem ->
-                            val name = spec.variants.getOrNull(variant)?.name
-                            problems.add(if (name != null) "Variant '$name': $problem" else problem)
+                            problems.add(
+                                if (spec.variants.isEmpty()) problem
+                                else "Variant '${version.name}': $problem"
+                            )
                         }
                 }
             } catch (error: Exception) {

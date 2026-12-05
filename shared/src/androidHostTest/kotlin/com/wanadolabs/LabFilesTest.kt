@@ -68,10 +68,10 @@ class LabFilesTest {
             val lab = parseLab(labFile.readText())
             val field = fields.getValue(lab.field)
             val labReactions = reactions(lab.field)
-            val variants = if (lab.variants.isEmpty()) listOf(-1) else lab.variants.indices.toList()
-            for (variant in variants) LabCheck.runSolution(lab, field, labReactions, variant)?.let {
-                problems.add("${lab.id} variant $variant: $it")
-            }
+            for (version in lab.versions) LabCheck.runSolution(lab, field, labReactions, version)
+                ?.let {
+                    problems.add("${lab.id} variant '${version.name}': $it")
+                }
         }
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }

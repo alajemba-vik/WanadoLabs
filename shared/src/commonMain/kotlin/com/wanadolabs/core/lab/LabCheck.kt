@@ -5,7 +5,6 @@ import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartSpecKey
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.int
-import com.wanadolabs.core.json.items
 import com.wanadolabs.core.json.num
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.strings
@@ -35,9 +34,7 @@ object LabCheck {
         for (step in lab.steps) checkStep(step, lab, field, errors)
         if (errors.isNotEmpty()) return errors
         try {
-            // A lab with variants is always played as one of them, so only those are checked.
-            val variants = if (lab.variants.isEmpty()) listOf(-1) else lab.variants.indices.toList()
-            for (variant in variants) checkStart(lab, field, variant, errors)
+            for (version in lab.versions) checkStart(lab, field, version, errors)
         } catch (error: LabFormatException) {
             errors.add(error.message ?: "Bad lab file")
         }
@@ -83,10 +80,15 @@ object LabCheck {
             x + w <= outer.x + outer.w + FOCUS_SLACK &&
             y + h <= outer.y + outer.h + FOCUS_SLACK
 
-    /** Starts the lab as [variant]: every part must sit in a real socket, one part per socket. */
-    private fun checkStart(lab: LabSpec, field: Field, variant: Int, errors: MutableList<String>) {
+    /** Starts the lab as [version]: every part must sit in a real socket, one part per socket. */
+    private fun checkStart(
+        lab: LabSpec,
+        field: Field,
+        version: Variant,
+        errors: MutableList<String>,
+    ) {
         val runner = LabRunner(lab, field)
-        runner.start(variant)
+        runner.start(version)
         val owners = HashMap<String, String>()
         for (part in runner.scene.parts) {
             val shares = field.partTypes[part.type]?.sharesSockets == true
@@ -106,24 +108,19 @@ object LabCheck {
     }
 
     /**
-     * Replays the lab's solution block. Returns null on success or a description of what went
-     * wrong.
+     * Replays the recorded solution of one of the lab's [versions][LabSpec.versions]. Returns null
+     * on success or a description of what went wrong.
      */
     fun runSolution(
         lab: LabSpec,
         field: Field,
         reactions: Map<String, String> = emptyMap(),
-        variant: Int = -1,
+        version: Variant = lab.versions.first(),
     ): String? {
-        if (lab.solution.isEmpty()) return "No solution block"
+        if (version.solution.isEmpty()) return "No solution block"
         val runner = LabRunner(lab, field, reactions)
-        runner.start(variant)
-        // A lab with variants may record one solution per variant: [{"variants": [[…], […]]}].
-        val perVariant = lab.solution.first()[LabFileKey.VARIANTS]
-        val ops =
-            if (variant >= 0 && perVariant != null) perVariant.items[variant].items
-            else lab.solution
-        for ((index, op) in ops.withIndex()) {
+        runner.start(version)
+        for ((index, op) in version.solution.withIndex()) {
             if (!apply(runner, op))
                 return "Solution step ${index + 1} failed: $op " +
                     "(at lab step ${runner.stepIndex}, facts ${keyFacts(runner)})"
