@@ -115,7 +115,7 @@ fun HomeScreen(
                     Glyph.Profile,
                     { onOpenProfile("") },
                     modifier = Modifier.border(Border.hairline, Ink.line, CircleShape),
-                    fill = Ink.paper2,
+                    fill = Ink.surfaceMuted,
                 )
             }
         next?.let { (field, lab) ->
@@ -307,7 +307,7 @@ private fun FeaturedBuild(
 
 @Composable
 private fun UpAfterThis(lab: LabInfo, onClick: () -> Unit) {
-    WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.paper2) {
+    WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.surfaceMuted) {
         Row(
             Modifier.fillMaxWidth()
                 .clickable(
@@ -326,13 +326,13 @@ private fun UpAfterThis(lab: LabInfo, onClick: () -> Unit) {
                     .background(Ink.brandLight),
                 contentAlignment = Alignment.Center,
             ) {
-                Txt(lab.order.toString().padStart(2, '0'), Type.label, Ink.forest)
+                Txt(lab.order.toString().padStart(2, '0'), Type.label, Ink.brand)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 Txt("UP NEXT · LAB ${lab.order.toString().padStart(2, '0')}", Type.label, Ink.muted)
                 Txt(lab.title, Type.bodyStrong)
             }
-            GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.forest)
+            GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.brand)
         }
     }
 }
@@ -351,7 +351,7 @@ private fun FeaturedCopy(
             Txt(
                 "NEXT LAB · ${lab.order.toString().padStart(2, '0')}  /  ${BenchLook.forField(field.id).nameForDisplay.uppercase()}",
                 Type.label,
-                Ink.forest,
+                Ink.brand,
             )
         Txt(lab.title, Type.displayXl.copy(lineHeight = 38.sp, letterSpacing = (-0.02).em))
         if (project != null) {
@@ -406,7 +406,7 @@ private fun WorkshopShowcase(field: FieldInfo, done: Int, modifier: Modifier, on
     val lift by
         animateFloatAsState(
             if (!Motion.reduced && (hovered || focused)) 1f else 0f,
-            tween(if (Motion.reduced) 0 else 165),
+            Motion.tween(165),
         )
     WorkshopCard(modifier) {
         Column(
@@ -442,7 +442,7 @@ private fun WorkshopShowcase(field: FieldInfo, done: Int, modifier: Modifier, on
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Txt(look.nameForDisplay, Type.displayLg, modifier = Modifier.weight(1f))
-                    GlyphIcon(Glyph.ChevronRight, 22.dp, Ink.forest)
+                    GlyphIcon(Glyph.ChevronRight, 22.dp, Ink.brand)
                 }
                 Txt(field.blurb, Type.body, Ink.ink2)
                 Txt(
@@ -478,7 +478,7 @@ private fun WorkshopCompactCard(
     val lift by
         animateFloatAsState(
             if (!Motion.reduced && (hovered || focused)) 1f else 0f,
-            tween(if (Motion.reduced) 0 else 165),
+            Motion.tween(165),
         )
     WorkshopCard(modifier.graphicsLayer { translationY = -2.dp.toPx() * lift }, tint = look.tint) {
         Column(
@@ -503,7 +503,7 @@ private fun WorkshopCompactCard(
                 horizontalArrangement = Arrangement.spacedBy(Space.xxs),
             ) {
                 Txt(look.nameForDisplay, Type.title, modifier = Modifier.weight(1f))
-                GlyphIcon(Glyph.ChevronRight, 16.dp, Ink.forest)
+                GlyphIcon(Glyph.ChevronRight, 16.dp, Ink.brand)
             }
             Txt(
                 "${field.projects.size} chapters · ${field.labs.size} labs",
@@ -518,7 +518,7 @@ private fun WorkshopCompactCard(
             Txt(
                 if (done > 0) "$done of ${field.labs.size} complete" else "Explore labs",
                 Type.caption,
-                if (done > 0) Ink.forest else Ink.mintDark,
+                if (done > 0) Ink.brand else Ink.mintDark,
             )
         }
     }
@@ -540,7 +540,7 @@ private fun BenchTile(field: FieldInfo, done: Int, modifier: Modifier, onClick: 
                 hovered || focused -> 1f
                 else -> 0f
             },
-            tween(if (still) 0 else 165),
+            Motion.tween(165),
         )
     WorkshopCard(modifier) {
         Row(
@@ -592,7 +592,7 @@ private fun BenchTile(field: FieldInfo, done: Int, modifier: Modifier, onClick: 
                     Modifier.fillMaxWidth().padding(top = Space.xs),
                 )
             }
-            GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.forest)
+            GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.brand)
         }
     }
 }

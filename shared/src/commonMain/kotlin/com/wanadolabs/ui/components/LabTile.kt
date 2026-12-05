@@ -76,7 +76,7 @@ fun LabTile(
     val lift by
         animateFloatAsState(
             if (!Motion.reduced && (hovered || focused)) 1f else 0f,
-            tween(if (Motion.reduced) 0 else 150),
+            Motion.tween(150),
         )
     val shape = RoundedCornerShape(Dim.radiusCard)
     Column(
@@ -84,10 +84,10 @@ fun LabTile(
             .heightIn(min = 132.dp)
             .graphicsLayer { translationY = -2.dp.toPx() * lift }
             .clip(shape)
-            .background(if (isNext) Ink.brandLight.copy(alpha = .6f) else Ink.surface)
+            .background(if (isNext) Ink.selectedFill else Ink.surface)
             .border(
                 if (isNext) Border.outline else Border.hairline,
-                if (isNext) Ink.forest.copy(alpha = .5f) else Ink.line.copy(alpha = .72f),
+                if (isNext) Ink.selectedLine else Ink.cardLine,
                 shape,
             )
             .clickable(
@@ -109,16 +109,16 @@ fun LabTile(
             Txt(
                 activityName(lab.activity).uppercase(),
                 Type.label,
-                if (isNext) Ink.forest else Ink.muted,
+                if (isNext) Ink.brand else Ink.muted,
                 Modifier.weight(1f),
             )
-            GlyphIcon(Glyph.ChevronRight, 16.dp, if (isNext) Ink.forest else Ink.muted)
+            GlyphIcon(Glyph.ChevronRight, 16.dp, if (isNext) Ink.brand else Ink.muted)
         }
         Txt(lab.title, Type.bodyStrong, maxLines = 2)
         Spacer(Modifier.weight(1f, fill = false))
         when {
             stars > 0 -> StarRow(stars, 16.dp)
-            isNext -> Txt("Up next", Type.caption, Ink.forest)
+            isNext -> Txt("Up next", Type.caption, Ink.brand)
             else -> Box(Modifier.height(16.dp))
         }
     }
@@ -134,7 +134,7 @@ fun LabNode(order: Int, done: Boolean, isNext: Boolean, size: Dp = 30.dp) {
             .clip(CircleShape)
             .background(
                 when {
-                    done -> Ink.forest
+                    done -> Ink.brand
                     isNext -> Ink.glow
                     else -> Ink.canvasWarm
                 }
@@ -147,7 +147,7 @@ fun LabNode(order: Int, done: Boolean, isNext: Boolean, size: Dp = 30.dp) {
         contentAlignment = Alignment.Center,
     ) {
         if (done) GlyphIcon(Glyph.Check, size * .48f, Ink.paper)
-        else Txt(order.toString(), Type.label, if (isNext) Ink.forestEdge else Ink.muted)
+        else Txt(order.toString(), Type.label, if (isNext) Ink.brandDark else Ink.muted)
     }
 }
 

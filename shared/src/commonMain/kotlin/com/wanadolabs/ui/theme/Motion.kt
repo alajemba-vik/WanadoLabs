@@ -1,5 +1,9 @@
 package com.wanadolabs.ui.theme
 
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.tween as composeTween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,12 +16,17 @@ import org.koin.core.component.inject
  * screens switch without sliding, and Puff-Puff uses still poses.
  */
 object Motion : KoinComponent {
+    private const val PREF_KEY = "settings.reduce-motion"
     private val prefs: PreferencesManager by inject()
-    var reduced by mutableStateOf(prefs.getString("settings.reduce-motion") == "1")
+    var reduced by mutableStateOf(prefs.getString(PREF_KEY) == "1")
         private set
 
     fun reduce(on: Boolean) {
         reduced = on
-        prefs.putString("settings.reduce-motion", if (on) "1" else "0")
+        prefs.putString(PREF_KEY, if (on) "1" else "0")
     }
+
+    /** A tween that becomes instant when motion is reduced: every animation's still version. */
+    fun <T> tween(durationMillis: Int, easing: Easing = FastOutSlowInEasing): TweenSpec<T> =
+        composeTween(if (reduced) 0 else durationMillis, easing = easing)
 }

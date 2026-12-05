@@ -129,7 +129,7 @@ private fun AiCard(session: StudioSession) {
                 Txt(
                     if (s.ready) "Change" else "Set up",
                     Type.bodyStrong,
-                    Ink.forest,
+                    Ink.brand,
                     Modifier.padding(Space.sm),
                 )
             }
@@ -144,7 +144,7 @@ private fun AiCard(session: StudioSession) {
             Txt(
                 "Close",
                 Type.bodyStrong,
-                Ink.forest,
+                Ink.brand,
                 Modifier.clip(RoundedCornerShape(Dim.radiusSm))
                     .clickable {
                         session.editingSettings = false
@@ -514,7 +514,7 @@ private fun ResultCard(
                                         .background(Ink.goodLight),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Txt("${i + 1}", Type.label, Ink.forest)
+                                    Txt("${i + 1}", Type.label, Ink.brand)
                                 }
                                 Txt(title, Type.bodyStrong)
                                 Txt(detail, Type.caption, Ink.ink2)
@@ -725,7 +725,7 @@ private fun Link(text: String, danger: Boolean = false, onClick: () -> Unit) =
     Txt(
         text,
         Type.caption,
-        if (danger) Ink.bad else Ink.forest,
+        if (danger) Ink.bad else Ink.brand,
         Modifier.clip(RoundedCornerShape(Dim.radiusSm))
             .clickable(onClick = onClick)
             .heightIn(min = Dim.touch)

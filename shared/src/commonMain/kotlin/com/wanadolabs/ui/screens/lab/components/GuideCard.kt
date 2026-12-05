@@ -206,7 +206,7 @@ internal fun GuideCard(
                                 else -> "Step ${viewed + 1}"
                             },
                             Type.bodyStrong,
-                            Ink.forest,
+                            Ink.brand,
                             Modifier.weight(1f),
                             maxLines = 1,
                         )
@@ -340,7 +340,7 @@ internal fun GuideCard(
                                 when (kind) {
                                     "good" ->
                                         Triple(
-                                            Ink.forest,
+                                            Ink.brand,
                                             Ink.goodLight.copy(alpha = .42f),
                                             Ink.mintDark.copy(alpha = .45f),
                                         )
@@ -382,7 +382,7 @@ internal fun GuideCard(
                                     Type.label,
                                     Ink.glowDark,
                                 )
-                                Txt(model.hintText, Type.caption, Ink.forest)
+                                Txt(model.hintText, Type.caption, Ink.brand)
                             }
                         }
                         // The lab's "what if" is an invitation, so it is labelled as one rather
@@ -400,7 +400,7 @@ internal fun GuideCard(
                                     .padding(Space.sm),
                                 verticalArrangement = Arrangement.spacedBy(Space.xxs),
                             ) {
-                                Txt("TRY THIS", Type.label, Ink.forest)
+                                Txt("TRY THIS", Type.label, Ink.brand)
                                 Txt(tryThis, Type.caption, Ink.ink)
                             }
                         if (ui.completed && ui.tidyLeft >= 0) TidyUp(ui.tidyLeft)
@@ -493,13 +493,13 @@ internal fun TidyUp(left: Int) {
         GlyphIcon(
             if (done) Glyph.Check else Glyph.Wrench,
             18.dp,
-            if (done) Ink.forest else Ink.glowDark,
+            if (done) Ink.brand else Ink.glowDark,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
             Txt(
                 if (done) "BENCH TIDY" else "TIDY UP",
                 Type.label,
-                if (done) Ink.forest else Ink.glowDark,
+                if (done) Ink.brand else Ink.glowDark,
             )
             Txt(
                 if (done) "Every part is back in its drawer."
@@ -606,18 +606,18 @@ internal fun AnswerChoice(
             Modifier.size(22.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(Ink.canvasWarm),
             contentAlignment = Alignment.Center,
         ) {
-            Txt(('A'.code + index).toChar().toString(), Type.label, Ink.forest)
+            Txt(('A'.code + index).toChar().toString(), Type.label, Ink.brand)
         }
         Txt(
             label,
             Type.caption,
-            if (wrongPick) Ink.brandDark else if (right) Ink.forest else Ink.ink,
+            if (wrongPick) Ink.brandDark else if (right) Ink.brand else Ink.ink,
             Modifier.weight(1f),
             maxLines = 2,
         )
-        if (right && index == chosen) Txt("Yours", Type.label, Ink.forest)
+        if (right && index == chosen) Txt("Yours", Type.label, Ink.brand)
         else if (wrongPick) Txt("Yours", Type.label, Ink.brandDark)
-        else if (right) Txt("Answer", Type.label, Ink.forest)
+        else if (right) Txt("Answer", Type.label, Ink.brand)
     }
 }
 
@@ -670,7 +670,7 @@ internal fun CheckProgress(checks: List<String>, tested: Set<String>, live: Set<
                     Txt(
                         if (powered) "power" else "no power",
                         Type.label,
-                        if (powered) Ink.forest else Ink.ink2,
+                        if (powered) Ink.brand else Ink.ink2,
                         maxLines = 1,
                     )
             }
@@ -679,7 +679,7 @@ internal fun CheckProgress(checks: List<String>, tested: Set<String>, live: Set<
 }
 
 /**
- * A quiet text button in the guide: forest text, with room around it so the press highlight has a
+ * A quiet text button in the guide: brand text, with room around it so the press highlight has a
  * shape.
  */
 @Composable
@@ -703,7 +703,7 @@ internal fun GuideAction(
             label,
             Type.bodyStrong.copy(fontSize = Type.caption.fontSize),
             when {
-                emphasized -> Ink.forest
+                emphasized -> Ink.brand
                 choice -> Ink.ink
                 else -> Ink.electricDark
             },

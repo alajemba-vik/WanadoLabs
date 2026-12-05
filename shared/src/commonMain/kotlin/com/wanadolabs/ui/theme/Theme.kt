@@ -14,61 +14,68 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Colour tokens. Roles, so every screen uses them the same way:
- * - Page background: `paper`. Cards and rows: `surface` with a `line` hairline. Quiet fills:
- *   `canvasWarm`, `paper2`.
+ * - Page background: `paper`. Cards and rows: `surface` with a `cardLine` hairline. Quiet fills:
+ *   `canvasWarm`, `surfaceMuted`.
  * - Primary action: `apricot` face, `apricotDark` lower edge. Destructive action: `brandDark`.
+ * - Interactive ink (links, icons, secondary buttons): `brand`.
  * - Text: `ink`, then `ink2` for secondary, `muted` for captions and labels.
- * - Accents with a meaning: `glow`/`star` progress and reward, `electricDark` tools and hints,
- *   `goodLight` success, `bad` danger.
- * - Selected, current and up next: `brandLight`. Never `goodLight`, which says "done".
+ * - Accents with a meaning: `glow` progress and reward, `electricDark` tools and hints, `goodLight`
+ *   success, `bad` danger.
+ * - Selected, current and up next: `selectedFill` with a `selectedLine` edge. Never `goodLight`,
+ *   which says "done".
  * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for Build a PC.
  */
 object Ink {
     // Living Science: a quiet paper field lets the lilac objects, amber glass and mint casings do
     // the expressive work. These roles are shared by every platform rather than recolouring one
     // page.
-    val brand = Color(0xFF6547A8) // plum accent
+    val brand = Color(0xFF6547A8) // plum accent and primary interactive ink
     val brandLight = Color(0xFFE5D6F7)
     val brandDark = Color(0xFF4A347C)
-    val electric = Color(0xFF8A6BC2) // technical moments without a competing blue system
-    val electricDark = Color(0xFF5B4389)
-    val forest = Color(0xFF6547A8) // retained role name: primary interactive ink
-    val forestEdge = Color(0xFF4A347C)
+    val electricDark = Color(0xFF5B4389) // technical moments: tools, hints, documentation links
     val lcd = Color(0xFFF5F0C8) // backlit instrument display
-    val glow = Color(0xFFFFC477) // warm illumination and progress
+    val glow = Color(0xFFFFC477) // warm illumination, progress and reward
     val glowDark = Color(0xFFC98D51)
     val mint = Color(0xFF8ECAB4)
     val mintDark = Color(0xFF3C7364)
-    val mintLight =
-        Color(
-            0xFFDDEFEA
-        ) // Build a PC's workshop tint, cooler than goodLight so it never reads as "done"
-    val apricot = Color(0xFFFFC477)
-    val apricotDark = Color(0xFFC98D51)
+    // Build a PC's workshop tint, cooler than goodLight so it never reads as "done".
+    val mintLight = Color(0xFFDDEFEA)
+    val apricot = glow // the primary button's face
+    val apricotDark = glowDark
     val pop = Color(0xFFE78BA8)
     val ink = Color(0xFF30254B)
     val ink2 = Color(0xFF514561)
-    val night = Color(0xFF30254B) // physical lab chrome remains purposefully dark
+    val night = ink // physical lab chrome remains purposefully dark
     val nightRaised = Color(0xFF494060)
     val nightLine = Color(0xFF7C728C)
-    val handle =
-        Color(0xFF9589A6) // drag handles and resize grips: findable, but quieter than any action
-    val canvas = Color(0xFFFAF8F4)
+    // Drag handles and resize grips: findable, but quieter than any action.
+    val handle = Color(0xFF9589A6)
     val canvasWarm = Color(0xFFFFE6C1)
     val surface = Color(0xFFFFFDFA)
     val surfaceMuted = Color(0xFFF0E9F5)
     val surfaceLine = Color(0xFFD9CBEA)
-    val navy = Color(0xFF40375E)
     val muted = Color(0xFF62596F)
     val line = Color(0xFFE1DCE6)
-    val paper2 = Color(0xFFF0E9F5)
     val paper = Color(0xFFFAF8F4)
     val good = Color(0xFF5B9B7B)
     val goodLight = Color(0xFFDAEEE4)
-    val warn = Color(0xFFF0A95A)
     val bad = Color(0xFFC65D68)
     val badLight = Color(0xFFF9CCD1)
-    val star = Color(0xFFFFC477)
+
+    // Semantic tints, so the same idea always has the same strength.
+    /** The hairline around a card. */
+    val cardLine = line.copy(alpha = .72f)
+    /** A hairline between rows inside a card or group. */
+    val divider = line.copy(alpha = .65f)
+    /** Fill and edge of whatever is selected, current or up next. */
+    val selectedFill = brandLight.copy(alpha = .6f)
+    val selectedLine = brand.copy(alpha = .45f)
+    /** The outline of a secondary button. */
+    val quietLine = brand.copy(alpha = .55f)
+    /** The red, green and blue channels of an RGB LED in the reading. */
+    val channelRed = Color(0xFF9A383D)
+    val channelGreen = Color(0xFF28664B)
+    val channelBlue = Color(0xFF355693)
 }
 
 /**
@@ -167,16 +174,6 @@ object Type {
                 letterSpacing = 0.1.em,
             )
 
-    val reading
-        get() =
-            TextStyle(
-                fontFamily = Fonts.readout,
-                fontSize = 36.sp,
-                lineHeight = 38.sp,
-                fontWeight = FontWeight.Bold,
-                fontFeatureSettings = "tnum",
-            )
-
     /**
      * Any number that changes or sits in a column (lab numbers, XP, stars, counts): equal-width
      * digits.
@@ -245,6 +242,8 @@ object Border {
     /** How far the darker lower edge of a PushButton shows beneath its face. */
     val buttonEdge = 4.dp
     val buttonPress = 3.dp
+    /** The ring around a focused or invalid input and a keyboard-focused control. */
+    val focus = 2.dp
 }
 
 object Dim {
@@ -265,6 +264,10 @@ object Dim {
      * than SPEC.md's 42dp.
      */
     val iconButton = 48.dp
+    /** Icon sizes: inline with a caption, in a row or button, and the tinted tile behind one. */
+    val iconSm = 16.dp
+    val icon = 20.dp
+    val iconTile = 30.dp
 }
 
 /**

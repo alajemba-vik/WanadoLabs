@@ -342,7 +342,7 @@ private fun TopBar(index: Int, onSkip: () -> Unit) {
             Txt(
                 "Skip",
                 Type.bodyStrong,
-                Ink.forest,
+                Ink.brand,
                 Modifier.clip(RoundedCornerShape(Dim.radiusSm))
                     .clickable(
                         role = Role.Button,

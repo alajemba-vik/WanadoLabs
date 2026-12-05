@@ -86,7 +86,7 @@ private fun PuffSprite(pose: PuffPose, modifier: Modifier, tint: ColorFilter? = 
                 scaleY = pop.value
                 transformOrigin = TransformOrigin(.5f, .85f)
             },
-            animationSpec = tween(if (Motion.reduced) 0 else 180),
+            animationSpec = Motion.tween(180),
             label = "Puff face",
         ) { shown ->
             val painter =

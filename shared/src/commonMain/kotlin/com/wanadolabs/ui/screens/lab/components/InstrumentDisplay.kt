@@ -329,7 +329,7 @@ private fun RgbChannels(instrument: Instrument, facts: Map<String, Any>, modifie
             val fraction by
                 animateFloatAsState(
                     (current / 20).toFloat().coerceIn(0f, 1f),
-                    tween(if (Motion.reduced) 0 else 185),
+                    Motion.tween(185),
                 )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -366,7 +366,7 @@ private fun CurrentRange(current: Double, modifier: Modifier) {
     val position by
         animateFloatAsState(
             sqrt((current / 80).coerceIn(0.0, 1.0)).toFloat(),
-            tween(if (Motion.reduced) 0 else 185),
+            Motion.tween(185),
         )
     // Off, low, the safe 10 to 20 mA band, high, too much: the same bands Puff-Puff talks about.
     BoxWithConstraints(modifier.height(14.dp)) {
@@ -437,7 +437,7 @@ private fun dialFor(instrument: Instrument): DialScale? =
 private fun PcDial(scale: DialScale, value: Double, modifier: Modifier = Modifier) {
     fun angleOf(v: Double) =
         180f + 180f * ((v - scale.min) / (scale.max - scale.min)).coerceIn(0.0, 1.0).toFloat()
-    val needle by animateFloatAsState(angleOf(value), tween(if (Motion.reduced) 0 else 420))
+    val needle by animateFloatAsState(angleOf(value), Motion.tween(420))
     androidx.compose.foundation.Canvas(modifier.size(width = 64.dp, height = 38.dp)) {
         val stroke = 6.dp.toPx()
         val r = size.width / 2f - stroke / 2f

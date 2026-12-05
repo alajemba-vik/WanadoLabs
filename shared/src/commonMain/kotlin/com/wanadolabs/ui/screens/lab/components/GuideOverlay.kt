@@ -403,7 +403,7 @@ internal fun PuffBubble(
             if (showMascot) Mascot(pose, PUFF_TUCKED)
             else
                 Box(Modifier.graphicsLayer { alpha = discAlpha() }) {
-                    GlyphIcon(Glyph.ChevronDown, 22.dp, Ink.forest, rotation = 180f)
+                    GlyphIcon(Glyph.ChevronDown, 22.dp, Ink.brand, rotation = 180f)
                 }
         }
         if (unread)

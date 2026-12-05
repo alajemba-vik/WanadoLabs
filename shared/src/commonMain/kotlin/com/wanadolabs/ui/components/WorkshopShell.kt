@@ -113,7 +113,7 @@ private fun SidebarGlyph(glyph: Glyph, tint: androidx.compose.ui.graphics.Color)
         Modifier.size(36.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(tint),
         contentAlignment = Alignment.Center,
     ) {
-        GlyphIcon(glyph, 19.dp, Ink.forest)
+        GlyphIcon(glyph, 19.dp, Ink.brand)
     }
 }
 
@@ -133,13 +133,13 @@ private fun SidebarItem(
             .clip(shape)
             .background(
                 when {
-                    selected -> Ink.brandLight.copy(alpha = .6f)
+                    selected -> Ink.selectedFill
                     hovered -> Ink.canvasWarm
                     else -> Ink.paper
                 }
             )
             .then(
-                if (selected) Modifier.border(Border.outline, Ink.forest.copy(alpha = .35f), shape)
+                if (selected) Modifier.border(Border.outline, Ink.brand.copy(alpha = .35f), shape)
                 else Modifier
             )
             .clickable(interaction, null, role = Role.Tab, onClick = onClick)
@@ -149,7 +149,7 @@ private fun SidebarItem(
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { icon() }
-        Txt(label, Type.bodyStrong, if (selected) Ink.forest else Ink.ink2)
+        Txt(label, Type.bodyStrong, if (selected) Ink.brand else Ink.ink2)
     }
 }
 

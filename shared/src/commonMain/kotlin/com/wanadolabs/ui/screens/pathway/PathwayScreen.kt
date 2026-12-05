@@ -151,7 +151,7 @@ private fun BenchOverview(
             if (next != null) {
                 Box(Modifier.fillMaxWidth().height(Border.hairline).background(Ink.line))
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    Txt("NEXT LAB", Type.label, Ink.forest)
+                    Txt("NEXT LAB", Type.label, Ink.brand)
                     Txt(next.title, Type.title)
                     WorkshopAction(
                         if (done == 0) "Start lab" else "Start lab ${next.order}",
@@ -188,7 +188,7 @@ private fun ChapterSection(
             Txt(
                 if (done == 0) "${labs.size} labs" else "$done of ${labs.size} done",
                 Type.caption,
-                if (done == labs.size) Ink.forest else Ink.ink2,
+                if (done == labs.size) Ink.brand else Ink.ink2,
             )
         }
         LabGrid(labs, progress, nextLabId, onOpenLab)
@@ -208,9 +208,7 @@ private fun ChapterCard(
 ) {
     val labs = chapter.labs.sortedBy { it.order }
     val done = progress.doneIn(labs)
-    WorkshopCard(
-        Modifier.fillMaxWidth().animateContentSize(tween(if (Motion.reduced) 0 else 200))
-    ) {
+    WorkshopCard(Modifier.fillMaxWidth().animateContentSize(Motion.tween(200))) {
         Row(
             Modifier.fillMaxWidth()
                 .heightIn(min = Dim.row)
@@ -233,13 +231,13 @@ private fun ChapterCard(
                         when {
                             allDone -> Ink.goodLight
                             inProgress -> Ink.brandLight
-                            else -> Ink.paper2
+                            else -> Ink.surfaceMuted
                         }
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (allDone) GlyphIcon(Glyph.Check, 16.dp, Ink.forest)
-                else Txt(number.toString().padStart(2, '0'), Type.formula, Ink.forest)
+                if (allDone) GlyphIcon(Glyph.Check, 16.dp, Ink.brand)
+                else Txt(number.toString().padStart(2, '0'), Type.formula, Ink.brand)
             }
             Column(Modifier.weight(1f)) {
                 Txt(chapter.title, Type.bodyStrong)
@@ -252,9 +250,9 @@ private fun ChapterCard(
             val turn by
                 animateFloatAsState(
                     if (expanded) 180f else 0f,
-                    tween(if (Motion.reduced) 0 else 200),
+                    Motion.tween(200),
                 )
-            GlyphIcon(Glyph.ChevronDown, 20.dp, Ink.forest, rotation = turn)
+            GlyphIcon(Glyph.ChevronDown, 20.dp, Ink.brand, rotation = turn)
         }
         if (expanded) {
             Column(
@@ -286,10 +284,7 @@ private fun ChapterCard(
                         Row(
                             Modifier.fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .background(
-                                    if (isNext) Ink.brandLight.copy(alpha = .6f)
-                                    else Color.Transparent
-                                )
+                                .background(if (isNext) Ink.selectedFill else Color.Transparent)
                                 .clickable(
                                     role = Role.Button,
                                     onClickLabel = if (stars > 0) "Replay lab" else "Open lab",
@@ -307,7 +302,7 @@ private fun ChapterCard(
                                     .clip(CircleShape)
                                     .background(
                                         when {
-                                            stars > 0 -> Ink.forest
+                                            stars > 0 -> Ink.brand
                                             isNext -> Ink.glow
                                             else -> Ink.canvasWarm
                                         }
@@ -324,18 +319,18 @@ private fun ChapterCard(
                                     Txt(
                                         lab.order.toString(),
                                         Type.label,
-                                        if (isNext) Ink.forestEdge else Ink.muted,
+                                        if (isNext) Ink.brandDark else Ink.muted,
                                     )
                             }
                             Txt(lab.title, Type.bodyStrong, modifier = Modifier.weight(1f))
                             when {
                                 stars > 0 -> StarRow(stars, 17.dp)
-                                isNext -> Txt("Start", Type.caption, Ink.forest)
+                                isNext -> Txt("Start", Type.caption, Ink.brand)
                             }
                             GlyphIcon(
                                 Glyph.ChevronRight,
                                 16.dp,
-                                if (isNext) Ink.forest else Ink.muted,
+                                if (isNext) Ink.brand else Ink.muted,
                             )
                         }
                     }

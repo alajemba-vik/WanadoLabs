@@ -71,7 +71,7 @@ fun TextInput(
             singleLine = minLines == 1,
             minLines = minLines,
             textStyle = Type.body.copy(color = if (enabled) Ink.ink else Ink.muted),
-            cursorBrush = SolidColor(Ink.forest),
+            cursorBrush = SolidColor(Ink.brand),
             visualTransformation =
                 if (password && !reveal) PasswordVisualTransformation()
                 else VisualTransformation.None,
@@ -95,7 +95,7 @@ fun TextInput(
                             if (focused || error != null) 2.dp else 1.5.dp,
                             when {
                                 error != null -> Ink.bad
-                                focused -> Ink.forest
+                                focused -> Ink.brand
                                 else -> Ink.line
                             },
                             shape,

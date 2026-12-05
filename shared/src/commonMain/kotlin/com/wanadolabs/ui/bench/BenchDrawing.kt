@@ -37,11 +37,11 @@ internal fun DrawScope.drawPlacementSnap(
         val point = vm.field.socketPos(vm.runner.scene.workspace, socket) ?: continue
         val at = vm.camera.toPx(point)
         if (still) {
-            ring(at, 8 * dp, Ink.forest, 2 * dp)
+            ring(at, 8 * dp, Ink.brand, 2 * dp)
             continue
         }
         val alpha = (1f - phase) * .88f
-        ring(at, (6f + 17f * expansion) * dp, Ink.forest.copy(alpha = alpha), 2 * dp)
+        ring(at, (6f + 17f * expansion) * dp, Ink.brand.copy(alpha = alpha), 2 * dp)
         for (i in 0..3) {
             val angle = .785f + i * 1.571f
             val direction = Offset(cos(angle), sin(angle))
@@ -72,7 +72,7 @@ internal fun DrawScope.drawSocketGuidance(
     val workspace = vm.runner.scene.workspace
     if (target == null) {
         for (socket in candidates) vm.field.socketPos(workspace, socket)?.let {
-            ring(camera.toPx(it), 1.6f * camera.scale + 3 * dp, Ink.forest, 2 * dp)
+            ring(camera.toPx(it), 1.6f * camera.scale + 3 * dp, Ink.brand, 2 * dp)
         }
         return
     }

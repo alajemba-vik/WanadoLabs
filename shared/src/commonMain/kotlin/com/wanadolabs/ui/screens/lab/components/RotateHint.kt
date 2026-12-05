@@ -55,8 +55,8 @@ internal fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(tween(if (Motion.reduced) 0 else 200)),
-        exit = fadeOut(tween(if (Motion.reduced) 0 else 200)),
+        enter = fadeIn(Motion.tween(200)),
+        exit = fadeOut(Motion.tween(200)),
     ) {
         val shape = RoundedCornerShape(50)
         Row(
@@ -68,8 +68,8 @@ internal fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            GlyphIcon(Glyph.Rotate, 22.dp, Ink.forest)
-            Txt("Turn your phone sideways for a bigger bench", Type.caption, Ink.forest)
+            GlyphIcon(Glyph.Rotate, 22.dp, Ink.brand)
+            Txt("Turn your phone sideways for a bigger bench", Type.caption, Ink.brand)
         }
     }
 }

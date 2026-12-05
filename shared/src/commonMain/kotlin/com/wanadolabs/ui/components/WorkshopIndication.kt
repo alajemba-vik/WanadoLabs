@@ -21,8 +21,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The app's own press highlight, used by every clickable through LocalIndication: a soft
- * forest-green wash with rounded corners that fades in on press and out on release, a lighter wash
- * on hover, and a forest ring for keyboard focus. It replaces the platform's grey ripple, which
+ * brand-coloured wash with rounded corners that fades in on press and out on release, a lighter
+ * wash on hover, and a brand ring for keyboard focus. It replaces the platform's grey ripple, which
  * looked foreign here.
  */
 object WorkshopIndication : IndicationNodeFactory {
@@ -67,9 +67,9 @@ object WorkshopIndication : IndicationNodeFactory {
             drawContent()
             val radius = CornerRadius(Dim.radiusSm.toPx())
             if (wash.value > 0f)
-                drawRoundRect(Ink.forest.copy(alpha = wash.value), cornerRadius = radius)
+                drawRoundRect(Ink.brand.copy(alpha = wash.value), cornerRadius = radius)
             if (focused)
-                drawRoundRect(Ink.forest, cornerRadius = radius, style = Stroke(2f * density))
+                drawRoundRect(Ink.brand, cornerRadius = radius, style = Stroke(2f * density))
             if (wash.isRunning) invalidateDraw()
         }
     }

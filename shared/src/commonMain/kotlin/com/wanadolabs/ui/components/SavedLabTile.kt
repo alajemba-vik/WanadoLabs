@@ -75,7 +75,7 @@ fun SavedLabTile(
                 )
                 StarRow(stars, 14.dp, Modifier.padding(top = Space.xxs))
             }
-            GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.forest)
+            GlyphIcon(Glyph.ChevronRight, 20.dp, Ink.brand)
         }
     }
 }

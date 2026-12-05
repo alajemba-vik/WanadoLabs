@@ -117,7 +117,7 @@ fun AccountScreen(
                         Glyph.Settings,
                         onOpenSettings,
                         modifier = Modifier.border(Border.hairline, Ink.line, CircleShape),
-                        fill = Ink.paper2,
+                        fill = Ink.surfaceMuted,
                     )
             }
         },
@@ -406,9 +406,8 @@ private fun WorkshopsProgress(fields: List<FieldInfo>, progress: LabProgress) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Txt("Workshop progress", Type.bodyStrong, modifier = Modifier.weight(1f))
-            val turn by
-                animateFloatAsState(if (open) 180f else 0f, tween(if (Motion.reduced) 0 else 200))
-            GlyphIcon(Glyph.ChevronDown, 20.dp, Ink.forest, rotation = turn)
+            val turn by animateFloatAsState(if (open) 180f else 0f, Motion.tween(200))
+            GlyphIcon(Glyph.ChevronDown, 20.dp, Ink.brand, rotation = turn)
         }
         if (open)
             fields.forEach { field ->
@@ -628,7 +627,7 @@ private fun AccountModeSwitch(
                 Txt(
                     label,
                     if (active) Type.bodyStrong else Type.caption,
-                    if (active) Ink.forest else Ink.muted.copy(alpha = .65f),
+                    if (active) Ink.brand else Ink.muted.copy(alpha = .65f),
                 )
             }
         }
