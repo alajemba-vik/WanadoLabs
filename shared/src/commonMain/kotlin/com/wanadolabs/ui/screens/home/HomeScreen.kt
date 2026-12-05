@@ -52,6 +52,7 @@ import com.wanadolabs.ui.components.LabGrid
 import com.wanadolabs.ui.components.LivingScienceHero
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.ProgressStats
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SavedLabTile
@@ -61,7 +62,6 @@ import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.components.WorkshopProgress
-import com.wanadolabs.ui.screens.account.ProgressStats
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink

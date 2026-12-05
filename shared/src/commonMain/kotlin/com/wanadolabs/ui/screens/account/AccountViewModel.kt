@@ -12,11 +12,22 @@ import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
+import com.wanadolabs.ui.components.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.account_error_generic
+import wanadolabs.shared.generated.resources.account_error_missing
+import wanadolabs.shared.generated.resources.account_error_short
+import wanadolabs.shared.generated.resources.account_reset_failed
+import wanadolabs.shared.generated.resources.account_reset_need_email
+import wanadolabs.shared.generated.resources.account_reset_sent
+
+/** The shortest password the account service accepts. */
+const val MIN_PASSWORD = 6
 
 data class AccountUiState(
     val account: Account? = null,
@@ -29,7 +40,7 @@ data class AccountUiState(
     val myLabs: List<UserLab> = emptyList(),
     /** The sign-in or sign-up form: waiting for the server, and what it said. */
     val formBusy: Boolean = false,
-    val formMessage: String = "",
+    val formMessage: UiText? = null,
     val formMessageIsGood: Boolean = false,
 )
 
@@ -82,37 +93,39 @@ class AccountViewModel(
         if (state.formBusy) return
         when {
             email.isBlank() || password.isBlank() ->
-                return formMessage("Enter your email and a password.", good = false)
-            signUp && password.length < 6 ->
-                return formMessage("Your password needs at least 6 characters.", good = false)
+                return problem(UiText.Resource(Res.string.account_error_missing))
+            signUp && password.length < MIN_PASSWORD ->
+                return problem(UiText.Resource(Res.string.account_error_short, MIN_PASSWORD))
         }
-        _uiState.update { it.copy(formBusy = true, formMessage = "") }
+        _uiState.update { it.copy(formBusy = true, formMessage = null) }
         viewModelScope.launch {
             try {
                 if (signUp) auth.signUp(name, email, password) else auth.signIn(email, password)
                 userLabs.refresh()
             } catch (e: Exception) {
-                formMessage(e.message ?: "Something went wrong.", good = false)
+                problem(UiText.of(e, Res.string.account_error_generic))
             }
             _uiState.update { it.copy(formBusy = false) }
         }
     }
 
     fun sendPasswordReset(email: String) {
-        if (email.isBlank()) return formMessage("Type your email above first.", good = false)
+        if (email.isBlank()) return problem(UiText.Resource(Res.string.account_reset_need_email))
         viewModelScope.launch {
             try {
                 auth.sendPasswordReset(email)
-                formMessage("We sent a reset link to $email.", good = true)
+                formMessage(UiText.Resource(Res.string.account_reset_sent, email), good = true)
             } catch (e: Exception) {
-                formMessage(e.message ?: "Could not send the email.", good = false)
+                problem(UiText.of(e, Res.string.account_reset_failed))
             }
         }
     }
 
-    fun clearFormMessage() = _uiState.update { it.copy(formMessage = "") }
+    fun clearFormMessage() = _uiState.update { it.copy(formMessage = null) }
 
-    private fun formMessage(text: String, good: Boolean) = _uiState.update {
+    private fun problem(text: UiText) = formMessage(text, good = false)
+
+    private fun formMessage(text: UiText, good: Boolean) = _uiState.update {
         it.copy(formMessage = text, formMessageIsGood = good)
     }
 }

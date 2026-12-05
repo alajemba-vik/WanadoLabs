@@ -62,4 +62,56 @@
     <string name="pathway_open_lab">Open lab</string>
     <string name="pathway_replay_lab">Replay lab</string>
     <string name="pathway_start">Start</string>
+
+    <!-- Progress, shared by Home and Profile -->
+    <string name="tile_progress_title">Lab progress</string>
+    <string name="tile_progress_first">Finish a lab to earn your first stars.</string>
+    <string name="tile_journey">Your learning journey</string>
+    <string name="tile_journey_count">%1$d of %2$d</string>
+    <string name="tile_labs_completed">Labs completed</string>
+    <string name="tile_xp">%1$d XP</string>
+    <string name="tile_experience">Experience</string>
+    <plurals name="tile_stars">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
+    <string name="tile_achievements">Achievements</string>
+    <string name="tile_streak">%1$d-day streak</string>
+
+    <!-- Profile -->
+    <string name="account_title_profile">Profile</string>
+    <string name="account_title">Account</string>
+    <string name="account_guest_name">Your workshop</string>
+    <string name="account_default_name">Builder</string>
+    <string name="account_guest_detail">Your lab progress is saved on this device.</string>
+    <string name="account_avatar_named">%1$s’s puff</string>
+    <string name="account_avatar_yours">Your puff</string>
+    <string name="account_card_title">WanadoLabs account</string>
+    <string name="account_card_body">An account keeps the labs you make in Lab Studio and shows them on every device. Your progress is saved on this device either way.</string>
+    <string name="account_create">Create account</string>
+    <string name="account_sign_in">Sign in</string>
+    <string name="account_workshop_progress">Workshop progress</string>
+    <string name="account_show_progress">Show workshop progress</string>
+    <string name="account_hide_progress">Hide workshop progress</string>
+    <string name="account_stars_of">%1$d of %2$d</string>
+    <string name="account_welcome_back">Welcome back</string>
+    <string name="account_cancel">Cancel</string>
+    <string name="account_sign_up_lead">Save and revisit your own experiments.</string>
+    <string name="account_sign_in_lead">Sign in to find your saved labs.</string>
+    <string name="account_name">Your name (optional)</string>
+    <string name="account_name_hint">What should Puff-Puff call you?</string>
+    <string name="account_email">Email</string>
+    <string name="account_email_hint">you@example.com</string>
+    <string name="account_password">Password</string>
+    <string name="account_password_new_hint">At least %1$d characters</string>
+    <string name="account_password_hint">Enter your password</string>
+    <string name="account_password_short">Use at least %1$d characters.</string>
+    <string name="account_forgot">Forgot your password?</string>
+    <string name="account_busy">One moment…</string>
+    <string name="account_error_missing">Enter your email and a password.</string>
+    <string name="account_error_short">Your password needs at least %1$d characters.</string>
+    <string name="account_error_generic">Something went wrong.</string>
+    <string name="account_reset_need_email">Type your email above first.</string>
+    <string name="account_reset_sent">We sent a reset link to %1$s.</string>
+    <string name="account_reset_failed">Could not send the email.</string>
 </resources>
