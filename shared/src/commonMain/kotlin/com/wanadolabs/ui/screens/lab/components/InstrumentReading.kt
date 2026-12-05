@@ -4,6 +4,7 @@ import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.Pin
+import com.wanadolabs.fields.electronics.sim.CircuitSolver
 import com.wanadolabs.fields.hardware.PcFacts
 import com.wanadolabs.fields.hardware.PcStatus
 import com.wanadolabs.ui.components.UiText
@@ -172,12 +173,12 @@ private fun currentReading(instrument: Instrument, facts: Map<String, Any>): Rea
     val (line, signal) =
         when {
             short -> Res.string.readout_short to Signal.Warning
-            instrument.fact == ElectronicsFacts.BATTERY_MA && current > TRACE_MA ->
+            instrument.fact == ElectronicsFacts.BATTERY_MA && current > CircuitSolver.TRACE_MA ->
                 Res.string.readout_total_supply to Signal.Reading
             current > OVERLOAD_MA -> Res.string.readout_overload to Signal.Warning
             current > HIGH_MA -> Res.string.readout_high to Signal.Warning
             current >= IN_RANGE_MA -> Res.string.readout_in_range to Signal.Ready
-            current > TRACE_MA -> Res.string.readout_low to Signal.Reading
+            current > CircuitSolver.TRACE_MA -> Res.string.readout_low to Signal.Reading
             else -> Res.string.readout_no_current to Signal.Idle
         }
     return if (short) Readout("—", "", status(line), signal)
@@ -193,8 +194,6 @@ private fun currentReading(instrument: Instrument, facts: Map<String, Any>): Rea
 internal const val IN_RANGE_MA = 10.0
 internal const val HIGH_MA = 20.0
 internal const val OVERLOAD_MA = 30.0
-/** Below this a circuit is treated as carrying no current at all. */
-private const val TRACE_MA = .05
 /** The top of the current scale. */
 private const val SCALE_MA = 80.0
 
