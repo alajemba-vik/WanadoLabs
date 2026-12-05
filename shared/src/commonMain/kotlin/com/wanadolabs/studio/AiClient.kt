@@ -1,10 +1,10 @@
 package com.wanadolabs.studio
 
 import com.wanadolabs.data.remote.NetworkException
+import com.wanadolabs.data.remote.bodyOr
 import com.wanadolabs.data.remote.errorMessage
 import com.wanadolabs.data.remote.send
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.header
@@ -55,7 +55,7 @@ class AiClient(private val http: HttpClient) {
                     // own and never leaves their browser except to Anthropic.
                     header("anthropic-dangerous-direct-browser-access", "true")
                 }
-                .body<ClaudeReplyDto>()
+                .reply<ClaudeReplyDto>()
         when (reply.stopReason) {
             "refusal" ->
                 throw AiException(
@@ -82,7 +82,7 @@ class AiClient(private val http: HttpClient) {
                 ),
             )
         val reply =
-            post(settings, "/chat/completions", request) { bearer(settings) }.body<ChatReplyDto>()
+            post(settings, "/chat/completions", request) { bearer(settings) }.reply<ChatReplyDto>()
         val choice = reply.choices.firstOrNull() ?: throw AiException("The AI sent back no answer.")
         if (choice.finishReason == "length") throw AiException(CUT_OFF)
         return choice.message?.content.orEmpty().ifBlank {
@@ -106,7 +106,7 @@ class AiClient(private val http: HttpClient) {
             else ImageRequestDto(pictureModel, prompt, size = "1024x1024")
         val picture =
             post(settings, "/images/generations", request) { bearer(settings) }
-                .body<ImageReplyDto>()
+                .reply<ImageReplyDto>()
                 .data
                 .firstOrNull()
         return when {
@@ -140,6 +140,10 @@ class AiClient(private val http: HttpClient) {
         if (!response.status.isSuccess())
             throw AiException(errorText(response.errorMessage(), response.status))
         return response
+    }
+
+    private suspend inline fun <reified T> HttpResponse.reply(): T = bodyOr {
+        AiException("The AI request failed (${status.value}).")
     }
 
     /** A picture the provider sent as a link. */

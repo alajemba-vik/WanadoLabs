@@ -5,9 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.BuildKonfig
 import com.wanadolabs.data.local.PreferencesManager
-import com.wanadolabs.data.model.AuthException
+import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.remote.NetworkJson
+import com.wanadolabs.data.remote.bodyOr
 import com.wanadolabs.data.remote.dto.FirestoreListDto
 import com.wanadolabs.data.remote.dto.toFirestoreDocument
 import com.wanadolabs.data.remote.dto.toUserLab
@@ -15,7 +16,6 @@ import com.wanadolabs.data.remote.errorMessage
 import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.remote.send
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.setBody
@@ -92,7 +92,13 @@ class UserLabsRepositoryImpl(
                         url.parameters.append("pageSize", PAGE_SIZE.toString())
                         if (pageToken.isNotEmpty()) url.parameters.append("pageToken", pageToken)
                     }
-                    .body<FirestoreListDto>()
+                    .let { response ->
+                        response.bodyOr<FirestoreListDto> {
+                            AccountException(
+                                "Could not reach your labs (${response.status.value})."
+                            )
+                        }
+                    }
             page.documents.mapNotNullTo(all) { it.toUserLab() }
             pageToken = page.nextPageToken
         } while (pageToken.isNotEmpty())
@@ -103,7 +109,8 @@ class UserLabsRepositoryImpl(
         if (draft?.id == id) draft else labs.firstOrNull { it.id == id }
 
     override suspend fun save(lab: UserLab): Result<UserLab> = networkResult {
-        val account = auth.account ?: throw AuthException("Sign in to save labs to your account.")
+        val account =
+            auth.account ?: throw AccountException("Sign in to save labs to your account.")
         val saved =
             lab.copy(
                 id = lab.id.ifBlank { newId() },
@@ -155,10 +162,10 @@ class UserLabsRepositoryImpl(
         return response
     }
 
-    private suspend fun firestoreError(response: HttpResponse): AuthException {
+    private suspend fun firestoreError(response: HttpResponse): AccountException {
         val message = response.errorMessage()
         val status = response.status.value
-        return AuthException(
+        return AccountException(
             when (status) {
                 401,
                 403 -> "Your account isn't allowed to do that. Try signing out and in again."

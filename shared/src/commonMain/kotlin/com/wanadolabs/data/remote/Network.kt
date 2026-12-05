@@ -2,6 +2,7 @@ package com.wanadolabs.data.remote
 
 import com.wanadolabs.data.remote.dto.ErrorReplyDto
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.request
 import io.ktor.client.statement.HttpResponse
@@ -10,8 +11,7 @@ import io.ktor.http.Url
 import kotlin.coroutines.cancellation.CancellationException
 
 /** The server could not be reached at all: no connection, a wrong address, or a timeout. */
-class NetworkException(val host: String) :
-    Exception("Could not reach $host. Check your connection.")
+class NetworkException(host: String) : Exception("Could not reach $host. Check your connection.")
 
 /**
  * Sends a request. Each engine reports an unreachable server its own way; here every such failure
@@ -24,6 +24,19 @@ suspend fun HttpClient.send(url: String, build: HttpRequestBuilder.() -> Unit): 
         throw e
     } catch (e: Exception) {
         throw NetworkException(Url(url).host)
+    }
+
+/**
+ * The reply read as [T]. A reply that isn't the JSON expected (a proxy's error page, a service that
+ * answers in another shape) throws what [unreadable] makes, not a parser's message.
+ */
+suspend inline fun <reified T> HttpResponse.bodyOr(unreadable: () -> Exception): T =
+    try {
+        body()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        throw unreadable()
     }
 
 /** The `error.message` most services put in a failed reply, or "" when there is none. */

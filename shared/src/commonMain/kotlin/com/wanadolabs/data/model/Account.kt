@@ -18,4 +18,4 @@ data class Account(
 )
 
 /** An account or saved-labs call failed; the message is a sentence to show as is. */
-class AuthException(message: String) : Exception(message)
+class AccountException(message: String) : Exception(message)

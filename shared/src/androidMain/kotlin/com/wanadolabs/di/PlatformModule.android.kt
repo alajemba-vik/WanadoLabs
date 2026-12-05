@@ -7,7 +7,7 @@ import com.wanadolabs.data.AndroidApp
 import org.koin.dsl.module
 
 actual val platformModule = module {
-    // The same file the app has always used, so progress saved before this change is kept.
+    // The file name is fixed: renaming it would lose the progress already saved on the device.
     single<Settings> {
         SharedPreferencesSettings(
             AndroidApp.context.getSharedPreferences("wanadolabs", Context.MODE_PRIVATE)

@@ -6,8 +6,9 @@ import androidx.compose.runtime.setValue
 import com.wanadolabs.BuildKonfig
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Account
-import com.wanadolabs.data.model.AuthException
+import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.remote.NetworkJson
+import com.wanadolabs.data.remote.bodyOr
 import com.wanadolabs.data.remote.dto.AuthReplyDto
 import com.wanadolabs.data.remote.dto.ErrorReplyDto
 import com.wanadolabs.data.remote.dto.PasswordResetDto
@@ -18,7 +19,7 @@ import com.wanadolabs.data.remote.errorMessage
 import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.remote.send
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -53,21 +54,21 @@ class AuthRepositoryImpl(
         val displayName = name.trim()
         val created =
             post("signUp", PasswordSignInDto(email.trim(), password))
-                .body<AuthReplyDto>()
+                .reply<AuthReplyDto>()
                 .toAccount(displayName)
         // The display name is stored on the account so it follows the person to their devices.
         val named =
             if (displayName.isEmpty()) created
             else
                 post("update", ProfileUpdateDto(created.idToken, displayName))
-                    .body<AuthReplyDto>()
+                    .reply<AuthReplyDto>()
                     .toAccount(displayName, previous = created)
         named.also(::remember)
     }
 
     override suspend fun signIn(email: String, password: String) = networkResult {
         post("signInWithPassword", PasswordSignInDto(email.trim(), password))
-            .body<AuthReplyDto>()
+            .reply<AuthReplyDto>()
             .toAccount(name = "")
             .also(::remember)
     }
@@ -81,13 +82,13 @@ class AuthRepositoryImpl(
 
     /** A valid ID token for Firestore calls, refreshed a minute before it would expire. */
     override suspend fun token(): Result<String> = networkResult {
-        val current = account ?: throw AuthException("Sign in to use your labs.")
+        val current = account ?: throw AccountException("Sign in to use your labs.")
         val expires = Instant.fromEpochMilliseconds(current.expiresAt)
         if (Clock.System.now() < expires - REFRESH_MARGIN) return@networkResult current.idToken
         val response =
             http.send(TOKEN_URL) {
                 method = HttpMethod.Post
-                url.parameters.append("key", BuildKonfig.FIREBASE_API_KEY)
+                withApiKey()
                 setBody(
                     FormDataContent(
                         parameters {
@@ -100,12 +101,12 @@ class AuthRepositoryImpl(
         if (!response.status.isSuccess()) {
             // A revoked or expired refresh token means the person has to sign in again.
             if (response.status.value in 400..403) signOut()
-            throw AuthException(
+            throw AccountException(
                 sentenceFor(response.errorMessage())
                     ?: "Could not refresh your sign-in. Check your connection."
             )
         }
-        val reply = response.body<TokenRefreshReplyDto>()
+        val reply = response.reply<TokenRefreshReplyDto>()
         val fresh =
             current.copy(
                 idToken = reply.idToken,
@@ -124,17 +125,25 @@ class AuthRepositoryImpl(
         val response =
             http.send("$ACCOUNTS_URL:$endpoint") {
                 method = HttpMethod.Post
-                url.parameters.append("key", BuildKonfig.FIREBASE_API_KEY)
+                withApiKey()
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }
         if (!response.status.isSuccess())
-            throw AuthException(
+            throw AccountException(
                 sentenceFor(response.errorMessage())
                     ?: "Something went wrong (${response.status.value}). Try again."
             )
         return response
     }
+
+    private suspend inline fun <reified T> HttpResponse.reply(): T = bodyOr {
+        AccountException("Something went wrong (${status.value}). Try again.")
+    }
+
+    /** Firebase's REST endpoints identify the project by its web API key. */
+    private fun HttpRequestBuilder.withApiKey() =
+        url.parameters.append("key", BuildKonfig.FIREBASE_API_KEY)
 
     /**
      * When a token that lasts [seconds] (as Firebase writes it; an hour when missing) runs out, in
