@@ -28,3 +28,4 @@ firebase/.firebase/
 
 # Local working notes, not part of the project
 CLAUDE.md
+/.artifacts
