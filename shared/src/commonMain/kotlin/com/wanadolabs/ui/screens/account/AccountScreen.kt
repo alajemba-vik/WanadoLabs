@@ -49,6 +49,8 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
@@ -123,41 +125,64 @@ fun AccountScreen(
                     onOpenLab,
                     Modifier.padding(top = Space.sm),
                 )
-            AppConfig.accountsEnabled ->
-                // The account choice and form occupy the same place in the page. A short lift and
-                // settle makes that progression feel like opening a panel, rather than abruptly
-                // replacing a box.
-                AnimatedContent(
-                    targetState = form,
-                    transitionSpec = {
-                        // A short, fixed resize. The default spring on the card's height trailed on
-                        // for most of a second.
-                        if (Motion.reduced)
-                            (EnterTransition.None togetherWith ExitTransition.None).using(
-                                SizeTransform { _, _ -> snap() }
-                            )
-                        else
-                            ((fadeIn(tween(140, delayMillis = 60)) +
-                                    scaleIn(tween(200), initialScale = .98f)) togetherWith
-                                    fadeOut(tween(90)))
-                                .using(SizeTransform(clip = false) { _, _ -> tween(200) })
-                    },
-                    label = "account-form",
-                ) { shown ->
-                    if (shown == ProfileMode.OVERVIEW) AccountOffer { form = it }
-                    else
-                        SignInForm(
-                            shown == ProfileMode.SIGN_UP,
-                            state,
-                            viewModel,
-                            onSwitch = { form = it },
-                            onClose = { form = ProfileMode.OVERVIEW },
-                            onDone = { form = ProfileMode.OVERVIEW },
-                        )
-                }
+            AppConfig.accountsEnabled -> AccountForms(form, state, viewModel) { form = it }
         }
     }
 }
+
+/**
+ * Signed out: the offer of an account, or one of its two forms. They occupy the same place in the
+ * page, and a short lift and settle makes the change feel like opening a panel, rather than
+ * abruptly replacing a box.
+ */
+@Composable
+private fun AccountForms(
+    form: ProfileMode,
+    state: AccountUiState,
+    viewModel: AccountViewModel,
+    onForm: (ProfileMode) -> Unit,
+) {
+    AnimatedContent(
+        targetState = form,
+        transitionSpec = {
+            // A short, fixed resize. The default spring on the card's height trailed on for most
+            // of a second.
+            if (Motion.reduced)
+                (EnterTransition.None togetherWith ExitTransition.None).using(
+                    SizeTransform { _, _ -> snap() }
+                )
+            else
+                ((fadeIn(millisTween(FORM_FADE_IN, delay = FORM_FADE_IN_DELAY)) +
+                        scaleIn(
+                            millisTween(FORM_RESIZE),
+                            initialScale = FORM_START_SCALE,
+                        )) togetherWith fadeOut(millisTween(FORM_FADE_OUT)))
+                    .using(SizeTransform(clip = false) { _, _ -> millisTween(FORM_RESIZE) })
+        },
+        label = "account-form",
+    ) { shown ->
+        if (shown == ProfileMode.OVERVIEW) AccountOffer(onForm)
+        else
+            SignInForm(
+                shown,
+                state,
+                viewModel,
+                onSwitch = onForm,
+                onClose = { onForm(ProfileMode.OVERVIEW) },
+                onDone = { onForm(ProfileMode.OVERVIEW) },
+            )
+    }
+}
+
+private val FORM_FADE_IN = 140.milliseconds
+private val FORM_FADE_IN_DELAY = 60.milliseconds
+private val FORM_FADE_OUT = 90.milliseconds
+private val FORM_RESIZE = 200.milliseconds
+private const val FORM_START_SCALE = .98f
+
+/** Compose's tween, which counts in whole milliseconds. */
+private fun <T> millisTween(duration: Duration, delay: Duration = Duration.ZERO) =
+    tween<T>(duration.inWholeMilliseconds.toInt(), delayMillis = delay.inWholeMilliseconds.toInt())
 
 /** Profile is narrower than a form page: one card wide. */
 private val PROFILE_WIDTH = 600.dp
@@ -174,11 +199,8 @@ private fun WhoYouAre(account: Account?) {
             PuffAvatar(account?.name?.ifBlank { account.email }, AVATAR, seed = account?.uid)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Txt(
-                    when {
-                        account == null -> stringResource(Res.string.account_guest_name)
-                        else ->
-                            account.name.ifBlank { stringResource(Res.string.account_default_name) }
-                    },
+                    if (account == null) stringResource(Res.string.account_guest_name)
+                    else account.name.ifBlank { stringResource(Res.string.account_default_name) },
                     Type.displayLg,
                 )
                 Txt(
@@ -191,6 +213,7 @@ private fun WhoYouAre(account: Account?) {
     }
 }
 
+/** The avatar's own size on the profile card. */
 private val AVATAR = 74.dp
 
 /** Signed out: what an account is for, and the two ways in. */

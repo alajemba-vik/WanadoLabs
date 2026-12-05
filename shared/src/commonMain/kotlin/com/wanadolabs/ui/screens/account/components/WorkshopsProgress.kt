@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.ui.components.ART_THUMB
@@ -35,9 +36,6 @@ import wanadolabs.shared.generated.resources.account_hide_progress
 import wanadolabs.shared.generated.resources.account_show_progress
 import wanadolabs.shared.generated.resources.account_stars_of
 import wanadolabs.shared.generated.resources.account_workshop_progress
-
-/** The most stars one lab can give. */
-private const val STARS_PER_LAB = 3
 
 /**
  * How far the learner is in each workshop, with the stars earned there: one card whose header row
@@ -87,7 +85,11 @@ private fun WorkshopRow(field: WorkshopInfo, progress: LabProgress) {
             ) {
                 Txt(stringResource(look.title), Type.bodyStrong, modifier = Modifier.weight(1f))
                 Txt(
-                    stringResource(Res.string.account_stars_of, stars, labs.size * STARS_PER_LAB),
+                    stringResource(
+                        Res.string.account_stars_of,
+                        stars,
+                        labs.size * LabRunner.MAX_STARS,
+                    ),
                     Type.caption,
                     Ink.glowDark,
                 )
@@ -98,4 +100,5 @@ private fun WorkshopRow(field: WorkshopInfo, progress: LabProgress) {
     }
 }
 
+/** The star icon's own size beside the count. */
 private val STAR = 12.dp

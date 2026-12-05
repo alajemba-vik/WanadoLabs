@@ -32,7 +32,12 @@ import wanadolabs.shared.generated.resources.account_avatar_yours
  * who isn't signed in is an orange puff.
  */
 @Composable
-fun PuffAvatar(name: String?, size: Dp, modifier: Modifier = Modifier, seed: String? = null) {
+fun PuffAvatar(
+    name: String?,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    seed: String? = null,
+) {
     val tint = remember(seed) { seed?.let { ColorFilter.colorMatrix(puffColour(puffHue(it))) } }
     val description =
         if (name != null) stringResource(Res.string.account_avatar_named, name)
@@ -59,9 +64,12 @@ private const val PORTRAIT_SHARE = .96f
  */
 private val PUFF_SHIFTS = floatArrayOf(160f, 260f, 200f, 60f, 100f, 130f)
 
-private fun puffHue(seed: String?): Float =
-    if (seed.isNullOrEmpty()) PUFF_SHIFTS[0]
-    else PUFF_SHIFTS[(seed.fold(7) { h, c -> h * 31 + c.code } and 0x7fffffff) % PUFF_SHIFTS.size]
+/** One of [PUFF_SHIFTS], always the same for the same [seed] (a simple string hash). */
+private fun puffHue(seed: String): Float {
+    if (seed.isEmpty()) return PUFF_SHIFTS[0]
+    val hash = seed.fold(7) { sum, char -> sum * 31 + char.code } and Int.MAX_VALUE
+    return PUFF_SHIFTS[hash % PUFF_SHIFTS.size]
+}
 
 /**
  * Turns Puff-Puff's hues by [shift], then restores the vividness a hue turn loses (blue to orange
@@ -78,27 +86,28 @@ private fun puffColour(shift: Float): ColorMatrix =
  * luminance-preserving rotation).
  */
 private fun hueRotation(degrees: Float): ColorMatrix {
-    val r = degrees * PI.toFloat() / 180f
-    val c = cos(r)
-    val s = sin(r)
-    val lr = 0.213f
-    val lg = 0.715f
-    val lb = 0.072f
+    val radians = degrees * PI.toFloat() / 180f
+    val cosine = cos(radians)
+    val sine = sin(radians)
+    // How much red, green and blue each add to brightness (the standard luminance weights).
+    val red = 0.213f
+    val green = 0.715f
+    val blue = 0.072f
     return ColorMatrix(
         floatArrayOf(
-            lr + c * (1 - lr) + s * (-lr),
-            lg + c * (-lg) + s * (-lg),
-            lb + c * (-lb) + s * (1 - lb),
+            red + cosine * (1 - red) + sine * (-red),
+            green + cosine * (-green) + sine * (-green),
+            blue + cosine * (-blue) + sine * (1 - blue),
             0f,
             0f,
-            lr + c * (-lr) + s * 0.143f,
-            lg + c * (1 - lg) + s * 0.140f,
-            lb + c * (-lb) + s * (-0.283f),
+            red + cosine * (-red) + sine * 0.143f,
+            green + cosine * (1 - green) + sine * 0.140f,
+            blue + cosine * (-blue) + sine * (-0.283f),
             0f,
             0f,
-            lr + c * (-lr) + s * (-(1 - lr)),
-            lg + c * (-lg) + s * lg,
-            lb + c * (1 - lb) + s * lb,
+            red + cosine * (-red) + sine * (-(1 - red)),
+            green + cosine * (-green) + sine * green,
+            blue + cosine * (1 - blue) + sine * blue,
             0f,
             0f,
             0f,

@@ -7,24 +7,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
 import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.InputKind
 import com.wanadolabs.ui.components.LinkButton
@@ -35,7 +30,7 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.account.AccountUiState
 import com.wanadolabs.ui.screens.account.AccountViewModel
-import com.wanadolabs.ui.screens.account.MIN_PASSWORD
+import com.wanadolabs.ui.screens.account.MIN_PASSWORD_LENGTH
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -65,7 +60,7 @@ import wanadolabs.shared.generated.resources.account_welcome_back
  */
 @Composable
 fun SignInForm(
-    signUp: Boolean,
+    form: ProfileMode,
     state: AccountUiState,
     viewModel: AccountViewModel,
     onSwitch: (ProfileMode) -> Unit,
@@ -75,8 +70,9 @@ fun SignInForm(
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val signUp = form == ProfileMode.SIGN_UP
     val busy = state.formBusy
-    val good = state.formMessageIsGood
+    val good = state.formMessage?.isGood == true
     // Signing in replaces the form with the profile.
     LaunchedEffect(state.account) { if (state.account != null) onDone() }
 
@@ -107,7 +103,7 @@ fun SignInForm(
             Type.caption,
             Ink.ink2,
         )
-        AccountModeSwitch(signUp, Modifier.fillMaxWidth()) {
+        AccountModeSwitch(form, Modifier.fillMaxWidth()) {
             onSwitch(it)
             viewModel.clearFormMessage()
         }
@@ -137,11 +133,12 @@ fun SignInForm(
             Modifier.fillMaxWidth(),
             kind = InputKind.Password,
             placeholder =
-                if (signUp) stringResource(Res.string.account_password_new_hint, MIN_PASSWORD)
+                if (signUp)
+                    stringResource(Res.string.account_password_new_hint, MIN_PASSWORD_LENGTH)
                 else stringResource(Res.string.account_password_hint),
             error =
-                if (signUp && password.isNotEmpty() && password.length < MIN_PASSWORD)
-                    stringResource(Res.string.account_password_short, MIN_PASSWORD)
+                if (signUp && password.isNotEmpty() && password.length < MIN_PASSWORD_LENGTH)
+                    stringResource(Res.string.account_password_short, MIN_PASSWORD_LENGTH)
                 else null,
         )
         if (!signUp)
@@ -153,8 +150,8 @@ fun SignInForm(
                     style = Type.caption,
                 )
             }
-        state.formMessage?.let {
-            Txt(it.resolve(), Type.caption, if (good) Ink.mintDark else Ink.bad)
+        state.formMessage?.let { message ->
+            Txt(message.text.resolve(), Type.caption, if (good) Ink.mintDark else Ink.bad)
         }
         PushButton(
             stringResource(
@@ -164,7 +161,7 @@ fun SignInForm(
                     else -> Res.string.account_sign_in
                 }
             ),
-            { viewModel.submit(signUp, name, email, password) },
+            { viewModel.submit(form, name, email, password) },
             Modifier.fillMaxWidth(),
             enabled = !busy,
         )
@@ -174,7 +171,7 @@ fun SignInForm(
 /** A mode switch, not a second pair of competing primary buttons. */
 @Composable
 private fun AccountModeSwitch(
-    signUp: Boolean,
+    form: ProfileMode,
     modifier: Modifier = Modifier,
     onSwitch: (ProfileMode) -> Unit,
 ) {
@@ -191,7 +188,7 @@ private fun AccountModeSwitch(
                 ProfileMode.SIGN_IN to Res.string.account_sign_in,
             )
             .forEach { (mode, label) ->
-                val active = (mode == ProfileMode.SIGN_UP) == signUp
+                val active = mode == form
                 Box(
                     Modifier.weight(1f)
                         .clip(segment)
@@ -214,22 +211,5 @@ private fun AccountModeSwitch(
     }
 }
 
+/** The unchosen mode's label: quieter than any caption, still readable. */
 private val INACTIVE = Ink.muted.copy(alpha = .65f)
-
-/**
- * The first text field a session shows is slow to build on iOS: the text-input machinery loads
- * then, and tapping Sign in froze the page for a moment while it did. One invisible, disabled field
- * built just after the page appears does that work early, so the form opens straight away.
- */
-@Composable
-fun WarmTextInput() {
-    var warm by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        withFrameNanos {}
-        warm = true
-    }
-    if (warm)
-        Box(Modifier.size(1.dp).alpha(0f).clearAndSetSemantics {}) {
-            BasicTextField("", {}, enabled = false, textStyle = Type.body)
-        }
-}

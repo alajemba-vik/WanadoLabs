@@ -12,6 +12,7 @@ import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
+import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +28,10 @@ import wanadolabs.shared.generated.resources.account_reset_need_email
 import wanadolabs.shared.generated.resources.account_reset_sent
 
 /** The shortest password the account service accepts. */
-const val MIN_PASSWORD = 6
+const val MIN_PASSWORD_LENGTH = 6
+
+/** What the sign-in form says: a problem to fix, or good news such as a reset email sent. */
+data class FormMessage(val text: UiText, val isGood: Boolean)
 
 data class AccountUiState(
     val account: Account? = null,
@@ -40,8 +44,7 @@ data class AccountUiState(
     val myLabs: List<UserLab> = emptyList(),
     /** The sign-in or sign-up form: waiting for the server, and what it said. */
     val formBusy: Boolean = false,
-    val formMessage: UiText? = null,
-    val formMessageIsGood: Boolean = false,
+    val formMessage: FormMessage? = null,
 )
 
 /**
@@ -86,14 +89,14 @@ class AccountViewModel(
      * Creates an account or signs in, then fetches the person's labs. Problems are shown on the
      * form.
      */
-    fun submit(signUp: Boolean, name: String, email: String, password: String) {
-        val state = _uiState.value
-        if (state.formBusy) return
+    fun submit(form: ProfileMode, name: String, email: String, password: String) {
+        if (_uiState.value.formBusy) return
+        val signUp = form == ProfileMode.SIGN_UP
         when {
             email.isBlank() || password.isBlank() ->
                 return problem(UiText.Resource(Res.string.account_error_missing))
-            signUp && password.length < MIN_PASSWORD ->
-                return problem(UiText.Resource(Res.string.account_error_short, MIN_PASSWORD))
+            signUp && password.length < MIN_PASSWORD_LENGTH ->
+                return problem(UiText.Resource(Res.string.account_error_short, MIN_PASSWORD_LENGTH))
         }
         _uiState.update { it.copy(formBusy = true, formMessage = null) }
         viewModelScope.launch {
@@ -123,6 +126,6 @@ class AccountViewModel(
     private fun problem(text: UiText) = formMessage(text, good = false)
 
     private fun formMessage(text: UiText, good: Boolean) = _uiState.update {
-        it.copy(formMessage = text, formMessageIsGood = good)
+        it.copy(formMessage = FormMessage(text, good))
     }
 }
