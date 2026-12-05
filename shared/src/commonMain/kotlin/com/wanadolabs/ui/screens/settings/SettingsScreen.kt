@@ -40,6 +40,7 @@ import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.data.isWeb
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopSwitch
 import com.wanadolabs.ui.theme.Dim
@@ -59,7 +60,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     var hapticsOn by remember { mutableStateOf(progress.hapticsOn) }
     var namesOn by remember { mutableStateOf(progress.namesOn) }
     val reduceMotion = Motion.reduced
-    val wide = LocalExpanded.current
+    // The about card is the rail on a desktop and on a phone held sideways, so the switches keep the main column.
+    val wide = LocalExpanded.current || LocalSideways.current
     WorkshopPage(
         maxWidth = 680.dp, header = { WorkshopHeader("Settings", onBack) },
         aside = if (wide) ({ AboutCard() }) else null

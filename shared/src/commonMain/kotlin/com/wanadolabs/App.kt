@@ -87,6 +87,8 @@ fun App() {
       androidx.compose.runtime.CompositionLocalProvider(
           com.wanadolabs.ui.components.LocalCompact provides (maxWidth < com.wanadolabs.ui.components.COMPACT_WIDTH),
           com.wanadolabs.ui.components.LocalExpanded provides expanded,
+          com.wanadolabs.ui.components.LocalSideways provides
+              (!expanded && maxWidth >= com.wanadolabs.ui.components.COMPACT_WIDTH && maxHeight < com.wanadolabs.ui.components.SIDEWAYS_MAX_HEIGHT),
           // Every clickable in the app uses WanadoLabs' own highlight instead of the platform's grey ripple.
           androidx.compose.foundation.LocalIndication provides com.wanadolabs.ui.components.WorkshopIndication
       ) {

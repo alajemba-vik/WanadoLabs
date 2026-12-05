@@ -371,7 +371,8 @@ fun WorkshopProgress(fraction: Float, modifier: Modifier = Modifier) {
         val end = (size.width - half).coerceAtLeast(start)
         val x = start + (end - start) * progress.value
         val corner = androidx.compose.ui.geometry.CornerRadius(track / 2f, track / 2f)
-        drawRoundRect(Ink.line, Offset(start - track / 2f, y - track / 2f), androidx.compose.ui.geometry.Size(end - start + track, track), corner)
+        // A translucent plum track: Ink.line vanished on the lavender cards. It reads as "still to do" on every light surface.
+        drawRoundRect(Ink.brand.copy(alpha = .32f), Offset(start - track / 2f, y - track / 2f), androidx.compose.ui.geometry.Size(end - start + track, track), corner)
         if (x > start) drawRoundRect(Ink.brand, Offset(start - track / 2f, y - track / 2f), androidx.compose.ui.geometry.Size(x - start + track, track), corner)
         fun diamond(r: Float) = Path().apply { moveTo(x, y - r); lineTo(x + r, y); lineTo(x, y + r); lineTo(x - r, y); close() }
         // A pale halo separates it from the track; it is a marker, not a draggable slider thumb.

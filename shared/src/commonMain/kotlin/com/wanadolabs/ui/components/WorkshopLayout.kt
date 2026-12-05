@@ -62,6 +62,16 @@ val COMPACT_WIDTH = 600.dp
  */
 val LocalExpanded = compositionLocalOf { false }
 
+/**
+ * True on a phone held sideways: narrower than the desktop layout but at least [COMPACT_WIDTH] wide, and short.
+ * One stretched column wastes the width and makes every card a long scroll there, so pages that have a rail
+ * put it beside the main column, as on a desktop. Provided once in App.
+ */
+val LocalSideways = compositionLocalOf { false }
+
+/** Height below which a landscape window counts as a phone held sideways (see [LocalSideways]). */
+val SIDEWAYS_MAX_HEIGHT = 520.dp
+
 /** Width from which the app uses its desktop layout: sidebar, centre column and right rail. */
 val EXPANDED_WIDTH = 1024.dp
 
@@ -70,6 +80,9 @@ val DEFAULT_PAGE_WIDTH = 1040.dp
 
 /** Width of the right-hand rail on wide pages. */
 private val ASIDE_WIDTH = 340.dp
+
+/** The rail is a little narrower on a phone held sideways, where the main column needs the room. */
+private val SIDEWAYS_ASIDE_WIDTH = 300.dp
 
 /**
  * Every full screen outside a lab is a WorkshopPage: paper background edge to edge, content clear of the
@@ -93,7 +106,9 @@ fun WorkshopPage(
     Box(Modifier.fillMaxSize().background(Ink.paper)) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val wide = LocalExpanded.current
-            val side = aside != null && this.maxWidth >= 880.dp
+            val sideways = LocalSideways.current
+            val side = aside != null && (this.maxWidth >= 880.dp || sideways)
+            val asideWidth = if (sideways) SIDEWAYS_ASIDE_WIDTH else ASIDE_WIDTH
             // On a wide screen the page breathes: bigger margins, and the content column caps at a readable width.
             val margin = if (wide) Space.xxxl else Space.screen
             Column(
@@ -104,17 +119,17 @@ fun WorkshopPage(
                 // Every desktop page sits on the same grid: one page width, content starting at the same
                 // left edge. A page with a narrower cap (a settings form) keeps that edge instead of
                 // floating in the middle of the window.
-                val pageWidth = if (wide) DEFAULT_PAGE_WIDTH + ASIDE_WIDTH else if (side) cap + ASIDE_WIDTH else cap
+                val pageWidth = if (wide) DEFAULT_PAGE_WIDTH + ASIDE_WIDTH else if (side) cap + asideWidth else cap
                 val mainCap = if (side) Dp.Unspecified else cap
                 // The header spans the page above both columns, so a title never ends up below the rail.
                 if (header != null) Box(Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.section)) { header() }
                 if (side) {
                     Row(
                         Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.xl),
-                        horizontalArrangement = Arrangement.spacedBy(Space.xxxl)
+                        horizontalArrangement = Arrangement.spacedBy(if (sideways) Space.xl else Space.xxxl)
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.section), content = content)
-                        Column(Modifier.width(ASIDE_WIDTH), verticalArrangement = Arrangement.spacedBy(Space.lg), content = aside)
+                        Column(Modifier.width(asideWidth), verticalArrangement = Arrangement.spacedBy(Space.lg), content = aside)
                     }
                 } else {
                     Box(Modifier.widthIn(max = pageWidth).fillMaxWidth()) {

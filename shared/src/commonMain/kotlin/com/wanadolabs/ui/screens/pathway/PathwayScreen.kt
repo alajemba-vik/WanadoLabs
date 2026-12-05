@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.LabGrid
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
@@ -99,7 +100,8 @@ fun PathwayScreen(fieldId: String, onBack: () -> Unit, onOpenLab: (String) -> Un
 private fun BenchOverview(field: FieldInfo, look: BenchLook, done: Int, next: LabInfo?, onOpenLab: (String) -> Unit) {
     WorkshopCard(Modifier.fillMaxWidth(), tint = look.tint) {
         Column(Modifier.padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-            WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(140.dp), powerOnKey = field.id)
+            // A phone held sideways has little height to give, so the object is drawn smaller there.
+            WorkshopArt(look.objectArt, Modifier.fillMaxWidth().height(if (LocalSideways.current) 104.dp else 140.dp), powerOnKey = field.id)
             // The page title already names the workshop, so the card leads with what you do in it.
             Txt(field.blurb, Type.body, Ink.ink2)
             BenchProgress(done, field.labs.size, Modifier.fillMaxWidth())
@@ -111,7 +113,7 @@ private fun BenchOverview(field: FieldInfo, look: BenchLook, done: Int, next: La
                     Txt(next.title, Type.title)
                     WorkshopAction(
                         if (done == 0) "Start lab" else "Start lab ${next.order}", { onOpenLab(next.id) },
-                        if (LocalExpanded.current) Modifier.fillMaxWidth() else Modifier   // fills the desktop rail
+                        if (LocalExpanded.current || LocalSideways.current) Modifier.fillMaxWidth() else Modifier   // fills the rail
                     )
                 }
             }

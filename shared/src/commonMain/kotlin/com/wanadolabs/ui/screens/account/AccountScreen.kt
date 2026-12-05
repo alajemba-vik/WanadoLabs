@@ -63,6 +63,7 @@ import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Space
 import androidx.compose.foundation.border
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.LocalSideways
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -98,7 +99,8 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
     val account = auth.account
     var form by remember(account) { mutableStateOf(if (account == null) mode else ProfileMode.OVERVIEW) }
     val wide = LocalExpanded.current
-    // Desktop: progress sits in the rail and Settings is in the sidebar.
+    // Desktop and a phone held sideways: progress sits in the rail. On the desktop Settings is in the sidebar.
+    val rail = wide || LocalSideways.current
     WorkshopPage(
         maxWidth = if (wide) 640.dp else 600.dp,
         header = {
@@ -109,7 +111,7 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
                 )
             }
         },
-        aside = if (wide && (account != null || form == ProfileMode.OVERVIEW)) ({ ProgressStats() }) else null,
+        aside = if (rail && (account != null || form == ProfileMode.OVERVIEW)) ({ ProgressStats() }) else null,
     ) {
         if (account != null || form == ProfileMode.OVERVIEW) {
         WorkshopCard(Modifier.fillMaxWidth(), tint = Ink.surfaceMuted) {
@@ -121,7 +123,7 @@ fun AccountScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, mode: ProfileM
                 }
             }
         }
-        if (!wide) ProgressStats()
+        if (!rail) ProgressStats()
         if (AppModule.content.catalog?.fields.orEmpty().any { field -> field.labs.any { AppModule.progress.completed(it.id) } }) {
             WorkshopsProgress()
         }
