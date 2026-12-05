@@ -1,5 +1,7 @@
 package com.wanadolabs.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,11 +14,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -26,9 +31,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
+import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 
@@ -181,3 +188,34 @@ private fun RowScope.RowText(title: String, detail: String) {
 }
 
 private const val DISABLED_ALPHA = .45f
+
+/**
+ * The app's on-off switch, drawn only: the parent row supplies the switch role and handles input
+ * (see [SwitchRow]).
+ */
+@Composable
+fun WorkshopSwitch(checked: Boolean) {
+    val thumb by animateDpAsState(if (checked) SWITCH_TRAVEL else 0.dp, Motion.tween(SWITCH_MILLIS))
+    val track by
+        animateColorAsState(if (checked) Ink.brand else Ink.line, Motion.tween(SWITCH_MILLIS))
+    Box(
+        Modifier.size(SWITCH_WIDTH, SWITCH_HEIGHT).clip(CircleShape).background(track),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier.offset(x = thumb)
+                .padding(Space.xs)
+                .size(SWITCH_THUMB)
+                .clip(CircleShape)
+                .background(Ink.surface)
+        )
+    }
+}
+
+private val SWITCH_WIDTH = 46.dp
+private val SWITCH_HEIGHT = 28.dp
+private val SWITCH_THUMB = 20.dp
+
+/** How far the thumb moves: the track's width less the thumb and its padding on both sides. */
+private val SWITCH_TRAVEL = SWITCH_WIDTH - SWITCH_THUMB - Space.xs * 2
+private const val SWITCH_MILLIS = 150

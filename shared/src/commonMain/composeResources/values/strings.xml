@@ -12,6 +12,11 @@
     <string name="action_restart">Restart</string>
     <string name="action_leave">Leave</string>
 
+    <!-- Shared components: progress -->
+    <string name="progress_labs_complete">%1$d of %2$d labs complete</string>
+    <string name="progress_percent">%1$d%</string>
+    <string name="progress_star_rating">%1$d of %2$d stars</string>
+
     <!-- Preferences shared by Settings and the lab -->
     <string name="pref_label_components">Label components</string>
 

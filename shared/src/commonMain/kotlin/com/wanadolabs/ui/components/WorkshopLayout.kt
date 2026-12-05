@@ -1,10 +1,6 @@
 package com.wanadolabs.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,32 +10,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.ui.theme.Border
-import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
@@ -84,6 +69,9 @@ val FORM_PAGE_WIDTH = 680.dp
 /** Width of the right-hand rail on wide pages. */
 private val ASIDE_WIDTH = 340.dp
 
+/** Space from which a page's rail sits beside its main column instead of below it. */
+private val RAIL_BESIDE_WIDTH = 880.dp
+
 /** The rail is a little narrower on a phone held sideways, where the main column needs the room. */
 private val SIDEWAYS_ASIDE_WIDTH = 300.dp
 
@@ -111,7 +99,7 @@ fun WorkshopPage(
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val wide = LocalExpanded.current
             val sideways = LocalSideways.current
-            val side = aside != null && (this.maxWidth >= 880.dp || sideways)
+            val side = aside != null && (this.maxWidth >= RAIL_BESIDE_WIDTH || sideways)
             val asideWidth = if (sideways) SIDEWAYS_ASIDE_WIDTH else ASIDE_WIDTH
             // On a wide screen the page breathes: bigger margins, and the content column caps at a
             // readable width.
@@ -126,10 +114,8 @@ fun WorkshopPage(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Every desktop page sits on the same grid: one page width, content starting at the
-                // same
-                // left edge. A page with a narrower cap (a settings form) keeps that edge instead
-                // of
-                // floating in the middle of the window.
+                // same left edge. A page with a narrower cap (a settings form) keeps that edge
+                // instead of floating in the middle of the window.
                 val pageWidth =
                     if (wide) DEFAULT_PAGE_WIDTH + ASIDE_WIDTH
                     else if (side) cap + asideWidth else cap
@@ -180,8 +166,16 @@ fun WorkshopPage(
     }
 }
 
+/**
+ * A page's title row: a back button on phones and tablets, the title, and optional [trailing]
+ * actions. On a desktop the sidebar replaces the back button and the title grows.
+ */
 @Composable
-fun WorkshopHeader(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
+fun WorkshopHeader(
+    title: String,
+    onBack: () -> Unit,
+    trailing: @Composable () -> Unit = {},
+) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -200,96 +194,5 @@ fun WorkshopHeader(title: String, onBack: () -> Unit, trailing: @Composable () -
             )
         Txt(title, if (wide) Type.displayLg else Type.title, modifier = Modifier.weight(1f))
         trailing()
-    }
-}
-
-/**
- * A [WorkshopCard] on top of a small deck. Up to two backing cards peek out underneath, staggered
- * toward the end edge. Fewer layers appear as the learner finishes the workshop.
- */
-@Composable
-fun CardStack(
-    behind: Int,
-    modifier: Modifier = Modifier,
-    tint: Color = Ink.surface,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val layers = behind.coerceIn(0, 2)
-    val shape = RoundedCornerShape(Dim.radiusCard)
-    Box(modifier.padding(bottom = Space.sm * layers)) {
-        for (layer in layers downTo 1) {
-            Box(
-                Modifier.matchParentSize()
-                    .offset(y = Space.sm * layer)
-                    .padding(start = Space.lg * layer, end = Space.xs * layer)
-                    .clip(shape)
-                    .background(lerp(tint, Ink.line, .36f * layer))
-                    .border(Border.hairline, Ink.line, shape)
-            )
-        }
-        WorkshopCard(Modifier.fillMaxWidth(), tint = tint, content = content)
-    }
-}
-
-/**
- * The one card style: surface fill, [Dim.radiusCard] corners, hairline border, no shadow. Never
- * nest one in another.
- */
-@Composable
-fun WorkshopCard(
-    modifier: Modifier = Modifier,
-    tint: Color = Ink.surface,
-    brush: Brush? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val shape = RoundedCornerShape(Dim.radiusCard)
-    Column(
-        modifier
-            .clip(shape)
-            .then(if (brush == null) Modifier.background(tint) else Modifier.background(brush))
-            .border(Border.hairline, Ink.cardLine, shape),
-        content = content,
-    )
-}
-
-@Composable
-fun BenchProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
-    val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Row(Modifier.fillMaxWidth()) {
-            Txt("$done of $total labs complete", Type.caption, Ink.ink2, Modifier.weight(1f))
-            Txt("${(fraction * 100).toInt()}%", Type.caption, Ink.brand)
-        }
-        WorkshopProgress(fraction, Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-fun WorkshopAction(
-    label: String,
-    action: () -> Unit,
-    modifier: Modifier = Modifier,
-    fillOnCompact: Boolean = true,
-) {
-    PushButton(label, action, modifier.widthIn(min = 116.dp), fillOnCompact = fillOnCompact)
-}
-
-/** The parent row supplies the switch role and handles input. */
-@Composable
-fun WorkshopSwitch(checked: Boolean) {
-    val duration = if (Motion.reduced) 0 else 150
-    val thumb by animateDpAsState(if (checked) 18.dp else 0.dp, tween(duration))
-    val track by animateColorAsState(if (checked) Ink.brand else Ink.line, tween(duration))
-    Box(
-        Modifier.size(46.dp, 28.dp).clip(CircleShape).background(track),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(
-            Modifier.offset(x = thumb)
-                .padding(Space.xs)
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(Ink.surface)
-        )
     }
 }

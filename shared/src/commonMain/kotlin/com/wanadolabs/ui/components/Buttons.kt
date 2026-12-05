@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -114,6 +115,27 @@ private fun Modifier.compactFill(enabled: Boolean): Modifier =
     if (enabled && LocalCompact.current) fillMaxWidth() else this
 
 /**
+ * A [PushButton] that keeps a comfortable minimum width beside a short label ("Start", "Go"), for a
+ * card's one main action.
+ */
+@Composable
+fun WorkshopAction(
+    label: String,
+    action: () -> Unit,
+    modifier: Modifier = Modifier,
+    fillOnCompact: Boolean = true,
+) {
+    PushButton(
+        label,
+        action,
+        modifier.widthIn(min = ACTION_MIN_WIDTH),
+        fillOnCompact = fillOnCompact,
+    )
+}
+
+private val ACTION_MIN_WIDTH = 116.dp
+
+/**
  * The secondary button: flat, outlined, no lower edge, so it never competes with the [PushButton]
  * beside it. Use it for "cancel", "keep going", "sign in" next to "create account", and similar. It
  * takes the same height as a PushButton so the two line up in a row.
@@ -181,7 +203,11 @@ private const val GLYPH_SHARE = .46f
 
 /** The "×" in the corner of a card or panel. [label] says what it closes. */
 @Composable
-fun CloseButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun CloseButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier
             .size(Dim.touch)
@@ -224,7 +250,12 @@ fun LinkButton(
 
 /** A choice among a few (a workshop, a provider, a model): a pill that is filled when chosen. */
 @Composable
-fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun Chip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier
             .clip(CircleShape)
