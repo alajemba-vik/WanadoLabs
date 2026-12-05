@@ -121,12 +121,9 @@ fun StudioAiSetup(session: StudioSession) {
                 else Res.string.studio_use_ai
             ),
             {
-                if (next.preset != saved.preset) session.pictureModel = next.preset.pictureModel
+                val createNow = session.createAfterSetup
                 session.saveSettings(next)
-                if (session.createAfterSetup) {
-                    session.createAfterSetup = false
-                    scope.launch { session.send() }
-                }
+                if (createNow) scope.launch { session.send() }
             },
             enabled = next.ready,
         )
@@ -151,10 +148,7 @@ private fun SetupHeader(session: StudioSession) {
         Eyebrow(stringResource(Res.string.studio_ai_setup), Modifier.weight(1f))
         LinkButton(
             stringResource(Res.string.action_close),
-            {
-                session.editingSettings = false
-                session.createAfterSetup = false
-            },
+            session::closeSettings,
         )
     }
     if (session.createAfterSetup)
@@ -239,11 +233,9 @@ private fun FoldedSetup(session: StudioSession) {
     val settings = session.settings
     PaddedCard {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(Dim.radiusSm)).clickable(
-                role = Role.Button
-            ) {
-                session.editingSettings = true
-            },
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(Dim.radiusSm))
+                .clickable(role = Role.Button, onClick = session::openSettings),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {

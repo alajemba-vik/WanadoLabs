@@ -110,10 +110,7 @@ fun StudioConversation(session: StudioSession, workshops: List<WorkshopInfo>) {
         if (fresh && !session.busy) ExampleOffer { scope.launch { session.playExample() } }
         SendButton(session, refining) {
             if (session.settings.ready) scope.launch { session.send() }
-            else {
-                session.createAfterSetup = true
-                session.editingSettings = true
-            }
+            else session.setUpThenCreate()
         }
     }
 }

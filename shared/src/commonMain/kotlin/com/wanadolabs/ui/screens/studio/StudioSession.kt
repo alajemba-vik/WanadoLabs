@@ -54,32 +54,61 @@ class StudioSession(
     private val ai: AiClient,
 ) {
     var settings by mutableStateOf(AiSettings.load(prefs))
+        private set
+
     /**
      * The AI setup panel is open. It stays out of the way until someone asks to create a lab
      * without one.
      */
     var editingSettings by mutableStateOf(false)
+        private set
+
     /** "Create" was pressed before an AI was connected; creating continues as soon as one is. */
     var createAfterSetup by mutableStateOf(false)
+        private set
+
     var fieldId by mutableStateOf("")
     var request by mutableStateOf("")
     var busy by mutableStateOf(false)
+        private set
+
     /** What a long step is doing right now, or null to show a plain "working". */
     var status by mutableStateOf<UiText?>(null)
+        private set
+
     var lab by mutableStateOf<AuthoredLab?>(null)
+        private set
+
     /** The lab on screen came from the recorded example, not the person's own AI. */
     var example by mutableStateOf(false)
+        private set
+
     /** Firestore id of the saved lab being edited, or blank for a new one. */
     var savedId by mutableStateOf("")
+        private set
+
     var unsaved by mutableStateOf(false)
+        private set
+
     var saveMessage by mutableStateOf<UiText?>(null)
-    val messages = mutableStateListOf<StudioMessage>()
+        private set
+
+    private val _messages = mutableStateListOf<StudioMessage>()
+    /** The conversation so far, oldest first. */
+    val messages: List<StudioMessage>
+        get() = _messages
 
     // The lab's card, as the person wants it: their title, their description, their picture (base64
     // JPEG). Until they edit the title or description, those follow what the AI wrote.
     var title by mutableStateOf("")
+        private set
+
     var blurb by mutableStateOf("")
+        private set
+
     var picture by mutableStateOf("")
+        private set
+
     private var titleEdited = false
     private var blurbEdited = false
     /** The picture model for the connected AI, remembered on this device. */
@@ -90,13 +119,39 @@ class StudioSession(
         )
     /** The AI is drawing the card picture. */
     var drawing by mutableStateOf(false)
-    var pictureError by mutableStateOf<UiText?>(null)
+        private set
 
-    /** Keeps the person's AI connection on this device and closes the setup panel. */
+    var pictureError by mutableStateOf<UiText?>(null)
+        private set
+
+    fun openSettings() {
+        editingSettings = true
+    }
+
+    /**
+     * "Create" without an AI: opens the setup panel, and creating goes on once one is connected.
+     */
+    fun setUpThenCreate() {
+        createAfterSetup = true
+        editingSettings = true
+    }
+
+    /** Closes the setup panel unchanged; a waiting "Create" is dropped. */
+    fun closeSettings() {
+        editingSettings = false
+        createAfterSetup = false
+    }
+
+    /**
+     * Keeps the person's AI connection on this device and closes the setup panel. A new provider
+     * brings its own picture model. The caller sends a waiting "Create" ([createAfterSetup]).
+     */
     fun saveSettings(next: AiSettings) {
+        if (next.preset != settings.preset) pictureModel = next.preset.pictureModel
         next.save(prefs)
         settings = next
         editingSettings = false
+        createAfterSetup = false
     }
 
     /** Forgets the saved key and reopens the setup panel. */
@@ -246,7 +301,7 @@ class StudioSession(
         titleEdited = saved.title != spec.title
         blurbEdited = saved.blurb.isNotBlank()
         pictureError = null
-        messages.clear()
+        _messages.clear()
         say(UiText.Resource(Res.string.studio_opened, saved.title))
         publishDraft()
     }
@@ -256,7 +311,7 @@ class StudioSession(
         savedId = ""
         unsaved = false
         saveMessage = null
-        messages.clear()
+        _messages.clear()
         request = ""
         title = ""
         blurb = ""
@@ -302,11 +357,11 @@ class StudioSession(
     }
 
     private fun say(text: UiText, fromPerson: Boolean = false) {
-        messages.add(StudioMessage(fromPerson, text))
+        _messages.add(StudioMessage(fromPerson, text))
     }
 
     private fun sayProblem(text: UiText) {
-        messages.add(StudioMessage(fromPerson = false, text, isError = true))
+        _messages.add(StudioMessage(fromPerson = false, text, isError = true))
     }
 
     /** The bench opens labs by id; the draft lets it open this lab before (or without) saving. */
