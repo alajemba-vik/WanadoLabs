@@ -5,7 +5,6 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -52,6 +51,7 @@ import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.mascot.WelcomeMood
 import com.wanadolabs.ui.screens.onboarding.components.Arrival
 import com.wanadolabs.ui.screens.onboarding.components.Arrive
+import com.wanadolabs.ui.screens.onboarding.components.BUTTON_MIN_WIDTH
 import com.wanadolabs.ui.screens.onboarding.components.OnboardingBottomBar
 import com.wanadolabs.ui.screens.onboarding.components.OnboardingTopBar
 import com.wanadolabs.ui.screens.onboarding.components.PuffSays
@@ -70,15 +70,20 @@ import wanadolabs.shared.generated.resources.onboarding_hello_title
 import wanadolabs.shared.generated.resources.onboarding_lab_body
 import wanadolabs.shared.generated.resources.onboarding_lab_puff
 import wanadolabs.shared.generated.resources.onboarding_lab_title
+import wanadolabs.shared.generated.resources.onboarding_reply_hello_1
+import wanadolabs.shared.generated.resources.onboarding_reply_hello_2
+import wanadolabs.shared.generated.resources.onboarding_reply_lab_1
+import wanadolabs.shared.generated.resources.onboarding_reply_lab_2
 import wanadolabs.shared.generated.resources.onboarding_start
 
 /**
- * One page of the welcome: what Puff-Puff says and how he behaves, the page's words, its picture
- * and its button.
+ * One page of the welcome: what Puff-Puff says, how he behaves and what he replies when tapped,
+ * the page's words, its picture and its button.
  */
 private class Page(
     val puff: StringResource,
     val mood: WelcomeMood,
+    val replies: List<StringResource>,
     val title: StringResource,
     val detail: StringResource,
     /** The page's picture, drawn into the modifier it is given. */
@@ -93,6 +98,7 @@ private val PAGES =
         Page(
             Res.string.onboarding_hello_puff,
             WelcomeMood.Hello,
+            listOf(Res.string.onboarding_reply_hello_1, Res.string.onboarding_reply_hello_2),
             Res.string.onboarding_hello_title,
             Res.string.onboarding_hello_body,
             { modifier ->
@@ -103,6 +109,7 @@ private val PAGES =
         Page(
             Res.string.onboarding_lab_puff,
             WelcomeMood.Attentive,
+            listOf(Res.string.onboarding_reply_lab_1, Res.string.onboarding_reply_lab_2),
             Res.string.onboarding_lab_title,
             Res.string.onboarding_lab_body,
             { modifier -> WorkshopArt(Illustration.Meter, modifier) },
@@ -177,10 +184,10 @@ private fun pageChange(forward: Boolean): ContentTransform {
     val slide = spring<IntOffset>(dampingRatio = SLIDE_DAMPING, stiffness = SLIDE_STIFFNESS)
     val enter =
         slideInHorizontally(slide) { if (forward) it / SLIDE_SHARE else -it / SLIDE_SHARE } +
-            fadeIn(tween(PAGE_FADE_IN.inWholeMilliseconds.toInt()))
+            fadeIn(Motion.tween(PAGE_FADE_IN))
     val exit =
         slideOutHorizontally(slide) { if (forward) -it / SLIDE_SHARE else it / SLIDE_SHARE } +
-            fadeOut(tween(PAGE_FADE_OUT.inWholeMilliseconds.toInt()))
+            fadeOut(Motion.tween(PAGE_FADE_OUT))
     return enter togetherWith exit
 }
 
@@ -245,6 +252,7 @@ private fun PuffBubble(page: Page, sideBySide: Boolean) {
     Arrive(BUBBLE_DELAY, Arrival.Pop) {
         PuffSays(
             stringResource(page.puff),
+            page.replies.map { stringResource(it) },
             Modifier.widthIn(max = CONTENT_WIDTH).fillMaxWidth(),
             mood = page.mood,
             size = if (sideBySide) PUFF_SIDE else PUFF,
@@ -299,7 +307,6 @@ private val CONTENT_WIDTH = 640.dp
 private val WORDS_WIDTH = 560.dp
 private val PUFF = 84.dp
 private val PUFF_SIDE = 56.dp
-private val BUTTON_MIN_WIDTH = 200.dp
 
 /** Room left at the bottom of the page so content can scroll clear of the floating button. */
 private val BAR_SPACE = 96.dp

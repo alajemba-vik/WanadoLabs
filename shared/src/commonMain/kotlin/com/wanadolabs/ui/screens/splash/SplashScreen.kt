@@ -55,10 +55,10 @@ fun SplashScreen(phase: ContentPhase, onRetry: () -> Unit) {
 
 /** A centred title on the dark page, and a line below it when there is more to say. */
 @Composable
-private fun Message(title: String, text: String = "") {
+private fun Message(title: String, text: String? = null) {
     val width = Modifier.widthIn(max = MESSAGE_WIDTH)
     Txt(title, Type.displayLg, Ink.paper, width, align = TextAlign.Center)
-    if (text.isNotEmpty()) Txt(text, Type.body, Ink.paper, width, align = TextAlign.Center)
+    text?.let { Txt(it, Type.body, Ink.paper, width, align = TextAlign.Center) }
 }
 
 private val PUFF = 110.dp

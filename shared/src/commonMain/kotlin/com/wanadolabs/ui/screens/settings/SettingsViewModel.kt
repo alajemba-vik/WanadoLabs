@@ -29,16 +29,7 @@ class SettingsViewModel(
     private val auth: AuthRepository,
     private val userLabs: UserLabsRepository,
 ) : ViewModel() {
-    private val _uiState =
-        MutableStateFlow(
-            SettingsUiState(
-                progress.puffPuffOn,
-                progress.walkthroughsOn,
-                progress.hapticsOn,
-                progress.namesOn,
-                Motion.reduced,
-            )
-        )
+    private val _uiState = MutableStateFlow(SettingsUiState().withStoredPreferences())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     init {
@@ -61,16 +52,17 @@ class SettingsViewModel(
     /** Applies one preference change, then publishes every preference from where it is stored. */
     private fun change(apply: () -> Unit) {
         apply()
-        _uiState.update {
-            it.copy(
-                puffPuffOn = progress.puffPuffOn,
-                walkthroughsOn = progress.walkthroughsOn,
-                hapticsOn = progress.hapticsOn,
-                namesOn = progress.namesOn,
-                reduceMotion = Motion.reduced,
-            )
-        }
+        _uiState.update { it.withStoredPreferences() }
     }
+
+    private fun SettingsUiState.withStoredPreferences() =
+        copy(
+            puffPuffOn = progress.puffPuffOn,
+            walkthroughsOn = progress.walkthroughsOn,
+            hapticsOn = progress.hapticsOn,
+            namesOn = progress.namesOn,
+            reduceMotion = Motion.reduced,
+        )
 
     /** Signs out and forgets the device copy of the person's labs. */
     fun signOut() {

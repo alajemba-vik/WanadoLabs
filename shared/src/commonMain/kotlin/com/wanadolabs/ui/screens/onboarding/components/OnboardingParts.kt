@@ -1,6 +1,7 @@
 package com.wanadolabs.ui.screens.onboarding.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -50,20 +51,16 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.action_skip
-import wanadolabs.shared.generated.resources.onboarding_reply_hello_1
-import wanadolabs.shared.generated.resources.onboarding_reply_hello_2
-import wanadolabs.shared.generated.resources.onboarding_reply_lab_1
-import wanadolabs.shared.generated.resources.onboarding_reply_lab_2
 import wanadolabs.shared.generated.resources.onboarding_skip_label
 
-/** How a piece of a welcome page comes in. */
-enum class Arrival {
+/** How a piece of a welcome page comes in, and how springy its arrival is ([damping]). */
+enum class Arrival(val damping: Float) {
     /** Drops onto the bench and settles with a bounce (the art). */
-    Drop,
+    Drop(BOUNCE_DAMPING),
     /** Pops open from its left edge (the speech bubble). */
-    Pop,
-    /** Rises gently into place (the words). */
-    Rise,
+    Pop(BOUNCE_DAMPING),
+    /** Rises gently into place (the words), without overshooting. */
+    Rise(Spring.DampingRatioNoBouncy),
 }
 
 /**
@@ -79,10 +76,7 @@ fun Arrive(after: Duration, from: Arrival, content: @Composable () -> Unit) {
             delay(after)
             progress.animateTo(
                 1f,
-                spring(
-                    dampingRatio = if (from == Arrival.Rise) 1f else BOUNCE_DAMPING,
-                    stiffness = ARRIVE_STIFFNESS,
-                ),
+                spring(dampingRatio = from.damping, stiffness = ARRIVE_STIFFNESS),
             )
         }
     }
@@ -154,35 +148,23 @@ fun OnboardingTopBar(progress: Float, onSkip: () -> Unit) {
 
 /**
  * An excited Puff-Puff with a real speech bubble pointing at him. Tapping him makes him spin and
- * say one of a few replies for his [mood], before he goes back to [text].
+ * say the next of [replies], before he goes back to [text]. [mood] is how he behaves.
  */
 @Composable
 fun PuffSays(
     text: String,
+    replies: List<String>,
     modifier: Modifier,
     mood: WelcomeMood,
     size: Dp,
 ) {
-    val replies =
-        when (mood) {
-            WelcomeMood.Hello ->
-                listOf(
-                    stringResource(Res.string.onboarding_reply_hello_1),
-                    stringResource(Res.string.onboarding_reply_hello_2),
-                )
-            WelcomeMood.Attentive ->
-                listOf(
-                    stringResource(Res.string.onboarding_reply_lab_1),
-                    stringResource(Res.string.onboarding_reply_lab_2),
-                )
-        }
-    // Which reply is showing, or NO_REPLY.
-    var reply by rememberSaveable(mood) { mutableIntStateOf(NO_REPLY) }
+    // Which reply is showing, or null for the page's own line.
+    var reply by rememberSaveable(mood) { mutableStateOf<Int?>(null) }
     // A reply is a small moment, not replacement copy: it returns to the page's own line.
     LaunchedEffect(reply) {
-        if (reply != NO_REPLY) {
+        if (reply != null) {
             delay(REPLY_SHOWN)
-            reply = NO_REPLY
+            reply = null
         }
     }
     // The tail starts at the bubble edge, so a small gap leaves its point close to Puff-Puff
@@ -193,9 +175,13 @@ fun PuffSays(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally),
     ) {
-        ExcitedMascot(size, mood = mood, onTap = { reply = (reply + 1) % replies.size })
+        ExcitedMascot(
+            size,
+            mood = mood,
+            onTap = { reply = reply?.let { (it + 1) % replies.size } ?: 0 },
+        )
         TalkBubble(
-            if (reply != NO_REPLY) replies[reply] else text,
+            reply?.let { replies[it] } ?: text,
             // Puff-Puff's fin sits inset from his layout bounds; pull the bubble back so its tail
             // lands near the visible fin rather than leaving a detached-looking gutter.
             Modifier.offset(x = -FIN_INSET)
@@ -206,7 +192,6 @@ fun PuffSays(
     }
 }
 
-private const val NO_REPLY = -1
 private val REPLY_SHOWN = 3.6.seconds
 private val FIN_INSET = 14.dp
 
@@ -232,4 +217,6 @@ fun OnboardingBottomBar(action: String, onAction: () -> Unit) {
 
 /** The widest the top and bottom bars' content grows on a large screen. */
 private val BAR_WIDTH = 1040.dp
-private val BUTTON_MIN_WIDTH = 200.dp
+
+/** The welcome's next-step button keeps this width at least, beside its words or on its own. */
+internal val BUTTON_MIN_WIDTH = 200.dp

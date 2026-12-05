@@ -65,11 +65,11 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewMo
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The about card is the rail on a desktop and on a phone held sideways, so the switches keep
     // the main column.
-    val wide = LocalExpanded.current || LocalSideways.current
+    val aboutInRail = LocalExpanded.current || LocalSideways.current
     WorkshopPage(
         maxWidth = FORM_PAGE_WIDTH,
         header = { WorkshopHeader(stringResource(Res.string.settings_title), onBack) },
-        aside = if (wide) ({ AboutCard() }) else null,
+        aside = if (aboutInRail) ({ AboutCard() }) else null,
     ) {
         ListGroup(stringResource(Res.string.settings_group_guidance)) {
             SwitchRow(
@@ -123,7 +123,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewMo
         // Signing out changes where a learner's saved labs live, so it belongs with account
         // preferences rather than beside the profile summary.
         state.signedInAs?.let { email -> AccountGroup(email, viewModel::signOut) }
-        if (!wide) AboutCard()
+        if (!aboutInRail) AboutCard()
     }
 }
 
