@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words of Lab Studio: connecting an AI, the conversation, the lab card editor, the result and
+     My labs. The labs people make come from their AI, not from here. -->
+<resources>
+    <!-- AI setup -->
+    <string name="studio_ai_setup">AI SETUP</string>
+    <string name="studio_ai_connected">%1$s · %2$s</string>
+    <string name="studio_ai_not_connected">Not connected yet. You’ll connect your own AI once.</string>
+    <string name="studio_change">Change</string>
+    <string name="studio_set_up">Set up</string>
+    <string name="studio_setup_first">One-time step: connect an AI, and your lab starts building right after.</string>
+    <string name="studio_setup_intro">Lab Studio uses an AI account you already have, or a free model on your computer. You pay your provider directly for what you use.</string>
+    <string name="studio_step_key">Get an API key</string>
+    <string name="studio_step_key_detail">Sign in (or sign up) on %1$s’s site, create a key, and copy it. New accounts may need to add a little credit first.</string>
+    <string name="studio_step_key_detail_generic">Create a key in your provider’s dashboard and copy it.</string>
+    <string name="studio_open_keys">Open %1$s’s API keys page</string>
+    <string name="studio_step_paste">Paste it here</string>
+    <string name="studio_key_hint">Your %1$s API key</string>
+    <string name="studio_step_model">Choose a model</string>
+    <string name="studio_model_best">%1$s (best)</string>
+    <string name="studio_model_name">Model name</string>
+    <string name="studio_model_names">See %1$s’s model names</string>
+    <string name="studio_api_address">API address</string>
+    <string name="studio_key_kept_browser">Your key is kept only on this browser and sent only to %1$s. It never goes to WanadoLabs.</string>
+    <string name="studio_key_kept_device">Your key is kept only on this device and sent only to %1$s. It never goes to WanadoLabs.</string>
+    <string name="studio_ollama_local">Nothing leaves your computer: requests go straight to Ollama.</string>
+    <string name="studio_connect_and_create">Connect and create my lab</string>
+    <string name="studio_use_ai">Use this AI</string>
+    <string name="studio_forget_key_browser">Forget my key on this browser</string>
+    <string name="studio_forget_key_device">Forget my key on this device</string>
+
+    <!-- The conversation -->
+    <string name="studio_what_build">What will you build?</string>
+    <string name="studio_refine">Refine your experiment</string>
+    <string name="studio_build_lead">Turn your curiosity into an experiment.</string>
+    <string name="studio_working">Working…</string>
+    <string name="studio_hint_refine">e.g. Make the fault harder to find, or add a question about why it happened.</string>
+    <string name="studio_hint_hardware">e.g. A lab where the PC boots but there’s no picture, and the child has to find out why.</string>
+    <string name="studio_hint_electronics">e.g. A lab about why two LEDs in a row are dimmer than one.</string>
+    <string name="studio_change_lab">Change the lab</string>
+    <string name="studio_connect_to_create">Connect AI to create</string>
+    <string name="studio_create">Create the lab</string>
+    <string name="studio_idea_hardware_1">Find out why the PC won’t boot</string>
+    <string name="studio_idea_hardware_2">Choose memory for a gaming PC</string>
+    <string name="studio_idea_hardware_3">Cool down an overheating CPU</string>
+    <string name="studio_idea_electronics_1">Make an LED fade with a knob</string>
+    <string name="studio_idea_electronics_2">Spot the burned-out part</string>
+    <string name="studio_idea_electronics_3">Why does a resistor matter?</string>
+    <string name="studio_example_title">See how it works</string>
+    <string name="studio_example_body">Watch a recorded experiment come together. No setup needed.</string>
+    <string name="studio_example_button">See an example</string>
+
+    <!-- Messages and progress -->
+    <string name="studio_example_request">Why does a resistor matter? Make a lab where the learner finds out what would happen without one.</string>
+    <string name="studio_status_reading">Reading the Electronics workshop…</string>
+    <string name="studio_status_writing">Writing the lab…</string>
+    <string name="studio_status_testing">Testing the lab on the bench…</string>
+    <string name="studio_example_unavailable">The Electronics workshop isn’t available.</string>
+    <string name="studio_example_failed">The example didn’t pass the checks: %1$s</string>
+    <string name="studio_example_done">%1$s (This is a recorded example. Connect your own AI to make a lab from your own idea.)</string>
+    <string name="studio_example_not_shown">The example couldn’t be shown.</string>
+    <string name="studio_fixed_in_tries">%1$s (Checked and fixed in %2$d tries.)</string>
+    <string name="studio_error_generic">Something went wrong.</string>
+    <string name="studio_opened">Opened “%1$s”. Tell me what to change.</string>
+    <string name="studio_saved_message">Saved to My labs — ready on this device and your other signed-in devices.</string>
+    <string name="studio_save_failed">Could not save.</string>
+    <string name="studio_draw_failed">Couldn’t draw a picture.</string>
+
+    <!-- The result -->
+    <string name="studio_your_lab">YOUR LAB</string>
+    <string name="studio_empty">Describe a lab and it will appear here. Every lab is tested on the bench before you see it.</string>
+    <string name="studio_how_1">Describe it</string>
+    <string name="studio_how_1_detail">Say what you want to teach, in your own words.</string>
+    <string name="studio_how_2">Your AI writes it</string>
+    <string name="studio_how_2_detail">Steps, parts and questions for the bench.</string>
+    <string name="studio_how_3">WanadoLabs tests it</string>
+    <string name="studio_how_3_detail">A simulated run checks it can be finished.</string>
+    <string name="studio_how_4">Play and share</string>
+    <string name="studio_how_4_detail">Try it, give it a picture, save it to your labs.</string>
+    <plurals name="studio_step_count">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+    <string name="studio_tested">Tested: it can be finished</string>
+    <string name="studio_example_tag">Example</string>
+    <string name="studio_not_saved">Not saved</string>
+    <string name="studio_try">Try it</string>
+    <string name="studio_save">Save to my labs</string>
+    <string name="studio_save_changes">Save changes</string>
+    <string name="studio_saved">Saved</string>
+    <string name="studio_sign_in_to_save">Sign in to save it</string>
+    <string name="studio_start_over">Start a new lab</string>
+
+    <!-- The lab card editor -->
+    <string name="studio_picture">The lab’s picture</string>
+    <string name="studio_add_photo">Add a photo</string>
+    <string name="studio_change_photo">Change photo</string>
+    <string name="studio_draw_ai">Draw one with AI</string>
+    <string name="studio_drawing">Drawing…</string>
+    <string name="studio_remove_picture">Remove picture</string>
+    <string name="studio_picture_model">Picture model</string>
+    <string name="studio_picture_model_hint">A picture model from %1$s</string>
+    <string name="studio_drawn_by">Drawn by %1$s</string>
+    <string name="studio_cant_draw_unset">Add a photo, or connect OpenAI or Gemini and your AI can draw one.</string>
+    <string name="studio_cant_draw">%1$s writes labs but can’t draw. Add a photo, or connect OpenAI or Gemini to draw one.</string>
+    <string name="studio_title">Title</string>
+    <string name="studio_description">Description</string>
+    <string name="studio_description_hint">What someone will learn or do in this lab</string>
+
+    <!-- My labs -->
+    <string name="studio_sign_in_keep">Sign in to keep your labs and play them on your phone.</string>
+    <string name="studio_sign_in_or_create">Sign in or create an account</string>
+    <string name="studio_loading">Loading…</string>
+    <string name="studio_nothing_saved">Nothing saved yet.</string>
+    <string name="studio_play">Play</string>
+    <string name="studio_edit">Edit</string>
+    <string name="studio_delete">Delete</string>
+    <string name="studio_really_delete">Really delete?</string>
+</resources>

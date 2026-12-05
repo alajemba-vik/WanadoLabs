@@ -1,0 +1,131 @@
+package com.wanadolabs.ui.screens.studio.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import com.wanadolabs.AppConfig
+import com.wanadolabs.data.model.USER_LAB_PREFIX
+import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.ui.components.BenchLook
+import com.wanadolabs.ui.components.Eyebrow
+import com.wanadolabs.ui.components.LinkButton
+import com.wanadolabs.ui.components.PaddedCard
+import com.wanadolabs.ui.components.QuietButton
+import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.screens.studio.StudioSession
+import com.wanadolabs.ui.screens.studio.StudioUiState
+import com.wanadolabs.ui.theme.Dim
+import com.wanadolabs.ui.theme.Ink
+import com.wanadolabs.ui.theme.Space
+import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.studio_delete
+import wanadolabs.shared.generated.resources.studio_edit
+import wanadolabs.shared.generated.resources.studio_loading
+import wanadolabs.shared.generated.resources.studio_nothing_saved
+import wanadolabs.shared.generated.resources.studio_play
+import wanadolabs.shared.generated.resources.studio_really_delete
+import wanadolabs.shared.generated.resources.studio_sign_in_keep
+import wanadolabs.shared.generated.resources.studio_sign_in_or_create
+import wanadolabs.shared.generated.resources.tile_my_labs
+
+/**
+ * The person's saved labs as Studio's workbench sees them: each one to play, open for changes, or
+ * delete (asked twice). The lab open in Studio is highlighted.
+ */
+@Composable
+fun StudioMyLabs(
+    session: StudioSession,
+    state: StudioUiState,
+    onDelete: (UserLab) -> Unit,
+    onOpenLab: (String) -> Unit,
+    onOpenAccount: () -> Unit,
+) {
+    if (!AppConfig.accountsEnabled) return
+    var confirmDelete by remember { mutableStateOf("") }
+    PaddedCard {
+        Eyebrow(stringResource(Res.string.tile_my_labs))
+        if (!state.signedIn) {
+            Txt(stringResource(Res.string.studio_sign_in_keep), Type.body, Ink.ink2)
+            QuietButton(
+                stringResource(Res.string.studio_sign_in_or_create),
+                onOpenAccount,
+                Modifier.fillMaxWidth(),
+            )
+            return@PaddedCard
+        }
+        if (state.myLabsError.isNotEmpty()) Txt(state.myLabsError, Type.caption, Ink.bad)
+        if (state.myLabs.isEmpty())
+            Txt(
+                stringResource(
+                    if (state.myLabsSyncing) Res.string.studio_loading
+                    else Res.string.studio_nothing_saved
+                ),
+                Type.body,
+                Ink.ink2,
+            )
+        state.myLabs.forEach { lab ->
+            SavedLabRow(
+                lab,
+                open = lab.id == session.savedId,
+                confirming = confirmDelete == lab.id,
+                onPlay = { onOpenLab(USER_LAB_PREFIX + lab.id) },
+                onEdit = { session.edit(lab) },
+                onDelete = {
+                    if (confirmDelete != lab.id) confirmDelete = lab.id
+                    else {
+                        onDelete(lab)
+                        confirmDelete = ""
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SavedLabRow(
+    lab: UserLab,
+    open: Boolean,
+    confirming: Boolean,
+    onPlay: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(Dim.radiusMd))
+            .background(if (open) Ink.brandLight else Ink.canvasWarm)
+            .padding(Space.md),
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Txt(lab.title, Type.bodyStrong, Ink.ink)
+            Eyebrow(stringResource(BenchLook.forField(lab.field).title))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+            LinkButton(stringResource(Res.string.studio_play), onPlay, style = Type.caption)
+            LinkButton(stringResource(Res.string.studio_edit), onEdit, style = Type.caption)
+            LinkButton(
+                stringResource(
+                    if (confirming) Res.string.studio_really_delete else Res.string.studio_delete
+                ),
+                onDelete,
+                color = Ink.bad,
+                style = Type.caption,
+            )
+        }
+    }
+}

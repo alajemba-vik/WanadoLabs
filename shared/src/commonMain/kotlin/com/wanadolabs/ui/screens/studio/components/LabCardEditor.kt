@@ -1,0 +1,150 @@
+package com.wanadolabs.ui.screens.studio.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.wanadolabs.data.pictureFrom
+import com.wanadolabs.data.rememberPicturePicker
+import com.wanadolabs.studio.canDraw
+import com.wanadolabs.ui.components.ArtThumb
+import com.wanadolabs.ui.components.BenchLook
+import com.wanadolabs.ui.components.LinkButton
+import com.wanadolabs.ui.components.QuietButton
+import com.wanadolabs.ui.components.TextInput
+import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.resolve
+import com.wanadolabs.ui.screens.studio.StudioSession
+import com.wanadolabs.ui.theme.Ink
+import com.wanadolabs.ui.theme.Space
+import com.wanadolabs.ui.theme.Type
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.studio_add_photo
+import wanadolabs.shared.generated.resources.studio_cant_draw
+import wanadolabs.shared.generated.resources.studio_cant_draw_unset
+import wanadolabs.shared.generated.resources.studio_change
+import wanadolabs.shared.generated.resources.studio_change_photo
+import wanadolabs.shared.generated.resources.studio_description
+import wanadolabs.shared.generated.resources.studio_description_hint
+import wanadolabs.shared.generated.resources.studio_draw_ai
+import wanadolabs.shared.generated.resources.studio_drawing
+import wanadolabs.shared.generated.resources.studio_drawn_by
+import wanadolabs.shared.generated.resources.studio_picture
+import wanadolabs.shared.generated.resources.studio_picture_model
+import wanadolabs.shared.generated.resources.studio_picture_model_hint
+import wanadolabs.shared.generated.resources.studio_remove_picture
+import wanadolabs.shared.generated.resources.studio_title
+
+/**
+ * The lab's card, made the person's own: a picture (a photo from the device, or one drawn by their
+ * AI), a title and a short description. The card on Home and Profile shows exactly this.
+ */
+@Composable
+fun LabCardEditor(session: StudioSession) {
+    val scope = rememberCoroutineScope()
+    val pick = rememberPicturePicker { session.usePicture(it) }
+    val image = remember(session.picture) { pictureFrom(session.picture) }
+    var changingModel by remember { mutableStateOf(false) }
+    val settings = session.settings
+    val canDraw = settings.canDraw
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ArtThumb(
+            BenchLook.forField(session.fieldId),
+            Modifier.size(PICTURE_W, PICTURE_H),
+            picture = image,
+            pictureLabel = stringResource(Res.string.studio_picture),
+            inset = Space.sm,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            QuietButton(
+                stringResource(
+                    if (image == null) Res.string.studio_add_photo else Res.string.studio_change_photo
+                ),
+                pick,
+                Modifier.fillMaxWidth(),
+            )
+            if (canDraw)
+                QuietButton(
+                    stringResource(
+                        if (session.drawing) Res.string.studio_drawing else Res.string.studio_draw_ai
+                    ),
+                    { scope.launch { session.drawPicture() } },
+                    Modifier.fillMaxWidth(),
+                    enabled = !session.drawing && session.pictureModel.isNotBlank(),
+                )
+            if (image != null)
+                LinkButton(
+                    stringResource(Res.string.studio_remove_picture),
+                    { session.removePicture() },
+                    color = Ink.bad,
+                    style = Type.caption,
+                )
+        }
+    }
+    when {
+        !canDraw ->
+            Txt(
+                if (!settings.ready) stringResource(Res.string.studio_cant_draw_unset)
+                else stringResource(Res.string.studio_cant_draw, settings.preset.providerName),
+                Type.caption,
+                Ink.ink2,
+            )
+        changingModel || session.pictureModel.isBlank() ->
+            TextInput(
+                stringResource(Res.string.studio_picture_model),
+                session.pictureModel,
+                { session.pictureModel = it.trim() },
+                Modifier.fillMaxWidth(),
+                placeholder = stringResource(Res.string.studio_picture_model_hint, settings.preset.label),
+            )
+        else ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Txt(
+                    stringResource(Res.string.studio_drawn_by, session.pictureModel),
+                    Type.caption,
+                    Ink.ink2,
+                    Modifier.weight(1f),
+                    maxLines = 1,
+                )
+                LinkButton(
+                    stringResource(Res.string.studio_change),
+                    { changingModel = true },
+                    style = Type.caption,
+                )
+            }
+    }
+    session.pictureError?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
+    TextInput(
+        stringResource(Res.string.studio_title),
+        session.title,
+        session::rename,
+        Modifier.fillMaxWidth(),
+        placeholder = session.lab?.spec?.title.orEmpty(),
+    )
+    TextInput(
+        stringResource(Res.string.studio_description),
+        session.blurb,
+        session::describe,
+        Modifier.fillMaxWidth(),
+        minLines = 2,
+        placeholder = stringResource(Res.string.studio_description_hint),
+    )
+}
+
+private val PICTURE_W = 112.dp
+private val PICTURE_H = 92.dp

@@ -20,12 +20,29 @@ import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.studio.pictureModel
+import com.wanadolabs.ui.components.ELECTRONICS_FIELD
+import com.wanadolabs.ui.components.UiText
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.studio_draw_failed
+import wanadolabs.shared.generated.resources.studio_error_generic
+import wanadolabs.shared.generated.resources.studio_example_done
+import wanadolabs.shared.generated.resources.studio_example_failed
+import wanadolabs.shared.generated.resources.studio_example_not_shown
+import wanadolabs.shared.generated.resources.studio_example_request
+import wanadolabs.shared.generated.resources.studio_example_unavailable
+import wanadolabs.shared.generated.resources.studio_fixed_in_tries
+import wanadolabs.shared.generated.resources.studio_opened
+import wanadolabs.shared.generated.resources.studio_save_failed
+import wanadolabs.shared.generated.resources.studio_saved_message
+import wanadolabs.shared.generated.resources.studio_status_reading
+import wanadolabs.shared.generated.resources.studio_status_testing
+import wanadolabs.shared.generated.resources.studio_status_writing
 
 /** One line of the Studio conversation. */
-class StudioMessage(val fromPerson: Boolean, val text: String, val isError: Boolean = false)
+class StudioMessage(val fromPerson: Boolean, val text: UiText, val isError: Boolean = false)
 
 /**
  * Lab Studio's state. It outlives the screen so a person can try a draft on the bench and come back
@@ -47,12 +64,13 @@ class StudioSession(
     var fieldId by mutableStateOf("")
     var request by mutableStateOf("")
     var busy by mutableStateOf(false)
-    var status by mutableStateOf("")
+    /** What a long step is doing right now, or null to show a plain "working". */
+    var status by mutableStateOf<UiText?>(null)
     var lab by mutableStateOf<AuthoredLab?>(null)
     /** Firestore id of the saved lab being edited, or blank for a new one. */
     var savedId by mutableStateOf("")
     var unsaved by mutableStateOf(false)
-    var saveMessage by mutableStateOf("")
+    var saveMessage by mutableStateOf<UiText?>(null)
     val messages = mutableStateListOf<StudioMessage>()
 
     /** Keeps the person's AI connection on this device and closes the setup panel. */
@@ -70,8 +88,7 @@ class StudioSession(
     }
 
     // The lab's card, as the person wants it: their title, their description, their picture (base64
-    // JPEG).
-    // Until they edit the title or description, those follow what the AI wrote.
+    // JPEG). Until they edit the title or description, those follow what the AI wrote.
     var title by mutableStateOf("")
     var blurb by mutableStateOf("")
     var picture by mutableStateOf("")
@@ -83,11 +100,11 @@ class StudioSession(
      */
     var pictureModel by
         mutableStateOf(
-            prefs.getString("ai.pictureModel")?.takeIf { it.isNotBlank() }
+            prefs.getString(PICTURE_MODEL_KEY)?.takeIf { it.isNotBlank() }
                 ?: AiSettings.load(prefs).preset.pictureModel
         )
     var drawing by mutableStateOf(false)
-    var pictureError by mutableStateOf("")
+    var pictureError by mutableStateOf<UiText?>(null)
 
     // Kept within what the labs database accepts (firebase/firestore.rules).
     fun rename(text: String) {
@@ -105,7 +122,7 @@ class StudioSession(
     fun usePicture(base64: String?) {
         if (base64 == null) return
         picture = base64
-        pictureError = ""
+        pictureError = null
         changed()
     }
 
@@ -119,16 +136,16 @@ class StudioSession(
         val l = lab ?: return
         if (drawing) return
         drawing = true
-        pictureError = ""
+        pictureError = null
         try {
-            prefs.putString("ai.pictureModel", pictureModel)
+            prefs.putString(PICTURE_MODEL_KEY, pictureModel)
             val name = title.ifBlank { l.spec.title }
             val prompt =
                 "A warm, friendly illustration for a hands-on learning lab called \"$name\". ${blurb.ifBlank { l.spec.learned }} " +
                     "Show the real objects involved, as tactile miniatures on a workbench, softly lit, with a plain warm background. No text, letters or numbers."
             usePicture(shrinkPicture(AiClient.draw(settings, pictureModel.trim(), prompt)))
         } catch (e: Exception) {
-            pictureError = e.message ?: "Couldn't draw a picture."
+            pictureError = UiText.of(e, Res.string.studio_draw_failed)
         } finally {
             drawing = false
         }
@@ -146,25 +163,33 @@ class StudioSession(
         if (busy) return
         startOver()
         example = true
-        fieldId = "electronics"
+        fieldId = ELECTRONICS_FIELD
         busy = true
-        messages.add(StudioMessage(true, EXAMPLE_REQUEST))
+        messages.add(StudioMessage(true, UiText.Resource(Res.string.studio_example_request)))
+        fun fail(text: UiText) = messages.add(StudioMessage(false, text, isError = true))
         try {
-            status = "Reading the Electronics workshop…"
+            status = UiText.Resource(Res.string.studio_status_reading)
             delay(900)
-            status = "Writing the lab…"
+            status = UiText.Resource(Res.string.studio_status_writing)
             delay(1800)
-            val answer = bundledBytes("files/studio/example-electronics.txt").decodeToString()
-            status = "Testing the lab on the bench…"
+            val answer = bundledBytes(EXAMPLE_FILE).decodeToString()
+            status = UiText.Resource(Res.string.studio_status_testing)
             delay(900)
-            val field =
-                FieldRegistry.get("electronics")
-                    ?: throw IllegalStateException("The Electronics workshop isn't available.")
+            val field = FieldRegistry.get(ELECTRONICS_FIELD)
+            if (field == null) {
+                fail(UiText.Resource(Res.string.studio_example_unavailable))
+                return
+            }
             val (json, problems) = LabAuthor.check(answer, field)
-            if (json == null || problems.isNotEmpty())
-                throw IllegalStateException(
-                    "The example didn't pass the checks: ${problems.firstOrNull().orEmpty()}"
+            if (json == null || problems.isNotEmpty()) {
+                fail(
+                    UiText.Resource(
+                        Res.string.studio_example_failed,
+                        problems.firstOrNull().orEmpty(),
+                    )
                 )
+                return
+            }
             val result = AuthoredLab(parseLab(json), json, LabAuthor.summaryOf(answer), 1)
             lab = result
             title = result.spec.title
@@ -173,17 +198,15 @@ class StudioSession(
             messages.add(
                 StudioMessage(
                     false,
-                    "${result.summary} (This is a recorded example. Connect your own AI to make a lab from your own idea.)",
+                    UiText.Resource(Res.string.studio_example_done, result.summary),
                 )
             )
             publishDraft()
         } catch (e: Exception) {
-            messages.add(
-                StudioMessage(false, e.message ?: "The example couldn't be shown.", isError = true)
-            )
+            fail(UiText.of(e, Res.string.studio_example_not_shown))
         } finally {
             busy = false
-            status = ""
+            status = null
         }
     }
 
@@ -200,11 +223,12 @@ class StudioSession(
         val text = request.trim()
         if (text.isEmpty() || busy || !settings.ready) return
         busy = true
-        saveMessage = ""
-        messages.add(StudioMessage(true, text))
+        saveMessage = null
+        messages.add(StudioMessage(true, UiText.Plain(text)))
         request = ""
         try {
-            val result = author.write(settings, fieldId, text, lab?.json) { status = it }
+            val result =
+                author.write(settings, fieldId, text, lab?.json) { status = UiText.Plain(it) }
             lab = result
             example = false
             if (!titleEdited) title = result.spec.title.take(120)
@@ -213,18 +237,24 @@ class StudioSession(
             messages.add(
                 StudioMessage(
                     false,
-                    result.summary +
-                        if (result.attempts > 1) " (Checked and fixed in ${result.attempts} tries.)"
-                        else "",
+                    if (result.attempts > 1)
+                        UiText.Resource(
+                            Res.string.studio_fixed_in_tries,
+                            result.summary,
+                            result.attempts,
+                        )
+                    else UiText.Plain(result.summary),
                 )
             )
             publishDraft()
         } catch (e: Exception) {
-            messages.add(StudioMessage(false, e.message ?: "Something went wrong.", isError = true))
+            messages.add(
+                StudioMessage(false, UiText.of(e, Res.string.studio_error_generic), isError = true)
+            )
             if (lab == null) request = text // nothing was made: give the words back to edit
         } finally {
             busy = false
-            status = ""
+            status = null
         }
     }
 
@@ -235,15 +265,15 @@ class StudioSession(
         savedId = saved.id
         fieldId = saved.field
         unsaved = false
-        saveMessage = ""
+        saveMessage = null
         title = saved.title.ifBlank { spec.title }
         blurb = saved.blurb.ifBlank { spec.learned }
         picture = saved.picture
         titleEdited = saved.title != spec.title
         blurbEdited = saved.blurb.isNotBlank()
-        pictureError = ""
+        pictureError = null
         messages.clear()
-        messages.add(StudioMessage(false, "Opened \"${saved.title}\". Tell me what to change."))
+        messages.add(StudioMessage(false, UiText.Resource(Res.string.studio_opened, saved.title)))
         publishDraft()
     }
 
@@ -251,7 +281,7 @@ class StudioSession(
         lab = null
         savedId = ""
         unsaved = false
-        saveMessage = ""
+        saveMessage = null
         messages.clear()
         request = ""
         title = ""
@@ -259,7 +289,7 @@ class StudioSession(
         picture = ""
         titleEdited = false
         blurbEdited = false
-        pictureError = ""
+        pictureError = null
         example = false
         userLabs.draft = null
     }
@@ -267,7 +297,7 @@ class StudioSession(
     suspend fun save() {
         val l = lab ?: return
         busy = true
-        saveMessage = ""
+        saveMessage = null
         try {
             val saved = userLabs.save(card(savedId, l))
             savedId = saved.id
@@ -275,11 +305,10 @@ class StudioSession(
             // save() updates the local list immediately; refresh also reconciles it with the
             // server so returning to Studio never needs a manual page leave/re-enter.
             userLabs.refresh()
-            saveMessage =
-                "Saved to My labs — ready on this device and your other signed-in devices."
+            saveMessage = UiText.Resource(Res.string.studio_saved_message)
             publishDraft()
         } catch (e: Exception) {
-            saveMessage = e.message ?: "Could not save."
+            saveMessage = UiText.of(e, Res.string.studio_save_failed)
         } finally {
             busy = false
         }
@@ -316,7 +345,7 @@ class StudioSession(
 
     companion object {
         const val DRAFT_ID = "studio-draft"
-        const val EXAMPLE_REQUEST =
-            "Why does a resistor matter? Make a lab where the learner finds out what would happen without one."
+        private const val PICTURE_MODEL_KEY = "ai.pictureModel"
+        private const val EXAMPLE_FILE = "files/studio/example-electronics.txt"
     }
 }

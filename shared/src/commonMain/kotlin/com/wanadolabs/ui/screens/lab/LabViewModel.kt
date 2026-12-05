@@ -12,7 +12,6 @@ import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.data.repository.ContentRepository
-import com.wanadolabs.data.repository.PackException
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.ui.bench.RendererRegistry
@@ -22,6 +21,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.labload_failed
+import wanadolabs.shared.generated.resources.labload_missing_field
+import wanadolabs.shared.generated.resources.labload_no_renderer
+import wanadolabs.shared.generated.resources.labload_not_in_catalog
+import wanadolabs.shared.generated.resources.labload_not_on_device
+import wanadolabs.shared.generated.resources.labload_problem
 
 sealed interface LabUiState {
     /**
@@ -30,7 +37,11 @@ sealed interface LabUiState {
      */
     data class Loading(val done: Long = 0, val total: Long = 0) : LabUiState
 
-    data class Failed(val message: String) : LabUiState
+    /**
+     * The lab could not be opened: [reason] in the app's words, with [detail] filled into it, or,
+     * for a problem reported by the content packs themselves, just their [detail].
+     */
+    data class Failed(val reason: StringResource?, val detail: String = "") : LabUiState
 
     /**
      * The lab is on the bench. [next] is the following lab in the same workshop, if there is one.
@@ -75,8 +86,11 @@ class LabViewModel(
                     LabUiState.Ready(session, nextLab(session))
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: LabOpenException) {
+                    LabUiState.Failed(e.reason, e.detail)
                 } catch (e: Exception) {
-                    LabUiState.Failed(e.message ?: "The lab could not be opened.")
+                    e.message?.takeIf { it.isNotBlank() }?.let { LabUiState.Failed(null, it) }
+                        ?: LabUiState.Failed(Res.string.labload_failed)
                 }
         }
     }
@@ -100,13 +114,11 @@ class LabViewModel(
         val spec: LabSpec
         if (labId.startsWith(USER_LAB_PREFIX)) {
             // A lab the person made in Lab Studio (or a Studio draft being tried out). It uses the
-            // same
-            // field, parts and pictures as the bundled labs, so the field's packs must be ready.
+            // same field, parts and pictures as the bundled labs, so the field's packs must be
+            // ready.
             val mine =
                 userLabs.get(labId.removePrefix(USER_LAB_PREFIX))
-                    ?: throw PackException(
-                        "This lab isn't on this device. Open My labs to sync it."
-                    )
+                    ?: throw LabOpenException(Res.string.labload_not_on_device)
             spec = parseLab(mine.json)
             info = LabInfo(labId, 0, mine.title, mine.activity, "core", "")
             val packs =
@@ -125,20 +137,19 @@ class LabViewModel(
         } else {
             info =
                 content.catalog?.lab(labId)
-                    ?: throw PackException("This lab is not in the catalog.")
+                    ?: throw LabOpenException(Res.string.labload_not_in_catalog)
             content.ensure(info.pack, onDownload)
             spec = content.lab(info)
         }
         val field =
             FieldRegistry.get(spec.field)
-                ?: throw PackException(
-                    "This app version does not include the '${spec.field}' field."
-                )
+                ?: throw LabOpenException(Res.string.labload_missing_field, spec.field)
         val renderer =
-            RendererRegistry.get(field.id) ?: throw PackException("No renderer for '${field.id}'.")
+            RendererRegistry.get(field.id)
+                ?: throw LabOpenException(Res.string.labload_no_renderer, field.id)
         val problems = LabCheck.validate(spec, field)
         if (problems.isNotEmpty())
-            throw PackException("This lab file has a problem: ${problems.first()}")
+            throw LabOpenException(Res.string.labload_problem, problems.first())
         val probe = LabRunner(spec, field).also { it.start() }
         val images = HashMap<String, ImageBitmap?>()
         for (key in renderer.imageKeys(probe.scene)) images[key] =
@@ -156,3 +167,6 @@ class LabViewModel(
         )
     }
 }
+
+/** Why a lab could not be opened, in the app's own words. */
+private class LabOpenException(val reason: StringResource, val detail: String = "") : Exception()

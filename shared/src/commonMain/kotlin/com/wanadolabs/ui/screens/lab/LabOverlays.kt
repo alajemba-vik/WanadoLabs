@@ -1,0 +1,98 @@
+package com.wanadolabs.ui.screens.lab
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import com.wanadolabs.data.model.LabInfo
+import com.wanadolabs.ui.screens.lab.components.CoachOverlay
+import com.wanadolabs.ui.screens.lab.components.LabConfirmation
+import com.wanadolabs.ui.screens.lab.components.LabOptions
+import com.wanadolabs.ui.screens.lab.components.LabPrompt
+import com.wanadolabs.ui.screens.lab.components.PartSpotlight
+import com.wanadolabs.ui.screens.lab.components.ResultSheet
+import com.wanadolabs.ui.theme.Motion
+import kotlinx.coroutines.delay
+
+/**
+ * What the learner has open on top of the lab, besides its floating panels: a part's spotlight, the
+ * result, a question before restarting or leaving, the lab's options, and Puff-Puff's tip. The back
+ * button peels these off from the top (see LabBench).
+ */
+internal class LabLayers {
+    var optionsOpen by mutableStateOf(false)
+    var focusMode by mutableStateOf(false)
+    var prompt by mutableStateOf<LabPrompt?>(null)
+}
+
+@Composable
+internal fun LabOverlays(
+    model: LabSession,
+    ui: LabUi,
+    layers: LabLayers,
+    next: LabInfo?,
+    loadImage: suspend (String) -> ImageBitmap?,
+    chromeBottom: Dp,
+    onBack: () -> Unit,
+    onOpenLab: (String) -> Unit,
+    requestLeave: () -> Unit,
+) {
+    // An inspection is a focused mode, not a card layered beneath the toolbar. It intentionally
+    // dims the app chrome as well as the bench, leaving only the subject and its explanation
+    // active.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (model.detailOpen)
+            PartSpotlight(
+                model,
+                WindowInsets.safeDrawing.asPaddingValues().calculateEndPadding(LayoutDirection.Ltr),
+                loadImage,
+            )
+    }
+    // The result waits a moment after the last step, so the finished build is seen first.
+    var celebrate by remember(ui.completed) { mutableStateOf(false) }
+    val still = Motion.reduced
+    LaunchedEffect(ui.completed, still) {
+        if (ui.completed) {
+            if (!still) delay(RESULT_DELAY_MILLIS)
+            celebrate = true
+        }
+    }
+    if (ui.completed && !model.resultDismissed && celebrate)
+        ResultSheet(model, ui, next?.let { { onOpenLab(it.id) } }, onBack, veilTop = chromeBottom)
+    val prompt = layers.prompt
+    when {
+        prompt != null ->
+            LabConfirmation(prompt, cancel = { layers.prompt = null }) {
+                layers.prompt = null
+                layers.optionsOpen = false
+                when (prompt) {
+                    LabPrompt.Restart -> model.restart()
+                    LabPrompt.Leave -> onBack()
+                }
+            }
+        layers.optionsOpen ->
+            LabOptions(
+                model,
+                layers.focusMode,
+                { layers.focusMode = it },
+                close = { layers.optionsOpen = false },
+            ) {
+                if (it == LabPrompt.Leave) requestLeave() else layers.prompt = it
+            }
+    }
+    model.coach?.let { CoachOverlay(it, model.coachHasMore, model::advanceCoach, model::skipCoach) }
+}
+
+private const val RESULT_DELAY_MILLIS = 360L

@@ -27,17 +27,17 @@ internal fun CoachOverlay(
     advance: () -> Unit,
     skip: () -> Unit,
 ) {
-    WorkshopDialog(prompt.title, onClose = skip) {
+    WorkshopDialog(stringResource(prompt.title), onClose = skip) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.md),
         ) {
             Mascot(prompt.pose, 64.dp)
-            Txt(prompt.text, Type.body, Ink.ink2, Modifier.weight(1f))
+            Txt(stringResource(prompt.text), Type.body, Ink.ink2, Modifier.weight(1f))
         }
         // A single tip has one button; "Skip" only appears when more tips would follow.
         DialogActions(
-            prompt.action,
+            stringResource(prompt.action),
             advance,
             secondary = if (hasMore) stringResource(Res.string.action_skip) else null,
             onSecondary = skip,

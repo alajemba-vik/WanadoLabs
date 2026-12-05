@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.ui.components.EXPANDED_WIDTH
 
 /** The three things floating over the bench that the learner can arrange. */
 internal enum class Panel {
@@ -122,7 +123,11 @@ internal const val SCALE_MAX = 1.8f
 /** The shape of screen a saved arrangement belongs to. */
 internal fun workspaceShape(width: Dp, height: Dp): String =
     when {
-        width >= Dp(1024f) -> "wide"
-        width > height -> "sideways"
-        else -> "upright"
+        width >= EXPANDED_WIDTH -> WIDE
+        width > height -> SIDEWAYS
+        else -> UPRIGHT
     }
+
+private const val WIDE = "wide"
+private const val SIDEWAYS = "sideways"
+private const val UPRIGHT = "upright"

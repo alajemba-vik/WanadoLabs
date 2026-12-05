@@ -1,0 +1,84 @@
+package com.wanadolabs.ui.screens.lab
+
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.bench.TrayDock
+import com.wanadolabs.ui.bench.trayDockFor
+import com.wanadolabs.ui.bench.trayOnSide
+import com.wanadolabs.ui.theme.Dim
+import com.wanadolabs.ui.theme.Space
+
+/**
+ * Where the lab's chrome goes for one size of screen: how big the guide card may be and where its
+ * home is, and how much of the bench the camera must keep clear of it. Worked out from the room
+ * below the safe area ([width] by [height]); none of it depends on where the learner has moved a
+ * panel, so moving one never moves the equipment.
+ */
+internal data class LabLayout(
+    val width: Dp,
+    val height: Dp,
+    val asking: Boolean,
+    val hasStorage: Boolean,
+) {
+    /** A phone-width bench: the guide sits along the bottom instead of down the side. */
+    val narrow = width < NARROW_WIDTH
+    /** Wide enough for the zoom buttons to sit in the top bar all the time. */
+    val toolbarRoomy = width >= ROOMY_TOOLBAR_WIDTH
+    /** A phone held sideways: the parts rack runs down the right and the guide down the left. */
+    val side = trayOnSide(width, height)
+    /** The organiser's home is along the bottom, so the guide's home sits above it. */
+    private val trayAtBottom = hasStorage && trayDockFor(width, height) == TrayDock.Bottom
+    private val sideGuide = minOf(SIDE_GUIDE_MAX, width * SIDE_GUIDE_SHARE)
+
+    /**
+     * The guide's height along the bottom. A question needs room for its answers and the
+     * explanation that follows; a desktop has the room.
+     */
+    private val guideHeight =
+        ((height - (if (trayAtBottom) Dim.tray else 0.dp) - GUIDE_CLEARANCE) *
+                ((if (narrow) GUIDE_SHARE_NARROW else GUIDE_SHARE_WIDE) +
+                    (if (asking) GUIDE_SHARE_QUESTION else 0f)))
+            .coerceAtLeast(GUIDE_MIN_HEIGHT)
+
+    val maxCardWidth: Dp =
+        when {
+            side -> sideGuide
+            narrow -> NARROW_GUIDE_WIDTH
+            else -> DESKTOP_GUIDE_WIDTH
+        }
+
+    val maxCardHeight: Dp =
+        if (side) (height - Space.md * 2).coerceAtLeast(SIDE_GUIDE_MIN_HEIGHT) else guideHeight
+
+    /** The card's home sits clear of the organiser's home; once moved, it may overlap anything. */
+    val homeLift: Dp = if (trayAtBottom) Dim.tray + Space.sm else 0.dp
+
+    /** The strip along the bottom the camera keeps clear while the guide is open there. */
+    fun guideBottomReserved(guideOpen: Boolean): Dp =
+        if (!side && narrow && guideOpen) guideHeight + Space.md else 0.dp
+
+    /** The strip down the side the camera keeps clear while the guide is open there. */
+    fun sideGuideWidth(guideOpen: Boolean): Dp =
+        when {
+            guideOpen && side -> sideGuide + Space.md * 2
+            guideOpen && !narrow -> DESKTOP_GUIDE_WIDTH + Space.md * 2
+            else -> 0.dp
+        }
+
+    private companion object {
+        val NARROW_WIDTH = 680.dp
+        val ROOMY_TOOLBAR_WIDTH = 560.dp
+        /** Width of the guide panel on a wide screen; the bench keeps this strip clear. */
+        val DESKTOP_GUIDE_WIDTH = 380.dp
+        val NARROW_GUIDE_WIDTH = 440.dp
+        val SIDE_GUIDE_MAX = 280.dp
+        const val SIDE_GUIDE_SHARE = .34f
+        val SIDE_GUIDE_MIN_HEIGHT = 120.dp
+        /** The top bar and its margins, which the guide's share of the height leaves out. */
+        val GUIDE_CLEARANCE = 96.dp
+        val GUIDE_MIN_HEIGHT = 82.dp
+        const val GUIDE_SHARE_NARROW = .37f
+        const val GUIDE_SHARE_WIDE = .62f
+        const val GUIDE_SHARE_QUESTION = .10f
+    }
+}

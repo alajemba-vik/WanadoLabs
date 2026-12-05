@@ -83,7 +83,7 @@ internal fun LabOptions(
             HairlineDivider()
             // Resizing is a deliberate, occasional job, so it has its own mode rather than handles
             // on every panel.
-            OptionAction(Res.string.lab_options_arrange, Glyph.Frame, then { vm.arranging = true })
+            OptionAction(Res.string.lab_options_arrange, Glyph.Frame, then(vm::startArranging))
             // Puts the guide, the reading and the organiser back in their places. The experiment
             // is not touched.
             if (vm.layoutMoved) {
