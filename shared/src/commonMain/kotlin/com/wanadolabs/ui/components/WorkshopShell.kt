@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +38,12 @@ import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.settings_title
+import wanadolabs.shared.generated.resources.sidebar_home
+import wanadolabs.shared.generated.resources.sidebar_profile
+import wanadolabs.shared.generated.resources.sidebar_studio
 
 /** Width of the desktop sidebar. */
 val SIDEBAR_WIDTH = 248.dp
@@ -62,42 +69,39 @@ fun WorkshopSidebar(
         verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         BrandLockup(Modifier.padding(start = Space.xs, bottom = Space.xxl))
-        SidebarItem("Home", current is NavDestinations.Home, { goTo(NavDestinations.Home) }) {
+        SidebarItem(
+            stringResource(Res.string.sidebar_home),
+            current is NavDestinations.Home,
+            { goTo(NavDestinations.Home) },
+        ) {
             SidebarGlyph(Glyph.Home, Ink.brandLight)
         }
         fields.forEach { field ->
             val look = BenchLook.forField(field.id)
             SidebarItem(
-                look.nameForDisplay,
+                stringResource(look.title),
                 (current as? NavDestinations.Workshop)?.fieldId == field.id,
                 { goTo(NavDestinations.Workshop(field.id)) },
             ) {
-                Box(
-                    Modifier.size(36.dp)
-                        .clip(RoundedCornerShape(Dim.radiusSm))
-                        .background(look.tint),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    WorkshopArt(look.objectArt, Modifier.size(32.dp))
-                }
+                SidebarTile(look.tint) { WorkshopArt(look.objectArt, Modifier.size(SIDEBAR_ART)) }
             }
         }
         SidebarItem(
-            "Lab Studio",
+            stringResource(Res.string.sidebar_studio),
             current is NavDestinations.Studio,
             { goTo(NavDestinations.Studio) },
         ) {
             SidebarGlyph(Glyph.Pencil, Ink.brandLight)
         }
         SidebarItem(
-            "Profile",
+            stringResource(Res.string.sidebar_profile),
             current is NavDestinations.Profile,
             { goTo(NavDestinations.Profile()) },
         ) {
             SidebarGlyph(Glyph.Profile, Ink.canvasWarm)
         }
         SidebarItem(
-            "Settings",
+            stringResource(Res.string.settings_title),
             current is NavDestinations.Settings,
             { goTo(NavDestinations.Settings) },
         ) {
@@ -108,14 +112,24 @@ fun WorkshopSidebar(
 
 /** Matches the small illustrated field tiles so navigation reads as one deliberate family. */
 @Composable
-private fun SidebarGlyph(glyph: Glyph, tint: androidx.compose.ui.graphics.Color) {
+private fun SidebarGlyph(glyph: Glyph, tint: Color) {
+    SidebarTile(tint) { GlyphIcon(glyph, SIDEBAR_GLYPH, Ink.brand) }
+}
+
+/** The tinted square that holds each entry's picture. */
+@Composable
+private fun SidebarTile(tint: Color, content: @Composable () -> Unit) {
     Box(
-        Modifier.size(36.dp).clip(RoundedCornerShape(Dim.radiusSm)).background(tint),
+        Modifier.size(SIDEBAR_TILE).clip(RoundedCornerShape(Dim.radiusSm)).background(tint),
         contentAlignment = Alignment.Center,
     ) {
-        GlyphIcon(glyph, 19.dp, Ink.brand)
+        content()
     }
 }
+
+private val SIDEBAR_TILE = 36.dp
+private val SIDEBAR_ART = 32.dp
+private val SIDEBAR_GLYPH = 19.dp
 
 @Composable
 private fun SidebarItem(
@@ -139,8 +153,7 @@ private fun SidebarItem(
                 }
             )
             .then(
-                if (selected) Modifier.border(Border.outline, Ink.brand.copy(alpha = .35f), shape)
-                else Modifier
+                if (selected) Modifier.border(Border.outline, Ink.selectedLine, shape) else Modifier
             )
             .clickable(interaction, null, role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
@@ -148,7 +161,7 @@ private fun SidebarItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { icon() }
+        Box(Modifier.size(SIDEBAR_TILE), contentAlignment = Alignment.Center) { icon() }
         Txt(label, Type.bodyStrong, if (selected) Ink.brand else Ink.ink2)
     }
 }
@@ -168,9 +181,9 @@ fun WithSidebar(
     content: @Composable () -> Unit,
 ) {
     if (!LocalExpanded.current) return content()
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize()) {
         WorkshopSidebar(current, fields, goTo)
         SidebarDivider()
-        androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxSize()) { content() }
+        Box(Modifier.weight(1f).fillMaxSize()) { content() }
     }
 }

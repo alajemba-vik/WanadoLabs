@@ -1,6 +1,7 @@
 package com.wanadolabs.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -44,6 +46,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.artwork_computer
+import wanadolabs.shared.generated.resources.artwork_electronics
+import wanadolabs.shared.generated.resources.artwork_hero_description
 
 /**
  * Purpose-made editorial art for the product surfaces. This deliberately sits apart from the
@@ -63,14 +71,21 @@ enum class WorkshopObject(val file: String) {
     HeroBattery("living-science/hero-battery.webp"),
 }
 
-enum class BenchLook(val nameForDisplay: String, val objectArt: WorkshopObject, val tint: Color) {
-    Electronics("Electronics", WorkshopObject.LivingCircuit, Ink.canvasWarm),
-    Computer("Build a PC", WorkshopObject.Computer, Ink.mintLight);
+/** How a workshop looks wherever it appears: its name, its object and its tint. */
+enum class BenchLook(val title: StringResource, val objectArt: WorkshopObject, val tint: Color) {
+    Electronics(Res.string.artwork_electronics, WorkshopObject.LivingCircuit, Ink.canvasWarm),
+    Computer(Res.string.artwork_computer, WorkshopObject.Computer, Ink.mintLight);
 
     companion object {
-        fun forField(id: String): BenchLook = if (id == "hardware") Computer else Electronics
+        fun forField(id: String): BenchLook = if (id == HARDWARE_FIELD) Computer else Electronics
     }
 }
+
+/** The catalogue id of the Build a PC workshop. */
+const val HARDWARE_FIELD = "hardware"
+
+/** The catalogue id of the Electronics workshop. */
+const val ELECTRONICS_FIELD = "electronics"
 
 @Composable
 private fun artwork(art: WorkshopObject): ImageBitmap? {
@@ -101,7 +116,7 @@ fun LivingScienceHero(
     modifier: Modifier = Modifier,
     paused: Boolean = false,
     replayKey: Int = 0,
-    description: String? = "Illustration of a breadboard, resistor, LED and battery",
+    description: String? = stringResource(Res.string.artwork_hero_description),
 ) {
     val image = artwork(WorkshopObject.LivingHero)
     val board = artwork(WorkshopObject.HeroBoard)
@@ -123,7 +138,7 @@ fun LivingScienceHero(
                 10f,
                 tween(
                     ((10f - clock.value) * 1000).toInt(),
-                    easing = androidx.compose.animation.core.LinearEasing,
+                    easing = LinearEasing,
                 ),
             )
         }
@@ -133,7 +148,7 @@ fun LivingScienceHero(
                 20.8f,
                 tween(
                     ((20.8f - clock.value) * 1000).toInt().coerceAtLeast(1),
-                    easing = androidx.compose.animation.core.LinearEasing,
+                    easing = LinearEasing,
                 ),
             )
         }
@@ -166,7 +181,7 @@ fun LivingScienceHero(
                             drawOval(
                                 Brush.radialGradient(
                                     listOf(
-                                        Color(0xFF705185).copy(alpha = .22f * base),
+                                        BOARD_SHADOW.copy(alpha = .22f * base),
                                         Color.Transparent,
                                     ),
                                     Offset(540f, 626f),
@@ -208,8 +223,8 @@ fun LivingScienceHero(
                             drawImage(image)
                             val loop = time >= 11.2f
                             // Wire time: seconds since the wires began. The first run starts them
-                            // once the parts
-                            // have assembled; each later loop starts them a moment after the reset.
+                            // once the parts have assembled; each later loop starts them a moment
+                            // after the reset.
                             val u = if (loop) time - 11.2f - .35f else time - 2.2f
                             val reset =
                                 if (loop) phase(time - 11.2f, 8.3f, 9.35f)
@@ -218,13 +233,11 @@ fun LivingScienceHero(
                                 if (loop) phase(time - 11.2f, 8.05f, 8.3f)
                                 else phase(time, 10f, 10.25f)
                             // A real breadboard only connects the holes of one short strip. The
-                            // purple lead from
-                            // battery minus goes into the resistor's strip. The orange lead from
-                            // battery plus first
-                            // lands one strip off, an empty one, so the LED stays dark; then it is
-                            // lifted and moved
-                            // into the LED's strip, which closes the circuit and lights it. The
-                            // same lesson as lab 2.
+                            // purple lead from battery minus goes into the resistor's strip. The
+                            // orange lead from battery plus first lands one strip off, an empty
+                            // one, so the LED stays dark; then it is lifted and moved into the
+                            // LED's strip, which closes the circuit and lights it. The same lesson
+                            // as lab 2.
                             val second = phase(u, 0f, 1.2f)
                             val first = phase(u, 1.3f, 2.5f)
                             val hop = phase(u, 3.5f, 4.3f)
@@ -234,7 +247,7 @@ fun LivingScienceHero(
                                 drawCircle(
                                     Brush.radialGradient(
                                         listOf(
-                                            Color(0xFFFFF2AB).copy(alpha = .65f * light),
+                                            LED_HALO.copy(alpha = .65f * light),
                                             Ink.glow.copy(alpha = .26f * light),
                                             Color.Transparent,
                                         ),
@@ -250,7 +263,7 @@ fun LivingScienceHero(
                                     drawCircle(
                                         Brush.radialGradient(
                                             listOf(
-                                                Color(0xFFFFFFE8).copy(alpha = light),
+                                                LED_CORE.copy(alpha = light),
                                                 Ink.glow.copy(alpha = .6f * light),
                                                 Color.Transparent,
                                             ),
@@ -302,18 +315,18 @@ fun LivingScienceHero(
                             renderWire(
                                 a,
                                 Offset(ax, ay),
-                                Color(0xFF88532F),
-                                Color(0xFFE99640),
-                                Color(0xFFFFD38B),
-                                Color(0xFFB7824E),
+                                ORANGE_LEAD_SHADOW,
+                                ORANGE_LEAD,
+                                ORANGE_LEAD_SHINE,
+                                ORANGE_LEAD_TIP,
                             )
                             renderWire(
                                 b,
                                 Offset(bx, by),
-                                Color(0xFF432B55),
-                                Color(0xFF76538C),
-                                Color(0xFFB69BCE),
-                                Color(0xFF80618E),
+                                PURPLE_LEAD_SHADOW,
+                                PURPLE_LEAD,
+                                PURPLE_LEAD_SHINE,
+                                PURPLE_LEAD_TIP,
                             )
                         }
                     }
@@ -340,9 +353,9 @@ private fun DrawScope.renderWire(
         Brush.horizontalGradient(listOf(shadow, connector, shadow), tip.x - 9.75f, tip.x + 9.75f),
         Offset(tip.x - 9.75f, tip.y - 39.75f),
         Size(19.5f, 30f),
-        androidx.compose.ui.geometry.CornerRadius(6f, 6f),
+        CornerRadius(6f, 6f),
     )
-    drawLine(Color(0xFFC2B9BA), Offset(tip.x, tip.y - 9.75f), tip, 6.75f, StrokeCap.Round)
+    drawLine(CONNECTOR_PIN, Offset(tip.x, tip.y - 9.75f), tip, 6.75f, StrokeCap.Round)
 }
 
 @Composable
@@ -391,7 +404,7 @@ fun WorkshopArt(
                     drawCircle(
                         Brush.radialGradient(
                             listOf(
-                                Color(0xFFFFF6B2).copy(alpha = .65f * amount),
+                                POWER_HALO.copy(alpha = .65f * amount),
                                 Ink.glow.copy(alpha = .2f * amount),
                                 Color.Transparent,
                             ),
@@ -429,3 +442,18 @@ fun WorkshopArt(
 }
 
 private val artCache = mutableMapOf<WorkshopObject, ImageBitmap>()
+
+// The illustrations' own colours: lit glass, the two jumper leads and their metal pins.
+private val BOARD_SHADOW = Color(0xFF705185)
+private val LED_HALO = Color(0xFFFFF2AB)
+private val LED_CORE = Color(0xFFFFFFE8)
+private val POWER_HALO = Color(0xFFFFF6B2)
+private val ORANGE_LEAD_SHADOW = Color(0xFF88532F)
+private val ORANGE_LEAD = Color(0xFFE99640)
+private val ORANGE_LEAD_SHINE = Color(0xFFFFD38B)
+private val ORANGE_LEAD_TIP = Color(0xFFB7824E)
+private val PURPLE_LEAD_SHADOW = Color(0xFF432B55)
+private val PURPLE_LEAD = Color(0xFF76538C)
+private val PURPLE_LEAD_SHINE = Color(0xFFB69BCE)
+private val PURPLE_LEAD_TIP = Color(0xFF80618E)
+private val CONNECTOR_PIN = Color(0xFFC2B9BA)

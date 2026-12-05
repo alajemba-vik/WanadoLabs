@@ -38,6 +38,12 @@ import com.wanadolabs.ui.theme.Motion
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.CancellationException
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.mascot_get_hint
+import wanadolabs.shared.generated.resources.mascot_named
+import wanadolabs.shared.generated.resources.mascot_say_hello
+import wanadolabs.shared.generated.resources.mascot_waving
 
 private enum class PuffPose(val slot: Int) {
     Calm(0),
@@ -113,14 +119,25 @@ fun PuffPortrait(modifier: Modifier, tint: ColorFilter? = null) {
     PuffSprite(PuffPose.Calm, modifier, tint)
 }
 
+/** The pose keys [Mascot] understands, as screens and lab content name them. */
+object MascotPose {
+    const val CALM = "calm"
+    const val CHEER = "cheer"
+    const val THINKING = "thinking"
+    const val FOCUS = "focus"
+    const val POINT = "point"
+    const val ALARM = "alarm"
+    const val BURNED = "burned"
+}
+
 private fun poseFor(key: String): PuffPose =
     when (key) {
-        "cheer" -> PuffPose.Cheer
-        "thinking",
-        "focus",
-        "point" -> PuffPose.Focus
-        "alarm",
-        "burned" -> PuffPose.Concern
+        MascotPose.CHEER -> PuffPose.Cheer
+        MascotPose.THINKING,
+        MascotPose.FOCUS,
+        MascotPose.POINT -> PuffPose.Focus
+        MascotPose.ALARM,
+        MascotPose.BURNED -> PuffPose.Concern
         else -> PuffPose.Calm
     }
 
@@ -181,7 +198,7 @@ fun TappableMascot(
     size: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "Get a hint",
+    label: String = stringResource(Res.string.mascot_get_hint),
     milestone: Int = 0,
 ) {
     val motion = remember { Animatable(1f) }
@@ -190,6 +207,7 @@ fun TappableMascot(
     var previousTaps by remember { mutableIntStateOf(taps) }
     var celebratingStep by remember { mutableStateOf(false) }
     val reduced = Motion.reduced
+    val description = stringResource(Res.string.mascot_named, label)
     LaunchedEffect(taps, milestone, reduced) {
         val advanced = milestone > previousMilestone
         val tapped = taps > previousTaps
@@ -210,12 +228,12 @@ fun TappableMascot(
                 taps++
                 onClick()
             }
-            .semantics { contentDescription = "Puff-Puff, $label" }
+            .semantics { contentDescription = description }
     ) {
         val reaction = motion.value
         val expression =
             if (!reduced && reaction in 0.12f..0.68f) {
-                if (celebratingStep) "cheer" else "thinking"
+                if (celebratingStep) MascotPose.CHEER else MascotPose.THINKING
             } else pose
         Mascot(
             expression,
@@ -253,14 +271,16 @@ fun ExcitedMascot(size: Dp, modifier: Modifier = Modifier, mood: Int = 0, onTap:
             )
         }
     }
+    val helloLabel = stringResource(Res.string.mascot_say_hello)
+    val waving = stringResource(Res.string.mascot_waving)
     val tapModifier =
         modifier
             .size(size * 1.5f)
-            .clickable(role = Role.Button, onClickLabel = "Say hello") {
+            .clickable(role = Role.Button, onClickLabel = helloLabel) {
                 taps++
                 onTap()
             }
-            .semantics { contentDescription = "Puff-Puff, waving hello" }
+            .semantics { contentDescription = waving }
     if (Motion.reduced) {
         Box(tapModifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
             PuffSprite(PuffPose.Cheer, Modifier.size(size))

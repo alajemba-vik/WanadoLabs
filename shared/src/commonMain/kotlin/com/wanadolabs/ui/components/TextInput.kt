@@ -31,16 +31,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.input_hide_password
+import wanadolabs.shared.generated.resources.input_show_password
 
 /**
  * A labelled text box in the app's paper style. The label sits above, so it never hides what was
@@ -62,8 +68,12 @@ fun TextInput(
     var focused by remember { mutableStateOf(false) }
     var reveal by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(Dim.radiusSm)
+    val revealLabel =
+        stringResource(
+            if (reveal) Res.string.input_hide_password else Res.string.input_show_password
+        )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        if (label.isNotEmpty()) Txt(label.uppercase(), Type.label, Ink.muted)
+        if (label.isNotEmpty()) Eyebrow(label)
         BasicTextField(
             value = value,
             onValueChange = onChange,
@@ -88,11 +98,11 @@ fun TextInput(
             decorationBox = { inner ->
                 Row(
                     Modifier.fillMaxWidth()
-                        .heightIn(min = Dim.touch + 4.dp)
+                        .heightIn(min = FIELD_HEIGHT)
                         .clip(shape)
                         .background(Ink.paper)
                         .border(
-                            if (focused || error != null) 2.dp else 1.5.dp,
+                            if (focused || error != null) Border.focus else Border.outline,
                             when {
                                 error != null -> Ink.bad
                                 focused -> Ink.brand
@@ -105,19 +115,16 @@ fun TextInput(
                 ) {
                     Box(Modifier.weight(1f).padding(vertical = Space.md)) {
                         if (value.isEmpty() && placeholder.isNotEmpty())
-                            Txt(placeholder, Type.body, Ink.muted.copy(alpha = 0.7f))
+                            Txt(placeholder, Type.body, PLACEHOLDER)
                         inner()
                     }
                     // Show or hide what was typed, like every sign-in form people already know.
                     if (password)
                         Box(
-                            Modifier.size(40.dp)
+                            Modifier.size(REVEAL_BUTTON)
                                 .clip(CircleShape)
-                                .clickable { reveal = !reveal }
-                                .semantics {
-                                    contentDescription =
-                                        if (reveal) "Hide password" else "Show password"
-                                },
+                                .clickable(role = Role.Button) { reveal = !reveal }
+                                .semantics { contentDescription = revealLabel },
                             contentAlignment = Alignment.Center,
                         ) {
                             EyeIcon(open = !reveal, color = Ink.muted)
@@ -129,12 +136,17 @@ fun TextInput(
     }
 }
 
+private val FIELD_HEIGHT = Dim.touch + Space.xs
+private val REVEAL_BUTTON = 40.dp
+private val EYE = 22.dp
+private val PLACEHOLDER = Ink.muted.copy(alpha = .7f)
+
 /**
  * An eye; crossed out when the password is visible (tap to hide), plain when hidden (tap to show).
  */
 @Composable
 private fun EyeIcon(open: Boolean, color: Color) {
-    Canvas(Modifier.size(22.dp)) {
+    Canvas(Modifier.size(EYE)) {
         val w = size.width
         val h = size.height
         val stroke = Stroke(width = w * 0.09f, cap = StrokeCap.Round)

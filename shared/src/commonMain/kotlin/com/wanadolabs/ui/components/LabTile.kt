@@ -1,13 +1,9 @@
 package com.wanadolabs.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,14 +20,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.LabInfo
@@ -39,22 +35,36 @@ import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.tile_activity_build
+import wanadolabs.shared.generated.resources.tile_activity_choose
+import wanadolabs.shared.generated.resources.tile_activity_fix
+import wanadolabs.shared.generated.resources.tile_activity_free
+import wanadolabs.shared.generated.resources.tile_activity_identify
+import wanadolabs.shared.generated.resources.tile_activity_lab
+import wanadolabs.shared.generated.resources.tile_activity_measure
+import wanadolabs.shared.generated.resources.tile_activity_predict
+import wanadolabs.shared.generated.resources.tile_activity_tune
+import wanadolabs.shared.generated.resources.tile_open_lab
+import wanadolabs.shared.generated.resources.tile_replay_lab
+import wanadolabs.shared.generated.resources.tile_up_next
 
 /** What a lab asks you to do, in one word, from the catalogue's activity tag. */
-fun activityName(activity: String): String =
+fun activityName(activity: String): StringResource =
     when (activity) {
-        "build" -> "Build"
-        "identify" -> "Spot"
-        "choose" -> "Choose"
-        "free" -> "Free build"
-        "tune" -> "Tune"
-        "predict" -> "Predict"
-        "measure" -> "Measure"
-        "fix" -> "Fix"
-        else -> "Lab"
+        "build" -> Res.string.tile_activity_build
+        "identify" -> Res.string.tile_activity_identify
+        "choose" -> Res.string.tile_activity_choose
+        "free" -> Res.string.tile_activity_free
+        "tune" -> Res.string.tile_activity_tune
+        "predict" -> Res.string.tile_activity_predict
+        "measure" -> Res.string.tile_activity_measure
+        "fix" -> Res.string.tile_activity_fix
+        else -> Res.string.tile_activity_lab
     }
 
 /**
@@ -71,18 +81,16 @@ fun LabTile(
     modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val hovered by interaction.collectIsHoveredAsState()
-    val focused by interaction.collectIsFocusedAsState()
-    val lift by
-        animateFloatAsState(
-            if (!Motion.reduced && (hovered || focused)) 1f else 0f,
-            Motion.tween(150),
-        )
     val shape = RoundedCornerShape(Dim.radiusCard)
+    val openLabel =
+        stringResource(
+            if (stars > 0) Res.string.tile_replay_lab else Res.string.tile_open_lab,
+            lab.title,
+        )
     Column(
         modifier
-            .heightIn(min = 132.dp)
-            .graphicsLayer { translationY = -2.dp.toPx() * lift }
+            .heightIn(min = TILE_MIN_HEIGHT)
+            .hoverLift(interaction)
             .clip(shape)
             .background(if (isNext) Ink.selectedFill else Ink.surface)
             .border(
@@ -94,7 +102,7 @@ fun LabTile(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onClickLabel = if (stars > 0) "Replay ${lab.title}" else "Open ${lab.title}",
+                onClickLabel = openLabel,
             ) {
                 onOpen(lab.id)
             }
@@ -105,30 +113,37 @@ fun LabTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            LabNode(lab.order, stars > 0, isNext, 28.dp)
-            Txt(
-                activityName(lab.activity).uppercase(),
-                Type.label,
-                if (isNext) Ink.brand else Ink.muted,
+            LabNode(lab.order, stars > 0, isNext, TILE_NODE)
+            Eyebrow(
+                stringResource(activityName(lab.activity)),
                 Modifier.weight(1f),
+                if (isNext) Ink.brand else Ink.muted,
             )
-            GlyphIcon(Glyph.ChevronRight, 16.dp, if (isNext) Ink.brand else Ink.muted)
+            GlyphIcon(Glyph.ChevronRight, Dim.iconSm, if (isNext) Ink.brand else Ink.muted)
         }
         Txt(lab.title, Type.bodyStrong, maxLines = 2)
         Spacer(Modifier.weight(1f, fill = false))
         when {
-            stars > 0 -> StarRow(stars, 16.dp)
-            isNext -> Txt("Up next", Type.caption, Ink.brand)
-            else -> Box(Modifier.height(16.dp))
+            stars > 0 -> StarRow(stars, TILE_STARS)
+            isNext -> Txt(stringResource(Res.string.tile_up_next), Type.caption, Ink.brand)
+            // An unplayed lab keeps the stars' line, so every tile in a row ends level.
+            else -> StarRow(0, TILE_STARS, Modifier.alpha(0f).clearAndSetSemantics {})
         }
     }
 }
+
+private val TILE_MIN_HEIGHT = 132.dp
+private val TILE_NODE = 28.dp
+private val TILE_STARS = 16.dp
+
+/** The usual size of a [LabNode]. */
+val LAB_NODE = 30.dp
 
 /**
  * A lab's node on its chapter's path: a check when done, lit when it is next, its number otherwise.
  */
 @Composable
-fun LabNode(order: Int, done: Boolean, isNext: Boolean, size: Dp = 30.dp) {
+fun LabNode(order: Int, done: Boolean, isNext: Boolean, size: Dp = LAB_NODE) {
     Box(
         Modifier.size(size)
             .clip(CircleShape)
@@ -146,10 +161,13 @@ fun LabNode(order: Int, done: Boolean, isNext: Boolean, size: Dp = 30.dp) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (done) GlyphIcon(Glyph.Check, size * .48f, Ink.paper)
+        if (done) GlyphIcon(Glyph.Check, size * CHECK_SHARE, Ink.paper)
         else Txt(order.toString(), Type.label, if (isNext) Ink.brandDark else Ink.muted)
     }
 }
+
+/** How much of a [LabNode] its check fills. */
+private const val CHECK_SHARE = .48f
 
 /** Lays [LabTile]s out in as many equal columns as fit at [minTile] each. */
 @Composable
@@ -159,7 +177,7 @@ fun LabGrid(
     nextId: String?,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
-    minTile: Dp = 240.dp,
+    minTile: Dp = MIN_TILE_WIDTH,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // Three across at most: lab titles stay on one or two lines, and a chapter of six reads as
@@ -186,3 +204,5 @@ fun LabGrid(
         }
     }
 }
+
+private val MIN_TILE_WIDTH = 240.dp

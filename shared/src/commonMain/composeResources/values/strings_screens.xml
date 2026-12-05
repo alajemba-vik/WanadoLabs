@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The words of the screens around the labs: Home, a workshop's page, Profile, Lab Studio, the
+  welcome and the splash, plus the shared tiles and controls they are built from. Keys start with
+  where the words appear. Shared actions (Back, Close, Skip) live in strings.xml.
+-->
+<resources>
+    <!-- Shared tiles and controls -->
+    <string name="tile_state_expanded">Expanded</string>
+    <string name="tile_state_collapsed">Collapsed</string>
+    <string name="tile_chapter_done">%1$d of %2$d done</string>
+    <plurals name="tile_lab_count">
+        <item quantity="one">%1$d lab</item>
+        <item quantity="other">%1$d labs</item>
+    </plurals>
+    <string name="tile_my_labs">My labs</string>
+    <string name="tile_my_labs_empty">Labs you save in Lab Studio will appear here.</string>
+    <string name="tile_my_labs_loading">Loading your saved labs…</string>
+    <string name="tile_activity_build">Build</string>
+    <string name="tile_activity_identify">Spot</string>
+    <string name="tile_activity_choose">Choose</string>
+    <string name="tile_activity_free">Free build</string>
+    <string name="tile_activity_tune">Tune</string>
+    <string name="tile_activity_predict">Predict</string>
+    <string name="tile_activity_measure">Measure</string>
+    <string name="tile_activity_fix">Fix</string>
+    <string name="tile_activity_lab">Lab</string>
+    <string name="tile_open_lab">Open %1$s</string>
+    <string name="tile_replay_lab">Replay %1$s</string>
+    <string name="tile_up_next">Up next</string>
+    <string name="tile_saved_lab_place">%1$s · Lab Studio</string>
+    <string name="input_show_password">Show password</string>
+    <string name="input_hide_password">Hide password</string>
+
+    <!-- Sidebar and brand -->
+    <string name="sidebar_app_name">WanadoLabs</string>
+    <string name="sidebar_home">Home</string>
+    <string name="sidebar_studio">Lab Studio</string>
+    <string name="sidebar_profile">Profile</string>
+
+    <!-- Workshops and their pictures -->
+    <string name="artwork_electronics">Electronics</string>
+    <string name="artwork_computer">Build a PC</string>
+    <string name="artwork_hero_description">Illustration of a breadboard, resistor, LED and battery</string>
+
+    <!-- Puff-Puff -->
+    <string name="mascot_get_hint">Get a hint</string>
+    <string name="mascot_named">Puff-Puff, %1$s</string>
+    <string name="mascot_say_hello">Say hello</string>
+    <string name="mascot_waving">Puff-Puff, waving hello</string>
+
+    <!-- A workshop's page -->
+    <string name="pathway_no_labs">No labs are available at this bench yet.</string>
+    <string name="pathway_chapters">Chapters</string>
+    <string name="pathway_chapter">Chapter %1$d</string>
+    <string name="pathway_next_lab">Next lab</string>
+    <string name="pathway_start_lab">Start lab</string>
+    <string name="pathway_start_lab_number">Start lab %1$d</string>
+    <string name="pathway_show_labs">Show labs</string>
+    <string name="pathway_hide_labs">Hide labs</string>
+    <string name="pathway_download">%1$s download · available offline after download</string>
+    <string name="pathway_open_lab">Open lab</string>
+    <string name="pathway_replay_lab">Replay lab</string>
+    <string name="pathway_start">Start</string>
+</resources>

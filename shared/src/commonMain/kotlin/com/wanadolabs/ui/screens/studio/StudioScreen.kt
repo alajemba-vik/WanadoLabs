@@ -76,7 +76,12 @@ fun StudioScreen(
     val session = viewModel.session
     val fields = state.fields
     val wide = LocalExpanded.current
-    val names = fields.map { it.id to BenchLook.forField(it.id).nameForDisplay }
+    val names = fields.map {
+        it.id to
+            BenchLook.forField(it.id).let {
+                org.jetbrains.compose.resources.stringResource(it.title)
+            }
+    }
     // Desktop: the lab being made is the page's centre (request, then the lab itself as a large
     // stage), and
     // the AI connection and saved labs sit in the rail, like the inspector of an authoring tool.
@@ -692,7 +697,9 @@ private fun MyLabsCard(
                 Column(Modifier.fillMaxWidth()) {
                     Txt(lab.title, Type.bodyStrong, Ink.ink)
                     Txt(
-                        BenchLook.forField(lab.field).nameForDisplay.uppercase(),
+                        BenchLook.forField(lab.field)
+                            .let { org.jetbrains.compose.resources.stringResource(it.title) }
+                            .uppercase(),
                         Type.label,
                         Ink.muted,
                         maxLines = 1,

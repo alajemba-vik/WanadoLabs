@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -18,15 +19,18 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.sidebar_app_name
 
 @Composable
 fun BrandMark(modifier: Modifier = Modifier) {
-    Canvas(modifier.size(32.dp)) {
+    Canvas(modifier.size(BRAND_MARK)) {
         val factor = size.minDimension / 120f
         scale(factor, factor, Offset.Zero) {
             drawRoundRect(
                 Ink.ink,
-                size = androidx.compose.ui.geometry.Size(120f, 120f),
+                size = Size(120f, 120f),
                 cornerRadius = CornerRadius(25f, 25f),
             )
             val rail = Stroke(15f, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -64,6 +68,9 @@ fun BrandMark(modifier: Modifier = Modifier) {
     }
 }
 
+private val BRAND_MARK = 32.dp
+
+/** The mark and the app's name side by side. */
 @Composable
 fun BrandLockup(modifier: Modifier = Modifier) {
     Row(
@@ -72,6 +79,6 @@ fun BrandLockup(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         BrandMark()
-        Txt("WanadoLabs", Type.title, Ink.ink)
+        Txt(stringResource(Res.string.sidebar_app_name), Type.title, Ink.ink)
     }
 }

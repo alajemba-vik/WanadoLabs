@@ -1,65 +1,52 @@
 package com.wanadolabs.ui.screens.pathway
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.data.model.LabProgress
-import com.wanadolabs.data.model.ProjectInfo
 import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.BenchProgress
-import com.wanadolabs.ui.components.Glyph
-import com.wanadolabs.ui.components.GlyphIcon
-import com.wanadolabs.ui.components.LabGrid
+import com.wanadolabs.ui.components.ChapterSection
+import com.wanadolabs.ui.components.Eyebrow
+import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
-import com.wanadolabs.ui.components.StarRow
+import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopArt
-import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
-import com.wanadolabs.ui.theme.Border
-import com.wanadolabs.ui.theme.Dim
+import com.wanadolabs.ui.screens.pathway.components.ChapterCard
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
-import com.wanadolabs.utils.megabytes
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.pathway_chapter
+import wanadolabs.shared.generated.resources.pathway_chapters
+import wanadolabs.shared.generated.resources.pathway_next_lab
+import wanadolabs.shared.generated.resources.pathway_no_labs
+import wanadolabs.shared.generated.resources.pathway_start_lab
+import wanadolabs.shared.generated.resources.pathway_start_lab_number
 
+/**
+ * One workshop's path. Phones show its chapters as accordions; a wide screen lays every chapter out
+ * with its labs as cards. The workshop card (progress and next lab) is the page's rail.
+ */
 @Composable
 fun PathwayScreen(
     fieldId: String,
@@ -71,54 +58,51 @@ fun PathwayScreen(
     // Coming back from a lab: show the stars just earned.
     LaunchedEffect(Unit) { viewModel.refresh() }
     val field = state.workshop
-    val progress = state.progress
-    val labs = state.labs
     val next = state.next
-    val chapters = field?.projects.orEmpty()
-    // The chapter holding the next lab starts open, so the page opens on something to do.
-    var openChapter by
-        rememberSaveable(fieldId) {
-            mutableStateOf(chapters.firstOrNull { c -> c.labs.any { it.id == next?.id } }?.id)
-        }
-
+    var openChapter by rememberSaveable(fieldId) { mutableStateOf(state.nextChapterId) }
     val look = BenchLook.forField(fieldId)
-    val done = progress.doneIn(labs)
-    val hasLabs = field != null && labs.isNotEmpty()
-    // The workshop card (progress and next lab) is the page's rail: beside the chapters when there
-    // is room,
-    // above them on a phone.
+    // The workshop card is beside the chapters when there is room, above them on a phone.
     WorkshopPage(
-        header = { WorkshopHeader(look.nameForDisplay, onBack) },
-        aside = if (hasLabs) ({ BenchOverview(field!!, look, done, next, onOpenLab) }) else null,
+        header = { WorkshopHeader(stringResource(look.title), onBack) },
+        aside =
+            if (field != null && state.labs.isNotEmpty())
+                ({ WorkshopOverview(field, look, state.done, next, onOpenLab) })
+            else null,
         asideFirstWhenStacked = true,
     ) {
-        if (!hasLabs) {
-            Txt("No labs are available at this bench yet.", Type.body)
-        } else {
+        when {
+            field == null || state.labs.isEmpty() ->
+                Txt(stringResource(Res.string.pathway_no_labs), Type.body)
             // On a wide screen every chapter is open and its labs are cards: there is room for the
-            // whole
-            // path, and hiding most of it behind accordions is a phone habit. Phones keep the
-            // accordions.
-            if (LocalExpanded.current)
+            // whole path, and hiding most of it behind accordions is a phone habit.
+            LocalExpanded.current ->
                 Column(verticalArrangement = Arrangement.spacedBy(Space.section)) {
-                    chapters.forEachIndexed { index, chapter ->
-                        ChapterSection(chapter, index + 1, progress, next?.id, onOpenLab)
-                    }
-                }
-            else
-                Column(verticalArrangement = Arrangement.spacedBy(Space.stack)) {
-                    Txt("Chapters", Type.displayLg)
-                    chapters.forEachIndexed { index, chapter ->
-                        ChapterCard(
-                            chapter,
-                            index + 1,
-                            chapter.id == openChapter,
-                            progress,
-                            state.downloadSizes[chapter.pack] ?: 0L,
+                    state.chapters.forEach { chapter ->
+                        ChapterSection(
+                            stringResource(Res.string.pathway_chapter, chapter.number),
+                            chapter.info.title,
+                            chapter.labs,
+                            state.progress,
                             next?.id,
                             onOpenLab,
+                            blurb = chapter.info.blurb,
+                        )
+                    }
+                }
+            else ->
+                Column(verticalArrangement = Arrangement.spacedBy(Space.stack)) {
+                    Txt(stringResource(Res.string.pathway_chapters), Type.displayLg)
+                    state.chapters.forEach { chapter ->
+                        val id = chapter.info.id
+                        ChapterCard(
+                            chapter,
+                            expanded = id == openChapter,
+                            progress = state.progress,
+                            download = state.downloadSizes[chapter.info.pack] ?: 0L,
+                            nextLabId = next?.id,
+                            onOpenLab = onOpenLab,
                         ) {
-                            openChapter = if (openChapter == chapter.id) null else chapter.id
+                            openChapter = if (openChapter == id) null else id
                         }
                     }
                 }
@@ -126,216 +110,43 @@ fun PathwayScreen(
     }
 }
 
+/** The workshop at a glance: its object, what you do there, progress, and the next lab. */
 @Composable
-private fun BenchOverview(
+private fun WorkshopOverview(
     field: FieldInfo,
     look: BenchLook,
     done: Int,
     next: LabInfo?,
     onOpenLab: (String) -> Unit,
 ) {
-    WorkshopCard(Modifier.fillMaxWidth(), tint = look.tint) {
-        Column(Modifier.padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-            // A phone held sideways has little height to give, so the object is drawn smaller
-            // there.
-            WorkshopArt(
-                look.objectArt,
-                Modifier.fillMaxWidth().height(if (LocalSideways.current) 104.dp else 140.dp),
-                powerOnKey = field.id,
-            )
-            // The page title already names the workshop, so the card leads with what you do in it.
-            Txt(field.blurb, Type.body, Ink.ink2)
-            BenchProgress(done, field.labs.size, Modifier.fillMaxWidth())
-            // The next lab sits in the same card below a hairline, not in a second card nested
-            // inside it.
-            if (next != null) {
-                Box(Modifier.fillMaxWidth().height(Border.hairline).background(Ink.line))
-                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    Txt("NEXT LAB", Type.label, Ink.brand)
-                    Txt(next.title, Type.title)
-                    WorkshopAction(
-                        if (done == 0) "Start lab" else "Start lab ${next.order}",
-                        { onOpenLab(next.id) },
-                        if (LocalExpanded.current || LocalSideways.current) Modifier.fillMaxWidth()
-                        else Modifier, // fills the rail
-                    )
-                }
+    val sideways = LocalSideways.current
+    PaddedCard(tint = look.tint, spacing = Space.lg) {
+        // A phone held sideways has little height to give, so the object is drawn smaller there.
+        WorkshopArt(
+            look.objectArt,
+            Modifier.fillMaxWidth().height(if (sideways) ART_SIDEWAYS else ART),
+            powerOnKey = field.id,
+        )
+        // The page title already names the workshop, so the card leads with what you do in it.
+        Txt(field.blurb, Type.body, Ink.ink2)
+        BenchProgress(done, field.labs.size, Modifier.fillMaxWidth())
+        // The next lab sits in the same card below a hairline, not in a second card nested inside.
+        if (next != null) {
+            HairlineDivider(start = 0.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Eyebrow(stringResource(Res.string.pathway_next_lab), color = Ink.brand)
+                Txt(next.title, Type.title)
+                WorkshopAction(
+                    if (done == 0) stringResource(Res.string.pathway_start_lab)
+                    else stringResource(Res.string.pathway_start_lab_number, next.order),
+                    { onOpenLab(next.id) },
+                    // In the rail the button fills it.
+                    if (LocalExpanded.current || sideways) Modifier.fillMaxWidth() else Modifier,
+                )
             }
         }
     }
 }
 
-@Composable
-private fun ChapterSection(
-    chapter: ProjectInfo,
-    number: Int,
-    progress: LabProgress,
-    nextLabId: String?,
-    onOpenLab: (String) -> Unit,
-) {
-    val labs = chapter.labs.sortedBy { it.order }
-    val done = progress.doneIn(labs)
-    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(Space.lg),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                Txt("CHAPTER $number", Type.label, Ink.muted)
-                Txt(chapter.title, Type.title)
-                Txt(chapter.blurb, Type.caption, Ink.ink2)
-            }
-            Txt(
-                if (done == 0) "${labs.size} labs" else "$done of ${labs.size} done",
-                Type.caption,
-                if (done == labs.size) Ink.brand else Ink.ink2,
-            )
-        }
-        LabGrid(labs, progress, nextLabId, onOpenLab)
-    }
-}
-
-@Composable
-private fun ChapterCard(
-    chapter: ProjectInfo,
-    number: Int,
-    expanded: Boolean,
-    progress: LabProgress,
-    download: Long,
-    nextLabId: String?,
-    onOpenLab: (String) -> Unit,
-    onToggle: () -> Unit,
-) {
-    val labs = chapter.labs.sortedBy { it.order }
-    val done = progress.doneIn(labs)
-    WorkshopCard(Modifier.fillMaxWidth().animateContentSize(Motion.tween(200))) {
-        Row(
-            Modifier.fillMaxWidth()
-                .heightIn(min = Dim.row)
-                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = if (expanded) "Hide labs" else "Show labs",
-                    onClick = onToggle,
-                )
-                .padding(horizontal = Space.rowH, vertical = Space.rowV),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.inline),
-        ) {
-            val allDone = done > 0 && done == labs.size
-            val inProgress = labs.any { it.id == nextLabId }
-            Box(
-                Modifier.size(32.dp)
-                    .clip(RoundedCornerShape(Dim.radiusSm))
-                    .background(
-                        when {
-                            allDone -> Ink.goodLight
-                            inProgress -> Ink.brandLight
-                            else -> Ink.surfaceMuted
-                        }
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (allDone) GlyphIcon(Glyph.Check, 16.dp, Ink.brand)
-                else Txt(number.toString().padStart(2, '0'), Type.formula, Ink.brand)
-            }
-            Column(Modifier.weight(1f)) {
-                Txt(chapter.title, Type.bodyStrong)
-                Txt(
-                    if (done == 0) "${labs.size} labs" else "$done of ${labs.size} complete",
-                    Type.caption,
-                    Ink.muted,
-                )
-            }
-            val turn by
-                animateFloatAsState(
-                    if (expanded) 180f else 0f,
-                    Motion.tween(200),
-                )
-            GlyphIcon(Glyph.ChevronDown, 20.dp, Ink.brand, rotation = turn)
-        }
-        if (expanded) {
-            Column(
-                Modifier.fillMaxWidth()
-                    .padding(start = Space.rowH, end = Space.rowH, bottom = Space.rowH),
-                verticalArrangement = Arrangement.spacedBy(Space.sm),
-            ) {
-                Txt(chapter.blurb, Type.caption, Ink.ink2)
-                if (download > 0)
-                    Txt(
-                        "${megabytes(download)} download · available offline after download",
-                        Type.caption,
-                        Ink.muted,
-                    )
-                // One grouped list with hairlines between rows, rather than a stack of separate
-                // pills.
-                val group = RoundedCornerShape(Dim.radiusMd)
-                Column(Modifier.fillMaxWidth().clip(group).background(Ink.surface)) {
-                    labs.forEachIndexed { i, lab ->
-                        if (i > 0)
-                            Box(
-                                Modifier.fillMaxWidth()
-                                    .padding(start = Space.md)
-                                    .height(Border.hairline)
-                                    .background(Ink.line.copy(alpha = .6f))
-                            )
-                        val stars = progress.stars(lab.id)
-                        val isNext = lab.id == nextLabId
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .background(if (isNext) Ink.selectedFill else Color.Transparent)
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = if (stars > 0) "Replay lab" else "Open lab",
-                                ) {
-                                    onOpenLab(lab.id)
-                                }
-                                .padding(horizontal = Space.md, vertical = Space.sm),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
-                        ) {
-                            // A node on the chapter's path: filled with a check when done, lit when
-                            // it is next.
-                            Box(
-                                Modifier.size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        when {
-                                            stars > 0 -> Ink.brand
-                                            isNext -> Ink.glow
-                                            else -> Ink.canvasWarm
-                                        }
-                                    )
-                                    .border(
-                                        Border.hairline,
-                                        if (stars > 0 || isNext) Color.Transparent else Ink.line,
-                                        CircleShape,
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (stars > 0) GlyphIcon(Glyph.Check, 14.dp, Ink.paper)
-                                else
-                                    Txt(
-                                        lab.order.toString(),
-                                        Type.label,
-                                        if (isNext) Ink.brandDark else Ink.muted,
-                                    )
-                            }
-                            Txt(lab.title, Type.bodyStrong, modifier = Modifier.weight(1f))
-                            when {
-                                stars > 0 -> StarRow(stars, 17.dp)
-                                isNext -> Txt("Start", Type.caption, Ink.brand)
-                            }
-                            GlyphIcon(
-                                Glyph.ChevronRight,
-                                16.dp,
-                                if (isNext) Ink.brand else Ink.muted,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+private val ART = 140.dp
+private val ART_SIDEWAYS = 104.dp

@@ -267,7 +267,7 @@ private fun FeaturedBuild(
                 } else {
                     Column(Modifier.fillMaxWidth()) {
                         Txt(
-                            "NEXT LAB · ${lab.order.toString().padStart(2, '0')}  /  ${look.nameForDisplay.uppercase()}",
+                            "NEXT LAB · ${lab.order.toString().padStart(2, '0')}  /  ${look.let { org.jetbrains.compose.resources.stringResource(it.title) }.uppercase()}",
                             Type.label,
                             Ink.brandDark,
                             Modifier.padding(start = Space.lg, end = Space.lg, top = Space.lg),
@@ -349,7 +349,7 @@ private fun FeaturedCopy(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         if (showLabel)
             Txt(
-                "NEXT LAB · ${lab.order.toString().padStart(2, '0')}  /  ${BenchLook.forField(field.id).nameForDisplay.uppercase()}",
+                "NEXT LAB · ${lab.order.toString().padStart(2, '0')}  /  ${BenchLook.forField(field.id).let { org.jetbrains.compose.resources.stringResource(it.title) }.uppercase()}",
                 Type.label,
                 Ink.brand,
             )
@@ -382,7 +382,7 @@ private fun CurrentChapter(
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 Txt(
-                    "CHAPTER ${index + 1}  ·  ${BenchLook.forField(field.id).nameForDisplay.uppercase()}",
+                    "CHAPTER ${index + 1}  ·  ${BenchLook.forField(field.id).let { org.jetbrains.compose.resources.stringResource(it.title) }.uppercase()}",
                     Type.label,
                     Ink.muted,
                 )
@@ -415,7 +415,8 @@ private fun WorkshopShowcase(field: FieldInfo, done: Int, modifier: Modifier, on
                     interactionSource = interaction,
                     indication = null,
                     role = Role.Button,
-                    onClickLabel = "Open ${look.nameForDisplay}",
+                    onClickLabel =
+                        "Open ${look.let { org.jetbrains.compose.resources.stringResource(it.title) }}",
                     onClick = onClick,
                 )
         ) {
@@ -441,7 +442,11 @@ private fun WorkshopShowcase(field: FieldInfo, done: Int, modifier: Modifier, on
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Txt(look.nameForDisplay, Type.displayLg, modifier = Modifier.weight(1f))
+                    Txt(
+                        look.let { org.jetbrains.compose.resources.stringResource(it.title) },
+                        Type.displayLg,
+                        modifier = Modifier.weight(1f),
+                    )
                     GlyphIcon(Glyph.ChevronRight, 22.dp, Ink.brand)
                 }
                 Txt(field.blurb, Type.body, Ink.ink2)
@@ -487,7 +492,8 @@ private fun WorkshopCompactCard(
                     interactionSource = interaction,
                     indication = null,
                     role = Role.Button,
-                    onClickLabel = "Open ${look.nameForDisplay}",
+                    onClickLabel =
+                        "Open ${look.let { org.jetbrains.compose.resources.stringResource(it.title) }}",
                     onClick = onClick,
                 )
                 .padding(Space.md),
@@ -502,7 +508,11 @@ private fun WorkshopCompactCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.xxs),
             ) {
-                Txt(look.nameForDisplay, Type.title, modifier = Modifier.weight(1f))
+                Txt(
+                    look.let { org.jetbrains.compose.resources.stringResource(it.title) },
+                    Type.title,
+                    modifier = Modifier.weight(1f),
+                )
                 GlyphIcon(Glyph.ChevronRight, 16.dp, Ink.brand)
             }
             Txt(
@@ -577,7 +587,10 @@ private fun BenchTile(field: FieldInfo, done: Int, modifier: Modifier, onClick: 
                 )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Txt(look.nameForDisplay, Type.title)
+                Txt(
+                    look.let { org.jetbrains.compose.resources.stringResource(it.title) },
+                    Type.title,
+                )
                 // Progress earns space on every device. It gives the catalogue a useful visual
                 // rhythm and means the learner does not have to parse a fraction to feel progress.
                 if (!LocalExpanded.current)

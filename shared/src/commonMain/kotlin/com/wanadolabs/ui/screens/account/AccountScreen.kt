@@ -442,7 +442,9 @@ private fun WorkshopsProgress(fields: List<FieldInfo>, progress: LabProgress) {
                             horizontalArrangement = Arrangement.spacedBy(Space.xs),
                         ) {
                             Txt(
-                                look.nameForDisplay,
+                                look.let {
+                                    org.jetbrains.compose.resources.stringResource(it.title)
+                                },
                                 Type.bodyStrong,
                                 modifier = Modifier.weight(1f),
                             )
