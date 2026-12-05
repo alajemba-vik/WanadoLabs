@@ -5,3 +5,9 @@ html, body {
     padding: 0;
     overflow: hidden;
 }
+
+/* Centres the loading spinner. */
+body {
+    text-align: center;
+    align-content: center;
+}
