@@ -3,7 +3,7 @@ package com.wanadolabs.data.repository
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.wanadolabs.AppConfig
+import com.wanadolabs.BuildKonfig
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.items
 import com.wanadolabs.core.json.jsonOf
@@ -43,7 +43,7 @@ class UserLabsRepositoryImpl(
     private var cachedFor = ""
 
     private fun base(uid: String) =
-        "https://firestore.googleapis.com/v1/projects/${AppConfig.FIREBASE_PROJECT_ID}/databases/(default)/documents/users/$uid/labs"
+        "https://firestore.googleapis.com/v1/projects/${BuildKonfig.FIREBASE_PROJECT_ID}/databases/(default)/documents/users/$uid/labs"
 
     /** Shows the device copy at once, then replaces it with what the server has. */
     override suspend fun refresh() {

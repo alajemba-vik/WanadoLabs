@@ -3,7 +3,7 @@ package com.wanadolabs.data.repository
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.wanadolabs.AppConfig
+import com.wanadolabs.BuildKonfig
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
@@ -29,7 +29,7 @@ class AuthRepositoryImpl(private val prefs: PreferencesManager) : AuthRepository
         get() = account != null
 
     private val key
-        get() = AppConfig.FIREBASE_API_KEY
+        get() = BuildKonfig.FIREBASE_API_KEY
 
     private val base = "https://identitytoolkit.googleapis.com/v1/accounts"
 

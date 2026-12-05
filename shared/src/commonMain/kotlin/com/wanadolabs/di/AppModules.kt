@@ -1,6 +1,6 @@
 package com.wanadolabs.di
 
-import com.wanadolabs.AppConfig
+import com.wanadolabs.BuildKonfig
 import com.wanadolabs.core.field.FieldRegistry
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.remote.BundledPackSource
@@ -40,8 +40,8 @@ val dataModule = module {
         // Packs come from the server when one is configured; the copy bundled with the app is the
         // fallback.
         val remote =
-            if (AppConfig.PACKS_BASE_URL.isBlank()) BundledPackSource()
-            else RemotePackSource(AppConfig.PACKS_BASE_URL)
+            if (BuildKonfig.PACKS_BASE_URL.isBlank()) BundledPackSource()
+            else RemotePackSource(BuildKonfig.PACKS_BASE_URL)
         ContentRepositoryImpl(remote, BundledPackSource(), get())
     }
     single<ProgressRepository> { ProgressRepositoryImpl(get()) }
