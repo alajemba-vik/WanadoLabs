@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.wanadolabs.core.json.get
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.fields.hardware.PcFacts

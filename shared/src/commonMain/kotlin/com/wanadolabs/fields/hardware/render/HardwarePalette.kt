@@ -1,7 +1,6 @@
 package com.wanadolabs.fields.hardware.render
 
 import androidx.compose.ui.graphics.Color
-import com.wanadolabs.core.json.get
 
 /*
  * The colours of the PC bench: the case, the motherboard and the parts.

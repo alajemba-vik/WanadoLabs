@@ -76,12 +76,8 @@ internal fun DrawScope.drawMeterDisplay(
         )
         if (reading.isNotEmpty() && reading.all { it in '0'..'9' || it == '.' || it == '-' }) {
             meterDigits(reading, lcdTl, lcdSize, s)
-            val unit =
-                when (mode) {
-                    MeterMode.VOLTS -> "V"
-                    MeterMode.MILLIAMPS -> "mA"
-                    else -> "Ω"
-                }
+            // The unit is the mode's own name, except continuity, which reads in ohms.
+            val unit = if (mode == MeterMode.CONTINUITY) "Ω" else mode.label
             label(
                 ctx,
                 unit,
