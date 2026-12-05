@@ -17,7 +17,10 @@ import kotlinx.coroutines.CancellationException
 /** The folder of bundled illustrations, under composeResources. */
 private const val ILLUSTRATIONS = "files/illustrations/"
 
-/** Illustrations already decoded this session, by file name. */
+/**
+ * Illustrations already decoded this session, by file name. Bounded by the fixed set of bundled
+ * illustration files, so it never needs evicting.
+ */
 private val decoded = mutableMapOf<String, ImageBitmap>()
 
 /**
@@ -50,5 +53,6 @@ internal fun Modifier.onShown(shown: (Boolean) -> Unit): Modifier = onGloballyPo
     shown(bounds.width > 0f && bounds.height > 0f)
 }
 
-/** Eases [t], clamped to 0..1, in and out: slow at both ends. */
-internal fun smoothstep(t: Float): Float = t.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+/** Eases [value], clamped to 0..1, in and out: slow at both ends. */
+internal fun smoothstep(value: Float): Float =
+    value.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }

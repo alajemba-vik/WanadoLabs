@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.IntSize
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import wanadolabs.shared.generated.resources.Res
@@ -92,7 +93,7 @@ fun WorkshopArt(
             return@LaunchedEffect
         }
         if (image == null || !visible || !window.isWindowFocused) return@LaunchedEffect
-        delay(if (art == WorkshopObject.Computer) FAN_DELAY_MILLIS else LED_DELAY_MILLIS)
+        delay(if (art == WorkshopObject.Computer) FAN_DELAY else LED_DELAY)
         power.animateTo(1f, tween(POWER_ON_MILLIS))
     }
     Box(modifier.onShown { visible = it }) {
@@ -123,7 +124,11 @@ private fun DrawScope.fitted(bitmap: ImageBitmap): Rect {
 }
 
 /** A warm halo over the circuit's LED, at [amount] from 0 to 1. */
-private fun DrawScope.drawLedGlow(bitmap: ImageBitmap, art: WorkshopObject, amount: Float) {
+private fun DrawScope.drawLedGlow(
+    bitmap: ImageBitmap,
+    art: WorkshopObject,
+    amount: Float,
+) {
     val frame = fitted(bitmap)
     val center =
         if (art == WorkshopObject.LivingCircuit)
@@ -162,8 +167,8 @@ private fun DrawScope.drawFanSpin(bitmap: ImageBitmap, amount: Float) {
 }
 
 // The fan waits a little longer than the LED, so the computer reads as booting.
-private const val LED_DELAY_MILLIS = 350L
-private const val FAN_DELAY_MILLIS = 650L
+private val LED_DELAY = 350.milliseconds
+private val FAN_DELAY = 650.milliseconds
 private const val POWER_ON_MILLIS = 1250
 
 /** The LED's lit glass, the illustration's own colour. */
