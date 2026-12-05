@@ -17,7 +17,6 @@ import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.data.shrinkPicture
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.studio.AiClient
-import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.studio.AuthorStep
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
@@ -29,7 +28,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.jetbrains.compose.resources.getString
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_draw_failed
 import wanadolabs.shared.generated.resources.studio_error_generic
@@ -48,24 +46,13 @@ import wanadolabs.shared.generated.resources.studio_saved_message
  * to the same conversation, the same lab and the same unsaved changes.
  */
 class StudioSession(
-    private val prefs: PreferencesManager,
+    prefs: PreferencesManager,
     private val userLabs: UserLabsRepository,
     private val author: LabAuthor,
     private val ai: AiClient,
 ) {
-    var settings by mutableStateOf(AiSettings.load(prefs))
-        private set
-
-    /**
-     * The AI setup panel is open. It stays out of the way until someone asks to create a lab
-     * without one.
-     */
-    var editingSettings by mutableStateOf(false)
-        private set
-
-    /** "Create" was pressed before an AI was connected; creating continues as soon as one is. */
-    var createAfterSetup by mutableStateOf(false)
-        private set
+    /** The person's own AI, which writes the lab and can draw its picture. */
+    val connection = AiConnection(prefs)
 
     var fieldId by mutableStateOf("")
     var request by mutableStateOf("")
@@ -111,55 +98,12 @@ class StudioSession(
 
     private var titleEdited = false
     private var blurbEdited = false
-    /** The picture model for the connected AI, remembered on this device. */
-    var pictureModel by
-        mutableStateOf(
-            prefs.getString(PICTURE_MODEL_KEY)?.takeIf { it.isNotBlank() }
-                ?: settings.preset.pictureModel
-        )
     /** The AI is drawing the card picture. */
     var drawing by mutableStateOf(false)
         private set
 
     var pictureError by mutableStateOf<UiText?>(null)
         private set
-
-    fun openSettings() {
-        editingSettings = true
-    }
-
-    /**
-     * "Create" without an AI: opens the setup panel, and creating goes on once one is connected.
-     */
-    fun setUpThenCreate() {
-        createAfterSetup = true
-        editingSettings = true
-    }
-
-    /** Closes the setup panel unchanged; a waiting "Create" is dropped. */
-    fun closeSettings() {
-        editingSettings = false
-        createAfterSetup = false
-    }
-
-    /**
-     * Keeps the person's AI connection on this device and closes the setup panel. A new provider
-     * brings its own picture model. The caller sends a waiting "Create" ([createAfterSetup]).
-     */
-    fun saveSettings(next: AiSettings) {
-        if (next.preset != settings.preset) pictureModel = next.preset.pictureModel
-        next.save(prefs)
-        settings = next
-        editingSettings = false
-        createAfterSetup = false
-    }
-
-    /** Forgets the saved key and reopens the setup panel. */
-    fun forgetKey() {
-        AiSettings.forget(prefs)
-        settings = AiSettings.load(prefs)
-        editingSettings = true
-    }
 
     fun rename(text: String) {
         title = text.take(TITLE_LENGTH)
@@ -193,13 +137,14 @@ class StudioSession(
         drawing = true
         pictureError = null
         try {
-            prefs.putString(PICTURE_MODEL_KEY, pictureModel)
+            connection.rememberPictureModel()
             val prompt =
                 picturePrompt(
                     title.ifBlank { authored.spec.title },
                     blurb.ifBlank { authored.spec.learned },
                 )
-            usePicture(shrinkPicture(ai.draw(settings, pictureModel.trim(), prompt)))
+            val model = connection.pictureModel.trim()
+            usePicture(shrinkPicture(ai.draw(connection.settings, model, prompt)))
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             pictureError = error.problemWords(Res.string.studio_draw_failed)
@@ -258,6 +203,7 @@ class StudioSession(
     /** Sends the request to the person's AI: a new lab, or a change to the one on screen. */
     suspend fun send() {
         val text = request.trim()
+        val settings = connection.settings
         if (text.isEmpty() || busy || !settings.ready) return
         busy = true
         saveMessage = null
@@ -390,7 +336,6 @@ class StudioSession(
 
     companion object {
         const val DRAFT_ID = "studio-draft"
-        private const val PICTURE_MODEL_KEY = "ai.pictureModel"
         private const val EXAMPLE_FILE = "files/studio/example-electronics.txt"
         /** The lab file's title key (the same key the lab runner reads). */
         private const val TITLE_KEY = "title"

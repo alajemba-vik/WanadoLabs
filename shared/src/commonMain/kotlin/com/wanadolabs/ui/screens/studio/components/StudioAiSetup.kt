@@ -34,6 +34,7 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.screens.studio.AiConnection
 import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -84,18 +85,19 @@ private val ADDRESS_TYPED = setOf(AiPreset.CUSTOM, AiPreset.OLLAMA)
  */
 @Composable
 fun StudioAiSetup(session: StudioSession) {
-    if (!session.editingSettings) {
-        FoldedSetup(session)
+    val connection = session.connection
+    if (!connection.panelOpen) {
+        FoldedSetup(connection)
         return
     }
-    val saved = session.settings
+    val saved = connection.settings
     val scope = rememberCoroutineScope()
     var preset by remember { mutableStateOf(saved.preset) }
     var key by remember { mutableStateOf(saved.apiKey) }
     var model by remember { mutableStateOf(saved.model) }
     var baseUrl by remember { mutableStateOf(saved.baseUrl) }
     PaddedCard {
-        SetupHeader(session)
+        SetupHeader(connection)
         PresetChoice(preset) { chosen ->
             preset = chosen
             model = chosen.models.firstOrNull().orEmpty()
@@ -117,12 +119,12 @@ fun StudioAiSetup(session: StudioSession) {
         val next = AiSettings(preset, key, model, baseUrl)
         PushButton(
             stringResource(
-                if (session.createAfterSetup) Res.string.studio_connect_and_create
+                if (connection.createAfterSetup) Res.string.studio_connect_and_create
                 else Res.string.studio_use_ai
             ),
             {
-                val createNow = session.createAfterSetup
-                session.saveSettings(next)
+                val createNow = connection.createAfterSetup
+                connection.save(next)
                 if (createNow) scope.launch { session.send() }
             },
             enabled = next.ready,
@@ -135,7 +137,7 @@ fun StudioAiSetup(session: StudioSession) {
                 ),
                 {
                     key = ""
-                    session.forgetKey()
+                    connection.forgetKey()
                 },
             )
     }
@@ -143,15 +145,15 @@ fun StudioAiSetup(session: StudioSession) {
 
 /** The panel's title and the way to close it; when creating waits on it, why it opened. */
 @Composable
-private fun SetupHeader(session: StudioSession) {
+private fun SetupHeader(connection: AiConnection) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Eyebrow(stringResource(Res.string.studio_ai_setup), Modifier.weight(1f))
         LinkButton(
             stringResource(Res.string.action_close),
-            session::closeSettings,
+            connection::closePanel,
         )
     }
-    if (session.createAfterSetup)
+    if (connection.createAfterSetup)
         Txt(stringResource(Res.string.studio_setup_first), Type.bodyStrong, Ink.ink)
     Txt(stringResource(Res.string.studio_setup_intro), Type.caption, Ink.ink2)
 }
@@ -229,13 +231,13 @@ private fun whereTheKeyGoes(preset: AiPreset): String {
 
 /** The setup folded to one line: which AI is connected, and the way to change it. */
 @Composable
-private fun FoldedSetup(session: StudioSession) {
-    val settings = session.settings
+private fun FoldedSetup(connection: AiConnection) {
+    val settings = connection.settings
     PaddedCard {
         Row(
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(Dim.radiusSm))
-                .clickable(role = Role.Button, onClick = session::openSettings),
+                .clickable(role = Role.Button, onClick = connection::openPanel),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {

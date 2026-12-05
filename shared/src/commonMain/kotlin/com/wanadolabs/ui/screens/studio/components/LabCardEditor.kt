@@ -24,6 +24,7 @@ import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.resolve
+import com.wanadolabs.ui.screens.studio.AiConnection
 import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -55,7 +56,7 @@ import wanadolabs.shared.generated.resources.studio_title
 fun LabCardEditor(session: StudioSession) {
     val image = remember(session.picture) { pictureFrom(session.picture) }
     PictureRow(session, image)
-    PictureSource(session)
+    PictureSource(session.connection)
     session.pictureError?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
     TextInput(
         stringResource(Res.string.studio_title),
@@ -99,7 +100,7 @@ private fun PictureRow(session: StudioSession, image: ImageBitmap?) {
                 pick,
                 Modifier.fillMaxWidth(),
             )
-            if (session.settings.canDraw)
+            if (session.connection.settings.canDraw)
                 QuietButton(
                     stringResource(
                         if (session.drawing) Res.string.studio_drawing
@@ -107,7 +108,7 @@ private fun PictureRow(session: StudioSession, image: ImageBitmap?) {
                     ),
                     { scope.launch { session.drawPicture() } },
                     Modifier.fillMaxWidth(),
-                    enabled = !session.drawing && session.pictureModel.isNotBlank(),
+                    enabled = !session.drawing && session.connection.pictureModel.isNotBlank(),
                 )
             if (image != null)
                 LinkButton(
@@ -125,9 +126,9 @@ private fun PictureRow(session: StudioSession, image: ImageBitmap?) {
  * model in use with a way to change it.
  */
 @Composable
-private fun PictureSource(session: StudioSession) {
+private fun PictureSource(connection: AiConnection) {
     var changingModel by remember { mutableStateOf(false) }
-    val settings = session.settings
+    val settings = connection.settings
     when {
         !settings.canDraw ->
             Txt(
@@ -140,11 +141,11 @@ private fun PictureSource(session: StudioSession) {
                 Type.caption,
                 Ink.ink2,
             )
-        changingModel || session.pictureModel.isBlank() ->
+        changingModel || connection.pictureModel.isBlank() ->
             TextInput(
                 stringResource(Res.string.studio_picture_model),
-                session.pictureModel,
-                { session.pictureModel = it.trim() },
+                connection.pictureModel,
+                { connection.pictureModel = it.trim() },
                 Modifier.fillMaxWidth(),
                 placeholder =
                     stringResource(
@@ -155,7 +156,7 @@ private fun PictureSource(session: StudioSession) {
         else ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Txt(
-                    stringResource(Res.string.studio_drawn_by, session.pictureModel),
+                    stringResource(Res.string.studio_drawn_by, connection.pictureModel),
                     Type.caption,
                     Ink.ink2,
                     Modifier.weight(1f),

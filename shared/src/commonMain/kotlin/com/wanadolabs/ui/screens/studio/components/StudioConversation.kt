@@ -109,8 +109,8 @@ fun StudioConversation(session: StudioSession, workshops: List<WorkshopInfo>) {
         // No AI yet? Watch one being made first, from a recorded run, before setting anything up.
         if (fresh && !session.busy) ExampleOffer { scope.launch { session.playExample() } }
         SendButton(session, refining) {
-            if (session.settings.ready) scope.launch { session.send() }
-            else session.setUpThenCreate()
+            if (session.connection.settings.ready) scope.launch { session.send() }
+            else session.connection.setUpThenCreate()
         }
     }
 }
@@ -157,7 +157,7 @@ private fun SendButton(session: StudioSession, refining: Boolean, onSend: () -> 
                 session.busy -> Res.string.studio_working
                 refining -> Res.string.studio_change_lab
                 // Say up front that the first lab needs an AI, rather than only after the press.
-                !session.settings.ready -> Res.string.studio_connect_to_create
+                !session.connection.settings.ready -> Res.string.studio_connect_to_create
                 else -> Res.string.studio_create
             }
         )
