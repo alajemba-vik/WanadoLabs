@@ -7,15 +7,15 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * One puff of smoke over a part that burned, in bench millimetres and seconds: where it is, how
- * fast it drifts, how old it is ([life]) and how long it lasts ([max]).
+ * fast it drifts, how old it is ([age]) and how long it lasts ([lifetime]).
  */
 class Puff(
     var x: Float,
     var y: Float,
     val vx: Float,
     val vy: Float,
-    var life: Float,
-    val max: Float,
+    var age: Float,
+    val lifetime: Float,
 )
 
 /**
@@ -55,8 +55,8 @@ internal class BenchEffects {
                     y = at.y.toFloat(),
                     vx = Random.nextFloat() * 3 - 1.5f,
                     vy = -3f - Random.nextFloat() * 4,
-                    life = 0f,
-                    max = 1.3f + Random.nextFloat(),
+                    age = 0f,
+                    lifetime = 1.3f + Random.nextFloat(),
                 )
             )
         }
@@ -74,11 +74,11 @@ internal class BenchEffects {
     /** Moves the smoke on by [seconds] and drops whatever has faded by [now]. */
     fun step(seconds: Float, now: Float) {
         for (puff in smoke) {
-            puff.life += seconds
+            puff.age += seconds
             puff.x += puff.vx * seconds
             puff.y += puff.vy * seconds
         }
-        smoke.removeAll { it.life >= it.max }
+        smoke.removeAll { it.age >= it.lifetime }
         flashes.removeAll { now - it.at > FLASH_LIFETIME.clockSeconds }
     }
 

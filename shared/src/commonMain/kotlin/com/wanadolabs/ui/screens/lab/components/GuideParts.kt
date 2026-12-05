@@ -71,7 +71,7 @@ internal fun TidyUp(left: Int) {
 internal fun AnswerChoices(
     options: List<String>,
     chosen: Int?,
-    answer: Int,
+    answer: Int?,
     choose: (Int) -> Unit,
 ) {
     val grid = (options.size == 2 || options.size == 4) && options.all { it.length <= SHORT_ANSWER }
@@ -112,7 +112,7 @@ private fun AnswerChoice(
     label: String,
     index: Int,
     chosen: Int?,
-    answer: Int,
+    answer: Int?,
     choose: (Int) -> Unit,
     modifier: Modifier,
 ) {

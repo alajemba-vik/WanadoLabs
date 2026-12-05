@@ -14,20 +14,17 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import com.wanadolabs.ui.screens.lab.FLASH_LIFETIME
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
 import kotlin.math.max
-import kotlin.time.Duration.Companion.milliseconds
 
 // What the bench draws over the parts: socket flashes, the selection, smoke, name tags and the
 // magnifier above a finger.
 
 /** Smoke from a burnt part: a pale grey that reads on the dark mat. */
 private val Smoke = Color(0xFFBEC3C8)
-
-/** How long a tapped hole's ring takes to widen and fade. */
-private val FLASH = 900.milliseconds
 
 /** The magnifier: its radius, how far above the finger it floats, and how much it enlarges. */
 private const val LENS_RADIUS = 48f
@@ -41,7 +38,7 @@ internal fun DrawScope.drawFlashes(session: LabSession) {
     for (flash in session.flashes) session.field
         .socketPos(session.runner.scene.workspace, flash.socket)
         ?.let {
-            val age = (session.time - flash.at) / FLASH.clockSeconds
+            val age = (session.time - flash.at) / FLASH_LIFETIME.clockSeconds
             drawCircle(
                 (if (flash.live) Ink.pop else Ink.line).copy(alpha = 1f - age),
                 (1.2f + 2.5f * age) * cam.scale,
@@ -67,8 +64,8 @@ internal fun DrawScope.drawSmoke(session: LabSession) {
     val cam = session.camera
     for (puff in session.smoke) {
         val at = cam.toPx(puff.x.toDouble(), puff.y.toDouble())
-        val radius = (1.5f + puff.life * 5f) * cam.scale
-        val alpha = 0.5f * (1f - puff.life / puff.max)
+        val radius = (1.5f + puff.age * 5f) * cam.scale
+        val alpha = 0.5f * (1f - puff.age / puff.lifetime)
         if (alpha > 0)
             drawCircle(
                 Brush.radialGradient(

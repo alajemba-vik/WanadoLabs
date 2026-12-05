@@ -39,7 +39,7 @@ data class LabUi(
     val liveChecks: Set<String> = emptySet(),
     /** For a prediction: the option chosen (null until answered) and the right one. */
     val chosen: Int? = null,
-    val answer: Int = -1,
+    val answer: Int? = null,
     /**
      * After the lab: how many parts still need putting away (used parts back in their drawers,
      * nothing left lying on the bench), or null when there was nothing to tidy.
@@ -82,7 +82,7 @@ internal fun LabRunner.toUi(
         // the learner can see what they chose next to the explanation.
         options = step?.takeIf { asking }?.options.orEmpty(),
         chosen = if (asking) predictionChoice(stepIndex) else null,
-        answer = step?.answer ?: -1,
+        answer = step?.answer,
         canContinue = !completed && (step?.kind == StepKind.SAY || (asking && predictionAnswered)),
         feedback = coachMessage.takeIf { reacting && note == null },
         feedbackNote = note?.text.takeIf { reacting },

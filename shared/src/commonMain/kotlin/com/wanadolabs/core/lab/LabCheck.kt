@@ -63,7 +63,7 @@ object LabCheck {
         if (step.kind == StepKind.DO && step.done == null) errors.add("$name has no doneWhen")
         if (
             step.kind == StepKind.PREDICT &&
-                (step.options.size < 2 || step.answer !in step.options.indices)
+                (step.options.size < 2 || step.answer?.let { it in step.options.indices } != true)
         )
             errors.add("$name needs options and a valid answer")
         if (step.kind == StepKind.PICK && step.rounds.isEmpty()) errors.add("$name has no rounds")

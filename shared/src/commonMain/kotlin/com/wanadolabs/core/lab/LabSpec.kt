@@ -6,6 +6,7 @@ import com.wanadolabs.core.json.int
 import com.wanadolabs.core.json.items
 import com.wanadolabs.core.json.members
 import com.wanadolabs.core.json.num
+import com.wanadolabs.core.json.number
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.strings
@@ -70,7 +71,8 @@ class StepSpec(
     val pointAt: String,
     val done: Condition?,
     val options: List<String>,
-    val answer: Int,
+    /** The index of the right option for a prediction; null when the file gives none. */
+    val answer: Int?,
     val why: String,
     val rounds: List<PickRound>,
     val needLive: Int,
@@ -212,7 +214,7 @@ private fun parseStep(step: JsonElement, index: Int, conditions: ConditionParser
         pointAt = step["pointAt"].str(""),
         done = conditions.parse(step["doneWhen"]),
         options = step["options"].strings(),
-        answer = step["answer"].int(-1),
+        answer = step["answer"].number?.toInt(),
         why = step["why"].str(""),
         rounds =
             step["rounds"].items.map { round ->
