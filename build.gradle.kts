@@ -7,4 +7,15 @@ plugins {
     alias(libs.plugins.composeCompiler) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.kotlinSerialization) apply false
+    alias(libs.plugins.spotless)
+}
+
+// One code style for every module: Kotlin's official conventions, lines up to 100 columns.
+// `./gradlew spotlessApply` formats; `./gradlew spotlessCheck` fails the build on drift.
+spotless {
+    kotlin {
+        target("*/src/**/*.kt")
+        targetExclude("**/build/**")
+        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle().configure { it.setMaxWidth(100) }
+    }
 }
