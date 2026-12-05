@@ -20,7 +20,7 @@ Live web version: https://wanadolabs.web.app
 
 ## Run it
 
-You need JDK 17 or newer. For iOS you also need a Mac with Xcode.
+Gradle runs on JDK 21 (set in `gradle/gradle-daemon-jvm.properties`). For iOS you also need a Mac with Xcode.
 
 | Target | How |
 |---|---|
@@ -29,7 +29,19 @@ You need JDK 17 or newer. For iOS you also need a Mac with Xcode.
 | Web | `./gradlew :webApp:wasmJsBrowserDevelopmentRun`, then open the address it prints. You need a browser with WebAssembly garbage collection (current Chrome, Edge, Firefox or Safari). |
 | Tests | `./gradlew :shared:testAndroidHostTest` |
 
-The tests check every lab file and replay each lab's solution through the lab engine, so a lab that can no longer be finished fails the build. They also check the pack manifest, the catalog and the Lab Studio example.
+The tests check every lab file and replay each lab's solution through the lab engine, so a lab that can no longer be finished fails the build. They also check the pack manifest, the catalog, the network DTOs, the Koin modules and the Lab Studio example. GitHub Actions (`.github/workflows/build.yml`) checks the code style, runs the tests and builds Android, iOS and the web on every push and pull request.
+
+### Configuration
+
+The app reads its server addresses from `BuildKonfig`, generated at build time by the [BuildKonfig](https://github.com/yshrsmz/BuildKonfig) plugin in `shared/build.gradle.kts`. Each value can be set in `local.properties` at the project root; without it, the project's own public values are used, so a fresh clone builds and runs as is.
+
+| Key in `local.properties` | What it does |
+|---|---|
+| `PACKS_BASE_URL` | Where content packs are downloaded from. Blank uses only the packs bundled in the app. |
+| `FIREBASE_API_KEY` | The Firebase project's web API key (Firebase console, Project settings, Your apps). |
+| `FIREBASE_PROJECT_ID` | The Firebase project that holds accounts and saved labs. |
+
+Leave either Firebase value blank and the app hides accounts and "My labs". None of these are secrets: the Firestore rules, not the key, keep each person's labs private.
 
 ## How it is built
 
@@ -37,13 +49,15 @@ MVVM with a repository layer, the structure most Kotlin Multiplatform apps use, 
 
 ```
 shared/src/commonMain/kotlin/com/wanadolabs/
-  App.kt          theme, splash screen and the NavHost
-  di/             Koin: dataModule, viewModelModule, platformModule (expect/actual), initKoin()
+  App.kt          fonts, screen-size locals, and the splash screen fading into the NavHost
+  di/             Koin: dataModule, studioModule, viewModelModule (viewModelOf), platformModule
+                  (expect/actual), initKoin()
   navigation/     NavDestinations (@Serializable routes), AppNavHost, graphs/ per area, transitions
   data/
     model/        @Serializable content (manifest, catalog, part texts), Account, UserLab, LabProgress
     local/        PreferencesManager on multiplatform-settings
-    remote/       PackSource: packs bundled with the app or downloaded from Firebase Hosting
+    remote/       the Ktor HttpClient, @Serializable DTOs (Firebase Auth, Firestore, error replies)
+                  and PackSource: packs bundled with the app or downloaded from Firebase Hosting
     repository/   Content, Progress, Auth and UserLabs repositories: an interface and an Impl each
   core/           the lab engine: scene, conditions, lab runner, lab checker, simulator interface
   fields/         one package per workshop: electronics (breadboard, circuit solver) and
@@ -54,8 +68,10 @@ shared/src/commonMain/kotlin/com/wanadolabs/
     bench/        the bench canvas: BenchView, Tray, PartsRack, PartViews, BenchInteraction, Camera
     screens/      one folder per feature: Screen + ViewModel + UiState
                   splash, onboarding, home, pathway, lab (+ components/), studio, account, settings
-shared/src/androidMain/  iosMain/  wasmJsMain/   platform pieces: settings store, files, HTTP,
-                                                 picture picker, sound, haptics, browser history
+shared/src/androidMain/  iosMain/  wasmJsMain/   platform pieces: settings store, pack files, picture
+                                                 picker, sound, system bars, browser history
+shared/src/skiaMain/                             code shared by iOS and the web, which both draw
+                                                 with Skia (shrinking a picture)
 androidApp/  iosApp/  webApp/                    thin entry points: initKoin(), then App()
 ```
 
@@ -69,15 +85,16 @@ Screen --events--> ViewModel --> Repository (interface) --> local / remote
 
 - **Screens** draw their state and pass on what the learner does. They never reach the data layer.
 - **ViewModels** (lifecycle `ViewModel`, provided by Koin) expose a `StateFlow` of one `…UiState` and turn events into repository or engine calls. `LabViewModel` loads a lab (Loading, Failed, Ready) and owns a `LabSession`, the live state of one run on the bench.
-- **Repositories** are the only way to reach data, behind interfaces, so tests use in-memory fakes.
+- **Repositories** are the only way to reach data, behind interfaces, so tests use in-memory fakes. Calls that go over the network return a `Result` instead of throwing.
 - **`core`** knows nothing about electricity or PCs. **`fields/`** plug a workshop into it, so a new subject is a new package with no change to the engine.
 - **Navigation Compose** with type-safe `@Serializable` routes. On the web the NavController is bound to the browser, so the address bar shows the page (`#lab/…`, `#workshop/electronics`), the back and forward buttons work, and a link opens the same page.
 - **kotlinx.serialization** decodes the pack manifest, the catalog and part descriptions into data classes. Lab files are read as JSON trees because their parts and steps are open-ended.
 
-Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewModel, kotlinx.serialization and multiplatform-settings. Their versions are in `gradle/libs.versions.toml`.
+Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewModel, Ktor, kotlinx.serialization and multiplatform-settings, plus the BuildKonfig Gradle plugin. Their versions are in `gradle/libs.versions.toml`.
 
 - **UI:** Compose Multiplatform for every screen and for the bench, which is drawn in millimetres on a Canvas and works the same on every platform.
-- **Platform code** uses `expect`/`actual` for the little that differs: the settings store, files, HTTP, the photo picker (PHPicker on iOS, the system picker on Android, a file input on the web), audio and haptics.
+- **Networking** is one Ktor `HttpClient` with JSON content negotiation, shared through Koin. Each platform adds only its engine as a dependency (OkHttp on Android, Darwin on iOS, the browser's fetch on the web), so no networking code is written per platform.
+- **Platform code** uses `expect`/`actual` for the little that differs: the settings store, the pack cache, the photo picker (PHPicker on iOS, the system picker on Android, a file input on the web), the continuity beep, the system bar icons, the back gesture and the browser's address bar.
 - **Content** is data, not code. Labs are JSON in versioned packs, generated by the scripts in `tools/`. To change a lab, edit `tools/make_labs.py` or `tools/make_hardware_labs.py`, then run:
 
   ```
@@ -86,7 +103,7 @@ Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewMod
 
   and run the tests. Never edit the pack JSON by hand; the next rebuild overwrites it.
 - **Lab Studio** sends the person's request to their chosen AI together with what the app knows about the workshop: its parts, sockets, the facts its simulator reports and the bundled labs as examples. The answer is validated with the same checker the bundled labs use, and its solution is replayed on the simulator. Problems go back to the AI to fix, up to three times. The person's API key stays on their device and is sent only to their provider.
-- **Accounts and saved labs** use Firebase Authentication and Firestore over their REST APIs; the rules are in `firebase/firestore.rules`. The Firebase key in `AppConfig.kt` is a public web key; access is controlled by those rules.
+- **Accounts and saved labs** call Firebase Authentication and Firestore's REST endpoints with Ktor, so the same code runs on every platform without a Firebase SDK. The rules are in `firebase/firestore.rules`. The Firebase key and project come from `BuildKonfig` (see Configuration).
 
 ## Project layout
 
