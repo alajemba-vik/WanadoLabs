@@ -4,19 +4,38 @@ rules_version = '2';
 // them; nothing else in the database is readable or writable from the app.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/labs/{labId} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['title', 'field', 'activity', 'json', 'updatedAt', 'blurb', 'picture'])
-        && request.resource.data.title is string && request.resource.data.title.size() <= 200
-        && request.resource.data.field is string && request.resource.data.field.size() <= 40
-        && request.resource.data.activity is string && request.resource.data.activity.size() <= 40
-        && request.resource.data.json is string && request.resource.data.json.size() <= 300000
-        && request.resource.data.updatedAt is int
-        // The person's own description and card picture (a small base64 JPEG), both optional.
-        && (!('blurb' in request.resource.data) || (request.resource.data.blurb is string && request.resource.data.blurb.size() <= 600))
-        && (!('picture' in request.resource.data) || (request.resource.data.picture is string && request.resource.data.picture.size() <= 400000));
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
     }
+
+    function isStringUpTo(value, maxLength) {
+      return value is string && value.size() <= maxLength;
+    }
+
+    // An optional field: either absent, or a string of at most maxLength characters.
+    function isOptionalStringUpTo(data, field, maxLength) {
+      return !(field in data) || isStringUpTo(data[field], maxLength);
+    }
+
+    // A lab saved from Lab Studio. `json` is the lab file itself; `blurb` (the person's own
+    // description) and `picture` (a small base64 JPEG for its card) are optional.
+    function isValidLab(lab) {
+      return lab.keys().hasOnly(['title', 'field', 'activity', 'json', 'updatedAt', 'blurb', 'picture'])
+        && isStringUpTo(lab.title, 200)
+        && isStringUpTo(lab.field, 40)
+        && isStringUpTo(lab.activity, 40)
+        && isStringUpTo(lab.json, 300000)
+        && lab.updatedAt is int
+        && isOptionalStringUpTo(lab, 'blurb', 600)
+        && isOptionalStringUpTo(lab, 'picture', 400000);
+    }
+
+    match /users/{uid}/labs/{labId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidLab(request.resource.data);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
