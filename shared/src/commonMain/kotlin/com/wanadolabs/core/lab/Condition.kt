@@ -60,6 +60,24 @@ class CondContext(
 )
 
 class CondParser {
+    companion object {
+        /** The keyword that starts each kind of condition in a lab file. */
+        val KEYWORDS =
+            listOf(
+                "all",
+                "any",
+                "not",
+                "seq",
+                "hold",
+                "fact",
+                "placed",
+                "removed",
+                "joined",
+                "event",
+                "probesOn",
+            )
+    }
+
     private var next = 0
     val factNames = LinkedHashSet<String>()
 

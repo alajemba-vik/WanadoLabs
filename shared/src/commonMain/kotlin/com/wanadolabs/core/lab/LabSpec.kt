@@ -122,16 +122,9 @@ fun parseLab(text: String): LabSpec {
             )
         }
     val goalJ = j["goal"]
+    // A goal is either a condition itself ({"label": …, "all": […]}) or wraps one in "when".
     val goalCondJ = goalJ?.let { g ->
-        if (
-            g["all"] != null ||
-                g["any"] != null ||
-                g["seq"] != null ||
-                g["hold"] != null ||
-                g["fact"] != null
-        )
-            g
-        else g["when"]
+        if (CondParser.KEYWORDS.any { g[it] != null }) g else g["when"]
     }
     return LabSpec(
         id = j["id"].str().ifEmpty { throw LabFormatException("Lab has no id") },

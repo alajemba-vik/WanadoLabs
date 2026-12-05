@@ -49,6 +49,19 @@ class LabRunnerTest {
     }
 
     @Test
+    fun aGoalCanBeAnyKindOfCondition() {
+        for (goal in
+            listOf(
+                """{"label":"Placed","placed":"resistor"}""",
+                """{"label":"Wrapped","when":{"placed":"resistor"}}""",
+                """{"label":"Not","not":{"fact":"led1.status","is":"BURNING"}}""",
+            )) {
+            val lab = parseLab(labJson.replace(Regex(""""goal":\{.*?\]\},"""), """"goal":$goal,"""))
+            assertTrue(lab.goal != null, "goal parsed for $goal")
+        }
+    }
+
+    @Test
     fun labFileIsValidAndSolvable() {
         val lab = parseLab(labJson)
         assertEquals(emptyList(), LabCheck.validate(lab, ElectronicsField))
