@@ -1,6 +1,5 @@
 package com.wanadolabs.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,15 +11,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
@@ -30,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
@@ -40,26 +33,6 @@ import wanadolabs.shared.generated.resources.action_close
 /** Dialogs and sheets: phone width everywhere except a desktop window, where they get room. */
 val DIALOG_WIDTH = 416.dp
 val DIALOG_WIDTH_EXPANDED = 560.dp
-
-/** How far a card rises as it fades in. */
-private val RISE = 10.dp
-
-/**
- * Goes from 0 to 1 once, when the caller first appears, over [durationMillis]. Starts at 1 when
- * motion is reduced. Pair it with [Modifier.rise].
- */
-@Composable
-fun rememberEntrance(durationMillis: Int): State<Float> {
-    var entered by remember { mutableStateOf(Motion.reduced) }
-    LaunchedEffect(Unit) { entered = true }
-    return animateFloatAsState(if (entered) 1f else 0f, Motion.tween(durationMillis))
-}
-
-/** Fades in and rises into place as [progress] goes from 0 to 1. */
-fun Modifier.rise(progress: State<Float>, distance: Dp = RISE): Modifier = graphicsLayer {
-    alpha = progress.value
-    translationY = (1f - progress.value) * distance.toPx()
-}
 
 /**
  * The app's dialog: a warm sheet with a title, an optional subtitle and a close button, holding

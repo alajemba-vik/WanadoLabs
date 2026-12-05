@@ -26,6 +26,7 @@ import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.studio.pictureModel
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.Eyebrow
+import com.wanadolabs.ui.components.InputKind
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.NumberBadge
 import com.wanadolabs.ui.components.PaddedCard
@@ -132,7 +133,7 @@ fun StudioAiSetup(session: StudioSession) {
                     key,
                     { key = it.trim() },
                     Modifier.fillMaxWidth(),
-                    password = true,
+                    kind = InputKind.Password,
                     placeholder =
                         if (preset == AiPreset.CLAUDE) CLAUDE_KEY_HINT
                         else stringResource(Res.string.studio_key_hint, preset.label),

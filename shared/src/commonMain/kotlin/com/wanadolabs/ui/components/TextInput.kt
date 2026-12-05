@@ -42,6 +42,13 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.input_hide_password
 import wanadolabs.shared.generated.resources.input_show_password
 
+/** What a [TextInput] holds: it picks the keyboard, and a password is hidden until revealed. */
+enum class InputKind(val keyboard: KeyboardType) {
+    Text(KeyboardType.Text),
+    Email(KeyboardType.Email),
+    Password(KeyboardType.Password),
+}
+
 /**
  * A labelled text box in the app's paper style. The label sits above, so it never hides what was
  * typed.
@@ -53,13 +60,13 @@ fun TextInput(
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "",
-    password: Boolean = false,
-    email: Boolean = false,
+    kind: InputKind = InputKind.Text,
     error: String? = null,
     minLines: Int = 1,
     enabled: Boolean = true,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val password = kind == InputKind.Password
     var reveal by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(Dim.radiusSm)
     val revealLabel =
@@ -79,15 +86,7 @@ fun TextInput(
             visualTransformation =
                 if (password && !reveal) PasswordVisualTransformation()
                 else VisualTransformation.None,
-            keyboardOptions =
-                KeyboardOptions(
-                    keyboardType =
-                        when {
-                            password -> KeyboardType.Password
-                            email -> KeyboardType.Email
-                            else -> KeyboardType.Text
-                        }
-                ),
+            keyboardOptions = KeyboardOptions(keyboardType = kind.keyboard),
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 Row(

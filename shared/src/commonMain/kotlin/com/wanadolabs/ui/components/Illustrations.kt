@@ -52,8 +52,8 @@ internal fun rememberIllustration(file: String): ImageBitmap? {
         if (image != null) return@LaunchedEffect
         try {
             image = decodeImage(bundledBytes(ILLUSTRATIONS + file)).also { decoded[file] = it }
-        } catch (e: CancellationException) {
-            throw e
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             // Every illustration is decoration whose meaning is also in words, so a file that
             // cannot be read leaves an empty space rather than an error.

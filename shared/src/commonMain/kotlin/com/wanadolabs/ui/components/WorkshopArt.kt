@@ -166,7 +166,11 @@ private fun DrawScope.drawFanSpin(
  * A lit LED's warm halo, [light] from 0 (off) to 1. Shared by every illustrated circuit so an LED
  * glows the same everywhere.
  */
-internal fun DrawScope.drawLedHalo(center: Offset, radius: Float, light: Float) {
+internal fun DrawScope.drawLedHalo(
+    center: Offset,
+    radius: Float,
+    light: Float,
+) {
     drawCircle(
         Brush.radialGradient(
             listOf(

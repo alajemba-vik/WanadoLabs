@@ -20,8 +20,6 @@ enum class Glyph {
     Back,
     Close,
     Restart,
-    Play,
-    Pause,
     More,
     Profile,
     Settings,
@@ -30,14 +28,11 @@ enum class Glyph {
     Home,
     Pencil,
     Rotate,
-    Grip,
     ZoomOut,
     ZoomIn,
     // Stats and settings
     Wrench,
-    Bolt,
     Star,
-    Flame,
     Sparkle,
     Tag,
     Vibrate,
@@ -64,7 +59,7 @@ fun GlyphIcon(
     modifier: Modifier = Modifier,
     rotation: Float = 0f,
 ) {
-    // Offscreen, so a glyph's holes (the gear's hub, the flame's core) clear to the background.
+    // Offscreen, so a glyph's holes (the gear's hub) clear to the background.
     Canvas(
         modifier.size(size).graphicsLayer {
             rotationZ = rotation

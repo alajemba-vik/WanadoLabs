@@ -53,7 +53,10 @@ import wanadolabs.shared.generated.resources.tile_open_lab
 import wanadolabs.shared.generated.resources.tile_replay_lab
 import wanadolabs.shared.generated.resources.tile_up_next
 
-/** What a lab asks you to do, in one word, from the catalogue's activity tag. */
+/**
+ * What a lab asks you to do, in one word, from the catalogue's activity tag. A tag this version
+ * does not know (from a newer lab pack) is shown as plain "Lab".
+ */
 fun activityName(activity: String): StringResource =
     when (activity) {
         "build" -> Res.string.tile_activity_build

@@ -35,15 +35,20 @@ import wanadolabs.shared.generated.resources.tile_xp
 @Composable
 fun ProgressStats(progress: LabProgress, totalLabs: Int) {
     val xp = progress.xp
-    val builds = progress.labsDone
     // Tiles of zeros read as a report card before anything has happened. Until the first lab is
     // done, show what's ahead instead.
-    if (builds == 0 && xp == 0) return FirstStars()
+    if (progress.labsDone == 0 && xp == 0) return FirstStars()
     PaddedCard(tint = Ink.brandLight) {
         Txt(stringResource(Res.string.tile_journey), Type.caption, Ink.brandDark)
-        Txt(stringResource(Res.string.tile_journey_count, builds, totalLabs), Type.displayXl)
+        Txt(
+            stringResource(Res.string.tile_journey_count, progress.labsDone, totalLabs),
+            Type.displayXl,
+        )
         Txt(stringResource(Res.string.tile_labs_completed), Type.body, Ink.ink2)
-        WorkshopProgress(builds.toFloat() / totalLabs.coerceAtLeast(1), Modifier.fillMaxWidth())
+        WorkshopProgress(
+            progress.labsDone.toFloat() / totalLabs.coerceAtLeast(1),
+            Modifier.fillMaxWidth(),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
             Stat(stringResource(Res.string.tile_xp, xp), stringResource(Res.string.tile_experience))
             Stat(

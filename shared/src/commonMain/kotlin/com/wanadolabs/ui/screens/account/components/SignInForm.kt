@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.components.InputKind
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
@@ -126,7 +127,7 @@ fun SignInForm(
                 if (!good) viewModel.clearFormMessage()
             },
             Modifier.fillMaxWidth(),
-            email = true,
+            kind = InputKind.Email,
             placeholder = stringResource(Res.string.account_email_hint),
         )
         TextInput(
@@ -134,7 +135,7 @@ fun SignInForm(
             password,
             { password = it },
             Modifier.fillMaxWidth(),
-            password = true,
+            kind = InputKind.Password,
             placeholder =
                 if (signUp) stringResource(Res.string.account_password_new_hint, MIN_PASSWORD)
                 else stringResource(Res.string.account_password_hint),

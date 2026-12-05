@@ -64,6 +64,7 @@ fun PushButton(
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val down = if (pressed && enabled) Border.buttonPress else 0.dp
+    val ink = if (enabled) textColor else Ink.muted
     val shape = RoundedCornerShape(Dim.radiusMd)
     Box(
         modifier
@@ -87,7 +88,7 @@ fun PushButton(
                 Txt(
                     text,
                     Type.button,
-                    if (enabled) textColor else Ink.muted,
+                    ink,
                     align = TextAlign.Center,
                 )
             else
@@ -99,10 +100,10 @@ fun PushButton(
                     Txt(
                         text,
                         Type.button,
-                        if (enabled) textColor else Ink.muted,
+                        ink,
                         Modifier.weight(1f),
                     )
-                    GlyphIcon(trailing, Dim.icon, if (enabled) textColor else Ink.muted)
+                    GlyphIcon(trailing, Dim.icon, ink)
                 }
         }
     }

@@ -34,16 +34,7 @@ internal fun GlyphPen.draw(glyph: Glyph) {
             polyline(.68f, .32f, .86f, .5f, .68f, .68f)
         }
         Glyph.Restart -> restart()
-        Glyph.Play -> fill(.32f, .18f, .79f, .5f, .32f, .82f)
-        Glyph.Pause -> {
-            line(.34f, .22f, .34f, .78f, width = .16f)
-            line(.66f, .22f, .66f, .78f, width = .16f)
-        }
         Glyph.Rotate -> rotate()
-        Glyph.Grip ->
-            for (row in 0..1) for (column in 0..2) {
-                dot(.075f, .24f + column * .26f, .34f + row * .32f)
-            }
         // A magnifying glass with a minus: "see the whole bench again".
         Glyph.ZoomOut -> {
             magnifier()
@@ -63,10 +54,7 @@ internal fun GlyphPen.draw(glyph: Glyph) {
             polyline(.2f, .52f, .2f, .8f, .48f, .8f)
         }
         Glyph.Wrench -> hammer()
-        // A lightning bolt: energy earned, "XP".
-        Glyph.Bolt -> fill(.58f, .08f, .22f, .56f, .48f, .56f, .40f, .92f, .78f, .42f, .52f, .42f)
         Glyph.Star -> star()
-        Glyph.Flame -> flame()
         Glyph.Sparkle -> sparkle()
         Glyph.Tag -> {
             // A name tag.
@@ -231,22 +219,6 @@ private fun GlyphPen.star() {
             close()
         }
     )
-}
-
-/** A flame, for days in a row, with a hollow core. */
-private fun GlyphPen.flame() {
-    fill(
-        Path().apply {
-            moveTo(side * .5f, side * .92f)
-            cubicTo(side * .18f, side * .92f, side * .12f, side * .6f, side * .3f, side * .42f)
-            cubicTo(side * .34f, side * .56f, side * .42f, side * .58f, side * .44f, side * .56f)
-            cubicTo(side * .38f, side * .36f, side * .48f, side * .18f, side * .6f, side * .08f)
-            cubicTo(side * .62f, side * .3f, side * .88f, side * .44f, side * .86f, side * .66f)
-            cubicTo(side * .86f, side * .82f, side * .7f, side * .92f, side * .5f, side * .92f)
-            close()
-        }
-    )
-    punch(side * .1f, at(.52f, .74f))
 }
 
 /** A four-pointed sparkle: something new. */

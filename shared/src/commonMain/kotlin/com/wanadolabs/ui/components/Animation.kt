@@ -1,16 +1,22 @@
 package com.wanadolabs.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Motion
 
 /**
@@ -40,3 +46,23 @@ internal fun rememberPlayback(): Playback {
 /** Eases [value], clamped to 0..1, in and out: slow at both ends. */
 internal fun smoothstep(value: Float): Float =
     value.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+
+/** How far a card rises as it fades in. */
+private val RISE = 10.dp
+
+/**
+ * Goes from 0 to 1 once, when the caller first appears, over [durationMillis]. Starts at 1 when
+ * motion is reduced. Pair it with [Modifier.rise].
+ */
+@Composable
+fun rememberEntrance(durationMillis: Int): State<Float> {
+    var entered by remember { mutableStateOf(Motion.reduced) }
+    LaunchedEffect(Unit) { entered = true }
+    return animateFloatAsState(if (entered) 1f else 0f, Motion.tween(durationMillis))
+}
+
+/** Fades in and rises into place as [progress] goes from 0 to 1. */
+fun Modifier.rise(progress: State<Float>, distance: Dp = RISE): Modifier = graphicsLayer {
+    alpha = progress.value
+    translationY = (1f - progress.value) * distance.toPx()
+}

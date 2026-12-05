@@ -30,12 +30,12 @@ fun Eyebrow(
     Txt(text.uppercase(), Type.label, color, modifier)
 }
 
-/** The tones a [Pill] or callout can take. Each has one fill and one ink. */
+/** The tones a [Pill] or [Callout] can take. Each has one fill, one ink and one edge. */
 enum class Tone(val fill: Color, val ink: Color, val edge: Color) {
     /** Done, passed, correct. */
-    Good(Ink.goodLight, Ink.mintDark, Ink.mintDark.copy(alpha = .45f)),
+    Good(Ink.goodLight, Ink.mintDark, Ink.mintDark.copy(alpha = TONE_EDGE)),
     /** Not right yet. Plum, never red: a wrong guess is part of learning, not an error. */
-    Bad(Ink.brandLight, Ink.brandDark, Ink.brandDark.copy(alpha = .42f)),
+    Bad(Ink.brandLight, Ink.brandDark, Ink.brandDark.copy(alpha = TONE_EDGE)),
     /** Tips, things to try, and the reward. */
     Warm(Ink.canvasWarm, Ink.ink, Ink.line),
     /** Neutral facts. */
@@ -68,3 +68,6 @@ fun Pill(
 }
 
 private val PILL_GLYPH = Dim.iconSm * .75f
+
+/** How strong a tinted tone's edge is against its fill. */
+private const val TONE_EDGE = .45f
