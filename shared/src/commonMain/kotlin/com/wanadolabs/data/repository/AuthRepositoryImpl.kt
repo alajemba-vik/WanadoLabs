@@ -1,10 +1,11 @@
 package com.wanadolabs.data.repository
 
+import com.wanadolabs.core.json.get
+import kotlinx.serialization.json.JsonElement
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.AppConfig
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
@@ -72,14 +73,14 @@ class AuthRepositoryImpl(private val prefs: PreferencesManager) : AuthRepository
         return fresh.idToken
     }
 
-    private suspend fun call(url: String, body: J): J {
+    private suspend fun call(url: String, body: JsonElement): JsonElement {
         val r = httpRequest("POST", url, mapOf("Content-Type" to "application/json"), body.toJson())
         val j = runCatching { parseJson(r.body) }.getOrNull()
         if (!r.ok || j == null) throw AuthException(friendly(j) ?: "Something went wrong (${r.status}). Try again.")
         return j
     }
 
-    private fun fromAuthResponse(j: J, name: String, previous: Account? = null) = Account(
+    private fun fromAuthResponse(j: JsonElement, name: String, previous: Account? = null) = Account(
         uid = j["localId"].str(previous?.uid ?: ""),
         email = j["email"].str(previous?.email ?: ""),
         name = j["displayName"].str("").ifBlank { name.ifBlank { previous?.name ?: "" } },
@@ -108,7 +109,7 @@ class AuthRepositoryImpl(private val prefs: PreferencesManager) : AuthRepository
         private const val PREF = "account"
 
         /** Firebase answers with codes like EMAIL_EXISTS; people should see a sentence instead. */
-        fun friendly(j: J?): String? {
+        fun friendly(j: JsonElement?): String? {
             val code = j?.get("error")?.get("message").str("").ifBlank { j?.get("error").str("") }
             if (code.isBlank()) return null
             return when (code.substringBefore(' ').substringBefore(':')) {

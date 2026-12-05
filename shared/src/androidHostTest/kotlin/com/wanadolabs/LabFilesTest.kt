@@ -1,5 +1,7 @@
 package com.wanadolabs
 
+import com.wanadolabs.core.json.members
+import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.lab.LabCheck
@@ -30,7 +32,7 @@ class LabFilesTest {
     private val expected = mapOf("electronics" to 20, "hardware" to 16)
 
     private fun reactions(field: String): Map<String, String> =
-        parseJson(File(packs(), "core/1/fields/$field/reactions.json").readText()).entries.mapValues { it.value.str() }
+        parseJson(File(packs(), "core/1/fields/$field/reactions.json").readText()).members.mapValues { it.value.str() }
 
     private fun labFiles(): List<File> = packs().walkTopDown().filter { it.isFile && it.parentFile.name == "labs" && it.extension == "json" }.sortedBy { it.path }.toList()
 

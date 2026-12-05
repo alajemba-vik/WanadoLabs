@@ -1,6 +1,9 @@
 package com.wanadolabs
 
-import com.wanadolabs.core.json.J
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.string
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.toJson
@@ -62,11 +65,11 @@ class StudioTest {
     }
 
     @Test fun checkerReportsBrokenLabs() {
-        val good = parseJson(lab("hardware-p1/1/labs/02.json")) as J.Obj
+        val good = parseJson(lab("hardware-p1/1/labs/02.json")) as JsonObject
         // An invented part type, and a solution that no longer finishes the lab.
-        val badPart = J.Obj(good.map + ("tray" to J.Arr(listOf(jsonOf("type" to "flux-capacitor")))))
+        val badPart = JsonObject(good + ("tray" to JsonArray(listOf(jsonOf("type" to "flux-capacitor")))))
         assertTrue(LabAuthor.check("```json\n${badPart.toJson()}\n```", HardwareField).second.any { "flux-capacitor" in it })
-        val noSolution = J.Obj(good.map + ("solution" to J.Arr(listOf(jsonOf("next" to 1)))))
+        val noSolution = JsonObject(good + ("solution" to JsonArray(listOf(jsonOf("next" to 1)))))
         assertTrue(LabAuthor.check("```json\n${noSolution.toJson()}\n```", HardwareField).second.isNotEmpty())
         assertTrue(LabAuthor.check("```json\n{not json\n```", HardwareField).second.single().startsWith("The JSON is not valid"))
         assertTrue(LabAuthor.check("I can't do that.", HardwareField).second.isNotEmpty())

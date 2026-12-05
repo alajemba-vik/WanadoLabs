@@ -1,7 +1,11 @@
 package com.wanadolabs
 
+import com.wanadolabs.core.json.boolean
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.items
+import com.wanadolabs.core.json.number
+import com.wanadolabs.core.json.string
 import com.wanadolabs.core.field.ActionKind
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.core.lab.LabRunner
@@ -32,10 +36,10 @@ class LabRunnerTest {
     """
     private fun runner() = LabRunner(parseLab(labJson), ElectronicsField, reactions).also { it.start() }
 
-    @Test fun jsonParserHandlesEscapesAndNesting() {
+    @Test fun jsonAccessorsReadNestedValues() {
         val j = parseJson("""{"a":[1,2.5,-3e2,true,null],"b":{"c":"x\n−\"y\""}}""")
         assertEquals(listOf(1.0, 2.5, -300.0), j["a"]!!.items.take(3).map { it.number })
-        assertEquals(J.Bool(true), j["a"]!!.items[3]); assertEquals("x\n−\"y\"", j["b"]!!["c"]!!.string)
+        assertEquals(true, j["a"]!!.items[3].boolean); assertEquals("x\n−\"y\"", j["b"]!!["c"]!!.string)
     }
 
     @Test fun labFileIsValidAndSolvable() {

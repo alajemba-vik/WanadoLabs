@@ -1,5 +1,7 @@
 package com.wanadolabs.fields.hardware.render
 
+import com.wanadolabs.core.json.get
+import kotlinx.serialization.json.JsonElement
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -22,7 +24,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.RectMm
@@ -508,8 +509,8 @@ object HardwareRenderer : FieldRenderer {
 
     // ---------------------------------------------------------------- cards (not used by this field)
 
-    override fun DrawScope.drawCard(card: J, rect: Rect, highlight: String, ctx: RenderCtx) {}
-    override fun cardTargets(card: J, rect: Rect): List<Pair<String, Rect>> = emptyList()
+    override fun DrawScope.drawCard(card: JsonElement, rect: Rect, highlight: String, ctx: RenderCtx) {}
+    override fun cardTargets(card: JsonElement, rect: Rect): List<Pair<String, Rect>> = emptyList()
     override fun DrawScope.drawChip(spec: String, center: Offset, radius: Float, ctx: RenderCtx) {}
 
     // ---------------------------------------------------------------- geometry

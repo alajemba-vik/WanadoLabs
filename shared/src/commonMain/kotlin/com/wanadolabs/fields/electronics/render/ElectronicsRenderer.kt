@@ -1,5 +1,7 @@
 package com.wanadolabs.fields.electronics.render
 
+import com.wanadolabs.core.json.get
+import kotlinx.serialization.json.JsonElement
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -26,7 +28,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.strings
 import com.wanadolabs.core.scene.Part
@@ -740,16 +741,16 @@ object ElectronicsRenderer : FieldRenderer {
 
     // ---------------------------------------------------------------- cards and chips
 
-    private fun cells(card: J, rect: Rect): List<Pair<String, Rect>> {
+    private fun cells(card: JsonElement, rect: Rect): List<Pair<String, Rect>> {
         val symbols = card["symbols"].strings()
         val top = rect.top + rect.height * 0.16f
         val cw = rect.width / 2; val ch = (rect.bottom - top) / max(1, (symbols.size + 1) / 2)
         return symbols.mapIndexed { i, sName -> "symbol:$sName" to Rect(rect.left + (i % 2) * cw, top + (i / 2) * ch, rect.left + (i % 2 + 1) * cw, top + (i / 2 + 1) * ch) }
     }
 
-    override fun cardTargets(card: J, rect: Rect): List<Pair<String, Rect>> = if (card["type"].str() == "diagram") cells(card, rect) else emptyList()
+    override fun cardTargets(card: JsonElement, rect: Rect): List<Pair<String, Rect>> = if (card["type"].str() == "diagram") cells(card, rect) else emptyList()
 
-    override fun DrawScope.drawCard(card: J, rect: Rect, highlight: String, ctx: RenderCtx) {
+    override fun DrawScope.drawCard(card: JsonElement, rect: Rect, highlight: String, ctx: RenderCtx) {
         drawRoundRect(Color.Black.copy(alpha = 0.3f), rect.topLeft + Offset(rect.width * 0.02f, rect.width * 0.035f), rect.size, CornerRadius(rect.width * 0.05f))
         drawRoundRect(Ink.paper, rect.topLeft, rect.size, CornerRadius(rect.width * 0.05f))
         val u = rect.width / 40f

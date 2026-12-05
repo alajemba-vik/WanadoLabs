@@ -1,6 +1,10 @@
 package com.wanadolabs.core.lab
 
-import com.wanadolabs.core.json.J
+import com.wanadolabs.core.json.members
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.items
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import com.wanadolabs.core.json.bool
 import com.wanadolabs.core.json.int
 import com.wanadolabs.core.json.num
@@ -36,7 +40,7 @@ class StepSpec(
 )
 
 class Recover(val after: String, val button: String, val replace: String)
-class Variant(val name: String, val parts: List<J>, val remove: List<String>)
+class Variant(val name: String, val parts: List<JsonElement>, val remove: List<String>)
 class Instrument(val type: String, val fact: String, val label: String)
 
 class LabSpec(
@@ -49,8 +53,8 @@ class LabSpec(
     val learned: String,
     val workspace: String,
     val instrument: Instrument?,
-    val preplaced: List<J>,
-    val tray: List<J>,
+    val preplaced: List<JsonElement>,
+    val tray: List<JsonElement>,
     val steps: List<StepSpec>,
     val goalLabel: String,
     val goal: Cond?,
@@ -61,15 +65,15 @@ class LabSpec(
     val variants: List<Variant>,
     val hints: List<String>,
     val whatIf: String,
-    val card: J?,
+    val card: JsonElement?,
     val hideValues: Boolean,
-    val solution: List<J>,
+    val solution: List<JsonElement>,
     val factNames: Set<String>,
     /** The whole lab file, for optional settings the runner does not need (for example "showNetsOnDone"). */
-    val raw: J
+    val raw: JsonElement
 )
 
-fun rectOf(j: J?): RectMm? = if (j == null || j is J.Null) null else RectMm(j["x"].num(), j["y"].num(), j["w"].num(), j["h"].num())
+fun rectOf(j: JsonElement?): RectMm? = if (j == null || j is JsonNull) null else RectMm(j["x"].num(), j["y"].num(), j["w"].num(), j["h"].num())
 
 fun parseLab(text: String): LabSpec {
     val j = parseJson(text)
@@ -117,7 +121,7 @@ fun parseLab(text: String): LabSpec {
         goal = cp.parse(goalCondJ),
         goalSay = goalJ?.get("say").str(""),
         overview = rectOf(j["overview"]),
-        reactions = j["reactions"]?.entries.orEmpty().mapValues { it.value.str() },
+        reactions = j["reactions"].members.mapValues { it.value.str() },
         recover = j["recover"]?.items.orEmpty().map { Recover(it["after"].str(), it["button"].str(), it["replace"].str()) },
         variants = j["variants"]?.items.orEmpty().map { Variant(it["name"].str(), it["parts"]?.items.orEmpty(), it["remove"].strings()) },
         hints = j["hints"].strings(),

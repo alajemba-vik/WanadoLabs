@@ -1,8 +1,10 @@
 package com.wanadolabs.studio
 
+import com.wanadolabs.core.json.get
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.FieldRegistry
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.toJson
@@ -69,12 +71,12 @@ class LabAuthor(private val content: ContentRepository) {
         fun check(answer: String, field: Field): Pair<String?, List<String>> {
             val raw = extractJson(answer) ?: return null to listOf("The answer did not contain a lab JSON object in a ```json block.")
             val j = try { parseJson(raw) } catch (e: Exception) { return null to listOf("The JSON is not valid: ${e.message}") }
-            if (j !is J.Obj) return null to listOf("The lab must be one JSON object.")
-            val fixed = J.Obj(LinkedHashMap(j.map).apply {
-                put("id", J.Str("user/" + (j["id"].str().substringAfterLast('/').ifBlank { "draft" })))
-                put("field", J.Str(field.id))
-                put("project", J.Str("mine"))
-                put("order", J.Num(0.0))
+            if (j !is JsonObject) return null to listOf("The lab must be one JSON object.")
+            val fixed = JsonObject(LinkedHashMap(j).apply {
+                put("id", JsonPrimitive("user/" + (j["id"].str().substringAfterLast('/').ifBlank { "draft" })))
+                put("field", JsonPrimitive(field.id))
+                put("project", JsonPrimitive("mine"))
+                put("order", JsonPrimitive(0.0))
             })
             val json = fixed.toJson(pretty = true)
             val spec = try { parseLab(json) } catch (e: Exception) { return json to listOf("The lab could not be read: ${e.message}") }

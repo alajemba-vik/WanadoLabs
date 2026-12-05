@@ -1,6 +1,8 @@
 package com.wanadolabs.studio
 
-import com.wanadolabs.core.json.J
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.items
+import kotlinx.serialization.json.JsonElement
 import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
@@ -202,7 +204,7 @@ object AiClient {
         throw AiException("The AI sent back no picture. Try again.")
     }
 
-    private fun errorText(j: J?, status: Int): String {
+    private fun errorText(j: JsonElement?, status: Int): String {
         val msg = j?.get("error")?.let { e -> e["message"].str(e.str("")) }.orEmpty()
         // Some Anthropic organizations (zero data retention, Compliance API) refuse any call made from a browser.
         if (msg.contains("CORS requests are not allowed", ignoreCase = true))

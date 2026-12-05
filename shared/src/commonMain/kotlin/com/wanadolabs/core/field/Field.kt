@@ -1,6 +1,7 @@
 package com.wanadolabs.core.field
 
-import com.wanadolabs.core.json.J
+import com.wanadolabs.core.json.get
+import kotlinx.serialization.json.JsonElement
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
@@ -38,7 +39,7 @@ interface Field {
     fun pinsFor(part: Part, anchor: String, workspace: String): Map<String, String>?
     /** Whether one free connector of a part may go into a socket (a battery cap only fits the battery). */
     fun pinAllowed(part: Part, pin: String, socket: String): Boolean
-    fun newPart(id: String, type: String, spec: J): Part
+    fun newPart(id: String, type: String, spec: JsonElement): Part
     /** Applies TOGGLE, PRESS, TURN or FLIP to a part. Returns false if the part does not support it. */
     fun act(part: Part, action: ActionKind, value: Double): Boolean
     /** Advances time-dependent state (overheating, fuses). May change the scene. Returns event names. */

@@ -1,11 +1,12 @@
 package com.wanadolabs.ui.bench
 
+import com.wanadolabs.core.json.get
+import kotlinx.serialization.json.JsonElement
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.RectMm
@@ -44,8 +45,8 @@ interface FieldRenderer {
     fun DrawScope.drawPart(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?, ctx: RenderCtx)
     /** Physical effects such as LED light drawn over the parts. */
     fun DrawScope.drawEffects(part: Part, pins: Map<String, Offset>, s: Float, ctx: RenderCtx)
-    fun DrawScope.drawCard(card: J, rect: Rect, highlight: String, ctx: RenderCtx)
-    fun cardTargets(card: J, rect: Rect): List<Pair<String, Rect>>
+    fun DrawScope.drawCard(card: JsonElement, rect: Rect, highlight: String, ctx: RenderCtx)
+    fun cardTargets(card: JsonElement, rect: Rect): List<Pair<String, Rect>>
     fun DrawScope.drawChip(spec: String, center: Offset, radius: Float, ctx: RenderCtx)
 
     /** Connector positions around the part's centre, for drawing it in the tray. */

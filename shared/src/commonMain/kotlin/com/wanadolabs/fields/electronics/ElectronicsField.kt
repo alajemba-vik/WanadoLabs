@@ -1,10 +1,15 @@
 package com.wanadolabs.fields.electronics
 
+import com.wanadolabs.core.json.number
+import com.wanadolabs.core.json.members
+import com.wanadolabs.core.json.boolean
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.string
+import kotlinx.serialization.json.JsonElement
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.ActionKind.*
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartType
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
@@ -76,7 +81,7 @@ object ElectronicsField : Field {
         }
     }
 
-    override fun newPart(id: String, type: String, spec: J): Part {
+    override fun newPart(id: String, type: String, spec: JsonElement): Part {
         val t = partTypes.getValue(type)
         val p = Part(id, type)
         for (pin in t.pins) p.pins[pin] = null
@@ -91,15 +96,15 @@ object ElectronicsField : Field {
             "jumper" -> p.str["color"] = "yellow"
         }
         var anchor: String? = null
-        for ((k, v) in spec.entries) {
+        for ((k, v) in spec.members) {
             when {
                 k == "id" || k == "type" || k == "tray" -> {}
                 k == "at" -> anchor = v.string
                 k in t.pins -> p.pins[k] = v.string?.let { Breadboard.normalise(it) }
                 k == "on" && type == "connector" -> if (v.boolean == true) p.pins["cap"] = "BAT"
-                v is J.Num -> p.num[k] = v.value
-                v is J.Bool -> p.num[k] = if (v.value) 1.0 else 0.0
-                v is J.Str -> p.str[k] = v.value
+                v.number != null -> p.num[k] = v.number!!
+                v.boolean != null -> p.num[k] = if (v.boolean!!) 1.0 else 0.0
+                v.string != null -> p.str[k] = v.string!!
             }
         }
         if (anchor != null) pinsFor(p, anchor, Breadboard.TYPE)?.let { p.pins.putAll(it) }

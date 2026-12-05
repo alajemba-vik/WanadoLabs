@@ -1,5 +1,7 @@
 package com.wanadolabs.ui.screens.studio
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +14,6 @@ import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.core.lab.parseLab
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.toJson
 import com.wanadolabs.data.local.PreferencesManager
@@ -189,8 +190,8 @@ class StudioSession(
     private fun card(id: String, l: AuthoredLab): UserLab {
         val name = title.trim().ifBlank { l.spec.title }
         val json = runCatching {
-            val j = parseJson(l.json) as J.Obj
-            J.Obj(j.map + ("title" to J.Str(name))).toJson()
+            val j = parseJson(l.json) as JsonObject
+            JsonObject(j + ("title" to JsonPrimitive(name))).toJson()
         }.getOrDefault(l.json)
         return UserLab(id, name, l.spec.field, l.spec.activity, json, nowMillis(), blurb.trim(), picture)
     }

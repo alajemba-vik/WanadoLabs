@@ -1,7 +1,13 @@
 package com.wanadolabs.core.lab
 
+import com.wanadolabs.core.json.boolean
+import com.wanadolabs.core.json.string
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.items
+import com.wanadolabs.core.json.number
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import com.wanadolabs.core.field.Field
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.num
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.strings
@@ -39,8 +45,8 @@ class CondParser {
     private var next = 0
     val factNames = LinkedHashSet<String>()
 
-    fun parse(j: J?): Cond? {
-        if (j == null || j is J.Null) return null
+    fun parse(j: JsonElement?): Cond? {
+        if (j == null || j is JsonNull) return null
         val k = next++
         j["all"]?.let { a -> return Cond.All(k, a.items.mapNotNull { parse(it) }) }
         j["any"]?.let { a -> return Cond.AnyOf(k, a.items.mapNotNull { parse(it) }) }
@@ -51,7 +57,7 @@ class CondParser {
             val name = f.str()
             factNames.add(name)
             val isJ = j["is"]
-            val isValue = when (isJ) { is J.Str -> isJ.value; is J.Bool -> isJ.value.toString(); else -> null }
+            val isValue = isJ.string ?: isJ.boolean?.toString()
             return Cond.Fact(k, name, isValue, j["min"]?.number, j["max"]?.number)
         }
         j["placed"]?.let { p -> return Cond.Placed(k, p.str(), j["at"].strings()) }

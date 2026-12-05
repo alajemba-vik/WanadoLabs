@@ -1,8 +1,10 @@
 package com.wanadolabs.core.lab
 
+import com.wanadolabs.core.json.boolean
+import com.wanadolabs.core.json.get
+import kotlinx.serialization.json.JsonElement
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
@@ -80,7 +82,7 @@ class LabRunner(
         stepIndex = 0; roundIndex = 0; completed = false; mistakes = 0; destroyed = 0; hintsUsed = 0; predictWrong = 0; predictionAnswered = false
         message = ""; messageKind = ""; started = false
         var auto = 0
-        fun add(spec: J, inTray: Boolean) {
+        fun add(spec: JsonElement, inTray: Boolean) {
             val type = spec["type"].str()
             if (field.partTypes[type] == null) throw LabFormatException("Unknown part type '$type' in ${lab.id}")
             val id = spec["id"].str("").ifEmpty { type + (++auto) }

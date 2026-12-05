@@ -1,10 +1,13 @@
 package com.wanadolabs.data.repository
 
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.items
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.AppConfig
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
@@ -87,7 +90,7 @@ class UserLabsRepositoryImpl(private val auth: AuthRepository, private val prefs
 
     private fun str(v: String) = jsonOf("stringValue" to v)
 
-    private fun fromDocument(d: J): UserLab? {
+    private fun fromDocument(d: JsonElement): UserLab? {
         val f = d["fields"] ?: return null
         val id = d["name"].str().substringAfterLast('/')
         val json = f["json"]?.get("stringValue").str()
@@ -105,7 +108,7 @@ class UserLabsRepositoryImpl(private val auth: AuthRepository, private val prefs
         }
     }.getOrDefault(emptyList())
 
-    private fun writeCache(uid: String, list: List<UserLab>) = prefs.putString("userlabs.$uid", J.Arr(list.map {
+    private fun writeCache(uid: String, list: List<UserLab>) = prefs.putString("userlabs.$uid", JsonArray(list.map {
         jsonOf("id" to it.id, "title" to it.title, "field" to it.field, "activity" to it.activity, "json" to it.json, "updatedAt" to it.updatedAt.toString(), "blurb" to it.blurb, "picture" to it.picture)
     }).toJson())
 

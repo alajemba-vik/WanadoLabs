@@ -1,8 +1,10 @@
 package com.wanadolabs.core.lab
 
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.items
+import kotlinx.serialization.json.JsonElement
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
-import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.int
 import com.wanadolabs.core.json.num
 import com.wanadolabs.core.json.str
@@ -69,7 +71,7 @@ object LabCheck {
         return null
     }
 
-    private fun apply(r: LabRunner, op: J): Boolean {
+    private fun apply(r: LabRunner, op: JsonElement): Boolean {
         op["place"]?.let { return r.place(it.str(), op["at"].str()) }
         op["pin"]?.let { val l = it.strings(); return r.setPin(l[0], l[1], l.getOrNull(2)) }
         op["remove"]?.let { return r.toTray(it.str()) }

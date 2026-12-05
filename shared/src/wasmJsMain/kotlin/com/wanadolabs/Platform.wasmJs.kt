@@ -1,5 +1,7 @@
 package com.wanadolabs.data
 
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.toJsonElement
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import kotlinx.coroutines.await
@@ -60,7 +62,7 @@ actual suspend fun httpGet(url: String): ByteArray {
 }
 
 actual suspend fun httpRequest(method: String, url: String, headers: Map<String, String>, body: String?): HttpResult {
-    val headersJson = com.wanadolabs.core.json.toJ(headers).toJson()
+    val headersJson = com.wanadolabs.core.json.toJsonElement(headers).toJson()
     val r = try { fetchText(url, method, headersJson, body).await<JsAny?>() } catch (e: Throwable) {
         throw IllegalStateException("Could not reach ${url.substringAfter("//").substringBefore('/')}. Check your connection.")
     } ?: throw IllegalStateException("Empty response from $url")

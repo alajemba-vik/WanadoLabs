@@ -1,49 +1,89 @@
 package com.wanadolabs.data.model
 
-import com.wanadolabs.core.json.J
-import com.wanadolabs.core.json.bool
-import com.wanadolabs.core.json.int
-import com.wanadolabs.core.json.num
-import com.wanadolabs.core.json.parseJson
-import com.wanadolabs.core.json.str
-import com.wanadolabs.core.json.strings
+import com.wanadolabs.core.json.ContentJson
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
-class PackFile(val path: String, val bytes: Long, val sha256: String)
-class PackInfo(val id: String, val version: Int, val bytes: Long, val requires: List<String>, val files: List<PackFile>)
-class PackManifest(val schema: Int, val packs: List<PackInfo>) {
+/** The list of content packs on the server (manifest.json): what each holds and how to check it. */
+@Serializable
+data class PackManifest(val schema: Int = 1, val packs: List<PackInfo> = emptyList()) {
     fun pack(id: String): PackInfo? = packs.firstOrNull { it.id == id }
 }
 
-fun parseManifest(text: String): PackManifest {
-    val j = parseJson(text)
-    return PackManifest(j["schema"].int(1), j["packs"]?.items.orEmpty().map { p ->
-        PackInfo(p["id"].str(), p["version"].int(1), p["bytes"].num().toLong(), p["requires"].strings(),
-            p["files"]?.items.orEmpty().map { PackFile(it["path"].str(), it["bytes"].num().toLong(), it["sha256"].str()) })
-    })
-}
+@Serializable
+data class PackInfo(
+    val id: String,
+    val version: Int = 1,
+    val bytes: Long = 0,
+    val requires: List<String> = emptyList(),
+    val files: List<PackFile> = emptyList()
+)
 
-class LabInfo(val id: String, val order: Int, val title: String, val activity: String, val pack: String, val file: String)
-class ProjectInfo(val id: String, val title: String, val blurb: String, val pack: String, val labs: List<LabInfo>)
-class FieldInfo(val id: String, val title: String, val blurb: String, val active: Boolean, val cover: String, val projects: List<ProjectInfo>) {
-    val labs: List<LabInfo> get() = projects.flatMap { it.labs }
-}
-class Catalog(val fields: List<FieldInfo>) {
+@Serializable
+data class PackFile(val path: String, val bytes: Long = 0, val sha256: String = "")
+
+/** The workshops, their chapters and their labs (catalog.json in the core pack). */
+@Serializable
+data class Catalog(val fields: List<FieldInfo> = emptyList()) {
     fun field(id: String): FieldInfo? = fields.firstOrNull { it.id == id }
     fun lab(id: String): LabInfo? = fields.flatMap { it.labs }.firstOrNull { it.id == id }
 }
 
-fun parseCatalog(text: String): Catalog = Catalog(parseJson(text)["fields"]?.items.orEmpty().map { f ->
-    FieldInfo(f["id"].str(), f["title"].str(), f["blurb"].str(), f["active"].bool(), f["cover"].str(), f["projects"]?.items.orEmpty().map { p ->
-        val pack = p["pack"].str()
-        ProjectInfo(p["id"].str(), p["title"].str(), p["blurb"].str(), pack, p["labs"]?.items.orEmpty().map { l ->
-            LabInfo(l["id"].str(), l["order"].int(), l["title"].str(), l["activity"].str(), pack, l["file"].str())
-        })
-    })
-})
+/** A workshop, such as Electronics or Build a PC. */
+@Serializable
+data class FieldInfo(
+    val id: String,
+    val title: String = "",
+    val blurb: String = "",
+    val active: Boolean = false,
+    val cover: String = "",
+    val projects: List<ProjectInfo> = emptyList()
+) {
+    val labs: List<LabInfo> get() = projects.flatMap { it.labs }
+}
 
-class PartText(val type: String, val name: String, val short: String, val long: String, val cutaway: String)
+/** A chapter: a group of labs delivered in one pack. */
+@Serializable
+data class ProjectInfo(
+    val id: String,
+    val title: String = "",
+    val blurb: String = "",
+    val pack: String = "",
+    val labs: List<LabInfo> = emptyList()
+)
+
+/** One lab. [pack] is the chapter's pack, filled in when the catalog is read. */
+@Serializable
+data class LabInfo(
+    val id: String,
+    val order: Int = 0,
+    val title: String = "",
+    val activity: String = "",
+    @Transient val pack: String = "",
+    val file: String = ""
+)
+
+/** What a part is and does, for its info card. [type] is the part type the description belongs to. */
+@Serializable
+data class PartText(
+    @Transient val type: String = "",
+    val name: String = "",
+    val short: String = "",
+    val long: String = "",
+    val cutaway: String = ""
+)
+
+fun parseManifest(text: String): PackManifest = ContentJson.decodeFromString(text)
+
+fun parseCatalog(text: String): Catalog {
+    val catalog = ContentJson.decodeFromString<Catalog>(text)
+    // Each lab is delivered in its chapter's pack.
+    return catalog.copy(fields = catalog.fields.map { field ->
+        field.copy(projects = field.projects.map { project -> project.copy(labs = project.labs.map { it.copy(pack = project.pack) }) })
+    })
+}
 
 fun parsePartTexts(text: String): Map<String, PartText> =
-    parseJson(text).entries.mapValues { (k, v) -> PartText(k, v["name"].str(), v["short"].str(), v["long"].str(), v["cutaway"].str()) }
+    ContentJson.decodeFromString<Map<String, PartText>>(text).mapValues { (type, part) -> part.copy(type = type) }
 
-fun parseStringMap(text: String): Map<String, String> = parseJson(text).entries.mapValues { it.value.str() }
+fun parseStringMap(text: String): Map<String, String> = ContentJson.decodeFromString(text)

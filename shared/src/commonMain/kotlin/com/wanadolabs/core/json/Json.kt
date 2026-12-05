@@ -1,127 +1,63 @@
 package com.wanadolabs.core.json
 
-/** A small JSON reader with no dependencies, so lab files parse the same on every platform. */
-sealed class J {
-    data class Obj(val map: Map<String, J>) : J()
-    data class Arr(val list: List<J>) : J()
-    data class Str(val value: String) : J()
-    data class Num(val value: Double) : J()
-    data class Bool(val value: Boolean) : J()
-    object Null : J()
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
 
-    operator fun get(key: String): J? = (this as? Obj)?.map?.get(key)
-    val string: String? get() = (this as? Str)?.value
-    val number: Double? get() = (this as? Num)?.value
-    val boolean: Boolean? get() = (this as? Bool)?.value
-    val items: List<J> get() = (this as? Arr)?.list ?: emptyList()
-    val entries: Map<String, J> get() = (this as? Obj)?.map ?: emptyMap()
-}
+/**
+ * Reading and writing JSON trees with kotlinx.serialization: lab files (whose parts and steps are open-ended,
+ * so they are read as trees rather than fixed classes), answers from an AI, and REST replies. Fixed shapes,
+ * like the pack manifest and the catalog, are @Serializable classes in data/model instead.
+ *
+ * The accessors are forgiving on purpose: a missing or mistyped value reads as "absent", and the lab
+ * checker reports what a lab file is missing in words a person can act on.
+ */
+val ContentJson = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
-fun J?.str(default: String = ""): String = this?.string ?: default
-fun J?.num(default: Double = 0.0): Double = this?.number ?: default
-fun J?.int(default: Int = 0): Int = this?.number?.toInt() ?: default
-fun J?.bool(default: Boolean = false): Boolean = this?.boolean ?: default
-fun J?.strings(): List<String> = this?.items?.mapNotNull { it.string } ?: emptyList()
+@OptIn(ExperimentalSerializationApi::class)
+private val PrettyJson = Json { prettyPrint = true; prettyPrintIndent = "  " }
 
-class JsonException(message: String) : Exception(message)
+fun parseJson(text: String): JsonElement = Json.parseToJsonElement(text)
 
-fun parseJson(text: String): J = JsonParser(text).parseDocument()
+fun JsonElement.toJson(pretty: Boolean = false): String =
+    if (pretty) PrettyJson.encodeToString(JsonElement.serializer(), this) else toString()
 
-private class JsonParser(private val s: String) {
-    private var i = 0
+operator fun JsonElement?.get(key: String): JsonElement? = (this as? JsonObject)?.get(key)
 
-    fun parseDocument(): J {
-        val v = value()
-        ws()
-        if (i != s.length) fail("Unexpected text after the end of the document")
-        return v
-    }
+val JsonElement?.string: String? get() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
+val JsonElement?.number: Double? get() = (this as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+val JsonElement?.boolean: Boolean? get() = (this as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+val JsonElement?.items: List<JsonElement> get() = (this as? JsonArray).orEmpty()
+/** An object's members by name; empty for anything that isn't an object. */
+val JsonElement?.members: Map<String, JsonElement> get() = (this as? JsonObject).orEmpty()
 
-    private fun fail(msg: String): Nothing = throw JsonException("$msg at character $i")
-    private fun ws() { while (i < s.length && (s[i] == ' ' || s[i] == '\n' || s[i] == '\r' || s[i] == '\t')) i++ }
+fun JsonElement?.str(default: String = ""): String = string ?: default
+fun JsonElement?.num(default: Double = 0.0): Double = number ?: default
+fun JsonElement?.int(default: Int = 0): Int = number?.toInt() ?: default
+fun JsonElement?.bool(default: Boolean = false): Boolean = boolean ?: default
+fun JsonElement?.strings(): List<String> = items.mapNotNull { it.string }
 
-    private fun value(): J {
-        ws()
-        if (i >= s.length) fail("Unexpected end")
-        return when (val c = s[i]) {
-            '{' -> obj()
-            '[' -> arr()
-            '"' -> J.Str(string())
-            't' -> word("true", J.Bool(true))
-            'f' -> word("false", J.Bool(false))
-            'n' -> word("null", J.Null)
-            else -> if (c == '-' || c in '0'..'9') number() else fail("Unexpected character '$c'")
-        }
-    }
+/** Builds an object from plain Kotlin values; null values are left out. */
+fun jsonOf(vararg pairs: Pair<String, Any?>): JsonObject =
+    JsonObject(pairs.filter { it.second != null }.associate { it.first to toJsonElement(it.second) })
 
-    private fun word(w: String, v: J): J {
-        if (!s.startsWith(w, i)) fail("Expected $w")
-        i += w.length
-        return v
-    }
-
-    private fun number(): J {
-        val start = i
-        if (s[i] == '-') i++
-        while (i < s.length && (s[i] in '0'..'9' || s[i] == '.' || s[i] == 'e' || s[i] == 'E' || s[i] == '+' || s[i] == '-')) i++
-        return J.Num(s.substring(start, i).toDoubleOrNull() ?: fail("Bad number"))
-    }
-
-    private fun string(): String {
-        i++ // opening quote
-        val sb = StringBuilder()
-        while (true) {
-            if (i >= s.length) fail("Unterminated string")
-            val c = s[i++]
-            when (c) {
-                '"' -> return sb.toString()
-                '\\' -> {
-                    if (i >= s.length) fail("Unterminated escape")
-                    when (val e = s[i++]) {
-                        '"' -> sb.append('"'); '\\' -> sb.append('\\'); '/' -> sb.append('/')
-                        'n' -> sb.append('\n'); 't' -> sb.append('\t'); 'r' -> sb.append('\r')
-                        'b' -> sb.append('\b'); 'f' -> sb.append('\u000C')
-                        'u' -> {
-                            if (i + 4 > s.length) fail("Bad unicode escape")
-                            sb.append(s.substring(i, i + 4).toInt(16).toChar()); i += 4
-                        }
-                        else -> fail("Bad escape '\\$e'")
-                    }
-                }
-                else -> sb.append(c)
-            }
-        }
-    }
-
-    private fun arr(): J {
-        i++
-        val out = ArrayList<J>()
-        ws()
-        if (i < s.length && s[i] == ']') { i++; return J.Arr(out) }
-        while (true) {
-            out.add(value())
-            ws()
-            if (i >= s.length) fail("Unterminated array")
-            when (s[i++]) { ',' -> {}; ']' -> return J.Arr(out); else -> fail("Expected , or ]") }
-        }
-    }
-
-    private fun obj(): J {
-        i++
-        val out = LinkedHashMap<String, J>()
-        ws()
-        if (i < s.length && s[i] == '}') { i++; return J.Obj(out) }
-        while (true) {
-            ws()
-            if (i >= s.length || s[i] != '"') fail("Expected a key")
-            val k = string()
-            ws()
-            if (i >= s.length || s[i] != ':') fail("Expected :")
-            i++
-            out[k] = value()
-            ws()
-            if (i >= s.length) fail("Unterminated object")
-            when (s[i++]) { ',' -> {}; '}' -> return J.Obj(out); else -> fail("Expected , or }") }
-        }
-    }
+/** Converts plain Kotlin values (String, Number, Boolean, List, Map, JsonElement) to a JSON tree. */
+fun toJsonElement(v: Any?): JsonElement = when (v) {
+    null -> JsonNull
+    is JsonElement -> v
+    is String -> JsonPrimitive(v)
+    is Boolean -> JsonPrimitive(v)
+    // Whole numbers are written without a fraction (3, not 3.0), as people and lab files write them.
+    is Double -> if (v % 1.0 == 0.0 && kotlin.math.abs(v) < 1e15) JsonPrimitive(v.toLong()) else JsonPrimitive(v)
+    is Float -> toJsonElement(v.toDouble())
+    is Number -> JsonPrimitive(v)
+    is List<*> -> JsonArray(v.map { toJsonElement(it) })
+    is Map<*, *> -> JsonObject(v.entries.associate { it.key.toString() to toJsonElement(it.value) })
+    else -> JsonPrimitive(v.toString())
 }
