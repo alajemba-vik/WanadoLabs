@@ -1,6 +1,8 @@
 package com.wanadolabs.ui.screens.lab.components
 
 import com.wanadolabs.core.lab.Instrument
+import com.wanadolabs.ui.screens.lab.CIRCUIT_STATUS
+import com.wanadolabs.ui.screens.lab.SHORT
 import com.wanadolabs.utils.fixed
 import kotlin.math.sqrt
 import org.jetbrains.compose.resources.StringResource
@@ -111,7 +113,11 @@ internal fun Instrument.showsCurrentRange(facts: Map<String, Any>): Boolean =
     type != InstrumentType.PC_MONITOR && fact != SUPPLY_FACT && facts[CIRCUIT_STATUS] != SHORT
 
 /** What the strip reads for [instrument] given the lab's [facts]. */
-internal fun reading(instrument: Instrument, facts: Map<String, Any>, completed: Boolean): Readout =
+internal fun reading(
+    instrument: Instrument,
+    facts: Map<String, Any>,
+    completed: Boolean,
+): Readout =
     when (instrument.type) {
         InstrumentType.PC_MONITOR -> pcReading(instrument, facts, completed)
         // The RGB strip shows its three channels instead of one value.
@@ -191,15 +197,23 @@ internal fun currentPosition(mA: Double): Float = sqrt((mA / SCALE_MA).coerceIn(
 internal const val CHANNEL_FULL_MA = 20.0
 
 /** One coloured band on a dial, from [from] to [to] in the reading's own unit. */
-internal data class DialZone(val from: Double, val to: Double, val band: Band)
+internal data class DialZone(
+    val from: Double,
+    val to: Double,
+    val band: Band,
+)
 
 /**
  * The scale of a PC reading: its range and the bands Puff-Puff talks about (cool, warm, hot; smooth
  * or choppy).
  */
-internal data class DialScale(val min: Double, val max: Double, val zones: List<DialZone>) {
-    /** Where [v] sits on the scale, from 0 to 1. */
-    fun fraction(v: Double): Float = ((v - min) / (max - min)).coerceIn(0.0, 1.0).toFloat()
+internal data class DialScale(
+    val min: Double,
+    val max: Double,
+    val zones: List<DialZone>,
+) {
+    /** Where [value] sits on the scale, from 0 to 1. */
+    fun fraction(value: Double): Float = ((value - min) / (max - min)).coerceIn(0.0, 1.0).toFloat()
 }
 
 /** The dial for a PC reading, or null when it has none. */
@@ -248,8 +262,6 @@ private const val LOAD = "load"
 /** A PC shuts itself down at this temperature. */
 private const val SHUTDOWN_C = 95
 private const val SUPPLY_FACT = "battery.mA"
-private const val CIRCUIT_STATUS = "circuit.status"
-private const val SHORT = "SHORT"
 private const val PC_STATUS = "pc.status"
 private const val PC_SCREEN = "pc.screen"
 private const val PC_RUNNING = "pc.running"

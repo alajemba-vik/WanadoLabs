@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.data.repository.ProgressRepository
+import com.wanadolabs.ui.mascot.MascotPose
+import com.wanadolabs.ui.screens.lab.components.InstrumentType
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.coach_arrange_text
 import wanadolabs.shared.generated.resources.coach_arrange_title
@@ -29,8 +31,10 @@ internal class CoachController(private val progress: ProgressRepository) {
     val hasMore: Boolean
         get() = step in 1 until script.size
 
-    /** The tip showing, or null. [enabled] is false while Puff-Puff is switched off. */
-    fun current(enabled: Boolean): CoachPrompt? = if (enabled) script.getOrNull(step - 1) else null
+    /** The tip showing, or null; none shows while Puff-Puff or walkthroughs are switched off. */
+    val current: CoachPrompt?
+        get() =
+            if (progress.puffPuffOn && progress.walkthroughsOn) script.getOrNull(step - 1) else null
 
     /**
      * The tip for the lab's measuring tool, if it has one this learner has not met yet. No welcome
@@ -41,7 +45,10 @@ internal class CoachController(private val progress: ProgressRepository) {
         if (instrument == null || !progress.puffPuffOn || !progress.walkthroughsOn) return
         val tool = "$INSTRUMENT_PREFIX${instrument.type}"
         if (progress.hasSeenCoach(tool)) return
-        start(tool, if (instrument.type == MULTIMETER) MULTIMETER_TIP else READOUT_TIP)
+        start(
+            tool,
+            if (instrument.type == InstrumentType.MULTIMETER) MULTIMETER_TIP else READOUT_TIP,
+        )
     }
 
     /**
@@ -79,14 +86,13 @@ internal class CoachController(private val progress: ProgressRepository) {
     private companion object {
         const val ARRANGE = "arrange-workspace"
         const val INSTRUMENT_PREFIX = "instrument-"
-        const val MULTIMETER = "multimeter"
 
         val ARRANGE_TIP =
             listOf(
                 CoachPrompt(
                     Res.string.coach_arrange_title,
                     Res.string.coach_arrange_text,
-                    PoseKey.HAPPY,
+                    MascotPose.CALM,
                     Res.string.coach_got_it,
                 )
             )
@@ -95,7 +101,7 @@ internal class CoachController(private val progress: ProgressRepository) {
                 CoachPrompt(
                     Res.string.coach_multimeter_title,
                     Res.string.coach_multimeter_text,
-                    PoseKey.FOCUS,
+                    MascotPose.FOCUS,
                     Res.string.coach_got_it,
                 )
             )
@@ -104,7 +110,7 @@ internal class CoachController(private val progress: ProgressRepository) {
                 CoachPrompt(
                     Res.string.coach_readout_title,
                     Res.string.coach_readout_text,
-                    PoseKey.FOCUS,
+                    MascotPose.FOCUS,
                     Res.string.coach_got_it,
                 )
             )

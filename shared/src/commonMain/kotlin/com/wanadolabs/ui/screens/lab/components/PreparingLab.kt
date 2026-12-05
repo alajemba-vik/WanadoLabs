@@ -19,7 +19,7 @@ import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.mascot.Mascot
-import com.wanadolabs.ui.screens.lab.PoseKey
+import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -53,11 +53,14 @@ internal fun PreparingLab(
         verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Mascot(if (error.isEmpty()) PoseKey.FOCUS else PoseKey.BURNED, PUFF)
+        Mascot(if (error.isEmpty()) MascotPose.FOCUS else MascotPose.BURNED, PUFF)
         val w = Modifier.widthIn(max = TEXT_WIDTH).fillMaxWidth()
         @Composable
-        fun Line(text: String, style: TextStyle, color: Color) =
-            Txt(text, style, color, w, align = TextAlign.Center)
+        fun Line(
+            text: String,
+            style: TextStyle,
+            color: Color,
+        ) = Txt(text, style, color, w, align = TextAlign.Center)
         when {
             error.isNotEmpty() -> {
                 Line(stringResource(Res.string.preparing_failed), Type.title, Ink.ink)

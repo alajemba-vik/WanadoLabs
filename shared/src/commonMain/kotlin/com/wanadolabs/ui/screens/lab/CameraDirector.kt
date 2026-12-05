@@ -66,7 +66,13 @@ internal class CameraDirector(
      * The clear part of the full-screen bench, in pixels: [left]/[top] skip the safe area and the
      * top bar.
      */
-    fun setViewport(width: Float, height: Float, padding: Float, left: Float, top: Float) {
+    fun setViewport(
+        width: Float,
+        height: Float,
+        padding: Float,
+        left: Float,
+        top: Float,
+    ) {
         if (width == viewW && height == viewH && left == viewLeft && top == viewTop) return
         viewW = width
         viewH = height
@@ -132,14 +138,14 @@ internal class CameraDirector(
      * screen) for its description.
      */
     fun spotlight(screenRect: Rect) {
-        val a = camera.toMm(screenRect.topLeft)
-        val b = camera.toMm(screenRect.bottomRight)
-        val w = (b.x - a.x).coerceAtLeast(SPOTLIGHT_MIN_MM)
-        val h = (b.y - a.y).coerceAtLeast(SPOTLIGHT_MIN_MM)
+        val topLeft = camera.toMm(screenRect.topLeft)
+        val bottomRight = camera.toMm(screenRect.bottomRight)
+        val w = (bottomRight.x - topLeft.x).coerceAtLeast(SPOTLIGHT_MIN_MM)
+        val h = (bottomRight.y - topLeft.y).coerceAtLeast(SPOTLIGHT_MIN_MM)
         spotlightPart =
             RectMm(
-                a.x - w * SPOTLIGHT_MARGIN,
-                a.y - h * SPOTLIGHT_MARGIN,
+                topLeft.x - w * SPOTLIGHT_MARGIN,
+                topLeft.y - h * SPOTLIGHT_MARGIN,
                 w * (1 + 2 * SPOTLIGHT_MARGIN),
                 h * (1 + 2 * SPOTLIGHT_MARGIN),
             )
@@ -171,28 +177,33 @@ internal class CameraDirector(
         camera.fitInto(part, viewLeft, viewTop, w, h, pad, snap || Motion.reduced)
     }
 
+    /** The lab's own overview, or the whole workspace when the lab sets none. */
+    private val overviewBounds: RectMm
+        get() = lab.overview ?: renderer.workspaceBounds
+
     private fun noteOverviewScale() {
-        val r = lab.overview ?: renderer.workspaceBounds
+        val bounds = overviewBounds
         if (viewW > 0f && viewH > 0f)
             overviewScale =
-                minOf((viewW - 2 * pad) / r.w.toFloat(), (viewH - 2 * pad) / r.h.toFloat())
+                minOf(
+                    (viewW - 2 * pad) / bounds.w.toFloat(),
+                    (viewH - 2 * pad) / bounds.h.toFloat(),
+                )
     }
 
     /** The whole lab at a glance, with its circuit diagram when it has one. */
-    private fun overviewRect(): RectMm {
-        val r = lab.overview ?: renderer.workspaceBounds
-        return if (lab.card != null) r.union(renderer.cardRect) else r
-    }
+    private fun overviewRect(): RectMm =
+        if (lab.card != null) overviewBounds.union(renderer.cardRect) else overviewBounds
 
     private fun focusRect(): RectMm {
-        val r =
+        val work =
             (if (runner.completed) lab.overview else runner.currentStep?.focus ?: lab.overview)
                 ?: renderer.workspaceBounds
         // A question about the circuit diagram needs the diagram in view.
         val withCard =
             if (lab.card != null && runner.currentStep?.kind == StepKind.PICK)
-                r.union(renderer.cardRect)
-            else r
+                work.union(renderer.cardRect)
+            else work
         // Keep what must stay readable (the meter's display) inside the frame.
         val keep = renderer.keepInView(runner.scene) ?: return withCard
         return withCard.union(keep)
@@ -206,10 +217,15 @@ internal class CameraDirector(
     private fun stepZoomCap(): Float =
         if (overviewScale > 0f) overviewScale * STEP_ZOOM_CAP else Float.MAX_VALUE
 
-    private fun RectMm.union(o: RectMm): RectMm {
-        val x0 = minOf(x, o.x)
-        val y0 = minOf(y, o.y)
-        return RectMm(x0, y0, maxOf(x + w, o.x + o.w) - x0, maxOf(y + h, o.y + o.h) - y0)
+    private fun RectMm.union(other: RectMm): RectMm {
+        val x0 = minOf(x, other.x)
+        val y0 = minOf(y, other.y)
+        return RectMm(
+            x0,
+            y0,
+            maxOf(x + w, other.x + other.w) - x0,
+            maxOf(y + h, other.y + other.h) - y0,
+        )
     }
 
     private companion object {

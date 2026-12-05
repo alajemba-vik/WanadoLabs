@@ -31,6 +31,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.raisedShadow
 import kotlin.math.max
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -79,7 +80,7 @@ internal class TuckMotion(tucked: Boolean) {
     }
 
     private companion object {
-        const val GULP_DELAY = 230L
+        val GULP_DELAY = 230.milliseconds
         const val GULP_IN = 110
         const val TUCK = 340
         const val WIND_UP = 120
@@ -101,7 +102,12 @@ internal class GuideGeometry {
     /** How far above the bottom the card's home sits, clear of the organiser's home. */
     var homeLift = 0f
 
-    fun update(bounds: Rect, mascotLocal: Offset, bubbleRadius: Float, homeLift: Float) {
+    fun update(
+        bounds: Rect,
+        mascotLocal: Offset,
+        bubbleRadius: Float,
+        homeLift: Float,
+    ) {
         this.bounds = bounds
         this.mascotLocal = mascotLocal
         this.bubbleRadius = bubbleRadius
@@ -120,13 +126,13 @@ internal class GuideGeometry {
 
     fun clampPin(pin: Offset) = cardTopLeft(pin) + mascotLocal
 
-    fun clampBubble(c: Offset) =
+    fun clampBubble(centre: Offset) =
         Offset(
-            c.x.coerceIn(
+            centre.x.coerceIn(
                 bounds.left + bubbleRadius,
                 max(bounds.left + bubbleRadius, bounds.right - bubbleRadius),
             ),
-            c.y.coerceIn(
+            centre.y.coerceIn(
                 bounds.top + bubbleRadius,
                 max(bounds.top + bubbleRadius, bounds.bottom - bubbleRadius),
             ),

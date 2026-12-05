@@ -55,6 +55,9 @@ import com.wanadolabs.ui.screens.lab.components.bringsToFront
 import com.wanadolabs.ui.screens.lab.components.movable
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Space
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.DurationUnit
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -82,7 +85,10 @@ fun LabScreen(
                 val failed = state as? LabUiState.Failed
                 PreparingLab(
                     failed
-                        ?.let { it.reason?.let { r -> stringResource(r, it.detail) } ?: it.detail }
+                        ?.let {
+                            it.reason?.let { reason -> stringResource(reason, it.detail) }
+                                ?: it.detail
+                        }
                         .orEmpty(),
                     loading?.done ?: 0L,
                     loading?.total ?: 0L,
@@ -97,64 +103,39 @@ fun LabScreen(
 /** The lab on the bench, once it has loaded. */
 @Composable
 private fun LabBench(
-    model: LabSession,
+    session: LabSession,
     next: LabInfo?,
     loadImage: suspend (String) -> ImageBitmap?,
     onBack: () -> Unit,
     onOpenLab: (String) -> Unit,
 ) {
-    LaunchedEffect(model) {
-        var last = 0L
-        while (true) withFrameNanos { t ->
-            if (last != 0L)
-                model.tick(((t - last) / NANOS_PER_SECOND).coerceAtMost(MAX_FRAME_SECONDS))
-            last = t
-        }
-    }
-    val ui = model.ui
-    val instrument = model.lab.instrument?.takeUnless { it.type == InstrumentType.MULTIMETER }
-    val meter = model.runner.scene.parts.firstOrNull { it.type == METER_TYPE && !it.inTray }
-    val continuity = meter != null && ui.facts[meter.meterFact("beep")] == true
-    LaunchedEffect(meter?.id, continuity) { if (continuity) playContinuityTone() }
-    val haptics = LocalHapticFeedback.current
-    LaunchedEffect(model, ui.completed) {
-        if (ui.completed && model.hapticsOn)
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-    }
-    LaunchedEffect(model, model.warningFeedback) {
-        if (model.warningFeedback > 0 && model.hapticsOn)
-            haptics.performHapticFeedback(HapticFeedbackType.Reject)
-    }
-    val layers = remember(model) { LabLayers() }
+    RunEveryFrame(session)
+    val ui = session.ui
+    val instrument = session.lab.instrument?.takeUnless { it.type == InstrumentType.MULTIMETER }
+    val meter = session.runner.scene.parts.firstOrNull { it.type == METER_TYPE && !it.inTray }
+    val continuity = meter != null && ui.facts[meter.meterFact(METER_BEEP)] == true
+    BenchFeedback(session, ui, meter?.id, continuity)
+    val layers = remember(session) { LabLayers() }
     // Only ask before leaving when there is something to lose.
     val requestLeave = {
-        if (ui.completed || !model.touched) onBack() else layers.prompt = LabPrompt.Leave
+        if (ui.completed || !session.touched) onBack() else layers.prompt = LabPrompt.Leave
     }
     // Always enabled: App's handler stands aside for labs, so anything this one ignores falls
     // through to the system and closes the app. Back peels off the topmost layer first.
     PlatformBackHandler(enabled = true) {
         when {
-            model.coach != null -> model.skipCoach()
+            session.coach != null -> session.skipCoach()
             layers.prompt != null -> layers.prompt = null
             layers.optionsOpen -> layers.optionsOpen = false
-            model.detailOpen -> model.closeDetail()
+            session.detailOpen -> session.closeDetail()
             else -> requestLeave()
         }
     }
 
-    val density = LocalDensity.current
     val safe = WindowInsets.safeDrawing.asPaddingValues()
-    // What the camera frames around: the top bar (with room for the reading under it) and the
-    // guide's home.
-    var topReserved by remember(model) { mutableStateOf(0.dp) }
-    var guideBottomReserved by remember(model) { mutableStateOf(0.dp) }
-    var sideGuideWidth by remember(model) { mutableStateOf(0.dp) }
-    var toolbarHeight by remember(model) { mutableStateOf(0.dp) }
-    // Where the top bar and its tools end on screen: the result's veil starts below, so back and
-    // the options still work.
-    var chromeBottom by remember(model) { mutableStateOf(0.dp) }
+    val room = remember(session) { BenchRoom() }
     val hasTools =
-        instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed
+        instrument != null || ui.recover.isNotEmpty() || ui.completed && session.resultDismissed
 
     Box(Modifier.fillMaxSize()) {
         BenchSurface(Modifier.matchParentSize())
@@ -162,88 +143,21 @@ private fun LabBench(
         // table, including under the notch and the home indicator. It frames its work inside the
         // clear area.
         BenchView(
-            model,
-            Modifier.meterAccess(model, meter, ui.facts, continuity),
-            guideBottomReserved = guideBottomReserved,
-            sideGuideWidth = sideGuideWidth,
+            session,
+            Modifier.meterAccess(session, meter, ui.facts, continuity),
+            guideBottomReserved = room.guideBottomReserved,
+            sideGuideWidth = room.sideGuideWidth,
             safe = safe,
-            topReserved = topReserved,
+            topReserved = room.topReserved,
         )
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-            val layout =
-                LabLayout(maxWidth, maxHeight, ui.options.isNotEmpty(), hasPartsStorage(model))
-            // Each shape of screen keeps its own arrangement; turning the phone brings back the
-            // one made for it.
-            val shape = workspaceShape(maxWidth, maxHeight)
-            SideEffect { model.workspace.use(shape, density.density) }
-            val showGuide =
-                !model.detailOpen &&
-                    ui.text.isNotBlank() &&
-                    !(ui.completed && !model.resultDismissed)
-            // The reading is given a fixed strip under the top bar when the camera frames the
-            // bench, whether it is collapsed, expanded or moved: expanding it never rescales the
-            // experiment.
-            val readoutReserve = if (hasTools) Dim.touch + Space.sm * 2 else 0.dp
-            SideEffect {
-                val guideOpen = showGuide && !model.guideTucked
-                guideBottomReserved = layout.guideBottomReserved(guideOpen)
-                sideGuideWidth = layout.sideGuideWidth(guideOpen)
-            }
-            Column(
-                Modifier.onGloballyPositioned { c ->
-                    toolbarHeight = with(density) { c.size.height.toDp() }
-                    chromeBottom = with(density) { (c.positionInRoot().y + c.size.height).toDp() }
-                    topReserved = chromeBottom + readoutReserve
-                }
-            ) {
-                if (layers.focusMode)
-                    FocusToolbar(model, requestLeave) { layers.optionsOpen = true }
-                else
-                    LabToolbar(model, ui, layout.toolbarRoomy, requestLeave) {
-                        layers.optionsOpen = true
-                    }
-            }
-            RotateHint(
-                show =
-                    LocalCompact.current &&
-                        !layout.side &&
-                        maxHeight > maxWidth &&
-                        model.coach == null &&
-                        !ui.completed,
-                rotated = layout.side,
-                modifier =
-                    Modifier.align(Alignment.TopCenter).padding(top = toolbarHeight + Space.sm),
-            )
-            // The two floating panels are siblings in one layer, so the one last touched can come
-            // to the front without either moving. Both live below the top bar, so it always stays
-            // reachable.
-            if (hasTools)
-                LabTools(
-                    model,
-                    ui,
-                    instrument,
-                    Modifier.padding(top = toolbarHeight).zIndex(zFor(model, Panel.Readout)),
-                )
-            BoxWithConstraints(
-                Modifier.fillMaxSize().padding(top = toolbarHeight).zIndex(zFor(model, Panel.Guide))
-            ) {
-                LabGuideOverlay(
-                    model,
-                    ui,
-                    maxCardWidth = layout.maxCardWidth,
-                    maxCardHeight = layout.maxCardHeight,
-                    homeLift = layout.homeLift,
-                    visible = showGuide,
-                )
-            }
-        }
+        LabChrome(session, ui, layers, room, instrument, hasTools, requestLeave)
         LabOverlays(
-            model,
+            session,
             ui,
             layers,
             next,
             loadImage,
-            chromeBottom,
+            room.chromeBottom,
             onBack,
             onOpenLab,
             requestLeave,
@@ -251,15 +165,158 @@ private fun LabBench(
     }
 }
 
+/**
+ * How much of the screen the lab's chrome takes, which the bench's camera frames around: the top
+ * bar (with room for the reading under it) and the guide's home.
+ */
+private class BenchRoom {
+    var topReserved by mutableStateOf(0.dp)
+    var guideBottomReserved by mutableStateOf(0.dp)
+    var sideGuideWidth by mutableStateOf(0.dp)
+    var toolbarHeight by mutableStateOf(0.dp)
+    /**
+     * Where the top bar and its tools end on screen: the result's veil starts below, so back and
+     * the options still work.
+     */
+    var chromeBottom by mutableStateOf(0.dp)
+}
+
+/** Advances the lab by the time since the last frame, every frame. */
+@Composable
+private fun RunEveryFrame(session: LabSession) {
+    LaunchedEffect(session) {
+        var last = 0L
+        while (true) withFrameNanos { now ->
+            if (last != 0L)
+                session.tick(
+                    minOf((now - last).nanoseconds, MAX_FRAME)
+                        .toDouble(DurationUnit.SECONDS)
+                        .toFloat()
+                )
+            last = now
+        }
+    }
+}
+
+/**
+ * What the learner hears and feels: the multimeter's beep while it finds continuity, a buzz on a
+ * short circuit or a burned part, and a confirming tap when the lab is done.
+ */
+@Composable
+private fun BenchFeedback(
+    session: LabSession,
+    ui: LabUi,
+    meterId: String?,
+    continuity: Boolean,
+) {
+    LaunchedEffect(meterId, continuity) { if (continuity) playContinuityTone() }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(session, ui.completed) {
+        if (ui.completed && session.hapticsOn)
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+    }
+    LaunchedEffect(session, session.warningFeedback) {
+        if (session.warningFeedback > 0 && session.hapticsOn)
+            haptics.performHapticFeedback(HapticFeedbackType.Reject)
+    }
+}
+
+/**
+ * Everything floating over the bench inside the safe area: the top bar, the turn-your-phone chip,
+ * the tools under the bar and the guide. It reports the room it takes to [room].
+ */
+@Composable
+private fun LabChrome(
+    session: LabSession,
+    ui: LabUi,
+    layers: LabLayers,
+    room: BenchRoom,
+    instrument: Instrument?,
+    hasTools: Boolean,
+    requestLeave: () -> Unit,
+) {
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+        val layout =
+            LabLayout(maxWidth, maxHeight, ui.options.isNotEmpty(), hasPartsStorage(session))
+        // Each shape of screen keeps its own arrangement; turning the phone brings back the
+        // one made for it.
+        val shape = workspaceShape(maxWidth, maxHeight)
+        SideEffect { session.workspace.use(shape, density.density) }
+        val showGuide =
+            !session.detailOpen &&
+                ui.text.isNotBlank() &&
+                !(ui.completed && !session.resultDismissed)
+        // The reading is given a fixed strip under the top bar when the camera frames the
+        // bench, whether it is collapsed, expanded or moved: expanding it never rescales the
+        // experiment.
+        val readoutReserve = if (hasTools) Dim.touch + Space.sm * 2 else 0.dp
+        SideEffect {
+            val guideOpen = showGuide && !session.guideTucked
+            room.guideBottomReserved = layout.guideBottomReserved(guideOpen)
+            room.sideGuideWidth = layout.sideGuideWidth(guideOpen)
+        }
+        Column(
+            Modifier.onGloballyPositioned { bar ->
+                room.toolbarHeight = with(density) { bar.size.height.toDp() }
+                room.chromeBottom =
+                    with(density) { (bar.positionInRoot().y + bar.size.height).toDp() }
+                room.topReserved = room.chromeBottom + readoutReserve
+            }
+        ) {
+            if (layers.focusMode) FocusToolbar(session, requestLeave) { layers.optionsOpen = true }
+            else
+                LabToolbar(session, ui, layout.toolbarRoomy, requestLeave) {
+                    layers.optionsOpen = true
+                }
+        }
+        RotateHint(
+            show =
+                LocalCompact.current &&
+                    !layout.side &&
+                    maxHeight > maxWidth &&
+                    session.coach == null &&
+                    !ui.completed,
+            rotated = layout.side,
+            modifier =
+                Modifier.align(Alignment.TopCenter).padding(top = room.toolbarHeight + Space.sm),
+        )
+        // The two floating panels are siblings in one layer, so the one last touched can come
+        // to the front without either moving. Both live below the top bar, so it always stays
+        // reachable.
+        if (hasTools)
+            LabTools(
+                session,
+                ui,
+                instrument,
+                Modifier.padding(top = room.toolbarHeight).zIndex(zFor(session, Panel.Readout)),
+            )
+        BoxWithConstraints(
+            Modifier.fillMaxSize()
+                .padding(top = room.toolbarHeight)
+                .zIndex(zFor(session, Panel.Guide))
+        ) {
+            LabGuideOverlay(
+                session,
+                ui,
+                maxCardWidth = layout.maxCardWidth,
+                maxCardHeight = layout.maxCardHeight,
+                homeLift = layout.homeLift,
+                visible = showGuide,
+            )
+        }
+    }
+}
+
 /** The panel the learner touched last is drawn above the other. */
-private fun zFor(model: LabSession, panel: Panel): Float =
-    if (model.workspace.front == panel) 2f else 1f
+private fun zFor(session: LabSession, panel: Panel): Float =
+    if (session.workspace.front == panel) 2f else 1f
 
 /** The tools under the top bar: the reading, ways to recover a broken build, and the result. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LabTools(
-    vm: LabSession,
+    session: LabSession,
     ui: LabUi,
     instrument: Instrument?,
     modifier: Modifier = Modifier,
@@ -276,32 +333,31 @@ private fun LabTools(
                 it,
                 ui.facts,
                 ui.completed,
-                Modifier.bringsToFront { vm.workspace.front = Panel.Readout }
+                Modifier.bringsToFront { session.workspace.front = Panel.Readout }
                     .movable(
-                        vm.readoutShift,
+                        session.workspace.readoutShift,
                         stringResource(Res.string.readout_put_back),
-                        onEnd = vm::panelMoved,
+                        onEnd = session::panelMoved,
                     ) {
-                        vm.readoutShift = it
+                        session.workspace.readoutShift = it
                     },
-                vm.readoutScale,
-                onScale = vm::scaleReadout.takeIf { vm.arranging },
-                arranging = vm.arranging,
+                session.workspace.readoutScale,
+                onScale = session.workspace::scaleReadout.takeIf { session.arranging },
+                arranging = session.arranging,
             )
         }
         // These float over the bench, not on a card: full width would cover the circuit.
         ui.recover.forEachIndexed { i, label ->
-            QuietButton(label, { vm.recover(i) }, fillOnCompact = false)
+            QuietButton(label, { session.recover(i) }, fillOnCompact = false)
         }
-        if (ui.completed && vm.resultDismissed)
+        if (ui.completed && session.resultDismissed)
             WorkshopAction(
                 stringResource(Res.string.labscreen_see_results),
-                vm::showResult,
+                session::showResult,
                 fillOnCompact = false,
             )
     }
 }
 
-private const val NANOS_PER_SECOND = 1_000_000_000f
 /** A frame longer than this (the app was in the background) moves the lab on by this much only. */
-private const val MAX_FRAME_SECONDS = 0.05f
+private val MAX_FRAME = 50.milliseconds

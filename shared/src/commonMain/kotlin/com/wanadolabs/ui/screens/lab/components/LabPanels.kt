@@ -61,7 +61,7 @@ internal enum class LabPrompt {
 
 @Composable
 internal fun LabOptions(
-    vm: LabSession,
+    session: LabSession,
     focusMode: Boolean,
     onFocusChange: (Boolean) -> Unit,
     close: () -> Unit,
@@ -79,30 +79,42 @@ internal fun LabOptions(
                 { onFocusChange(!focusMode) },
             )
             HairlineDivider()
-            SwitchRow(stringResource(Res.string.pref_label_components), vm.namesOn, vm::toggleNames)
+            SwitchRow(
+                stringResource(Res.string.pref_label_components),
+                session.namesOn,
+                session::toggleNames,
+            )
             HairlineDivider()
             // Resizing is a deliberate, occasional job, so it has its own mode rather than handles
             // on every panel.
-            OptionAction(Res.string.lab_options_arrange, Glyph.Frame, then(vm::startArranging))
+            OptionAction(
+                Res.string.lab_options_arrange,
+                Glyph.Frame,
+                then(session.workspace::startArranging),
+            )
             // Puts the guide, the reading and the organiser back in their places. The experiment
             // is not touched.
-            if (vm.layoutMoved) {
+            if (session.workspace.moved) {
                 HairlineDivider()
                 OptionAction(
                     Res.string.lab_options_reset_layout,
                     Glyph.Restart,
-                    then(vm::resetLayout),
+                    then(session.workspace::reset),
                 )
             }
         }
         ListGroup(stringResource(Res.string.lab_options_camera)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                CameraControl(Res.string.camera_zoom_in, Glyph.ZoomIn, then(vm::zoomIn))
-                CameraControl(Res.string.camera_zoom_out, Glyph.ZoomOut, then(vm::zoomOut))
+                CameraControl(Res.string.camera_zoom_in, Glyph.ZoomIn, then(session::zoomIn))
+                CameraControl(Res.string.camera_zoom_out, Glyph.ZoomOut, then(session::zoomOut))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                CameraControl(Res.string.camera_fit_bench, Glyph.Expand, then(vm::showOverview))
-                CameraControl(Res.string.camera_current_step, Glyph.Frame, then(vm::focusTask))
+                CameraControl(
+                    Res.string.camera_fit_bench,
+                    Glyph.Expand,
+                    then(session::showOverview),
+                )
+                CameraControl(Res.string.camera_current_step, Glyph.Frame, then(session::focusTask))
             }
         }
         ListGroup(stringResource(Res.string.lab_options_this_lab)) {
@@ -116,7 +128,11 @@ internal fun LabOptions(
 }
 
 @Composable
-internal fun LabConfirmation(prompt: LabPrompt, cancel: () -> Unit, confirm: () -> Unit) {
+internal fun LabConfirmation(
+    prompt: LabPrompt,
+    cancel: () -> Unit,
+    confirm: () -> Unit,
+) {
     val restarting = prompt == LabPrompt.Restart
     WorkshopDialog(
         stringResource(
@@ -146,7 +162,11 @@ internal fun LabConfirmation(prompt: LabPrompt, cancel: () -> Unit, confirm: () 
 }
 
 @Composable
-private fun OptionAction(title: StringResource, glyph: Glyph, onClick: () -> Unit) {
+private fun OptionAction(
+    title: StringResource,
+    glyph: Glyph,
+    onClick: () -> Unit,
+) {
     ActionRow(stringResource(title), onClick, leading = { IconTile(glyph, Ink.brand) })
 }
 

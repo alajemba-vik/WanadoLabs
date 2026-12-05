@@ -34,7 +34,11 @@ internal data class MeterLine(val words: StringResource, val value: String = "")
  * Reads the multimeter's display aloud, as a sighted learner would read it: an error message, or
  * the value with its unit in the dial's [mode]. [continuity] is true while it beeps.
  */
-internal fun meterLine(mode: Any?, value: Any?, continuity: Boolean): MeterLine {
+internal fun meterLine(
+    mode: Any?,
+    value: Any?,
+    continuity: Boolean,
+): MeterLine {
     val shown = value?.toString().orEmpty()
     return when (shown) {
         "FUSE" -> MeterLine(Res.string.meter_fuse)
@@ -52,8 +56,15 @@ internal fun meterLine(mode: Any?, value: Any?, continuity: Boolean): MeterLine 
     }
 }
 
-/** The facts the multimeter publishes about itself. */
+/**
+ * The facts the multimeter publishes about itself: see [METER_MODE], [METER_TEXT], [METER_BEEP].
+ */
 internal fun Part.meterFact(name: String) = "$id.$name"
+
+/** The dial's mode, the words on its display, and whether it beeps for continuity. */
+internal const val METER_MODE = "mode"
+internal const val METER_TEXT = "text"
+internal const val METER_BEEP = "beep"
 
 /**
  * The bench's description for screen readers while a multimeter is on it: what its display reads,
@@ -67,7 +78,12 @@ internal fun Modifier.meterAccess(
     continuity: Boolean,
 ): Modifier {
     if (meter == null) return this
-    val line = meterLine(facts[meter.meterFact("mode")], facts[meter.meterFact("text")], continuity)
+    val line =
+        meterLine(
+            facts[meter.meterFact(METER_MODE)],
+            facts[meter.meterFact(METER_TEXT)],
+            continuity,
+        )
     val reading = stringResource(line.words, line.value)
     val description = stringResource(Res.string.meter_bench, reading)
     val changeMode = stringResource(Res.string.meter_change_mode)

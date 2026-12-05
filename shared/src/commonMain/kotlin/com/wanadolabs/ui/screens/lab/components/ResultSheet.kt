@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.DIALOG_WIDTH_EXPANDED
@@ -43,9 +44,9 @@ import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopObject
 import com.wanadolabs.ui.components.rememberEntrance
 import com.wanadolabs.ui.mascot.Mascot
+import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
-import com.wanadolabs.ui.screens.lab.PoseKey
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
@@ -67,27 +68,25 @@ import wanadolabs.shared.generated.resources.result_xp
 /**
  * The end of a lab. It says one thing worth keeping (the lab's takeaway), shows the stars, and
  * offers the next step. Everything else (saving, how stars are earned when all three are already
- * won) stays out of the way. On a phone held sideways it lays out in two columns so nothing needs
- * scrolling.
+ * won) stays out of the way.
+ *
+ * The card sits in the middle of the screen on every size of screen, phone and web alike, like
+ * every other dialog. The veil is light, so the finished build (the lit LED, the booted PC) stays
+ * in view around it: that is the reward. It starts at [veilTop], below the top bar, so the learner
+ * can still leave the lab or open its options. In a short landscape window the card lays out in two
+ * columns so nothing needs scrolling.
  */
 @Composable
 internal fun ResultSheet(
-    vm: LabSession,
+    session: LabSession,
     ui: LabUi,
     onNext: (() -> Unit)?,
     onBack: () -> Unit,
-    veilTop: Dp = 0.dp,
+    veilTop: Dp,
 ) {
     val entrance = rememberEntrance(ENTER_MILLIS)
-    var counting by remember { mutableStateOf(Motion.reduced) }
-    LaunchedEffect(Unit) { counting = true }
     val expanded = LocalExpanded.current
-    // The card sits in the middle of the screen, like every other dialog, on a phone and on the
-    // web alike. The veil is light, so the finished build (the lit LED, the booted PC) stays in
-    // view around it: that is the reward.
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        // The veil leaves the top bar uncovered, so the learner can still leave the lab or open
-        // its options.
         Box(
             Modifier.matchParentSize()
                 .padding(top = veilTop)
@@ -98,85 +97,15 @@ internal fun ResultSheet(
         val inner =
             Modifier.verticalScroll(rememberScrollState())
                 .padding(if (sideways) Space.lg else Space.xl)
-
-        @Composable
-        fun Score() {
-            Txt(
-                stringResource(
-                    if (ui.stars == 3) Res.string.result_brilliant
-                    else Res.string.guide_lab_complete
-                ),
-                Type.displayLg,
-                align = TextAlign.Center,
-            )
-            val xp by
-                animateIntAsState(
-                    if (counting) ui.stars * XP_PER_STAR else 0,
-                    Motion.tween(XP_MILLIS),
+        val actions = @Composable { ResultActions(session, ui, onNext, onBack) }
+        val takeaway =
+            @Composable {
+                Callout(
+                    session.lab.learned,
+                    label = stringResource(Res.string.result_takeaway),
+                    style = Type.body,
                 )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.sm),
-            ) {
-                StarRow(ui.stars, STAR, reveal = true)
-                Txt(stringResource(Res.string.result_xp, xp), Type.number, Ink.glowDark)
             }
-            // Only say how stars are earned when one was missed, and say which one.
-            if (ui.stars < 3)
-                Txt(
-                    stringResource(
-                        if (ui.destroyed > 0) Res.string.result_second_star
-                        else Res.string.result_third_star
-                    ),
-                    Type.caption,
-                    Ink.muted,
-                    align = TextAlign.Center,
-                )
-        }
-
-        @Composable
-        fun Takeaway() {
-            Callout(
-                vm.lab.learned,
-                label = stringResource(Res.string.result_takeaway),
-                style = Type.body,
-            )
-        }
-
-        @Composable
-        fun Actions() {
-            // The usual order: the one primary action full width, the secondary actions sharing a
-            // row under it.
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                WorkshopAction(
-                    stringResource(
-                        if (onNext != null) Res.string.result_next_lab
-                        else Res.string.result_back_to_workshop
-                    ),
-                    onNext ?: onBack,
-                    Modifier.fillMaxWidth(),
-                )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                ) {
-                    QuietButton(
-                        stringResource(Res.string.result_replay),
-                        vm::restart,
-                        Modifier.weight(1f),
-                    )
-                    QuietButton(
-                        stringResource(
-                            if (ui.tidyLeft > 0) Res.string.guide_tidy_up
-                            else Res.string.result_inspect
-                        ),
-                        vm::dismissResult,
-                        Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-
         FloatingCard(
             Modifier.safeDrawingPadding()
                 .padding(Space.lg)
@@ -205,15 +134,15 @@ internal fun ResultSheet(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(Space.sm),
                     ) {
-                        Celebration(vm.puffPuffOn, compact = true)
-                        Score()
+                        Celebration(session.puffPuffOn, compact = true)
+                        ResultScore(ui)
                     }
                     Column(
                         Modifier.weight(1f - SIDEWAYS_SCORE_SHARE),
                         verticalArrangement = Arrangement.spacedBy(Space.md),
                     ) {
-                        Takeaway()
-                        Actions()
+                        takeaway()
+                        actions()
                     }
                 }
             else
@@ -222,11 +151,83 @@ internal fun ResultSheet(
                     verticalArrangement = Arrangement.spacedBy(Space.md),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Celebration(vm.puffPuffOn, compact = false)
-                    Score()
-                    Takeaway()
-                    Actions()
+                    Celebration(session.puffPuffOn, compact = false)
+                    ResultScore(ui)
+                    takeaway()
+                    actions()
                 }
+        }
+    }
+}
+
+/** The headline, the stars with the XP counting up, and which star was missed, if one was. */
+@Composable
+private fun ResultScore(ui: LabUi) {
+    var counting by remember { mutableStateOf(Motion.reduced) }
+    LaunchedEffect(Unit) { counting = true }
+    val allStars = ui.stars == MAX_STARS
+    Txt(
+        stringResource(
+            if (allStars) Res.string.result_brilliant else Res.string.guide_lab_complete
+        ),
+        Type.displayLg,
+        align = TextAlign.Center,
+    )
+    val xp by
+        animateIntAsState(if (counting) ui.stars * XP_PER_STAR else 0, Motion.tween(XP_MILLIS))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        StarRow(ui.stars, STAR, reveal = true)
+        Txt(stringResource(Res.string.result_xp, xp), Type.number, Ink.glowDark)
+    }
+    // Only say how stars are earned when one was missed, and say which one.
+    if (!allStars)
+        Txt(
+            stringResource(
+                if (ui.destroyed > 0) Res.string.result_second_star
+                else Res.string.result_third_star
+            ),
+            Type.caption,
+            Ink.muted,
+            align = TextAlign.Center,
+        )
+}
+
+/**
+ * The usual order: the one primary action (the next lab, or back to the workshop) full width, the
+ * secondary actions sharing a row under it.
+ */
+@Composable
+private fun ResultActions(
+    session: LabSession,
+    ui: LabUi,
+    onNext: (() -> Unit)?,
+    onBack: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        WorkshopAction(
+            stringResource(
+                if (onNext != null) Res.string.result_next_lab
+                else Res.string.result_back_to_workshop
+            ),
+            onNext ?: onBack,
+            Modifier.fillMaxWidth(),
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            QuietButton(
+                stringResource(Res.string.result_replay),
+                session::restart,
+                Modifier.weight(1f),
+            )
+            QuietButton(
+                stringResource(
+                    if (ui.tidyLeft > 0) Res.string.guide_tidy_up else Res.string.result_inspect
+                ),
+                session::dismissResult,
+                Modifier.weight(1f),
+            )
         }
     }
 }
@@ -234,12 +235,9 @@ internal fun ResultSheet(
 /** The earned badge on a quiet glow, with Puff-Puff cheering beside it. */
 @Composable
 private fun Celebration(puffPuff: Boolean, compact: Boolean) {
-    val art = if (compact) 84.dp else 106.dp
+    val art = if (compact) BADGE_COMPACT else BADGE
     Box(
-        Modifier.size(
-            width = if (compact) 150.dp else 180.dp,
-            height = if (compact) 92.dp else 114.dp,
-        ),
+        Modifier.size(if (compact) STAGE_COMPACT else STAGE),
         contentAlignment = Alignment.Center,
     ) {
         // A quiet glow gives the badge a stage without turning the result into a game splash.
@@ -254,7 +252,7 @@ private fun Celebration(puffPuff: Boolean, compact: Boolean) {
         )
         if (puffPuff)
             Mascot(
-                PoseKey.CHEER,
+                MascotPose.CHEER,
                 art * PUFF_SHARE,
                 Modifier.align(Alignment.BottomEnd),
                 celebrate = true,
@@ -265,6 +263,7 @@ private fun Celebration(puffPuff: Boolean, compact: Boolean) {
 private const val ENTER_MILLIS = 215
 private const val XP_MILLIS = 420
 private const val XP_PER_STAR = 10
+private const val MAX_STARS = 3
 private val STAR = 30.dp
 /** The veil over the bench: lighter on a wide screen, where more of the build shows around it. */
 private const val VEIL = .24f
@@ -277,6 +276,11 @@ private val SIDEWAYS_HEIGHT = 560.dp
 private val SIDEWAYS_WIDTH = 760.dp
 private val PHONE_WIDTH = 470.dp
 private const val SIDEWAYS_SCORE_SHARE = .42f
+/** The badge, and the stage it stands on with Puff-Puff; smaller in the two-column layout. */
+private val BADGE = 106.dp
+private val BADGE_COMPACT = 84.dp
+private val STAGE = DpSize(180.dp, 114.dp)
+private val STAGE_COMPACT = DpSize(150.dp, 92.dp)
 private const val GLOW_SHARE = .9f
 private const val GLOW_ALPHA = .20f
 private const val PUFF_SHARE = .83f

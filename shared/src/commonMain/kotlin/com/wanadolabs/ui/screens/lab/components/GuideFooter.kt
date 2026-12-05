@@ -30,14 +30,14 @@ internal class GuideActions(val quiet: List<Pair<String, () -> Unit>>, val conti
 
 @Composable
 internal fun guideActions(
-    model: LabSession,
+    session: LabSession,
     ui: LabUi,
     viewed: Int,
     current: Boolean,
     setReview: (Int?) -> Unit,
 ): GuideActions {
     val working = current && !ui.completed
-    val canHint = working && model.hints.count > 0
+    val canHint = working && session.hints.count > 0
     val previous = stringResource(Res.string.guide_previous)
     val next = stringResource(Res.string.guide_next)
     val backToCurrent = stringResource(Res.string.camera_current_step)
@@ -52,9 +52,9 @@ internal fun guideActions(
             }
             // Once the hint is open it stays open for this step: there is nothing to gain from
             // hiding what was already read.
-            if (canHint && !model.hints.open) add(hint to model::toggleHint)
-            if (canHint && model.hints.open && model.hints.hasAnother)
-                add(anotherHint to model::anotherHint)
+            if (canHint && !session.hints.open) add(hint to session::toggleHint)
+            if (canHint && session.hints.open && session.hints.hasAnother)
+                add(anotherHint to session::anotherHint)
         }
     return GuideActions(quiet, continues = working && ui.canContinue)
 }

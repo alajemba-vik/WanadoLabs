@@ -2,6 +2,7 @@ package com.wanadolabs.ui.screens.lab
 
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
+import com.wanadolabs.ui.mascot.MascotPose
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -27,7 +28,7 @@ data class LabUi(
      * wording.
      */
     val feedbackKind: String = "",
-    val pose: String = PoseKey.POINT,
+    val pose: String = MascotPose.POINT,
     val recover: List<String> = emptyList(),
     val facts: Map<String, Any> = emptyMap(),
     val checks: List<String> = emptyList(),
@@ -59,12 +60,12 @@ internal fun LabRunner.toUi(
     val asking = step?.kind == StepKind.PREDICT
     val pose =
         when {
-            completed -> PoseKey.CHEER
-            reacting && kind == FeedbackKind.BAD -> PoseKey.ALARM
-            reacting && kind == FeedbackKind.GOOD -> PoseKey.CHEER
-            hintOpen -> PoseKey.THINKING
-            step?.kind == StepKind.SAY || asking -> PoseKey.CALM
-            else -> PoseKey.POINT
+            completed -> MascotPose.CHEER
+            reacting && kind == FeedbackKind.BAD -> MascotPose.ALARM
+            reacting && kind == FeedbackKind.GOOD -> MascotPose.CHEER
+            hintOpen -> MascotPose.THINKING
+            step?.kind == StepKind.SAY || asking -> MascotPose.CALM
+            else -> MascotPose.POINT
         }
     return LabUi(
         step = stepIndex,
@@ -101,18 +102,6 @@ data class CoachPrompt(
     val action: StringResource,
 )
 
-/** The poses the lab asks Puff-Puff for. */
-internal object PoseKey {
-    const val POINT = "point"
-    const val CALM = "calm"
-    const val CHEER = "cheer"
-    const val ALARM = "alarm"
-    const val THINKING = "thinking"
-    const val FOCUS = "focus"
-    const val HAPPY = "happy"
-    const val BURNED = "burned"
-}
-
 /** What kind of news a reaction is, as the lab runner reports it. */
 internal object FeedbackKind {
     const val GOOD = "good"
@@ -131,3 +120,7 @@ internal object StepKind {
 
 /** The part type of the multimeter on the bench. */
 internal const val METER_TYPE = "meter"
+
+/** The fact that says how the circuit is doing, and its value while the circuit is shorted. */
+internal const val CIRCUIT_STATUS = "circuit.status"
+internal const val SHORT = "SHORT"

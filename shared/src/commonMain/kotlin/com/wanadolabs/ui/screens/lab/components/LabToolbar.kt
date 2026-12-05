@@ -105,7 +105,11 @@ internal fun LabToolbar(
  * always is, with the same tools as the full bar.
  */
 @Composable
-internal fun FocusToolbar(session: LabSession, onBack: () -> Unit, onMore: () -> Unit) {
+internal fun FocusToolbar(
+    session: LabSession,
+    onBack: () -> Unit,
+    onMore: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = Space.hud),
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
@@ -118,11 +122,15 @@ internal fun FocusToolbar(session: LabSession, onBack: () -> Unit, onMore: () ->
 
 /** Done while arranging; otherwise the camera buttons that fit, then Lab options. */
 @Composable
-private fun RowScope.ToolbarTools(session: LabSession, roomy: Boolean, onMore: () -> Unit) {
+private fun RowScope.ToolbarTools(
+    session: LabSession,
+    roomy: Boolean,
+    onMore: () -> Unit,
+) {
     if (session.arranging) {
         PushButton(
             stringResource(Res.string.toolbar_done),
-            session::finishArranging,
+            session.workspace::finishArranging,
             fillOnCompact = false,
         )
         return
@@ -138,7 +146,11 @@ private fun RowScope.ToolbarTools(session: LabSession, roomy: Boolean, onMore: (
 
 /** A round button on the dark rail. */
 @Composable
-private fun ToolbarButton(label: StringResource, glyph: Glyph, onClick: () -> Unit) {
+private fun ToolbarButton(
+    label: StringResource,
+    glyph: Glyph,
+    onClick: () -> Unit,
+) {
     CircleButton(
         stringResource(label),
         glyph,
@@ -174,7 +186,12 @@ private fun LabProgress(ui: LabUi) {
  * lit. A lab with many steps falls back to a continuous bar.
  */
 @Composable
-private fun StepTrack(step: Int, total: Int, completed: Boolean, modifier: Modifier) {
+private fun StepTrack(
+    step: Int,
+    total: Int,
+    completed: Boolean,
+    modifier: Modifier,
+) {
     val count = total.coerceAtLeast(1)
     val fraction = if (completed) 1f else step.toFloat().div(count).coerceIn(0f, 1f)
     val segment = RoundedCornerShape(Dim.radiusSm)

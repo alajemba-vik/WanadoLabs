@@ -171,7 +171,11 @@ private fun AnswerChoice(
  * group.
  */
 @Composable
-internal fun CheckProgress(checks: List<String>, tested: Set<String>, live: Set<String>) {
+internal fun CheckProgress(
+    checks: List<String>,
+    tested: Set<String>,
+    live: Set<String>,
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
         checks.forEach { check ->
             // "a12" on the card is the hole "a:12" on the bench.

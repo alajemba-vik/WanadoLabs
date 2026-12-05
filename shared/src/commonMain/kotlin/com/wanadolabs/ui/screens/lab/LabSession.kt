@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.unit.DpSize
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.json.bool
@@ -93,31 +92,21 @@ class LabSession(
     var touched = false
         private set
 
-    private var puffPuffDismissed by mutableStateOf(false)
-
-    // The learner's arrangement of the guide card, the reading and the parts organiser. It outlives
-    // steps and restarts; "Reset workspace layout" in Lab options puts everything back without
-    // touching the experiment.
+    /**
+     * The learner's arrangement of the guide card, the reading and the parts organiser. It outlives
+     * steps and restarts; "Reset workspace layout" in Lab options puts everything back without
+     * touching the experiment.
+     */
     internal val workspace = Workspace(prefs)
-    var guidePin by workspace::guidePin
-    var readoutShift by workspace::readoutShift
+
+    /** The organiser's place and size, for the bench, which draws it. */
     var trayAt by workspace::trayAt
-    val guideSize by workspace::guideSize
-    val readoutScale by workspace::readoutScale
     val trayScale by workspace::trayScale
 
     /**
      * True while the guide card is tucked into Puff-Puff. Hiding it changes nothing about the step.
      */
     var guideTucked by mutableStateOf(false)
-        private set
-
-    /**
-     * Arrange workspace mode: resize grips and outlines show on the panels, and the experiment
-     * ignores touches so nothing on the bench changes by accident. Moving panels works in both
-     * modes; resizing only here.
-     */
-    var arranging by mutableStateOf(false)
         private set
 
     /**
@@ -172,15 +161,15 @@ class LabSession(
     private fun refresh() {
         if (runner.facts[CIRCUIT_STATUS] == SHORT && ui.facts[CIRCUIT_STATUS] != SHORT)
             warningFeedback++
-        for (e in runner.pendingEvents) {
-            if (e == FUSE_BLOWN || e.endsWith(BURNED_SUFFIX)) warningFeedback++
-            if (e == LAB_COMPLETED) {
+        for (event in runner.pendingEvents) {
+            if (event == FUSE_BLOWN || event.endsWith(BURNED_SUFFIX)) warningFeedback++
+            if (event == LAB_COMPLETED) {
                 if (!recorded) {
                     progress.record(info.id, runner.stars)
                     recorded = true
                 }
                 showNets = lab.raw[SHOW_NETS_ON_DONE].bool(false)
-            } else renderer.eventPos(e, runner.scene)?.let(effects::smokeAt)
+            } else renderer.eventPos(event, runner.scene)?.let(effects::smokeAt)
         }
         runner.pendingEvents.clear()
         if (runner.messageSeq != lastSeq) {
@@ -208,7 +197,11 @@ class LabSession(
 
     fun place(partId: String, anchor: String): Boolean = changed { runner.place(partId, anchor) }
 
-    fun setPin(partId: String, pin: String, socket: String?): Boolean = changed {
+    fun setPin(
+        partId: String,
+        pin: String,
+        socket: String?,
+    ): Boolean = changed {
         runner.setPin(partId, pin, socket)
     }
 
@@ -231,7 +224,11 @@ class LabSession(
         }
     }
 
-    fun act(partId: String, action: ActionKind, value: Double = 1.0) {
+    fun act(
+        partId: String,
+        action: ActionKind,
+        value: Double = 1.0,
+    ) {
         changed { runner.act(partId, action, value) }
     }
 
@@ -348,12 +345,14 @@ class LabSession(
     val zoomedIn: Boolean
         get() = director.zoomedIn
 
-    /**
-     * The clear part of the full-screen bench, in pixels: [left]/[top] skip the safe area and the
-     * top bar.
-     */
-    fun setViewport(width: Float, height: Float, padding: Float, left: Float, top: Float = 0f) =
-        director.setViewport(width, height, padding, left, top)
+    /** See [CameraDirector.setViewport]. */
+    fun setViewport(
+        width: Float,
+        height: Float,
+        padding: Float,
+        left: Float,
+        top: Float = 0f,
+    ) = director.setViewport(width, height, padding, left, top)
 
     fun focusTask() = director.focusTask()
 
@@ -369,14 +368,14 @@ class LabSession(
     // ---- Puff-Puff and the learner's preferences ---------------------------------------------
 
     val puffPuffOn: Boolean
-        get() = progress.puffPuffOn && !puffPuffDismissed
+        get() = progress.puffPuffOn
 
     val hapticsOn: Boolean
         get() = progress.hapticsOn
 
     /** The coaching tip showing, if any. */
     val coach: CoachPrompt?
-        get() = coaching.current(puffPuffOn && progress.walkthroughsOn)
+        get() = coaching.current
 
     /** True while more coaching tips follow the one showing, so the dialog offers to skip them. */
     val coachHasMore: Boolean
@@ -391,12 +390,6 @@ class LabSession(
         focusTask()
     }
 
-    /** A learner can clear the bench of coaching without changing their global preference. */
-    fun togglePuffPuffForLab() {
-        puffPuffDismissed = !puffPuffDismissed
-        refresh()
-    }
-
     fun toggleNames() {
         namesOn = !namesOn
         progress.namesOn = namesOn
@@ -405,34 +398,11 @@ class LabSession(
 
     // ---- The workspace -----------------------------------------------------------------------
 
-    fun startArranging() {
-        arranging = true
-    }
+    /** True while the learner is arranging the workspace; see [Workspace.arranging]. */
+    val arranging: Boolean
+        get() = workspace.arranging
 
-    fun finishArranging() {
-        workspace.save()
-        arranging = false
-    }
-
-    val layoutMoved: Boolean
-        get() = workspace.moved
-
-    fun resetLayout() = workspace.reset()
-
-    fun scaleTray(s: Float, save: Boolean = true) {
-        workspace.trayScale = s.coerceIn(SCALE_MIN, SCALE_MAX)
-        if (save) workspace.save()
-    }
-
-    fun scaleReadout(s: Float, save: Boolean = true) {
-        workspace.readoutScale = s.coerceIn(SCALE_MIN, SCALE_MAX)
-        if (save) workspace.save()
-    }
-
-    fun sizeGuide(size: DpSize?, save: Boolean = true) {
-        workspace.guideSize = size
-        if (save) workspace.save()
-    }
+    fun scaleTray(scale: Float, save: Boolean = true) = workspace.scaleTray(scale, save)
 
     /**
      * Called when the learner lets go of a panel they moved. The first time ever, Puff-Puff
@@ -448,8 +418,6 @@ class LabSession(
         const val NEVER = -100f
         /** How long a reaction stays on the guide card. */
         const val REACTION_SECONDS = 5f
-        const val CIRCUIT_STATUS = "circuit.status"
-        const val SHORT = "SHORT"
         const val FUSE_BLOWN = "fuse.blown"
         const val BURNED_SUFFIX = ".burned"
         const val LAB_COMPLETED = "lab.completed"

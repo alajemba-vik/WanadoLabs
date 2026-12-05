@@ -60,7 +60,11 @@ private val Band.color: Color
 
 /** A bar per channel of an RGB LED, each with its current. */
 @Composable
-internal fun RgbChannels(instrument: Instrument, facts: Map<String, Any>, modifier: Modifier) {
+internal fun RgbChannels(
+    instrument: Instrument,
+    facts: Map<String, Any>,
+    modifier: Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         for (channel in Channel.entries) {
             val current = instrument.channel(facts, channel)
@@ -133,14 +137,18 @@ internal fun CurrentRange(current: Double, modifier: Modifier) {
  * A half-round analog gauge: coloured bands, a few ticks and a needle that eases to the reading.
  */
 @Composable
-internal fun PcDial(scale: DialScale, value: Double, modifier: Modifier = Modifier) {
-    fun angleOf(v: Double) = HALF_TURN + HALF_TURN * scale.fraction(v)
+internal fun PcDial(
+    scale: DialScale,
+    value: Double,
+    modifier: Modifier = Modifier,
+) {
+    fun angleOf(value: Double) = HALF_TURN + HALF_TURN * scale.fraction(value)
     val needle by animateFloatAsState(angleOf(value), Motion.tween(NEEDLE_MILLIS))
     Canvas(modifier.size(width = DIAL_WIDTH, height = DIAL_HEIGHT)) {
         val stroke = 6.dp.toPx()
-        val r = size.width / 2f - stroke / 2f
+        val radius = size.width / 2f - stroke / 2f
         val centre = Offset(size.width / 2f, size.height - 3.dp.toPx())
-        val topLeft = Offset(centre.x - r, centre.y - r)
+        val topLeft = Offset(centre.x - radius, centre.y - radius)
         for (zone in scale.zones) {
             val start = angleOf(zone.from)
             drawArc(
@@ -149,28 +157,30 @@ internal fun PcDial(scale: DialScale, value: Double, modifier: Modifier = Modifi
                 angleOf(zone.to) - start,
                 false,
                 topLeft,
-                Size(r * 2, r * 2),
+                Size(radius * 2, radius * 2),
                 style = Stroke(stroke),
             )
         }
-        fun at(degrees: Float, radius: Float): Offset {
-            val a = degrees * (PI.toFloat() / HALF_TURN)
-            return Offset(centre.x + cos(a) * radius, centre.y + sin(a) * radius)
+        fun at(degrees: Float, length: Float): Offset {
+            val radians = degrees * (PI.toFloat() / HALF_TURN)
+            return Offset(centre.x + cos(radians) * length, centre.y + sin(radians) * length)
         }
         // Ticks at the quarters, inside the bands.
-        val outer = r - stroke / 2f - 1.dp.toPx()
+        val outer = radius - stroke / 2f - 1.dp.toPx()
         val inner = outer - 3.dp.toPx()
         for (i in 0..4) {
-            val a = HALF_TURN + 45f * i
-            drawLine(Ink.muted, at(a, inner), at(a, outer), 1.dp.toPx(), StrokeCap.Round)
+            val tick = HALF_TURN + QUARTER * i
+            drawLine(Ink.muted, at(tick, inner), at(tick, outer), 1.dp.toPx(), StrokeCap.Round)
         }
-        drawLine(Ink.ink, centre, at(needle, r - stroke), 2.dp.toPx(), StrokeCap.Round)
+        drawLine(Ink.ink, centre, at(needle, radius - stroke), 2.dp.toPx(), StrokeCap.Round)
         drawCircle(Ink.ink, 3.5.dp.toPx(), centre)
         drawCircle(Ink.surface, 1.5.dp.toPx(), centre)
     }
 }
 
 private const val HALF_TURN = 180f
+/** A quarter of the dial's half turn, between ticks. */
+private const val QUARTER = 45f
 private const val GAUGE_MILLIS = 185
 private const val NEEDLE_MILLIS = 420
 private const val TRACK_ALPHA = .14f

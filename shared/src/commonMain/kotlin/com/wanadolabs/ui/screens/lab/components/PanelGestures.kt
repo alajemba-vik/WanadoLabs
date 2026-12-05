@@ -59,7 +59,7 @@ import wanadolabs.shared.generated.resources.readout_smaller
  * One step of a resize button or a screen reader's "bigger" action. Keyboard and screen-reader
  * resizing uses the same step everywhere.
  */
-internal const val RESIZE_STEP = 1.15f
+private const val RESIZE_STEP = 1.15f
 
 /** The factor for one resize step bigger or smaller. */
 internal fun resizeStep(bigger: Boolean): Float = if (bigger) RESIZE_STEP else 1f / RESIZE_STEP
@@ -127,20 +127,28 @@ internal fun Modifier.movable(
     val insets = WindowInsets.safeDrawing
     val density = LocalDensity.current
     val margin = with(density) { Space.sm.toPx() }
-    fun clamp(o: Offset): Offset {
-        val h = home.value
-        val r = room.value
-        if (h.isEmpty || r.isEmpty) return o
-        val x = o.x.coerceIn(r.left - h.left, max(r.left - h.left, r.right - h.right))
-        val y = o.y.coerceIn(r.top - h.top, max(r.top - h.top, r.bottom - h.bottom))
+    fun clamp(wanted: Offset): Offset {
+        val from = home.value
+        val within = room.value
+        if (from.isEmpty || within.isEmpty) return wanted
+        val x =
+            wanted.x.coerceIn(
+                within.left - from.left,
+                max(within.left - from.left, within.right - from.right),
+            )
+        val y =
+            wanted.y.coerceIn(
+                within.top - from.top,
+                max(within.top - from.top, within.bottom - from.bottom),
+            )
         return Offset(x, y)
     }
     return this
         // Measured before the offset, so this is where the layout puts it, not where it was
         // dragged to.
-        .onGloballyPositioned { c ->
-            home.value = c.boundsInRoot()
-            val size = c.findRootCoordinates().size
+        .onGloballyPositioned { coordinates ->
+            home.value = coordinates.boundsInRoot()
+            val size = coordinates.findRootCoordinates().size
             room.value =
                 Rect(
                     insets.getLeft(density, LayoutDirection.Ltr) + margin,
@@ -225,10 +233,11 @@ internal fun ResizeGrip(
         Canvas(Modifier.padding(inset).size(GRIP_STROKES)) {
             val w = this.size.width
             val stroke = GRIP_STROKE.toPx()
-            for (k in listOf(1f, .5f)) drawLine(
+            // A long stroke across the corner and a short one inside it.
+            for (length in listOf(1f, .5f)) drawLine(
                 color,
-                Offset(w * (1f - k), w),
-                Offset(w, w * (1f - k)),
+                Offset(w * (1f - length), w),
+                Offset(w, w * (1f - length)),
                 stroke,
                 StrokeCap.Round,
             )

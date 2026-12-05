@@ -32,7 +32,7 @@ internal fun CoachOverlay(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.md),
         ) {
-            Mascot(prompt.pose, 64.dp)
+            Mascot(prompt.pose, COACH_PUFF)
             Txt(stringResource(prompt.text), Type.body, Ink.ink2, Modifier.weight(1f))
         }
         // A single tip has one button; "Skip" only appears when more tips would follow.
@@ -44,3 +44,5 @@ internal fun CoachOverlay(
         )
     }
 }
+
+private val COACH_PUFF = 64.dp

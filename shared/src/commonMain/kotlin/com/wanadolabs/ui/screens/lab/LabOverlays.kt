@@ -24,6 +24,7 @@ import com.wanadolabs.ui.screens.lab.components.LabPrompt
 import com.wanadolabs.ui.screens.lab.components.PartSpotlight
 import com.wanadolabs.ui.screens.lab.components.ResultSheet
 import com.wanadolabs.ui.theme.Motion
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /**
@@ -39,7 +40,7 @@ internal class LabLayers {
 
 @Composable
 internal fun LabOverlays(
-    model: LabSession,
+    session: LabSession,
     ui: LabUi,
     layers: LabLayers,
     next: LabInfo?,
@@ -53,9 +54,9 @@ internal fun LabOverlays(
     // dims the app chrome as well as the bench, leaving only the subject and its explanation
     // active.
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (model.detailOpen)
+        if (session.detailOpen)
             PartSpotlight(
-                model,
+                session,
                 WindowInsets.safeDrawing.asPaddingValues().calculateEndPadding(LayoutDirection.Ltr),
                 loadImage,
             )
@@ -65,12 +66,12 @@ internal fun LabOverlays(
     val still = Motion.reduced
     LaunchedEffect(ui.completed, still) {
         if (ui.completed) {
-            if (!still) delay(RESULT_DELAY_MILLIS)
+            if (!still) delay(RESULT_DELAY)
             celebrate = true
         }
     }
-    if (ui.completed && !model.resultDismissed && celebrate)
-        ResultSheet(model, ui, next?.let { { onOpenLab(it.id) } }, onBack, veilTop = chromeBottom)
+    if (ui.completed && !session.resultDismissed && celebrate)
+        ResultSheet(session, ui, next?.let { { onOpenLab(it.id) } }, onBack, veilTop = chromeBottom)
     val prompt = layers.prompt
     when {
         prompt != null ->
@@ -78,13 +79,13 @@ internal fun LabOverlays(
                 layers.prompt = null
                 layers.optionsOpen = false
                 when (prompt) {
-                    LabPrompt.Restart -> model.restart()
+                    LabPrompt.Restart -> session.restart()
                     LabPrompt.Leave -> onBack()
                 }
             }
         layers.optionsOpen ->
             LabOptions(
-                model,
+                session,
                 layers.focusMode,
                 { layers.focusMode = it },
                 close = { layers.optionsOpen = false },
@@ -92,7 +93,9 @@ internal fun LabOverlays(
                 if (it == LabPrompt.Leave) requestLeave() else layers.prompt = it
             }
     }
-    model.coach?.let { CoachOverlay(it, model.coachHasMore, model::advanceCoach, model::skipCoach) }
+    session.coach?.let {
+        CoachOverlay(it, session.coachHasMore, session::advanceCoach, session::skipCoach)
+    }
 }
 
-private const val RESULT_DELAY_MILLIS = 360L
+private val RESULT_DELAY = 360.milliseconds

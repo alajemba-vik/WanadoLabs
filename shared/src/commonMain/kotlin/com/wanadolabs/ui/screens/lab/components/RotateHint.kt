@@ -30,6 +30,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -43,7 +44,11 @@ import wanadolabs.shared.generated.resources.rotate_hint
  * works fully.
  */
 @Composable
-internal fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
+internal fun RotateHint(
+    show: Boolean,
+    rotated: Boolean,
+    modifier: Modifier,
+) {
     val prefs = koinInject<PreferencesManager>()
     var pending by remember { mutableStateOf(prefs.getString(ROTATE_HINT_KEY) != SEEN) }
     fun done() {
@@ -55,7 +60,7 @@ internal fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
     val visible = pending && show
     LaunchedEffect(visible) {
         if (visible) {
-            delay(SHOWN_MILLIS)
+            delay(SHOWN_FOR)
             done()
         }
     }
@@ -85,8 +90,8 @@ internal fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
     }
 }
 
-internal const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
+private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
 private const val SEEN = "seen"
-private const val SHOWN_MILLIS = 6000L
+private val SHOWN_FOR = 6.seconds
 private const val FADE_MILLIS = 200
 private val ROTATE_GLYPH = 22.dp

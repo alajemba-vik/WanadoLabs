@@ -84,12 +84,12 @@ class LabViewModel(
                         _uiState.value = LabUiState.Loading(done, total)
                     }
                     LabUiState.Ready(session, nextLab(session))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: LabOpenException) {
-                    LabUiState.Failed(e.reason, e.detail)
-                } catch (e: Exception) {
-                    e.message?.takeIf { it.isNotBlank() }?.let { LabUiState.Failed(null, it) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (problem: LabOpenException) {
+                    LabUiState.Failed(problem.reason, problem.detail)
+                } catch (error: Exception) {
+                    error.message?.takeIf { it.isNotBlank() }?.let { LabUiState.Failed(null, it) }
                         ?: LabUiState.Failed(Res.string.labload_failed)
                 }
         }
@@ -128,8 +128,8 @@ class LabViewModel(
             var base = 0L
             for (pack in packs) {
                 var last = 0L
-                content.ensure(pack) { done, t ->
-                    last = t
+                content.ensure(pack) { done, packTotal ->
+                    last = packTotal
                     onDownload(base + done, total)
                 }
                 base += last

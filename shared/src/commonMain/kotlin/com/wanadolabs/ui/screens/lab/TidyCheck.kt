@@ -33,9 +33,9 @@ internal class TidyCheck(private val runner: LabRunner) {
      * bench.
      */
     private fun partsOut(): Int =
-        runner.scene.parts.count { p ->
-            !p.fixed &&
-                p.type != METER_TYPE &&
-                ((runner.startedInTray(p.id) && !p.inTray) || p.loose())
+        runner.scene.parts.count { part ->
+            !part.fixed &&
+                part.type != METER_TYPE &&
+                ((runner.startedInTray(part.id) && !part.inTray) || part.loose())
         }
 }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -95,41 +96,7 @@ private fun ReadoutBody(
     var tucked by remember(instrument) { mutableStateOf(true) }
     // An instrument, not a card: a dark casing in the lab's chrome colour around a backlit display.
     val shape = RoundedCornerShape(Dim.radiusMd)
-    val window = RoundedCornerShape(Dim.radiusSm)
-    val tone =
-        when (reading.signal) {
-            Signal.Warning -> Ink.brandDark
-            Signal.Ready -> Ink.mintDark
-            Signal.Reading -> Ink.electricDark
-            Signal.Idle -> Ink.ink
-        }
-    val name = instrument.title()
-    val title = name.default?.let { stringResource(it) } ?: name.label
-    val kind =
-        stringResource(
-            if (name.estimated) Res.string.readout_estimated else Res.string.readout_simulated
-        )
-    val status = reading.status?.let { stringResource(it) } ?: reading.screen
-    val compact = if (reading.unit.isEmpty()) reading.value else "${reading.value} ${reading.unit}"
-    val spoken =
-        if (instrument.type == InstrumentType.RGB)
-            Channel.entries
-                .map {
-                    stringResource(
-                        Res.string.readout_channel_value,
-                        stringResource(it.label),
-                        fixed(instrument.channel(facts, it), 1),
-                    )
-                }
-                .joinToString(", ")
-        else "$compact. $status"
-    val description = stringResource(Res.string.readout_about, title, kind, spoken)
-    val state =
-        stringResource(if (tucked) Res.string.readout_collapsed else Res.string.readout_expanded)
-    val toggle =
-        stringResource(if (tucked) Res.string.readout_expand else Res.string.readout_collapse)
     var casingWidth by remember { mutableStateOf(1) }
-    val currentScale = rememberUpdatedState(scale)
     Column(
         modifier
             .overBench()
@@ -144,102 +111,167 @@ private fun ReadoutBody(
             .padding(Space.xs),
         verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
-        Row(
-            (if (tucked) Modifier else Modifier.fillMaxWidth())
-                .clip(window)
-                .background(Ink.lcd)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = description
-                    stateDescription = state
-                }
-                .clickable(role = Role.Button, onClickLabel = toggle) { tucked = !tucked }
-                .heightIn(min = Dim.touch)
-                .padding(horizontal = Space.sm, vertical = Space.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        ) {
-            Column(Modifier.weight(1f, fill = !tucked)) {
-                Txt(title, Type.caption, Ink.ink, maxLines = 2)
-                Txt(kind, Type.caption, Ink.muted)
-            }
-            if (instrument.type == InstrumentType.RGB) {
-                Column {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                        Channel.entries.forEach { channel ->
-                            val short = stringResource(channel.label).take(1)
-                            val current = fixed(instrument.channel(facts, channel), 1)
-                            Txt("$short $current", Type.formula, Ink.ink, maxLines = 1)
-                        }
-                    }
-                    Txt(MA, Type.caption, Ink.muted)
-                }
-            } else {
-                Column(
-                    Modifier.widthIn(max = VALUE_MAX_WIDTH),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    Txt(
-                        if (reading.unit.isEmpty()) reading.value
-                        else stringResource(Res.string.readout_approx, compact),
-                        ReadoutNumber,
-                        tone,
-                        maxLines = 1,
-                    )
-                    if (tucked) Txt(status, Type.caption, Ink.muted, maxLines = 2)
-                }
-            }
-            GlyphIcon(Glyph.ChevronDown, Dim.iconSm, Ink.muted, rotation = if (tucked) 0f else 180f)
-        }
-        if (!tucked)
-            Box(Modifier.fillMaxWidth()) {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .heightIn(max = DETAIL_MAX_HEIGHT)
-                        .clip(window)
-                        .background(Ink.lcd)
-                        .verticalScroll(rememberScrollState())
-                        .padding(Space.sm),
-                    verticalArrangement = Arrangement.spacedBy(Space.sm),
-                ) {
-                    if (instrument.type == InstrumentType.RGB)
-                        RgbChannels(instrument, facts, Modifier.fillMaxWidth())
-                    else {
-                        Txt(status, Type.caption, Ink.ink)
-                        if (instrument.showsCurrentRange(facts))
-                            CurrentRange(instrument.current(facts), Modifier.fillMaxWidth())
-                        if (instrument.type == InstrumentType.PC_MONITOR)
-                            dialFor(instrument)?.let {
-                                PcDial(
-                                    it,
-                                    instrument.current(facts),
-                                    Modifier.align(Alignment.CenterHorizontally),
-                                )
-                            }
-                    }
-                }
-                // Drag the corner out to make the whole instrument bigger, in to make it smaller.
-                if (onScale != null)
-                    ResizeGrip(
-                        Resizable.Reading,
-                        Ink.muted,
-                        ResizeHandlers(
-                            onDrag = { d ->
-                                onScale(
-                                    currentScale.value * (1f + (d.x + d.y) / (2f * casingWidth)),
-                                    false,
-                                )
-                            },
-                            onStep = { bigger ->
-                                onScale(currentScale.value * resizeStep(bigger), true)
-                            },
-                            onEnd = { onScale(currentScale.value, true) },
-                        ),
-                        Modifier.align(Alignment.BottomEnd),
-                        size = READOUT_GRIP,
-                    )
-            }
+        ReadoutWindow(instrument, facts, reading, tucked) { tucked = !tucked }
+        if (!tucked) ReadoutDetail(instrument, facts, reading, scale, casingWidth, onScale)
     }
 }
+
+/**
+ * The always-visible row of the display: the instrument's name, its value and, while [tucked], its
+ * status. Tapping it opens or tucks the detail below.
+ */
+@Composable
+private fun ReadoutWindow(
+    instrument: Instrument,
+    facts: Map<String, Any>,
+    reading: Readout,
+    tucked: Boolean,
+    onToggle: () -> Unit,
+) {
+    val name = instrument.title()
+    val title = name.default?.let { stringResource(it) } ?: name.label
+    val kind =
+        stringResource(
+            if (name.estimated) Res.string.readout_estimated else Res.string.readout_simulated
+        )
+    val status = reading.status?.let { stringResource(it) } ?: reading.screen
+    val withUnit = if (reading.unit.isEmpty()) reading.value else "${reading.value} ${reading.unit}"
+    val spoken =
+        if (instrument.type == InstrumentType.RGB)
+            Channel.entries
+                .map {
+                    stringResource(
+                        Res.string.readout_channel_value,
+                        stringResource(it.label),
+                        fixed(instrument.channel(facts, it), 1),
+                    )
+                }
+                .joinToString(", ")
+        else "$withUnit. $status"
+    val description = stringResource(Res.string.readout_about, title, kind, spoken)
+    val state =
+        stringResource(if (tucked) Res.string.readout_collapsed else Res.string.readout_expanded)
+    val toggle =
+        stringResource(if (tucked) Res.string.readout_expand else Res.string.readout_collapse)
+    Row(
+        (if (tucked) Modifier else Modifier.fillMaxWidth())
+            .clip(RoundedCornerShape(Dim.radiusSm))
+            .background(Ink.lcd)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                stateDescription = state
+            }
+            .clickable(role = Role.Button, onClickLabel = toggle, onClick = onToggle)
+            .heightIn(min = Dim.touch)
+            .padding(horizontal = Space.sm, vertical = Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Column(Modifier.weight(1f, fill = !tucked)) {
+            Txt(title, Type.caption, Ink.ink, maxLines = 2)
+            Txt(kind, Type.caption, Ink.muted)
+        }
+        if (instrument.type == InstrumentType.RGB) {
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    Channel.entries.forEach { channel ->
+                        val initial = stringResource(channel.label).take(1)
+                        val current = fixed(instrument.channel(facts, channel), 1)
+                        Txt("$initial $current", Type.formula, Ink.ink, maxLines = 1)
+                    }
+                }
+                Txt(MA, Type.caption, Ink.muted)
+            }
+        } else {
+            Column(Modifier.widthIn(max = VALUE_MAX_WIDTH), horizontalAlignment = Alignment.End) {
+                Txt(
+                    if (reading.unit.isEmpty()) reading.value
+                    else stringResource(Res.string.readout_approx, withUnit),
+                    ReadoutNumber,
+                    reading.signal.tone,
+                    maxLines = 1,
+                )
+                if (tucked) Txt(status, Type.caption, Ink.muted, maxLines = 2)
+            }
+        }
+        GlyphIcon(Glyph.ChevronDown, Dim.iconSm, Ink.muted, rotation = if (tucked) 0f else 180f)
+    }
+}
+
+/**
+ * The opened display: the status and a gauge (the current's bands, a PC's dial, or a bar per RGB
+ * channel). While the workspace is being arranged ([onScale] set), its corner grip resizes the
+ * whole instrument: drag out to make it bigger, in to make it smaller.
+ */
+@Composable
+private fun ReadoutDetail(
+    instrument: Instrument,
+    facts: Map<String, Any>,
+    reading: Readout,
+    scale: Float,
+    casingWidth: Int,
+    onScale: ((Float, Boolean) -> Unit)?,
+) {
+    val currentScale = rememberUpdatedState(scale)
+    Box(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth()
+                .heightIn(max = DETAIL_MAX_HEIGHT)
+                .clip(RoundedCornerShape(Dim.radiusSm))
+                .background(Ink.lcd)
+                .verticalScroll(rememberScrollState())
+                .padding(Space.sm),
+            verticalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            if (instrument.type == InstrumentType.RGB)
+                RgbChannels(instrument, facts, Modifier.fillMaxWidth())
+            else {
+                Txt(
+                    reading.status?.let { stringResource(it) } ?: reading.screen,
+                    Type.caption,
+                    Ink.ink,
+                )
+                if (instrument.showsCurrentRange(facts))
+                    CurrentRange(instrument.current(facts), Modifier.fillMaxWidth())
+                if (instrument.type == InstrumentType.PC_MONITOR)
+                    dialFor(instrument)?.let {
+                        PcDial(
+                            it,
+                            instrument.current(facts),
+                            Modifier.align(Alignment.CenterHorizontally),
+                        )
+                    }
+            }
+        }
+        if (onScale != null)
+            ResizeGrip(
+                Resizable.Reading,
+                Ink.muted,
+                ResizeHandlers(
+                    onDrag = { drag ->
+                        onScale(
+                            currentScale.value * (1f + (drag.x + drag.y) / (2f * casingWidth)),
+                            false,
+                        )
+                    },
+                    onStep = { bigger -> onScale(currentScale.value * resizeStep(bigger), true) },
+                    onEnd = { onScale(currentScale.value, true) },
+                ),
+                Modifier.align(Alignment.BottomEnd),
+                size = READOUT_GRIP,
+            )
+    }
+}
+
+/** The colour of the value: what the reading's [Signal] says about the build. */
+private val Signal.tone: Color
+    get() =
+        when (this) {
+            Signal.Warning -> Ink.brandDark
+            Signal.Ready -> Ink.mintDark
+            Signal.Reading -> Ink.electricDark
+            Signal.Idle -> Ink.ink
+        }
 
 /** The reading's value: the instrument's own display face, with equal-width digits. */
 private val ReadoutNumber: TextStyle

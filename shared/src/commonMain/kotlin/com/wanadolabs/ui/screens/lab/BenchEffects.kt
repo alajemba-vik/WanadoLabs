@@ -14,7 +14,11 @@ class Puff(
 )
 
 /** The ring a hole gives when the learner taps it with the tester: [live] if it has power. */
-class Flash(val socket: String, val live: Boolean, val at: Float)
+class Flash(
+    val socket: String,
+    val live: Boolean,
+    val at: Float,
+)
 
 /**
  * The short-lived things drawn over the bench: smoke where a part burned and the flash of a tested
@@ -45,19 +49,23 @@ internal class BenchEffects {
         }
     }
 
-    fun flash(socket: String, live: Boolean, now: Float) {
+    fun flash(
+        socket: String,
+        live: Boolean,
+        now: Float,
+    ) {
         flashes.add(Flash(socket, live, now))
     }
 
     /** Moves the smoke on by [dtSec] and drops whatever has faded by [now]. */
     fun step(dtSec: Float, now: Float) {
-        val it = smoke.iterator()
-        while (it.hasNext()) {
-            val p = it.next()
-            p.life += dtSec
-            p.x += p.vx * dtSec
-            p.y += p.vy * dtSec
-            if (p.life >= p.max) it.remove()
+        val puffs = smoke.iterator()
+        while (puffs.hasNext()) {
+            val puff = puffs.next()
+            puff.life += dtSec
+            puff.x += puff.vx * dtSec
+            puff.y += puff.vy * dtSec
+            if (puff.life >= puff.max) puffs.remove()
         }
         flashes.removeAll { now - it.at > FLASH_SECONDS }
     }

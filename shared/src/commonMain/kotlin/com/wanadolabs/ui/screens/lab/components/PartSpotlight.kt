@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,64 +61,19 @@ import wanadolabs.shared.generated.resources.spotlight_cutaway
  */
 @Composable
 internal fun BoxWithConstraintsScope.PartSpotlight(
-    vm: LabSession,
+    session: LabSession,
     rackEnd: Dp,
     loadImage: suspend (String) -> ImageBitmap?,
 ) {
-    val text = vm.selectedText ?: return
+    val text = session.selectedText ?: return
     var cutaway by remember(text.type) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(text.type) {
         cutaway = if (text.cutaway.isEmpty()) null else loadImage(text.cutaway)
     }
     val shown = rememberEntrance(ENTER_MILLIS)
-    val beside = vm.spotlightBeside
+    val beside = session.spotlightBeside
     val benchWidth = maxWidth - rackEnd
-
-    // The dim with its lit cut-out, and the leader to the card. Redrawn every frame while the
-    // camera settles.
-    Canvas(
-        Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { vm.closeDetail() } }
-    ) {
-        vm.frame
-        val r = vm.selectedScreenRect?.inflate(CUTOUT_MARGIN.toPx())
-        val corner = CornerRadius(CUTOUT_CORNER.toPx())
-        val dim =
-            Path().apply {
-                fillType = PathFillType.EvenOdd
-                addRect(Rect(Offset.Zero, size))
-                if (r != null) addRoundRect(RoundRect(r, corner))
-            }
-        drawPath(dim, Ink.ink.copy(alpha = DIM_ALPHA * shown.value))
-        if (r != null) {
-            drawRoundRect(
-                Ink.glow.copy(alpha = shown.value),
-                r.topLeft,
-                r.size,
-                corner,
-                style = Stroke(2.dp.toPx()),
-            )
-            val from = if (beside) Offset(r.right, r.center.y) else Offset(r.center.x, r.bottom)
-            val to =
-                if (beside)
-                    Offset(
-                        benchWidth.toPx() * Spotlight.CARD_START,
-                        r.center.y.coerceIn(size.height * LEADER_MIN, size.height * LEADER_MAX),
-                    )
-                else
-                    Offset(
-                        r.center.x.coerceIn(size.width * LEADER_MIN, size.width * LEADER_MAX),
-                        size.height * LEADER_BELOW,
-                    )
-            drawLine(
-                Ink.paper.copy(alpha = LEADER_ALPHA * shown.value),
-                from,
-                to,
-                2.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
-            )
-            drawCircle(Ink.paper.copy(alpha = shown.value), 4.dp.toPx(), from)
-        }
-    }
+    SpotlightDim(session, shown, beside, benchWidth)
 
     // The focused part owns the left portion of a wide bench. The description begins after a
     // deliberate gap, never on top of the part; a tall view instead keeps the card below the
@@ -137,7 +94,7 @@ internal fun BoxWithConstraintsScope.PartSpotlight(
         // means scrolling back up.
         CardHeader(
             text.name,
-            onClose = vm::closeDetail,
+            onClose = session::closeDetail,
             modifier = Modifier.padding(start = Space.card, end = Space.xxs, top = Space.xs),
         )
         HairlineDivider(Modifier.padding(end = Space.card), start = Space.card)
@@ -160,12 +117,78 @@ internal fun BoxWithConstraintsScope.PartSpotlight(
     }
 }
 
+/**
+ * The dim over the bench with its lit cut-out around the part, and the dotted leader from the part
+ * towards its description. Tapping it closes the spotlight. Redrawn every frame while the camera
+ * settles.
+ */
+@Composable
+private fun BoxScope.SpotlightDim(
+    session: LabSession,
+    shown: State<Float>,
+    beside: Boolean,
+    benchWidth: Dp,
+) {
+    Canvas(
+        Modifier.matchParentSize().pointerInput(Unit) {
+            detectTapGestures { session.closeDetail() }
+        }
+    ) {
+        session.frame
+        val cutout = session.selectedScreenRect?.inflate(CUTOUT_MARGIN.toPx())
+        val corner = CornerRadius(CUTOUT_CORNER.toPx())
+        val dim =
+            Path().apply {
+                fillType = PathFillType.EvenOdd
+                addRect(Rect(Offset.Zero, size))
+                if (cutout != null) addRoundRect(RoundRect(cutout, corner))
+            }
+        drawPath(dim, Ink.ink.copy(alpha = DIM_ALPHA * shown.value))
+        if (cutout == null) return@Canvas
+        drawRoundRect(
+            Ink.glow.copy(alpha = shown.value),
+            cutout.topLeft,
+            cutout.size,
+            corner,
+            style = Stroke(SPOTLIGHT_STROKE.toPx()),
+        )
+        val from =
+            if (beside) Offset(cutout.right, cutout.center.y)
+            else Offset(cutout.center.x, cutout.bottom)
+        val to =
+            if (beside)
+                Offset(
+                    benchWidth.toPx() * Spotlight.CARD_START,
+                    cutout.center.y.coerceIn(size.height * LEADER_MIN, size.height * LEADER_MAX),
+                )
+            else
+                Offset(
+                    cutout.center.x.coerceIn(size.width * LEADER_MIN, size.width * LEADER_MAX),
+                    size.height * LEADER_BELOW,
+                )
+        drawLine(
+            Ink.paper.copy(alpha = LEADER_ALPHA * shown.value),
+            from,
+            to,
+            SPOTLIGHT_STROKE.toPx(),
+            pathEffect =
+                PathEffect.dashPathEffect(floatArrayOf(LEADER_DASH.toPx(), LEADER_GAP.toPx())),
+        )
+        drawCircle(Ink.paper.copy(alpha = shown.value), LEADER_DOT.toPx(), from)
+    }
+}
+
 private const val ENTER_MILLIS = 260
 /** The lit cut-out around the part: how far it reaches past the part, and its corners. */
 private val CUTOUT_MARGIN = 10.dp
 private val CUTOUT_CORNER = 16.dp
 private const val DIM_ALPHA = .58f
 private const val LEADER_ALPHA = .9f
+/** The cut-out's edge and the leader's width; the leader's dashes, gaps and the dot at the part. */
+private val SPOTLIGHT_STROKE = 2.dp
+private val LEADER_DASH = 5.dp
+private val LEADER_GAP = 4.dp
+private val LEADER_DOT = 4.dp
 /** The leader's end stays within this share of the screen, and sits this far down below a part. */
 private const val LEADER_MIN = .2f
 private const val LEADER_MAX = .8f

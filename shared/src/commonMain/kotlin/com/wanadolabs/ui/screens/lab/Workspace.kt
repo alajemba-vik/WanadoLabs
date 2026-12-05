@@ -43,6 +43,14 @@ internal class Workspace(private val prefs: PreferencesManager) {
     /** The panel last touched, drawn above the others. Nothing else moves when it comes forward. */
     var front by mutableStateOf(Panel.Guide)
 
+    /**
+     * Arrange workspace mode: resize grips and outlines show on the panels, and the experiment
+     * ignores touches so nothing on the bench changes by accident. Moving panels works in both
+     * modes; resizing only here.
+     */
+    var arranging by mutableStateOf(false)
+        private set
+
     private var key = ""
     private var density = 0f
 
@@ -54,6 +62,35 @@ internal class Workspace(private val prefs: PreferencesManager) {
                 readoutScale != 1f ||
                 trayAt != null ||
                 trayScale != 1f
+
+    fun startArranging() {
+        arranging = true
+    }
+
+    fun finishArranging() {
+        save()
+        arranging = false
+    }
+
+    /**
+     * Sets the organiser's size, within [SCALE_MIN] to [SCALE_MAX]; [save] when the gesture ends.
+     */
+    fun scaleTray(scale: Float, save: Boolean = true) {
+        trayScale = scale.coerceIn(SCALE_MIN, SCALE_MAX)
+        if (save) this.save()
+    }
+
+    /** Sets the reading's size, within [SCALE_MIN] to [SCALE_MAX]; [save] when the gesture ends. */
+    fun scaleReadout(scale: Float, save: Boolean = true) {
+        readoutScale = scale.coerceIn(SCALE_MIN, SCALE_MAX)
+        if (save) this.save()
+    }
+
+    /** Sets the guide card's size, or null to fit its content; [save] when the gesture ends. */
+    fun sizeGuide(size: DpSize?, save: Boolean = true) {
+        guideSize = size
+        if (save) this.save()
+    }
 
     /**
      * Switches to the arrangement saved for this shape of screen ([shape]), loading it the first
@@ -82,16 +119,16 @@ internal class Workspace(private val prefs: PreferencesManager) {
      */
     fun save() {
         if (key.isEmpty() || density <= 0f) return
-        fun px(o: Offset?) = o?.let { "${it.x / density},${it.y / density}" }.orEmpty()
+        fun dp(offset: Offset?) = offset?.let { "${it.x / density},${it.y / density}" }.orEmpty()
         prefs.putString(
             prefKey(),
             listOf(
                     "v2",
-                    px(guidePin),
+                    dp(guidePin),
                     guideSize?.let { "${it.width.value},${it.height.value}" }.orEmpty(),
-                    px(readoutShift.takeIf { it != Offset.Zero }),
+                    dp(readoutShift.takeIf { it != Offset.Zero }),
                     readoutScale.toString(),
-                    px(trayAt),
+                    dp(trayAt),
                     trayScale.toString(),
                 )
                 .joinToString("|"),
