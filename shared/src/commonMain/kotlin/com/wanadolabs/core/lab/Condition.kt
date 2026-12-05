@@ -4,12 +4,15 @@ import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.json.boolean
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.items
-import com.wanadolabs.core.json.num
 import com.wanadolabs.core.json.number
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.string
 import com.wanadolabs.core.json.strings
 import com.wanadolabs.core.scene.Scene
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 
@@ -50,8 +53,9 @@ sealed class Condition {
     /** True once each condition has been true in order. Remembers its progress. */
     class Seq(override val slot: Int, val list: List<Condition>) : Condition()
 
-    /** True once the inner condition has stayed true for [ms] milliseconds. */
-    class Hold(override val slot: Int, val condition: Condition, val ms: Double) : Condition()
+    /** True once the inner condition has stayed true for [duration] ("ms" in a lab file). */
+    class Hold(override val slot: Int, val condition: Condition, val duration: Duration) :
+        Condition()
 }
 
 /** The keyword that starts each kind of condition in a lab file, in the order they are tried. */
@@ -76,7 +80,10 @@ enum class ConditionKeyword(val json: String) {
     }
 }
 
-/** What a condition is evaluated against: the bench now, and the time since the last check. */
+/**
+ * What a condition is evaluated against: the bench now, and [elapsedMs], the milliseconds since the
+ * last check. That stays a Double of milliseconds because the simulation ticks in them.
+ */
 class ConditionContext(
     val facts: Map<String, Any>,
     val scene: Scene,
@@ -113,7 +120,7 @@ class ConditionParser {
                 Condition.Hold(
                     slot,
                     parse(value) ?: throw LabFormatException("Empty 'hold' condition"),
-                    json["ms"].num(DEFAULT_HOLD_MS),
+                    json["ms"].number?.milliseconds ?: DEFAULT_HOLD,
                 )
             ConditionKeyword.FACT -> {
                 val name = value.str()
@@ -143,7 +150,7 @@ class ConditionParser {
     private fun parseList(json: JsonElement?): List<Condition> = json.items.mapNotNull { parse(it) }
 
     private companion object {
-        const val DEFAULT_HOLD_MS = 1000.0
+        val DEFAULT_HOLD = 1.seconds
         /** The instrument whose probes a "probesOn" condition watches when the lab names none. */
         const val DEFAULT_PROBE_PART = "meter"
     }
@@ -191,7 +198,7 @@ fun Condition.eval(context: ConditionContext): Boolean =
                 if (condition.eval(context)) (context.state[slot] ?: 0.0) + context.elapsedMs
                 else 0.0
             context.state[slot] = heldMs
-            heldMs >= ms
+            heldMs >= duration.toDouble(DurationUnit.MILLISECONDS)
         }
     }
 

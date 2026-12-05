@@ -1,5 +1,6 @@
 package com.wanadolabs.core.json
 
+import kotlin.math.abs
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -30,11 +31,13 @@ private val PrettyJson = Json {
     prettyPrintIndent = "  "
 }
 
+/** Parses [text]; throws kotlinx.serialization's SerializationException when it is not JSON. */
 fun parseJson(text: String): JsonElement = Json.parseToJsonElement(text)
 
 fun JsonElement.toJson(pretty: Boolean = false): String =
     if (pretty) PrettyJson.encodeToString(JsonElement.serializer(), this) else toString()
 
+/** A member of an object; null for a missing key or anything that isn't an object. */
 operator fun JsonElement?.get(key: String): JsonElement? = (this as? JsonObject)?.get(key)
 
 val JsonElement?.string: String?
@@ -68,21 +71,22 @@ fun jsonOf(vararg pairs: Pair<String, Any?>): JsonObject =
 /**
  * Converts plain Kotlin values (String, Number, Boolean, List, Map, JsonElement) to a JSON tree.
  */
-fun toJsonElement(v: Any?): JsonElement =
-    when (v) {
+fun toJsonElement(value: Any?): JsonElement =
+    when (value) {
         null -> JsonNull
-        is JsonElement -> v
-        is String -> JsonPrimitive(v)
-        is Boolean -> JsonPrimitive(v)
+        is JsonElement -> value
+        is String -> JsonPrimitive(value)
+        is Boolean -> JsonPrimitive(value)
         // Whole numbers are written without a fraction (3, not 3.0), as people and lab files write
-        // them.
+        // them. Beyond 1e15 a Double no longer holds every whole number exactly.
         is Double ->
-            if (v % 1.0 == 0.0 && kotlin.math.abs(v) < 1e15) JsonPrimitive(v.toLong())
-            else JsonPrimitive(v)
-        is Float -> toJsonElement(v.toDouble())
-        is Number -> JsonPrimitive(v)
-        is List<*> -> JsonArray(v.map { toJsonElement(it) })
+            if (value % 1.0 == 0.0 && abs(value) < 1e15) JsonPrimitive(value.toLong())
+            else JsonPrimitive(value)
+        is Float -> toJsonElement(value.toDouble())
+        is Number -> JsonPrimitive(value)
+        is List<*> -> JsonArray(value.map { toJsonElement(it) })
         is Map<*, *> ->
-            JsonObject(v.entries.associate { it.key.toString() to toJsonElement(it.value) })
-        else -> JsonPrimitive(v.toString())
+            JsonObject(value.entries.associate { it.key.toString() to toJsonElement(it.value) })
+        // Anything else is written as its text, so a stray value never breaks a whole answer.
+        else -> JsonPrimitive(value.toString())
     }

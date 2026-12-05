@@ -21,6 +21,7 @@ enum class ActionKind {
     SELECT,
 }
 
+/** One kind of part a field offers: its connectors and what the learner can do with it. */
 class PartType(
     val id: String,
     val pins: List<String>,
@@ -73,8 +74,9 @@ interface Field {
     fun act(part: Part, action: ActionKind, value: Double): Boolean
 
     /**
-     * Advances time-dependent state (overheating, fuses). May change the scene. Returns event
-     * names.
+     * Advances time-dependent state (overheating, fuses) by [dtMs], the milliseconds since the last
+     * tick, kept a Double because the heating maths works in it. May change the scene. Returns
+     * event names.
      */
     fun tick(scene: Scene, result: SimResult, dtMs: Double): List<String>
 
@@ -88,6 +90,7 @@ interface Field {
     fun label(part: Part): String
 }
 
+/** Every field, registered by the field at start-up and looked up by a lab's "field". */
 object FieldRegistry {
     private val fields = LinkedHashMap<String, Field>()
 

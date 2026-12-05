@@ -189,18 +189,7 @@ class LabRunner(
     /**
      * Where a one-piece part's connectors would land at [anchor], or null if it does not fit there.
      */
-    fun fit(partId: String, anchor: String): Map<String, String>? {
-        val part = scene.part(partId) ?: return null
-        if (part.fixed) return null
-        val pins = field.pinsFor(part, anchor, scene.workspace) ?: return null
-        val taken = occupiedSockets()
-        for (socket in pins.values) {
-            if (!field.socketExists(scene.workspace, socket)) return null
-            val owner = taken[socket]
-            if (owner != null && !owner.startsWith("$partId.")) return null
-        }
-        return pins
-    }
+    fun fit(partId: String, anchor: String): Map<String, String>? = field.fit(scene, partId, anchor)
 
     /** Places a part that moves as one piece. Returns false if it does not fit there. */
     fun place(partId: String, anchor: String): Boolean {
@@ -231,18 +220,8 @@ class LabRunner(
     }
 
     /** Whether one free connector (a wire end, a probe) may go into [socket]. */
-    fun canSetPin(partId: String, pin: String, socket: String): Boolean {
-        val part = scene.part(partId) ?: return false
-        val type = field.partTypes[part.type] ?: return false
-        if (part.fixed || !type.freePins || pin !in part.pins) return false
-        if (!field.socketExists(scene.workspace, socket) || !field.pinAllowed(part, pin, socket))
-            return false
-        if (!type.sharesSockets) {
-            val owner = occupiedSockets()[socket]
-            if (owner != null && owner != "$partId.$pin") return false
-        }
-        return true
-    }
+    fun canSetPin(partId: String, pin: String, socket: String): Boolean =
+        field.canSetPin(scene, partId, pin, socket)
 
     /** Moves one free connector. Pass null to lift it. */
     fun setPin(partId: String, pin: String, socket: String?): Boolean {
@@ -413,11 +392,6 @@ class LabRunner(
     private fun isDamaged(id: String): Boolean =
         scene.part(id)?.num?.keys?.any { it.startsWith("dead") } == true
 
-    /** Occupied sockets, ignoring parts whose connectors may share them (instrument probes). */
-    private fun occupiedSockets(): Map<String, String> = scene.occupancy {
-        field.partTypes[it.type]?.sharesSockets == true
-    }
-
     private fun advance() {
         stepIndex++
         roundIndex = 0
@@ -430,7 +404,7 @@ class LabRunner(
         result = field.simulator.solve(scene)
         val events = field.tick(scene, result, elapsedMs)
         if (events.isNotEmpty()) result = field.simulator.solve(scene)
-        facts = benchFacts(result, scene, field, probeLive.size, probeDead.size)
+        facts = field.factsOf(scene, result, probeLive.size, probeDead.size)
         for (event in events) {
             eventsAll.add(event)
             pendingEvents.add(event)
@@ -481,28 +455,4 @@ class LabRunner(
         /** A safety cap on how many steps one update may finish. */
         private const val MAX_STEPS_PER_UPDATE = 8
     }
-}
-
-/**
- * Everything a lab may test, as facts: the simulator's own, then for each part whether it is
- * placed, its numbers ("led1.dead") and which strip each connector is in ("led1.at.anode"), then
- * how many probe taps found live and dead holes.
- */
-private fun benchFacts(
-    result: SimResult,
-    scene: Scene,
-    field: Field,
-    liveTaps: Int,
-    deadTaps: Int,
-): Map<String, Any> {
-    val facts = LinkedHashMap<String, Any>(result.facts)
-    for (part in scene.parts) {
-        facts[part.id + ".placed"] = part.placed()
-        for ((key, value) in part.num) facts[part.id + "." + key] = value
-        for ((pin, socket) in part.pins) facts[part.id + ".at." + pin] =
-            if (socket == null) "" else field.socketGroup(socket)
-    }
-    facts["probe.live"] = liveTaps.toDouble()
-    facts["probe.dead"] = deadTaps.toDouble()
-    return facts
 }

@@ -15,6 +15,7 @@ fun fixed(value: Double, decimals: Int): String {
     else "$sign$whole." + frac.toString().padStart(decimals, '0')
 }
 
+/** A resistance as printed on a part: "470 Ω", "4.7 kΩ", "1 MΩ". */
 fun ohmsLabel(ohms: Double): String =
     when {
         ohms >= 1_000_000 -> trimZero(fixed(ohms / 1_000_000, 1)) + " MΩ"
@@ -22,13 +23,16 @@ fun ohmsLabel(ohms: Double): String =
         else -> trimZero(fixed(ohms, 1)) + " Ω"
     }
 
-fun trimZero(s: String): String = if (s.endsWith(".0")) s.dropLast(2) else s
+/** Drops a trailing ".0", so 4.0 reads as "4". */
+fun trimZero(number: String): String = number.removeSuffix(".0")
+
+private const val BYTES_PER_MB = 1_048_576L
 
 /** A download size for people: "14 KB", "2.3 MB", "12 MB". */
 fun megabytes(bytes: Long): String {
-    val mb = bytes / 1_048_576.0
+    val mb = bytes / BYTES_PER_MB.toDouble()
     return when {
-        bytes < 1_048_576 -> "${maxOf(1L, (bytes + 512) / 1024)} KB"
+        bytes < BYTES_PER_MB -> "${maxOf(1L, (bytes + 512) / 1024)} KB"
         mb < 10 -> fixed(mb, 1) + " MB"
         else -> fixed(mb, 0) + " MB"
     }

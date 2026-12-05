@@ -98,7 +98,7 @@ object LabCheck {
                     }
             }
         }
-        for (name in lab.factNames) if (name !in runner.facts && !name.startsWith("probe."))
+        for (name in lab.factNames) if (name !in runner.facts && !name.startsWith(PROBE_FACTS))
             errors.add("Fact '$name' is never produced")
     }
 
