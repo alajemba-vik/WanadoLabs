@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.model.Account
+import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.LocalExpanded
@@ -61,16 +62,6 @@ import wanadolabs.shared.generated.resources.account_sign_in
 import wanadolabs.shared.generated.resources.account_title
 import wanadolabs.shared.generated.resources.account_title_profile
 import wanadolabs.shared.generated.resources.settings_title
-
-/**
- * What the profile page opens on: the overview, or straight into one of the two forms. [route] is
- * how the mode is written in the page's address.
- */
-enum class ProfileMode(val route: String) {
-    OVERVIEW(""),
-    SIGN_UP("signup"),
-    SIGN_IN("signin"),
-}
 
 /**
  * The profile page, reached from the avatar on Home. Signed out, it offers an account (optional: it

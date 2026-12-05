@@ -7,14 +7,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.navigation.NavDestinations
+import com.wanadolabs.navigation.ProfileMode
+import com.wanadolabs.navigation.ProfileModeNavType
 import com.wanadolabs.navigation.goToTopLevel
 import com.wanadolabs.ui.components.WithSidebar
 import com.wanadolabs.ui.screens.account.AccountScreen
-import com.wanadolabs.ui.screens.account.ProfileMode
 import com.wanadolabs.ui.screens.home.HomeScreen
 import com.wanadolabs.ui.screens.pathway.PathwayScreen
 import com.wanadolabs.ui.screens.settings.SettingsScreen
 import com.wanadolabs.ui.screens.studio.StudioScreen
+import kotlin.reflect.typeOf
 
 /** Home and the pages reached from it. On a desktop each sits beside the sidebar. */
 fun NavGraphBuilder.homeGraph(navController: NavController, fields: List<FieldInfo>) {
@@ -44,22 +46,21 @@ fun NavGraphBuilder.homeGraph(navController: NavController, fields: List<FieldIn
             StudioScreen(
                 back,
                 ::openLab,
-                onOpenAccount = { navController.navigate(NavDestinations.Profile("signin")) },
+                onOpenAccount = {
+                    navController.navigate(NavDestinations.Profile(ProfileMode.SIGN_IN))
+                },
             )
         }
     }
-    composable<NavDestinations.Profile> { entry ->
+    composable<NavDestinations.Profile>(
+        typeMap = mapOf(typeOf<ProfileMode>() to ProfileModeNavType)
+    ) { entry ->
         val route = entry.toRoute<NavDestinations.Profile>()
         Page(route) {
             AccountScreen(
                 onBack = back,
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
-                mode =
-                    when (route.mode) {
-                        "signup" -> ProfileMode.SIGN_UP
-                        "signin" -> ProfileMode.SIGN_IN
-                        else -> ProfileMode.OVERVIEW
-                    },
+                mode = route.mode,
                 onOpenLab = ::openLab,
             )
         }

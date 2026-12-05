@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.AppConfig
+import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.BrandLockup
 import com.wanadolabs.ui.components.ChapterSection
 import com.wanadolabs.ui.components.CircleButton
@@ -24,7 +25,6 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
-import com.wanadolabs.ui.screens.account.ProfileMode
 import com.wanadolabs.ui.screens.home.components.HomeHero
 import com.wanadolabs.ui.screens.home.components.HomeWorkshops
 import com.wanadolabs.ui.theme.Ink
@@ -55,7 +55,7 @@ fun HomeScreen(
     onOpenField: (String) -> Unit,
     onOpenLab: (String) -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenProfile: (String) -> Unit,
+    onOpenProfile: (ProfileMode) -> Unit,
     onOpenStudio: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
@@ -65,7 +65,7 @@ fun HomeScreen(
     val next = state.next
     val wide = LocalExpanded.current
     val myLabs: @Composable (Boolean) -> Unit = { inRail ->
-        MyLabs(state, onOpenLab, { onOpenProfile(ProfileMode.SIGN_IN.route) }, onOpenStudio, inRail)
+        MyLabs(state, onOpenLab, { onOpenProfile(ProfileMode.SIGN_IN) }, onOpenStudio, inRail)
     }
     WorkshopPage(
         aside =
@@ -82,7 +82,7 @@ fun HomeScreen(
                 CircleButton(
                     stringResource(Res.string.sidebar_profile),
                     Glyph.Profile,
-                    { onOpenProfile(ProfileMode.OVERVIEW.route) },
+                    { onOpenProfile(ProfileMode.OVERVIEW) },
                     fill = Ink.surfaceMuted,
                     outlined = true,
                 )

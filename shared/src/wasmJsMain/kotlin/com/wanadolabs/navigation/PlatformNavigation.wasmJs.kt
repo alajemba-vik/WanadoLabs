@@ -7,6 +7,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.bindToBrowserNavigation
 import androidx.navigation.toRoute
 import kotlinx.browser.window
+import kotlinx.serialization.serializer
 import org.w3c.dom.PopStateEvent
 import org.w3c.dom.events.Event
 
@@ -36,20 +37,36 @@ private fun NavController.openAddressBar() {
     if (route.isNotEmpty()) runCatching { navigate(route) }
 }
 
-/** A readable address for each page that opens the same page when shared. */
+/**
+ * A readable address for each page that opens the same page when shared. It follows the route
+ * patterns navigation builds from each destination's serial name: `lab/{labId}`,
+ * `workshop/{fieldId}`, `profile?mode={mode}`.
+ */
 private fun address(entry: NavBackStackEntry): String {
     val destination = entry.destination
     return when {
         destination.hasRoute<NavDestinations.Lab>() ->
-            "lab/" + NavDestinations.Lab.address(entry.toRoute<NavDestinations.Lab>().labId)
+            routeName<NavDestinations.Lab>() +
+                "/" +
+                NavDestinations.Lab.address(entry.toRoute<NavDestinations.Lab>().labId)
         destination.hasRoute<NavDestinations.Workshop>() ->
-            "workshop/" + entry.toRoute<NavDestinations.Workshop>().fieldId
+            routeName<NavDestinations.Workshop>() +
+                "/" +
+                entry.toRoute<NavDestinations.Workshop>().fieldId
         destination.hasRoute<NavDestinations.Profile>() ->
-            entry.toRoute<NavDestinations.Profile>().mode.let {
-                if (it.isEmpty()) "profile" else "profile?mode=$it"
+            when (val mode = entry.toRoute<NavDestinations.Profile>().mode) {
+                ProfileMode.OVERVIEW -> routeName<NavDestinations.Profile>()
+                else -> {
+                    val profile = serializer<NavDestinations.Profile>().descriptor
+                    val modeArgument = profile.getElementName(0)
+                    "${profile.serialName}?$modeArgument=${ProfileModeNavType.serializeAsValue(mode)}"
+                }
             }
         else -> destination.route.orEmpty()
     }
 }
+
+/** A destination's serial name, the first part of its route. */
+private inline fun <reified T> routeName(): String = serializer<T>().descriptor.serialName
 
 private external fun decodeURIComponent(encoded: String): String

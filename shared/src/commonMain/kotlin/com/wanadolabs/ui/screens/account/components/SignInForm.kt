@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.InputKind
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PaddedCard
@@ -35,7 +36,6 @@ import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.account.AccountUiState
 import com.wanadolabs.ui.screens.account.AccountViewModel
 import com.wanadolabs.ui.screens.account.MIN_PASSWORD
-import com.wanadolabs.ui.screens.account.ProfileMode
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink

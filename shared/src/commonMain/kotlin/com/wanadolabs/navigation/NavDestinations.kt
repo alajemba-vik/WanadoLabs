@@ -37,8 +37,21 @@ sealed interface NavDestinations {
 
     @Serializable @SerialName("studio") data object Studio : NavDestinations
 
-    /** The profile page; [mode] is "", "signup" or "signin". */
-    @Serializable @SerialName("profile") data class Profile(val mode: String = "") : NavDestinations
+    /** The profile page, opened on [mode]. */
+    @Serializable
+    @SerialName("profile")
+    data class Profile(val mode: ProfileMode = ProfileMode.OVERVIEW) : NavDestinations
 
     @Serializable @SerialName("settings") data object Settings : NavDestinations
+}
+
+/**
+ * What the profile page opens on: the overview, or straight into one of the two forms. The serial
+ * names are how a mode reads in the web address (#profile?mode=signup).
+ */
+@Serializable
+enum class ProfileMode {
+    @SerialName("overview") OVERVIEW,
+    @SerialName("signup") SIGN_UP,
+    @SerialName("signin") SIGN_IN,
 }
