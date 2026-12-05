@@ -34,68 +34,68 @@ class CircuitSolverTest {
     private val power = """{"id":"conn","type":"connector","on":true,"red":"T+:2","black":"B-:2"}"""
     private val feed = """{"id":"feed","type":"jumper","a":"T+:8","b":"A:7"}"""
     private val led = """{"id":"led1","type":"led","at":"C:12"}"""
-    private val ret = """{"id":"ret","type":"jumper","a":"B:13","b":"B-:14"}"""
+    private val returnWire = """{"id":"returnWire","type":"jumper","a":"B:13","b":"B-:14"}"""
 
-    private fun res(ohms: Int, at: String = "D:7", id: String = "r1") =
+    private fun resistor(ohms: Int, at: String = "D:7", id: String = "r1") =
         """{"id":"$id","type":"resistor","ohms":$ohms,"at":"$at"}"""
 
     private fun facts(scene: Scene) = field.simulator.solve(scene).facts
 
-    private fun near(expected: Double, actual: Any?, tol: Double = 0.005) {
+    private fun near(expected: Double, actual: Any?, tolerance: Double = 0.005) {
         val value = actual as Double
         assertTrue(
-            abs(value - expected) <= abs(expected) * tol + 1e-9,
+            abs(value - expected) <= abs(expected) * tolerance + 1e-9,
             "expected $expected but was $value",
         )
     }
 
     @Test
     fun burnsWith100Ohms() {
-        val x = facts(scene(power, feed, res(100), led, ret))
-        near(70.0, x["led1.mA"])
-        assertEquals("BURNING", x["led1.status"])
-        near(0.49, x["r1.watts"])
-        assertEquals(true, x["r1.overheating"])
+        val solved = facts(scene(power, feed, resistor(100), led, returnWire))
+        near(70.0, solved["led1.mA"])
+        assertEquals("BURNING", solved["led1.status"])
+        near(0.49, solved["r1.watts"])
+        assertEquals(true, solved["r1.overheating"])
     }
 
     @Test
     fun goodWith470Ohms() {
-        val x = facts(scene(power, feed, res(470), led, ret))
-        near(14.89, x["led1.mA"])
-        assertEquals("GOOD", x["led1.status"])
-        assertEquals("OK", x["circuit.status"])
+        val solved = facts(scene(power, feed, resistor(470), led, returnWire))
+        near(14.89, solved["led1.mA"])
+        assertEquals("GOOD", solved["led1.status"])
+        assertEquals("OK", solved["circuit.status"])
     }
 
     @Test
     fun dimAndFaint() {
-        val dim = facts(scene(power, feed, res(2200), led, ret))
+        val dim = facts(scene(power, feed, resistor(2200), led, returnWire))
         near(3.18, dim["led1.mA"])
         assertEquals("DIM", dim["led1.status"])
-        val faint = facts(scene(power, feed, res(10000), led, ret))
+        val faint = facts(scene(power, feed, resistor(10000), led, returnWire))
         near(0.70, faint["led1.mA"])
         assertEquals("FAINT", faint["led1.status"])
     }
 
     @Test
     fun reversedLedIsDark() {
-        val x =
+        val solved =
             facts(
                 scene(
                     power,
                     feed,
-                    res(470),
+                    resistor(470),
                     """{"id":"led1","type":"led","at":"C:12","flip":true}""",
-                    ret,
+                    returnWire,
                 )
             )
-        assertEquals(0.0, x["led1.mA"])
-        assertEquals("REVERSED", x["led1.status"])
-        assertEquals("OPEN", x["circuit.status"])
+        assertEquals(0.0, solved["led1.mA"])
+        assertEquals("REVERSED", solved["led1.status"])
+        assertEquals("OPEN", solved["circuit.status"])
     }
 
     @Test
     fun flipActionSwapsLegs() {
-        val circuit = scene(power, feed, res(470), led, ret)
+        val circuit = scene(power, feed, resistor(470), led, returnWire)
         field.act(circuit.part("led1")!!, ActionKind.FLIP, 1.0)
         assertEquals("REVERSED", facts(circuit)["led1.status"])
         field.act(circuit.part("led1")!!, ActionKind.FLIP, 1.0)
@@ -109,9 +109,9 @@ class CircuitSolverTest {
                 power,
                 """{"id":"feed","type":"jumper","a":"T+:6","b":"A:6"}""",
                 """{"id":"sw","type":"switch","at":"C:5"}""",
-                res(470),
+                resistor(470),
                 led,
-                ret,
+                returnWire,
             )
         assertEquals("OPEN", facts(circuit)["circuit.status"])
         field.act(circuit.part("sw")!!, ActionKind.TOGGLE, 1.0)
@@ -120,60 +120,60 @@ class CircuitSolverTest {
 
     @Test
     fun twoLedsInSeries() {
-        val x =
+        val solved =
             facts(
                 scene(
                     power,
                     feed,
-                    res(470),
+                    resistor(470),
                     led,
                     """{"id":"led2","type":"led","at":"C:13"}""",
-                    """{"id":"ret","type":"jumper","a":"B:14","b":"B-:14"}""",
+                    """{"id":"returnWire","type":"jumper","a":"B:14","b":"B-:14"}""",
                 )
             )
-        near(10.64, x["led1.mA"])
-        near(10.64, x["led2.mA"])
-        assertEquals("GOOD", x["led2.status"])
+        near(10.64, solved["led1.mA"])
+        near(10.64, solved["led2.mA"])
+        assertEquals("GOOD", solved["led2.status"])
     }
 
     @Test
     fun twoLedsInParallelWithOwnResistors() {
-        val x =
+        val solved =
             facts(
                 scene(
                     power,
                     feed,
-                    res(470),
+                    resistor(470),
                     led,
-                    ret,
+                    returnWire,
                     """{"type":"jumper","a":"E:7","b":"F:7"}""",
-                    res(470, "H:7", "r2"),
+                    resistor(470, "H:7", "r2"),
                     """{"id":"led2","type":"led","at":"G:12"}""",
                     """{"type":"jumper","a":"J:13","b":"B-:15"}""",
                 )
             )
-        near(14.89, x["led1.mA"])
-        near(14.89, x["led2.mA"])
-        near(29.79, x["battery.mA"])
+        near(14.89, solved["led1.mA"])
+        near(14.89, solved["led2.mA"])
+        near(29.79, solved["battery.mA"])
     }
 
     @Test
     fun twoLedsSharingOneResistor() {
-        val x =
+        val solved =
             facts(
                 scene(
                     power,
                     feed,
-                    res(470),
+                    resistor(470),
                     led,
-                    ret,
+                    returnWire,
                     """{"id":"led2","type":"led","anode":"A:12","cathode":"A:13"}""",
                 )
             )
-        near(7.45, x["led1.mA"])
-        near(7.45, x["led2.mA"])
-        assertEquals("DIM", x["led1.status"])
-        near(14.89, x["battery.mA"])
+        near(7.45, solved["led1.mA"])
+        near(7.45, solved["led2.mA"])
+        assertEquals("DIM", solved["led1.status"])
+        near(14.89, solved["battery.mA"])
     }
 
     @Test
@@ -184,7 +184,7 @@ class CircuitSolverTest {
                 feed,
                 """{"id":"pot","type":"pot","at":"C:7","p":0.186}""",
                 """{"type":"jumper","a":"E:8","b":"E:10"}""",
-                res(470, "D:10"),
+                resistor(470, "D:10"),
                 """{"id":"led1","type":"led","at":"C:15"}""",
                 """{"type":"jumper","a":"B:16","b":"B-:16"}""",
             )
@@ -204,7 +204,7 @@ class CircuitSolverTest {
 
     @Test
     fun rgbChannels() {
-        val x =
+        val solved =
             facts(
                 scene(
                     power,
@@ -213,14 +213,14 @@ class CircuitSolverTest {
                     """{"type":"jumper","a":"T+:5","b":"A:5"}""",
                     """{"type":"jumper","a":"T+:6","b":"A:6"}""",
                     """{"type":"jumper","a":"T+:8","b":"A:7"}""",
-                    res(470, "B:7", "rr"),
+                    resistor(470, "B:7", "rr"),
                     """{"id":"rg","type":"resistor","ohms":470,"a":"D:6","b":"D:14"}""",
                     """{"id":"rb","type":"resistor","ohms":470,"a":"E:5","b":"E:15"}""",
                 )
             )
-        near(14.89, x["rgb1.red.mA"])
-        near(12.77, x["rgb1.green.mA"])
-        near(12.77, x["rgb1.blue.mA"])
+        near(14.89, solved["rgb1.red.mA"])
+        near(12.77, solved["rgb1.green.mA"])
+        near(12.77, solved["rgb1.blue.mA"])
     }
 
     @Test
@@ -230,9 +230,9 @@ class CircuitSolverTest {
                 scene(
                     power,
                     feed,
-                    res(470),
+                    resistor(470),
                     led,
-                    ret,
+                    returnWire,
                     """{"id":"meter","type":"meter","mode":"V","red":"$red","black":"$black"}""",
                 )
             )["meter.value"]
@@ -244,18 +244,18 @@ class CircuitSolverTest {
 
     @Test
     fun ammeterInSeries() {
-        val x =
+        val solved =
             facts(
                 scene(
                     power,
-                    res(470),
+                    resistor(470),
                     led,
-                    ret,
+                    returnWire,
                     """{"id":"meter","type":"meter","mode":"mA","red":"T+:3","black":"A:7"}""",
                 )
             )
-        near(14.89, x["meter.value"], 0.01)
-        assertEquals("GOOD", x["led1.status"])
+        near(14.89, solved["meter.value"], 0.01)
+        assertEquals("GOOD", solved["led1.status"])
     }
 
     @Test
@@ -302,11 +302,11 @@ class CircuitSolverTest {
     @Test
     fun continuityMeasuresTheResistanceOfTheWholePath() {
         val meter = """{"id":"meter","type":"meter","mode":"CONT","red":"A:7","black":"A:12"}"""
-        val low = facts(scene(res(47), meter))
+        val low = facts(scene(resistor(47), meter))
         assertEquals(true, low["meter.beep"])
         assertEquals("47.0", low["meter.text"])
 
-        val high = facts(scene(res(470), meter))
+        val high = facts(scene(resistor(470), meter))
         assertEquals(false, high["meter.beep"])
         assertEquals("OL", high["meter.text"])
     }
@@ -321,7 +321,7 @@ class CircuitSolverTest {
 
     @Test
     fun bypassedResistorBurnsLed() {
-        val x =
+        val solved =
             facts(
                 scene(
                     power,
@@ -329,24 +329,24 @@ class CircuitSolverTest {
                     """{"id":"r1","type":"resistor","ohms":470,"a":"B:7","b":"D:7"}""",
                     """{"type":"jumper","a":"E:7","b":"E:12"}""",
                     led,
-                    ret,
+                    returnWire,
                 )
             )
-        assertEquals("BURNING", x["led1.status"])
-        assertEquals(0.0, x["r1.watts"])
+        assertEquals("BURNING", solved["led1.status"])
+        assertEquals(0.0, solved["r1.watts"])
     }
 
     @Test
     fun ledBurnsOutAfterDelay() {
-        val circuit = scene(power, feed, res(100), led, ret)
+        val circuit = scene(power, feed, resistor(100), led, returnWire)
         var events = emptyList<String>()
         repeat(12) {
             events = events + field.tick(circuit, field.simulator.solve(circuit), 50.milliseconds)
         }
         assertEquals(listOf("led1.burned"), events)
-        val x = facts(circuit)
-        assertEquals("BURNED", x["led1.status"])
-        assertEquals("OPEN", x["circuit.status"])
+        val solved = facts(circuit)
+        assertEquals("BURNED", solved["led1.status"])
+        assertEquals("OPEN", solved["circuit.status"])
         near(70.0, circuit.part("led1")!!.numbers["peakmA"])
         near(3.5, circuit.part("led1")!!.numbers["peakTimes"])
     }
@@ -358,9 +358,9 @@ class CircuitSolverTest {
                 power,
                 """{"type":"jumper","a":"T+:5","b":"A:5"}""",
                 """{"id":"btn","type":"button","at":"E:5"}""",
-                res(470),
+                resistor(470),
                 led,
-                ret,
+                returnWire,
             )
         assertEquals("OFF", facts(circuit)["led1.status"])
         field.act(circuit.part("btn")!!, ActionKind.PRESS, 1.0)

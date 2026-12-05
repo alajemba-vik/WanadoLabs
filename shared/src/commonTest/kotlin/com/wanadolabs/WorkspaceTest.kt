@@ -16,44 +16,44 @@ import kotlin.test.assertTrue
 class WorkspaceTest {
     private val prefs = PreferencesManager(MapSettings())
 
-    private fun Workspace() = Workspace(prefs)
+    private fun newWorkspace() = Workspace(prefs)
 
     @Test
     fun eachPanelKeepsItsOwnPlace() {
-        val w =
-            Workspace().apply {
+        val workspace =
+            newWorkspace().apply {
                 use("test-independent", 2f)
                 reset()
             }
-        w.trayAt = Offset(100f, 200f)
-        w.trayScale = 1.4f
-        w.guidePin = Offset(40f, 60f)
+        workspace.trayAt = Offset(100f, 200f)
+        workspace.trayScale = 1.4f
+        workspace.guidePin = Offset(40f, 60f)
         // Moving and resizing the guide leaves the organiser and the reading exactly where they
         // were.
-        w.guidePin = Offset(400f, 300f)
-        w.guideSize = DpSize(320.dp, 240.dp)
-        assertEquals(Offset(100f, 200f), w.trayAt)
-        assertEquals(1.4f, w.trayScale)
-        assertEquals(Offset.Zero, w.readoutShift)
-        w.reset()
+        workspace.guidePin = Offset(400f, 300f)
+        workspace.guideSize = DpSize(320.dp, 240.dp)
+        assertEquals(Offset(100f, 200f), workspace.trayAt)
+        assertEquals(1.4f, workspace.trayScale)
+        assertEquals(Offset.Zero, workspace.readoutShift)
+        workspace.reset()
     }
 
     @Test
     fun arrangementsAreSavedPerShapeOfScreenAndRestored() {
-        val w = Workspace()
-        w.use("test-upright", 2f)
-        w.reset()
-        w.trayAt = Offset(100f, 200f)
-        w.guideSize = DpSize(300.dp, 200.dp)
-        w.readoutScale = 1.5f
-        w.save()
-        w.use("test-sideways", 2f)
-        w.reset()
-        assertNull(w.trayAt)
-        w.guidePin = Offset(10f, 20f)
-        w.save()
+        val workspace = newWorkspace()
+        workspace.use("test-upright", 2f)
+        workspace.reset()
+        workspace.trayAt = Offset(100f, 200f)
+        workspace.guideSize = DpSize(300.dp, 200.dp)
+        workspace.readoutScale = 1.5f
+        workspace.save()
+        workspace.use("test-sideways", 2f)
+        workspace.reset()
+        assertNull(workspace.trayAt)
+        workspace.guidePin = Offset(10f, 20f)
+        workspace.save()
 
-        val again = Workspace()
+        val again = newWorkspace()
         again.use("test-upright", 2f)
         assertEquals(Offset(100f, 200f), again.trayAt)
         assertEquals(DpSize(300.dp, 200.dp), again.guideSize)
@@ -70,15 +70,15 @@ class WorkspaceTest {
 
     @Test
     fun resetPutsEveryPanelHome() {
-        val w = Workspace().apply { use("test-reset", 1f) }
-        w.trayAt = Offset(1f, 2f)
-        w.readoutShift = Offset(3f, 4f)
-        w.guidePin = Offset(5f, 6f)
-        w.trayScale = 1.2f
-        assertTrue(w.moved)
-        w.reset()
-        assertFalse(w.moved)
-        assertFalse(Workspace().apply { use("test-reset", 1f) }.moved)
+        val workspace = newWorkspace().apply { use("test-reset", 1f) }
+        workspace.trayAt = Offset(1f, 2f)
+        workspace.readoutShift = Offset(3f, 4f)
+        workspace.guidePin = Offset(5f, 6f)
+        workspace.trayScale = 1.2f
+        assertTrue(workspace.moved)
+        workspace.reset()
+        assertFalse(workspace.moved)
+        assertFalse(newWorkspace().apply { use("test-reset", 1f) }.moved)
     }
 
     @Test

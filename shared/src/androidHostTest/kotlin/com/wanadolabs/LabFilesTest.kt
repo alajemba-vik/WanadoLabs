@@ -42,7 +42,7 @@ class LabFilesTest {
 
     @Test
     fun everyFieldHasItsLabs() {
-        for ((field, n) in expected) assertEquals(n, labsOf(field).size, field)
+        for ((field, count) in expected) assertEquals(count, labsOf(field).size, field)
     }
 
     @Test
@@ -56,7 +56,7 @@ class LabFilesTest {
                         problems.add("${lab.id}: unknown field ${lab.field}")
                         continue
                     }
-            for (e in LabCheck.validate(lab, field)) problems.add("${lab.id}: $e")
+            for (problem in LabCheck.validate(lab, field)) problems.add("${lab.id}: $problem")
         }
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
@@ -117,7 +117,7 @@ class LabFilesTest {
         val catalog = parseCatalog(TestPacks.text("core/1/catalog.json"))
         assertEquals(expected.keys, catalog.fields.map { it.id }.toSet())
         for ((id, count) in expected) {
-            val listed = catalog.field(id)!!.labs
+            val listed = checkNotNull(catalog.field(id)).labs
             assertEquals(count, listed.size, id)
             for (info in listed) assertEquals(
                 info.id,
