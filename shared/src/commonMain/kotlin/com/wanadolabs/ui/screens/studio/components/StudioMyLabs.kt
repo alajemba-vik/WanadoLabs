@@ -15,8 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import com.wanadolabs.AppConfig
-import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.data.model.labId
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PaddedCard
@@ -81,7 +81,7 @@ fun StudioMyLabs(
                 lab,
                 open = lab.id == session.savedId,
                 confirming = confirmDelete == lab.id,
-                onPlay = { onOpenLab(USER_LAB_PREFIX + lab.id) },
+                onPlay = { onOpenLab(lab.labId) },
                 onEdit = { session.edit(lab) },
                 onDelete = {
                     if (confirmDelete != lab.id) confirmDelete = lab.id

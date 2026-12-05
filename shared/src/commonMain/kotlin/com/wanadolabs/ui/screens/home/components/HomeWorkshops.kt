@@ -25,8 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabProgress
+import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.Glyph
@@ -63,7 +63,7 @@ private val NARROW_WIDTH = 320.dp
  */
 @Composable
 fun HomeWorkshops(
-    fields: List<FieldInfo>,
+    fields: List<WorkshopInfo>,
     progress: LabProgress,
     onOpenField: (String) -> Unit,
 ) {
@@ -129,7 +129,7 @@ fun HomeWorkshops(
 
 /** "3 chapters · 18 labs". */
 @Composable
-private fun workshopSize(field: FieldInfo): String =
+private fun workshopSize(field: WorkshopInfo): String =
     stringResource(
         Res.string.home_workshop_size,
         pluralStringResource(
@@ -144,7 +144,12 @@ private fun workshopSize(field: FieldInfo): String =
  * A workshop as a large card for wide screens: its object big on its tint, then what it teaches.
  */
 @Composable
-private fun WorkshopShowcase(field: FieldInfo, done: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun WorkshopShowcase(
+    field: WorkshopInfo,
+    done: Int,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val look = WorkshopLook.forField(field.id)
     val interaction = remember { MutableInteractionSource() }
     val lift = rememberLift(interaction)
@@ -205,7 +210,7 @@ private val SHOWCASE_CHEVRON = 22.dp
  */
 @Composable
 private fun WorkshopCompactCard(
-    field: FieldInfo,
+    field: WorkshopInfo,
     done: Int,
     modifier: Modifier,
     onClick: () -> Unit,
@@ -258,7 +263,7 @@ private val COMPACT_ART = 96.dp
 
 /** A workshop as a row-shaped tile: its object, its name and its progress. */
 @Composable
-private fun BenchTile(field: FieldInfo, done: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun BenchTile(field: WorkshopInfo, done: Int, modifier: Modifier, onClick: () -> Unit) {
     val look = WorkshopLook.forField(field.id)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()

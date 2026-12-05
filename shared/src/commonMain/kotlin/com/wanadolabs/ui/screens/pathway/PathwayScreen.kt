@@ -13,8 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabInfo
+import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.ChapterSection
 import com.wanadolabs.ui.components.Eyebrow
@@ -113,7 +113,7 @@ fun PathwayScreen(
 /** The workshop at a glance: its object, what you do there, progress, and the next lab. */
 @Composable
 private fun WorkshopOverview(
-    field: FieldInfo,
+    field: WorkshopInfo,
     look: WorkshopLook,
     done: Int,
     next: LabInfo?,

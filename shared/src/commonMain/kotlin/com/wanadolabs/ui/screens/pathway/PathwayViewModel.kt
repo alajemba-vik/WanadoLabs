@@ -1,10 +1,11 @@
 package com.wanadolabs.ui.screens.pathway
 
 import androidx.lifecycle.ViewModel
-import com.wanadolabs.data.model.FieldInfo
+import com.wanadolabs.data.model.ChapterInfo
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.LabProgress
-import com.wanadolabs.data.model.ProjectInfo
+import com.wanadolabs.data.model.WorkshopInfo
+import com.wanadolabs.data.model.inPathOrder
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,10 +13,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** One chapter of the path: its place (from 1), and its labs in path order. */
-data class PathwayChapter(val info: ProjectInfo, val number: Int, val labs: List<LabInfo>)
+data class PathwayChapter(val info: ChapterInfo, val number: Int, val labs: List<LabInfo>)
 
 data class PathwayUiState(
-    val workshop: FieldInfo? = null,
+    val workshop: WorkshopInfo? = null,
     val progress: LabProgress = LabProgress(),
     /**
      * Bytes still to download for each chapter's pack, by pack id; absent once a pack is on the
@@ -24,12 +25,12 @@ data class PathwayUiState(
     val downloadSizes: Map<String, Long> = emptyMap(),
 ) {
     val labs: List<LabInfo>
-        get() = workshop?.labs.orEmpty().sortedBy { it.order }
+        get() = workshop?.labs.orEmpty().inPathOrder()
 
     val chapters: List<PathwayChapter>
         get() =
             workshop?.projects.orEmpty().mapIndexed { index, chapter ->
-                PathwayChapter(chapter, index + 1, chapter.labs.sortedBy { it.order })
+                PathwayChapter(chapter, index + 1, chapter.labs.inPathOrder())
             }
 
     /** The first lab not yet finished: where the learner picks up. */
@@ -38,9 +39,7 @@ data class PathwayUiState(
 
     /** The chapter holding [next], which starts open so the page opens on something to do. */
     val nextChapterId: String?
-        get() = next?.let { lab ->
-            workshop?.projects?.firstOrNull { c -> c.labs.any { it.id == lab.id } }?.id
-        }
+        get() = next?.let { workshop?.chapterOf(it.id)?.id }
 
     /** How many labs of the workshop are done. */
     val done: Int

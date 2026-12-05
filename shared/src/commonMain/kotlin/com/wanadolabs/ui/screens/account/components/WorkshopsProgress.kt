@@ -14,8 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabProgress
+import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.BenchProgress
@@ -44,7 +44,7 @@ private const val STARS_PER_LAB = 3
  * opens and closes it, then one row per workshop below hairlines.
  */
 @Composable
-fun WorkshopsProgress(fields: List<FieldInfo>, progress: LabProgress) {
+fun WorkshopsProgress(fields: List<WorkshopInfo>, progress: LabProgress) {
     if (fields.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     WorkshopCard(Modifier.fillMaxWidth()) {
@@ -70,7 +70,7 @@ fun WorkshopsProgress(fields: List<FieldInfo>, progress: LabProgress) {
 }
 
 @Composable
-private fun WorkshopRow(field: FieldInfo, progress: LabProgress) {
+private fun WorkshopRow(field: WorkshopInfo, progress: LabProgress) {
     val look = WorkshopLook.forField(field.id)
     val labs = field.labs
     val stars = labs.sumOf { progress.stars(it.id) }

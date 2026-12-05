@@ -3,8 +3,8 @@ package com.wanadolabs.ui.screens.studio
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.UserLabsRepository
@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class StudioUiState(
-    val fields: List<FieldInfo> = emptyList(),
+    val fields: List<WorkshopInfo> = emptyList(),
     val signedIn: Boolean = false,
     val myLabs: List<UserLab> = emptyList(),
     val myLabsSyncing: Boolean = false,
@@ -33,9 +33,7 @@ class StudioViewModel(
     private val userLabs: UserLabsRepository,
 ) : ViewModel() {
     private val _uiState =
-        MutableStateFlow(
-            StudioUiState(fields = content.catalog?.fields.orEmpty().filter { it.active })
-        )
+        MutableStateFlow(StudioUiState(fields = content.catalog?.activeFields.orEmpty()))
     val uiState: StateFlow<StudioUiState> = _uiState.asStateFlow()
 
     init {

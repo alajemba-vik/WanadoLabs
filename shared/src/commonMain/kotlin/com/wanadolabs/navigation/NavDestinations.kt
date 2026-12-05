@@ -1,6 +1,6 @@
 package com.wanadolabs.navigation
 
-import com.wanadolabs.data.model.USER_LAB_PREFIX
+import com.wanadolabs.data.model.isUserLabId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -26,12 +26,11 @@ sealed interface NavDestinations {
         companion object {
             /** How a lab reads in the address bar: electronics/p1/05 becomes electronics-p1-05. */
             fun address(labId: String): String =
-                if (labId.startsWith(USER_LAB_PREFIX)) labId else labId.replace('/', '-')
+                if (isUserLabId(labId)) labId else labId.replace('/', '-')
 
             /** The lab id behind an [address], or the id itself when it already is one. */
             fun idFromAddress(address: String): String =
-                if (address.startsWith(USER_LAB_PREFIX) || '/' in address) address
-                else address.replace('-', '/')
+                if (isUserLabId(address) || '/' in address) address else address.replace('-', '/')
         }
     }
 

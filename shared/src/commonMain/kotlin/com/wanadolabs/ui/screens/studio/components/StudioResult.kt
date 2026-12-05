@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.AppConfig
-import com.wanadolabs.data.model.USER_LAB_PREFIX
+import com.wanadolabs.data.model.userLabId
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.Eyebrow
@@ -89,7 +89,7 @@ fun StudioResult(
         }
         PushButton(
             stringResource(Res.string.studio_try),
-            { onOpenLab(USER_LAB_PREFIX + StudioSession.DRAFT_ID) },
+            { onOpenLab(userLabId(StudioSession.DRAFT_ID)) },
         )
         if (signedIn)
             PushButton(

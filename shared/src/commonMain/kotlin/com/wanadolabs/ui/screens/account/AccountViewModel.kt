@@ -4,10 +4,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.model.Account
-import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabProgress
-import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.data.model.WorkshopInfo
+import com.wanadolabs.data.model.labId
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
@@ -31,7 +31,7 @@ const val MIN_PASSWORD = 6
 
 data class AccountUiState(
     val account: Account? = null,
-    val fields: List<FieldInfo> = emptyList(),
+    val fields: List<WorkshopInfo> = emptyList(),
     /** Catalog labs only: the learning journey. */
     val journey: LabProgress = LabProgress(),
     /** Catalog and own labs, for the tiles. */
@@ -69,14 +69,12 @@ class AccountViewModel(
     }
 
     fun refresh() {
-        val ids = content.catalog?.fields.orEmpty().flatMap { it.labs }.map { it.id }
-        val mine = userLabs.labs.map { USER_LAB_PREFIX + it.id }
+        val catalog = content.catalog
+        val ids = catalog?.labs.orEmpty().map { it.id }
+        val mine = userLabs.labs.map { it.labId }
         _uiState.update {
             it.copy(
-                fields =
-                    content.catalog?.fields.orEmpty().filter { f ->
-                        f.active && f.labs.isNotEmpty()
-                    },
+                fields = catalog?.activeFields.orEmpty().filter { it.labs.isNotEmpty() },
                 journey = progress.snapshot(ids),
                 progress = progress.snapshot(ids + mine),
                 totalLabs = ids.size,

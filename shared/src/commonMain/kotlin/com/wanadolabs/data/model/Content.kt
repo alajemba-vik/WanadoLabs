@@ -26,35 +26,60 @@ data class PackInfo(
 
 /** The workshops, their chapters and their labs (catalog.json in the core pack). */
 @Serializable
-data class Catalog(val fields: List<FieldInfo> = emptyList()) {
-    fun field(id: String): FieldInfo? = fields.firstOrNull { it.id == id }
+data class Catalog(val fields: List<WorkshopInfo> = emptyList()) {
+    /** The workshops people can open; the others are listed but not ready yet. */
+    val activeFields: List<WorkshopInfo>
+        get() = fields.filter { it.active }
 
-    fun lab(id: String): LabInfo? = fields.flatMap { it.labs }.firstOrNull { it.id == id }
+    /** Every catalog lab, in every workshop. */
+    val labs: List<LabInfo>
+        get() = fields.flatMap { it.labs }
+
+    fun field(id: String): WorkshopInfo? = fields.firstOrNull { it.id == id }
+
+    fun lab(id: String): LabInfo? = labs.firstOrNull { it.id == id }
 }
 
-/** A workshop, such as Electronics or Build a PC. */
+/**
+ * A workshop, such as Electronics or Build a PC. In code and in the lab files a workshop is a
+ * "field"; [projects] are its chapters (the JSON key keeps its first name).
+ */
 @Serializable
-data class FieldInfo(
+data class WorkshopInfo(
     val id: String,
     val title: String = "",
     val blurb: String = "",
     val active: Boolean = false,
     val cover: String = "",
-    val projects: List<ProjectInfo> = emptyList(),
+    val projects: List<ChapterInfo> = emptyList(),
 ) {
     val labs: List<LabInfo>
         get() = projects.flatMap { it.labs }
+
+    /** Where the chapter holding [labId] sits in [projects], or -1 when no chapter holds it. */
+    fun chapterIndexOf(labId: String): Int = projects.indexOfFirst { chapter ->
+        chapter.labs.any { it.id == labId }
+    }
+
+    /** The chapter holding [labId], if any. */
+    fun chapterOf(labId: String): ChapterInfo? = projects.getOrNull(chapterIndexOf(labId))
 }
 
 /** A chapter: a group of labs delivered in one pack. */
 @Serializable
-data class ProjectInfo(
+data class ChapterInfo(
     val id: String,
     val title: String = "",
     val blurb: String = "",
     val pack: String = "",
     val labs: List<LabInfo> = emptyList(),
 )
+
+/** Labs in the order a learner meets them on the path. */
+fun List<LabInfo>.inPathOrder(): List<LabInfo> = sortedBy { it.order }
+
+/** Old name of [WorkshopInfo], kept until navigation and ui/components switch to the new name. */
+typealias FieldInfo = WorkshopInfo
 
 /** One lab. [pack] is the chapter's pack, filled in when the catalog is read. */
 @Serializable
