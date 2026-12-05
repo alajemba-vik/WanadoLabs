@@ -7,9 +7,14 @@ import androidx.compose.runtime.rememberUpdatedState
 
 /**
  * A file chooser for pictures. The browser shrinks the picture on a canvas and hands back base64
- * JPEG, so the full-size file never has to cross into the app.
+ * JPEG, so the full-size file never has to cross into the app. The size follows the same rule as
+ * [fitWithin].
  */
-private fun choosePicture(maxSide: Int, quality: Double, done: (String) -> Unit): Unit =
+private fun choosePicture(
+    maxSide: Int,
+    quality: Double,
+    done: (String) -> Unit,
+): Unit =
     js(
         """{
     const input = document.createElement('input');
@@ -19,16 +24,17 @@ private fun choosePicture(maxSide: Int, quality: Double, done: (String) -> Unit)
         if (!file) { done(''); return; }
         const reader = new FileReader();
         reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-                const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-                const c = document.createElement('canvas');
-                c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
-                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                done(c.toDataURL('image/jpeg', quality).split(',')[1] || '');
+            const image = new Image();
+            image.onload = () => {
+                const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.width * scale));
+                canvas.height = Math.max(1, Math.round(image.height * scale));
+                canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                done(canvas.toDataURL('image/jpeg', quality).split(',')[1] || '');
             };
-            img.onerror = () => done('');
-            img.src = reader.result;
+            image.onerror = () => done('');
+            image.src = reader.result;
         };
         reader.onerror = () => done('');
         reader.readAsDataURL(file);

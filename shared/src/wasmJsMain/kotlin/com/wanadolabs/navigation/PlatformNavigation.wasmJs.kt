@@ -31,10 +31,18 @@ actual suspend fun NavController.bindToPlatformNavigation() {
     }
 }
 
-/** Goes to the page named in the address bar, if it names one the app has. */
+/**
+ * Goes to the page named in the address bar. An address the app has no page for (a mistyped or
+ * outdated link) leaves the app where it is.
+ */
 private fun NavController.openAddressBar() {
     val route = decodeURIComponent(window.location.hash.substringAfter('#', ""))
-    if (route.isNotEmpty()) runCatching { navigate(route) }
+    if (route.isEmpty()) return
+    try {
+        navigate(route)
+    } catch (_: IllegalArgumentException) {
+        // navigate() throws this for a route no destination matches.
+    }
 }
 
 /**
