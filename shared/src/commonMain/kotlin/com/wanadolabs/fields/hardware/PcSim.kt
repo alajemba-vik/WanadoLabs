@@ -136,12 +136,13 @@ object PcSim {
                 it.type == type && !it.inTray && it.pins.values.firstOrNull() == socket
             }
 
-        fun cable(kind: String, a: String, b: String): Boolean =
+        /** Whether a [kind] cable joins [from] and [to], either way round. */
+        fun cable(kind: String, from: String, to: String): Boolean =
             scene.parts.any {
                 it.type == Type.CABLE &&
                     it.str[PcKey.KIND] == kind &&
                     !it.inTray &&
-                    it.pins.values.filterNotNull().toSet() == setOf(a, b)
+                    it.pins.values.filterNotNull().toSet() == setOf(from, to)
             }
 
         /** The socket at the other end of the monitor's display cable, if there is one. */

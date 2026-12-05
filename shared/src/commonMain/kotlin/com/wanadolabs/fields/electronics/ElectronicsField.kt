@@ -19,6 +19,8 @@ import com.wanadolabs.utils.ohmsLabel
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.DurationUnit
 import kotlinx.serialization.json.JsonElement
 
 /** The Electronics field: breadboard circuits. Registers its parts and its solver with the core. */
@@ -27,7 +29,7 @@ object ElectronicsField : Field {
     override val simulator: Simulator = CircuitSolver()
 
     /** How long an LED survives above its maximum current before it burns out. */
-    const val BURN_MS = 550.0
+    val BURN_TIME = 550.milliseconds
     /** The multimeter's mA input fuse. */
     const val FUSE_MA = 400.0
 
@@ -107,12 +109,15 @@ object ElectronicsField : Field {
             Type.RGB -> along(Pin.RGB)
             Type.BUTTON -> {
                 val (row, col) = Breadboard.parse(start) ?: return null
-                if (row != "E" || col + 2 > Breadboard.COLUMNS) return null
+                // The rows either side of the centre channel.
+                val above = Breadboard.UPPER.last()
+                val below = Breadboard.LOWER.first()
+                if (row != above || col + 2 > Breadboard.COLUMNS) return null
                 linkedMapOf(
-                    Pin.A1 to Breadboard.name("E", col),
-                    Pin.A2 to Breadboard.name("F", col),
-                    Pin.B1 to Breadboard.name("E", col + 2),
-                    Pin.B2 to Breadboard.name("F", col + 2),
+                    Pin.A1 to Breadboard.name(above, col),
+                    Pin.A2 to Breadboard.name(below, col),
+                    Pin.B1 to Breadboard.name(above, col + 2),
+                    Pin.B2 to Breadboard.name(below, col + 2),
                 )
             }
             else -> null
@@ -139,7 +144,7 @@ object ElectronicsField : Field {
         ) {
             when (type) {
                 Type.RESISTOR -> num[PartKey.OHMS] = DEFAULT_OHMS
-                Type.LED -> str[PartKey.COLOR] = DEFAULT_LED_COLOR
+                Type.LED -> str[PartKey.COLOR] = LedColor.DEFAULT.label
                 Type.POT -> {
                     num[PartKey.OHMS] = DEFAULT_POT_OHMS
                     num[PartKey.POSITION] = DEFAULT_POT_POSITION
@@ -148,7 +153,7 @@ object ElectronicsField : Field {
                 Type.BUTTON -> num[PartKey.PRESSED] = 0.0
                 Type.METER -> str[PartKey.MODE] = MeterMode.OFF.label
                 Type.BATTERY -> fixed = true
-                Type.JUMPER -> str[PartKey.COLOR] = DEFAULT_JUMPER_COLOR
+                Type.JUMPER -> str[PartKey.COLOR] = WireColor.DEFAULT.label
             }
         }
 
@@ -182,13 +187,13 @@ object ElectronicsField : Field {
 
     /**
      * Runs time-based damage: an LED (or RGB channel) that stays above its maximum current for
-     * [BURN_MS] burns out, and a meter on mA blows its fuse above [FUSE_MA].
+     * [BURN_TIME] burns out, and a meter on mA blows its fuse above [FUSE_MA].
      */
     override fun tick(scene: Scene, result: SimResult, dtMs: Double): List<String> {
         val events = ArrayList<String>()
         for (part in scene.parts) {
             when (part.type) {
-                Type.LED -> burn(part, part.id, "", result, dtMs)?.let(events::add)
+                Type.LED -> burn(part, part.id, null, result, dtMs)?.let(events::add)
                 Type.RGB ->
                     for (channel in Pin.RGB_CHANNELS) {
                         val key = ElectronicsFacts.channel(part.id, channel)
@@ -214,17 +219,17 @@ object ElectronicsField : Field {
 
     /**
      * Adds [elapsedMs] to how long the LED [factKey] has been burning, and kills it once that
-     * reaches [BURN_MS]. An RGB channel keeps its values under "[channel].", a plain LED at the top
-     * level. Returns the "burned" event, if it just burned out.
+     * reaches [BURN_TIME]. An RGB [channel] keeps its values under "<channel>.", a plain LED (no
+     * channel) at the top level. Returns the "burned" event, if it just burned out.
      */
     private fun burn(
         part: Part,
         factKey: String,
-        channel: String,
+        channel: String?,
         result: SimResult,
         elapsedMs: Double,
     ): String? {
-        val prefix = if (channel.isEmpty()) "" else "$channel."
+        val prefix = if (channel == null) "" else "$channel."
         val burnMs = prefix + "burnMs"
         val peak = prefix + "peakmA"
         if (result.facts[ElectronicsFacts.status(factKey)] != LedStatus.BURNING.name) {
@@ -236,7 +241,7 @@ object ElectronicsField : Field {
         part.num[prefix + "peakTimes"] = (part.num[peak] ?: 0.0) / CircuitSolver.RATED_MA
         val burning = (part.num[burnMs] ?: 0.0) + elapsedMs
         part.num[burnMs] = burning
-        if (burning < BURN_MS) return null
+        if (burning < BURN_TIME.toDouble(DurationUnit.MILLISECONDS)) return null
         part.num[PartKey.dead(channel)] = 1.0
         part.num[burnMs] = 0.0
         return ElectronicsFacts.burned(factKey)

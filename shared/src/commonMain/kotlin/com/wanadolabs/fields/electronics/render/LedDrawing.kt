@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.lerp
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
 import com.wanadolabs.fields.electronics.ElectronicsFacts as Facts
+import com.wanadolabs.fields.electronics.LedColor
 import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.Pin
 import com.wanadolabs.ui.bench.RenderCtx
@@ -56,7 +57,7 @@ internal fun DrawScope.drawLed(
     val anode = anodePin + shift
     val cathode = cathodePin + shift
     val dead = part.flag(PartKey.DEAD)
-    val base = if (dead) Color(0xFF4A302A) else ledColor(part.str[PartKey.COLOR])
+    val base = if (dead) Color(0xFF4A302A) else ledColor(LedColor.of(part.str[PartKey.COLOR]))
     val r = Cal.LED_R.toFloat() * s
     val c = ledDome(anodePin, cathodePin, s, inTray) + shift
     val side = if (cathode.x >= anode.x) 1f else -1f // which way the cathode (flat side) faces

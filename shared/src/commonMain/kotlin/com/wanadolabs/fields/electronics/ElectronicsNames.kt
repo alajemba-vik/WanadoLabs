@@ -48,6 +48,39 @@ object Pin {
     val THREE = listOf(P1, P2, P3)
 }
 
+/**
+ * The LED colours a lab file can ask for, by [label], with each one's forward voltage. An unknown
+ * name falls back to [DEFAULT], as a lab file that names no colour does.
+ */
+enum class LedColor(val label: String, val forwardVolts: Double) {
+    RED("red", 2.0),
+    YELLOW("yellow", 2.1),
+    GREEN("green", 2.1),
+    BLUE("blue", 3.0),
+    WHITE("white", 3.0);
+
+    companion object {
+        val DEFAULT = RED
+
+        fun of(label: String?): LedColor = entries.firstOrNull { it.label == label } ?: DEFAULT
+    }
+}
+
+/** Jumper wire insulation colours, by [label]. An unknown name falls back to [DEFAULT]. */
+enum class WireColor(val label: String) {
+    YELLOW("yellow"),
+    GREEN("green"),
+    WHITE("white"),
+    BLACK("black"),
+    RED("red");
+
+    companion object {
+        val DEFAULT = YELLOW
+
+        fun of(label: String?): WireColor = entries.firstOrNull { it.label == label } ?: DEFAULT
+    }
+}
+
 /** Keys of a part's values (`num` and `str`) that the field, solver and renderer all read. */
 object PartKey {
     const val OHMS = "ohms"
@@ -61,7 +94,7 @@ object PartKey {
     const val DEAD = "dead"
 
     /** "dead" for a plain LED, "dead.red" and so on for one RGB channel. */
-    fun dead(channel: String = "") = if (channel.isEmpty()) DEAD else "$DEAD.$channel"
+    fun dead(channel: String?) = if (channel == null) DEAD else "$DEAD.$channel"
 
     const val MODE = "mode"
     const val DEAD_FUSE = "deadFuse"

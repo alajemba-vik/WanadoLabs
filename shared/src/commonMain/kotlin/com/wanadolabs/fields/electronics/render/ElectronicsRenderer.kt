@@ -16,6 +16,7 @@ import com.wanadolabs.fields.electronics.BenchCalibration as Cal
 import com.wanadolabs.fields.electronics.ElectronicsFacts as Facts
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.electronics.ElectronicsPart as Type
+import com.wanadolabs.fields.electronics.LedColor
 import com.wanadolabs.fields.electronics.LedStatus
 import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.Pin
@@ -137,7 +138,7 @@ object ElectronicsRenderer : FieldRenderer {
                 glow(
                     ledDome(anode, cathode, s, inTray = false),
                     brightness,
-                    ledColor(part.str[PartKey.COLOR]),
+                    ledColor(LedColor.of(part.str[PartKey.COLOR])),
                     s,
                 )
             }

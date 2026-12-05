@@ -15,6 +15,7 @@ import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.Pin
+import com.wanadolabs.fields.electronics.WireColor
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.metalBrush
@@ -148,7 +149,7 @@ private fun DrawScope.drawProbeLeads(
     val redJack = if (mode == MeterMode.MILLIAMPS) Cal.METER_SOCKET_MA else Cal.METER_SOCKET_RED
     for ((pin, jack, color) in
         listOf(
-            Triple(Pin.RED, redJack, WIRES.getValue(Pin.RED)),
+            Triple(Pin.RED, redJack, wireColor(WireColor.RED)),
             Triple(Pin.BLACK, Cal.METER_SOCKET_BLACK, Color(0xFF16181B)),
         )) {
         val socket = cam.toPx(jack)

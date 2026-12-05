@@ -1,8 +1,8 @@
 package com.wanadolabs.fields.electronics.render
 
 import androidx.compose.ui.graphics.Color
-import com.wanadolabs.fields.electronics.DEFAULT_JUMPER_COLOR
-import com.wanadolabs.fields.electronics.DEFAULT_LED_COLOR
+import com.wanadolabs.fields.electronics.LedColor
+import com.wanadolabs.fields.electronics.WireColor
 
 /*
  * The colours of the electronics bench: the board, the parts and their materials.
@@ -46,17 +46,15 @@ internal val METAL_DARK = Color(0xFF8D949E)
 
 internal val BODY = Color(0xFF22262D)
 
-/** Wire insulation by the colour name lab files use. */
-internal val WIRES =
-    mapOf(
-        "yellow" to Color(0xFFE3B622),
-        "green" to Color(0xFF2F9E5B),
-        "white" to Color(0xFFE8E8E8),
-        "black" to Color(0xFF22262D),
-        "red" to Color(0xFFD3312B),
-    )
-
-internal fun wireColor(name: String?): Color = WIRES[name] ?: WIRES.getValue(DEFAULT_JUMPER_COLOR)
+/** Wire insulation, by its colour name. */
+internal fun wireColor(color: WireColor): Color =
+    when (color) {
+        WireColor.YELLOW -> Color(0xFFE3B622)
+        WireColor.GREEN -> Color(0xFF2F9E5B)
+        WireColor.WHITE -> Color(0xFFE8E8E8)
+        WireColor.BLACK -> Color(0xFF22262D)
+        WireColor.RED -> Color(0xFFD3312B)
+    }
 
 /** The resistor colour code, 0 (black) to 9 (white). */
 internal val BANDS =
@@ -75,15 +73,12 @@ internal val BANDS =
 
 internal val GOLD = Color(0xFFC9A43A) // a resistor's tolerance band
 
-/** LED epoxy by the colour name lab files use. */
-internal val LED_COLORS =
-    mapOf(
-        "red" to Color(0xFFE02A22),
-        "green" to Color(0xFF2FBF5B),
-        "blue" to Color(0xFF2E6BFF),
-        "yellow" to Color(0xFFF2D21B),
-        "white" to Color(0xFFF2F2F2),
-    )
-
-internal fun ledColor(name: String?): Color =
-    LED_COLORS[name] ?: LED_COLORS.getValue(DEFAULT_LED_COLOR)
+/** LED epoxy, by its colour name. */
+internal fun ledColor(color: LedColor): Color =
+    when (color) {
+        LedColor.RED -> Color(0xFFE02A22)
+        LedColor.GREEN -> Color(0xFF2FBF5B)
+        LedColor.BLUE -> Color(0xFF2E6BFF)
+        LedColor.YELLOW -> Color(0xFFF2D21B)
+        LedColor.WHITE -> Color(0xFFF2F2F2)
+    }
