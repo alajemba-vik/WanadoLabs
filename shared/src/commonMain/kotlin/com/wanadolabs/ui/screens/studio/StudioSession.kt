@@ -18,7 +18,6 @@ import com.wanadolabs.studio.AiClient
 import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
-import com.wanadolabs.studio.pictureModel
 import com.wanadolabs.ui.components.ELECTRONICS_FIELD
 import com.wanadolabs.ui.components.UiText
 import kotlin.time.Clock

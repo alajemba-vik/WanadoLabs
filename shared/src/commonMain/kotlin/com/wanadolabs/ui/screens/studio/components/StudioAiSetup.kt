@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.Role
 import com.wanadolabs.data.isWeb
 import com.wanadolabs.studio.AiPreset
 import com.wanadolabs.studio.AiSettings
-import com.wanadolabs.studio.pictureModel
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.InputKind

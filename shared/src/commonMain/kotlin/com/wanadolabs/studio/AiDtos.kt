@@ -8,7 +8,6 @@ import kotlinx.serialization.Serializable
 enum class ChatRole {
     @SerialName("system") SYSTEM,
     @SerialName("user") USER,
-    @SerialName("assistant") ASSISTANT,
 }
 
 @Serializable data class ChatMessageDto(val role: ChatRole, val content: String)
