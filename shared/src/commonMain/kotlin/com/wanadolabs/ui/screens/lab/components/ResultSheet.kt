@@ -52,6 +52,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.guide_lab_complete
@@ -85,7 +86,7 @@ internal fun ResultSheet(
     onBack: () -> Unit,
     veilTop: Dp,
 ) {
-    val entrance = rememberEntrance(ENTER_MILLIS)
+    val entrance = rememberEntrance(ENTER)
     val expanded = LocalExpanded.current
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
@@ -174,8 +175,7 @@ private fun ResultScore(ui: LabUi) {
         Type.displayLg,
         align = TextAlign.Center,
     )
-    val xp by
-        animateIntAsState(if (counting) ui.stars * XP_PER_STAR else 0, Motion.tween(XP_MILLIS))
+    val xp by animateIntAsState(if (counting) ui.stars * XP_PER_STAR else 0, Motion.tween(XP_COUNT))
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
@@ -261,8 +261,8 @@ private fun Celebration(puffPuff: Boolean, compact: Boolean) {
     }
 }
 
-private const val ENTER_MILLIS = 215
-private const val XP_MILLIS = 420
+private val ENTER = 215.milliseconds
+private val XP_COUNT = 420.milliseconds
 private const val XP_PER_STAR = 10
 private val STAR = 30.dp
 /** The veil over the bench: lighter on a wide screen, where more of the build shows around it. */

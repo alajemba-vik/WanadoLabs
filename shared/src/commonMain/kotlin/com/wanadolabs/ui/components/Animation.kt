@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Motion
+import kotlin.time.Duration
 
 /**
  * Whether an illustration's animation may run: only while it is on screen and its window has focus,
@@ -51,14 +52,14 @@ internal fun smoothstep(value: Float): Float =
 private val RISE = 10.dp
 
 /**
- * Goes from 0 to 1 once, when the caller first appears, over [durationMillis]. Starts at 1 when
- * motion is reduced. Pair it with [Modifier.rise].
+ * Goes from 0 to 1 once, when the caller first appears, over [duration]. Starts at 1 when motion is
+ * reduced. Pair it with [Modifier.rise].
  */
 @Composable
-fun rememberEntrance(durationMillis: Int): State<Float> {
+fun rememberEntrance(duration: Duration): State<Float> {
     var entered by remember { mutableStateOf(Motion.reduced) }
     LaunchedEffect(Unit) { entered = true }
-    return animateFloatAsState(if (entered) 1f else 0f, Motion.tween(durationMillis))
+    return animateFloatAsState(if (entered) 1f else 0f, Motion.tween(duration))
 }
 
 /** Fades in and rises into place as [progress] goes from 0 to 1. */

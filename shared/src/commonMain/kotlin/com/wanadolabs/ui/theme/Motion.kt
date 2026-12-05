@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.data.local.PreferencesManager
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -27,6 +29,11 @@ object Motion : KoinComponent {
     }
 
     /** A tween that becomes instant when motion is reduced: every animation's still version. */
+    fun <T> tween(duration: Duration, easing: Easing = FastOutSlowInEasing): TweenSpec<T> =
+        composeTween(if (reduced) 0 else duration.inWholeMilliseconds.toInt(), easing = easing)
+
+    /** For callers that still count in milliseconds. */
+    @Deprecated("Pass a Duration", ReplaceWith("tween(durationMillis.milliseconds, easing)"))
     fun <T> tween(durationMillis: Int, easing: Easing = FastOutSlowInEasing): TweenSpec<T> =
-        composeTween(if (reduced) 0 else durationMillis, easing = easing)
+        tween(durationMillis.milliseconds, easing)
 }

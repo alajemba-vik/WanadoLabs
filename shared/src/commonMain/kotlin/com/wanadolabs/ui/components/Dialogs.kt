@@ -26,6 +26,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.action_close
@@ -52,7 +53,7 @@ fun WorkshopDialog(
         val windowHeight =
             with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
                 .let { if (it > 0.dp) it - Space.md * 2 else Dp.Infinity }
-        val entrance = rememberEntrance(ENTER_MILLIS)
+        val entrance = rememberEntrance(ENTER)
         WorkshopCard(
             Modifier.padding(horizontal = Space.screen, vertical = Space.md)
                 .widthIn(max = if (LocalExpanded.current) DIALOG_WIDTH_EXPANDED else DIALOG_WIDTH)
@@ -74,7 +75,7 @@ fun WorkshopDialog(
     }
 }
 
-private const val ENTER_MILLIS = 180
+private val ENTER = 180.milliseconds
 
 /** A card's title row: the title, an optional subtitle, and the close button at the end. */
 @Composable

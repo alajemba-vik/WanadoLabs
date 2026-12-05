@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Motion
+import kotlin.time.Duration.Companion.milliseconds
 
 /*
  * Tiles that open something rise a little under the pointer or keyboard focus, so a desktop reader
@@ -38,7 +39,7 @@ fun rememberLift(
             hovered || focused -> 1f
             else -> 0f
         },
-        Motion.tween(LIFT_MILLIS),
+        Motion.tween(LIFT),
     )
 }
 
@@ -66,5 +67,5 @@ fun Modifier.lifted(
 fun Modifier.hoverLift(interaction: MutableInteractionSource, rise: Dp = LIFT_RISE): Modifier =
     lifted(rememberLift(interaction), rise)
 
-private const val LIFT_MILLIS = 165
+private val LIFT = 165.milliseconds
 private val LIFT_RISE = 2.dp

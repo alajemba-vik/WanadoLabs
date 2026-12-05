@@ -36,6 +36,7 @@ import com.wanadolabs.ui.theme.Type
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.progress_labs_complete
@@ -46,7 +47,7 @@ import wanadolabs.shared.generated.resources.progress_star_rating
 @Composable
 fun WorkshopProgress(fraction: Float, modifier: Modifier = Modifier) {
     val value = fraction.coerceIn(0f, 1f)
-    val progress = animateFloatAsState(value, Motion.tween(PROGRESS_MILLIS))
+    val progress = animateFloatAsState(value, Motion.tween(PROGRESS_MOVE))
     Canvas(modifier.height(BAR_HEIGHT).progressSemantics(value)) {
         val y = size.height / 2f
         val track = TRACK.toPx()
@@ -99,7 +100,7 @@ private fun DrawScope.drawMarker(center: Offset, half: Float) {
     )
 }
 
-private const val PROGRESS_MILLIS = 260
+private val PROGRESS_MOVE = 260.milliseconds
 private val BAR_HEIGHT = 18.dp
 private val TRACK = 6.dp
 private val MARKER_HALF = 8.dp

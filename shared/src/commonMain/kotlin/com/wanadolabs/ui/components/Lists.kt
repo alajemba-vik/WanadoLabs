@@ -38,6 +38,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import kotlin.time.Duration.Companion.milliseconds
 
 /*
  * Grouped lists, like a settings table: a titled group of rows on one rounded surface, the rows
@@ -195,9 +196,9 @@ private const val DISABLED_ALPHA = .45f
  */
 @Composable
 fun WorkshopSwitch(checked: Boolean) {
-    val thumb by animateDpAsState(if (checked) SWITCH_TRAVEL else 0.dp, Motion.tween(SWITCH_MILLIS))
+    val thumb by animateDpAsState(if (checked) SWITCH_TRAVEL else 0.dp, Motion.tween(SWITCH_SLIDE))
     val track by
-        animateColorAsState(if (checked) Ink.brand else Ink.line, Motion.tween(SWITCH_MILLIS))
+        animateColorAsState(if (checked) Ink.brand else Ink.line, Motion.tween(SWITCH_SLIDE))
     Box(
         Modifier.size(SWITCH_WIDTH, SWITCH_HEIGHT).clip(CircleShape).background(track),
         contentAlignment = Alignment.CenterStart,
@@ -218,4 +219,4 @@ private val SWITCH_THUMB = 20.dp
 
 /** How far the thumb moves: the track's width less the thumb and its padding on both sides. */
 private val SWITCH_TRAVEL = SWITCH_WIDTH - SWITCH_THUMB - Space.xs * 2
-private const val SWITCH_MILLIS = 150
+private val SWITCH_SLIDE = 150.milliseconds

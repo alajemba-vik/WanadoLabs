@@ -30,6 +30,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -67,8 +68,8 @@ internal fun RotateHint(
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(Motion.tween(FADE_MILLIS)),
-        exit = fadeOut(Motion.tween(FADE_MILLIS)),
+        enter = fadeIn(Motion.tween(FADE)),
+        exit = fadeOut(Motion.tween(FADE)),
     ) {
         Row(
             Modifier.clip(CircleShape)
@@ -93,5 +94,5 @@ internal fun RotateHint(
 private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
 private const val SEEN = "seen"
 private val SHOWN_FOR = 6.seconds
-private const val FADE_MILLIS = 200
+private val FADE = 200.milliseconds
 private val ROTATE_GLYPH = 22.dp

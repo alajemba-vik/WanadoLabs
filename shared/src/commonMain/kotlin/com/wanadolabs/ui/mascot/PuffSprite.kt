@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.wanadolabs.ui.components.rememberIllustration
 import com.wanadolabs.ui.theme.Motion
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Puff-Puff's four faces, in reading order in the 2 × 2 sprite sheet. */
 internal enum class PuffPose {
@@ -76,7 +77,7 @@ internal fun PuffSprite(
             scaleY = squash.value
             transformOrigin = TransformOrigin(.5f, .85f)
         },
-        animationSpec = Motion.tween(FACE_FADE_MILLIS),
+        animationSpec = Motion.tween(FACE_FADE),
         label = "Puff face",
     ) { shown ->
         val painter =
@@ -99,4 +100,4 @@ internal fun PuffSprite(
 }
 
 private const val SPRITE_SHEET = "puff-poses.png"
-private const val FACE_FADE_MILLIS = 180
+private val FACE_FADE = 180.milliseconds

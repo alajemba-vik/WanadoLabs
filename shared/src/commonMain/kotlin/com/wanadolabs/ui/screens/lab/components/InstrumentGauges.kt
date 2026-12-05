@@ -38,6 +38,7 @@ import com.wanadolabs.utils.fixed
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 
 /** The colour of each RGB channel's bar. */
@@ -71,7 +72,7 @@ internal fun RgbChannels(
             val fraction by
                 animateFloatAsState(
                     (current / CHANNEL_FULL_MA).toFloat().coerceIn(0f, 1f),
-                    Motion.tween(GAUGE_MILLIS),
+                    Motion.tween(GAUGE_MOVE),
                 )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -114,7 +115,7 @@ internal fun RgbChannels(
  */
 @Composable
 internal fun CurrentRange(current: Double, modifier: Modifier) {
-    val position by animateFloatAsState(currentPosition(current), Motion.tween(GAUGE_MILLIS))
+    val position by animateFloatAsState(currentPosition(current), Motion.tween(GAUGE_MOVE))
     val edges = listOf(0f) + listOf(IN_RANGE_MA, HIGH_MA, OVERLOAD_MA).map(::currentPosition) + 1f
     val colors = listOf(Ink.surfaceLine, Ink.mintDark, Ink.glowDark, Ink.bad)
     BoxWithConstraints(modifier.height(RANGE_MARKER_HEIGHT)) {
@@ -143,7 +144,7 @@ internal fun PcDial(
     modifier: Modifier = Modifier,
 ) {
     fun angleOf(value: Double) = HALF_TURN + HALF_TURN * scale.fraction(value)
-    val needle by animateFloatAsState(angleOf(value), Motion.tween(NEEDLE_MILLIS))
+    val needle by animateFloatAsState(angleOf(value), Motion.tween(NEEDLE_SWING))
     Canvas(modifier.size(width = DIAL_WIDTH, height = DIAL_HEIGHT)) {
         val stroke = 6.dp.toPx()
         val radius = size.width / 2f - stroke / 2f
@@ -181,8 +182,8 @@ internal fun PcDial(
 private const val HALF_TURN = 180f
 /** A quarter of the dial's half turn, between ticks. */
 private const val QUARTER = 45f
-private const val GAUGE_MILLIS = 185
-private const val NEEDLE_MILLIS = 420
+private val GAUGE_MOVE = 185.milliseconds
+private val NEEDLE_SWING = 420.milliseconds
 private const val TRACK_ALPHA = .14f
 private val CHANNEL_NAME = 48.dp
 private val CHANNEL_VALUE = 66.dp

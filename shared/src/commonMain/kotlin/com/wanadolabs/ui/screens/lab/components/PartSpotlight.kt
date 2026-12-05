@@ -48,6 +48,7 @@ import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.spotlight_cutaway
@@ -70,7 +71,7 @@ internal fun BoxWithConstraintsScope.PartSpotlight(
     LaunchedEffect(text.type) {
         cutaway = if (text.cutaway.isEmpty()) null else loadImage(text.cutaway)
     }
-    val shown = rememberEntrance(ENTER_MILLIS)
+    val shown = rememberEntrance(ENTER)
     val beside = session.spotlightBeside
     val benchWidth = maxWidth - rackEnd
     SpotlightDim(session, shown, beside, benchWidth)
@@ -178,7 +179,7 @@ private fun BoxScope.SpotlightDim(
     }
 }
 
-private const val ENTER_MILLIS = 260
+private val ENTER = 260.milliseconds
 /** The lit cut-out around the part: how far it reaches past the part, and its corners. */
 private val CUTOUT_MARGIN = 10.dp
 private val CUTOUT_CORNER = 16.dp

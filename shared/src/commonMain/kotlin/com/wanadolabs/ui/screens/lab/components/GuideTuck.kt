@@ -82,9 +82,9 @@ internal class TuckMotion(tucked: Boolean) {
 
     private companion object {
         val GULP_DELAY = 230.milliseconds
-        const val GULP_IN = 110
-        const val TUCK = 340
-        const val WIND_UP = 120
+        val GULP_IN = 110.milliseconds
+        val TUCK = 340.milliseconds
+        val WIND_UP = 120.milliseconds
     }
 }
 

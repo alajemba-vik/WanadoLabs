@@ -19,6 +19,7 @@ import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.tile_state_collapsed
@@ -52,9 +53,9 @@ fun ExpandableHeader(
         horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         content()
-        val turn by animateFloatAsState(if (expanded) 180f else 0f, Motion.tween(TURN_MILLIS))
+        val turn by animateFloatAsState(if (expanded) 180f else 0f, Motion.tween(TURN))
         GlyphIcon(Glyph.ChevronDown, Dim.icon, Ink.brand, rotation = turn)
     }
 }
 
-private const val TURN_MILLIS = 200
+private val TURN = 200.milliseconds
