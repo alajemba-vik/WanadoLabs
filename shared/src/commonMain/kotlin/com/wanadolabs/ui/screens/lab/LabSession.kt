@@ -206,9 +206,15 @@ class LabSession(
             refitDetail(snap = true)
             lastFocusKey = "${runner.stepIndex}/${runner.completed}"
         } else if (entryOverview) {
-            camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad, snap = true)
+            camera.fit(overviewRect(), viewW, viewH, pad, snap = true)
             lastFocusKey = "overview"
         } else refocus(snap = true)
+    }
+
+    /** The whole lab at a glance, with its circuit diagram when it has one. */
+    private fun overviewRect(): RectMm {
+        val r = lab.overview ?: renderer.workspaceBounds
+        return if (lab.card != null) r.union(renderer.cardRect) else r
     }
 
     private fun focusRect(): RectMm {
@@ -216,10 +222,16 @@ class LabSession(
             runner.completed -> lab.overview
             else -> runner.currentStep?.focus ?: lab.overview
         } ?: renderer.workspaceBounds
+        // A question about the circuit diagram needs the diagram in view.
+        val withCard = if (lab.card != null && runner.currentStep?.kind == "pick") r.union(renderer.cardRect) else r
         // Keep what must stay readable (the meter's display) inside the frame.
-        val keep = renderer.keepInView(runner.scene) ?: return r
-        val x0 = minOf(r.x, keep.x); val y0 = minOf(r.y, keep.y)
-        return RectMm(x0, y0, maxOf(r.x + r.w, keep.x + keep.w) - x0, maxOf(r.y + r.h, keep.y + keep.h) - y0)
+        val keep = renderer.keepInView(runner.scene) ?: return withCard
+        return withCard.union(keep)
+    }
+
+    private fun RectMm.union(o: RectMm): RectMm {
+        val x0 = minOf(x, o.x); val y0 = minOf(y, o.y)
+        return RectMm(x0, y0, maxOf(x + w, o.x + o.w) - x0, maxOf(y + h, o.y + o.h) - y0)
     }
 
     /**
@@ -244,7 +256,7 @@ class LabSession(
         detailOpen = false
         spotlightPart = null
         entryOverview = true
-        if (viewW > 0f) camera.fit(lab.overview ?: renderer.workspaceBounds, viewW, viewH, pad, snap = Motion.reduced)
+        if (viewW > 0f) camera.fit(overviewRect(), viewW, viewH, pad, snap = Motion.reduced)
         lastFocusKey = "overview"
     }
 
