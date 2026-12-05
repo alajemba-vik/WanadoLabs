@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Every word the app shows, in one place. Keys are grouped by where they appear: shared actions
+  first, then each screen. Lab content (steps, hints, part descriptions) comes from the lab packs.
+-->
+<resources>
+    <!-- Shared actions -->
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_keep_building">Keep building</string>
+    <string name="action_restart">Restart</string>
+    <string name="action_leave">Leave</string>
+
+    <!-- Preferences shared by Settings and the lab -->
+    <string name="pref_label_components">Label components</string>
+
+    <!-- Lab: options and confirmations -->
+    <string name="lab_options_title">Lab options</string>
+    <string name="lab_options_display">Display</string>
+    <string name="lab_options_focus_mode">Focus mode</string>
+    <string name="lab_options_arrange">Arrange workspace</string>
+    <string name="lab_options_reset_layout">Reset workspace layout</string>
+    <string name="lab_options_camera">Camera</string>
+    <string name="lab_options_this_lab">This lab</string>
+    <string name="lab_restart">Restart lab</string>
+    <string name="lab_restart_title">Restart this lab?</string>
+    <string name="lab_restart_body">The bench resets to the first step. Any stars you already earned are kept.</string>
+    <string name="lab_leave_title">Leave this lab?</string>
+    <string name="lab_leave_body">Your current build on the bench will be lost. Any stars you already earned are kept.</string>
+    <string name="camera_zoom_in">Zoom in</string>
+    <string name="camera_zoom_out">Zoom out</string>
+    <string name="camera_fit_bench">Fit bench</string>
+    <string name="camera_current_step">Current step</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_group_guidance">Guidance</string>
+    <string name="settings_puff">Show Puff-Puff</string>
+    <string name="settings_puff_detail">Your lab guide explains each step.</string>
+    <string name="settings_walkthroughs">Introduce new controls</string>
+    <string name="settings_walkthroughs_detail">Puff-Puff shows a control the first time it appears.</string>
+    <string name="settings_group_bench">Lab bench</string>
+    <string name="settings_label_components_detail">Names like “LED” or “Resistor” on the bench.</string>
+    <string name="settings_haptics">Haptic feedback</string>
+    <string name="settings_haptics_detail">Feel connections and dial clicks.</string>
+    <string name="settings_group_accessibility">Accessibility</string>
+    <string name="settings_reduce_motion">Reduce motion</string>
+    <string name="settings_reduce_motion_detail">Still illustrations and simpler transitions.</string>
+    <string name="settings_group_account">Account</string>
+    <string name="settings_signed_in">Signed in</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_about_title">About WanadoLabs</string>
+    <string name="settings_about_body">A pocket workshop for learning electronics and PC building by doing: real parts, real mistakes, nothing to buy or break.</string>
+    <string name="settings_built_with">Built once with Kotlin Multiplatform and Compose Multiplatform. The same app runs on Android, iOS and the web.</string>
+</resources>

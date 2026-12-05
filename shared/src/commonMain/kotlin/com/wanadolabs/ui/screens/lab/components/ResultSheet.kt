@@ -36,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.components.DIALOG_WIDTH_EXPANDED
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.StarRow
@@ -71,7 +72,7 @@ internal fun ResultSheet(
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val still = Motion.reduced
-    val amount by animateFloatAsState(if (shown || still) 1f else 0f, tween(if (still) 0 else 215))
+    val amount by animateFloatAsState(if (shown || still) 1f else 0f, Motion.tween(215))
     val expanded = LocalExpanded.current
     // The finished build stays in view behind a light veil: the lit LED or the booted PC is the
     // reward, so
@@ -97,7 +98,7 @@ internal fun ResultSheet(
                     max =
                         when {
                             sideways -> 760.dp
-                            expanded -> PANEL_WIDTH_EXPANDED
+                            expanded -> DIALOG_WIDTH_EXPANDED
                             else -> 470.dp
                         }
                 )
@@ -155,7 +156,7 @@ internal fun ResultSheet(
             val xp by
                 animateIntAsState(
                     if (shown || still) ui.stars * 10 else 0,
-                    tween(if (still) 0 else 420),
+                    Motion.tween(420),
                 )
             Row(
                 verticalAlignment = Alignment.CenterVertically,

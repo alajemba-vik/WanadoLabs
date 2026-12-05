@@ -8,12 +8,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.components.DialogActions
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.screens.lab.CoachPrompt
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.action_skip
 
 @Composable
 internal fun CoachOverlay(
@@ -22,7 +27,7 @@ internal fun CoachOverlay(
     advance: () -> Unit,
     skip: () -> Unit,
 ) {
-    LabPanel(prompt.title, close = skip) {
+    WorkshopDialog(prompt.title, onClose = skip) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.md),
@@ -34,7 +39,7 @@ internal fun CoachOverlay(
         DialogActions(
             prompt.action,
             advance,
-            secondary = if (hasMore) "Skip" else null,
+            secondary = if (hasMore) stringResource(Res.string.action_skip) else null,
             onSecondary = skip,
         )
     }

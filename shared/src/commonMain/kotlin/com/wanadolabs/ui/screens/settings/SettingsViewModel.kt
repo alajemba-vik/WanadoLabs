@@ -48,29 +48,28 @@ class SettingsViewModel(
         }
     }
 
-    fun togglePuffPuff() {
-        progress.puffPuffOn = !progress.puffPuffOn
-        _uiState.update { it.copy(puffPuffOn = progress.puffPuffOn) }
-    }
+    fun togglePuffPuff() = change { progress.puffPuffOn = !progress.puffPuffOn }
 
-    fun toggleWalkthroughs() {
-        progress.walkthroughsOn = !progress.walkthroughsOn
-        _uiState.update { it.copy(walkthroughsOn = progress.walkthroughsOn) }
-    }
+    fun toggleWalkthroughs() = change { progress.walkthroughsOn = !progress.walkthroughsOn }
 
-    fun toggleHaptics() {
-        progress.hapticsOn = !progress.hapticsOn
-        _uiState.update { it.copy(hapticsOn = progress.hapticsOn) }
-    }
+    fun toggleHaptics() = change { progress.hapticsOn = !progress.hapticsOn }
 
-    fun toggleNames() {
-        progress.namesOn = !progress.namesOn
-        _uiState.update { it.copy(namesOn = progress.namesOn) }
-    }
+    fun toggleNames() = change { progress.namesOn = !progress.namesOn }
 
-    fun toggleReduceMotion() {
-        Motion.reduce(!Motion.reduced)
-        _uiState.update { it.copy(reduceMotion = Motion.reduced) }
+    fun toggleReduceMotion() = change { Motion.reduce(!Motion.reduced) }
+
+    /** Applies one preference change, then publishes every preference from where it is stored. */
+    private fun change(apply: () -> Unit) {
+        apply()
+        _uiState.update {
+            it.copy(
+                puffPuffOn = progress.puffPuffOn,
+                walkthroughsOn = progress.walkthroughsOn,
+                hapticsOn = progress.hapticsOn,
+                namesOn = progress.namesOn,
+                reduceMotion = Motion.reduced,
+            )
+        }
     }
 
     /** Signs out and forgets the device copy of the person's labs. */

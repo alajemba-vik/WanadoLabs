@@ -42,6 +42,9 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.action_back
 
 /**
  * True on a phone held upright (narrower than 600dp). On compact screens buttons fill the width of
@@ -74,6 +77,9 @@ val EXPANDED_WIDTH = 1024.dp
 
 /** Width of a page's main column on a wide screen. */
 val DEFAULT_PAGE_WIDTH = 1040.dp
+
+/** A single column of forms or settings: narrower than [DEFAULT_PAGE_WIDTH], easy to scan. */
+val FORM_PAGE_WIDTH = 680.dp
 
 /** Width of the right-hand rail on wide pages. */
 private val ASIDE_WIDTH = 340.dp
@@ -182,16 +188,15 @@ fun WorkshopHeader(title: String, onBack: () -> Unit, trailing: @Composable () -
         horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         // With the sidebar on screen, every destination is one click away, so pages skip the back
-        // button
-        // and show their title large, like a desktop app.
+        // button and show their title large, like a desktop app.
         val wide = LocalExpanded.current
         if (!wide)
             CircleButton(
-                "Back",
+                stringResource(Res.string.action_back),
                 Glyph.Back,
                 onBack,
-                modifier = Modifier.border(Border.hairline, Ink.line, CircleShape),
-                fill = Ink.paper2,
+                fill = Ink.surfaceMuted,
+                outlined = true,
             )
         Txt(title, if (wide) Type.displayLg else Type.title, modifier = Modifier.weight(1f))
         trailing()
@@ -242,7 +247,7 @@ fun WorkshopCard(
         modifier
             .clip(shape)
             .then(if (brush == null) Modifier.background(tint) else Modifier.background(brush))
-            .border(Border.hairline, Ink.line.copy(alpha = .72f), shape),
+            .border(Border.hairline, Ink.cardLine, shape),
         content = content,
     )
 }
@@ -253,7 +258,7 @@ fun BenchProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Row(Modifier.fillMaxWidth()) {
             Txt("$done of $total labs complete", Type.caption, Ink.ink2, Modifier.weight(1f))
-            Txt("${(fraction * 100).toInt()}%", Type.caption, Ink.forest)
+            Txt("${(fraction * 100).toInt()}%", Type.caption, Ink.brand)
         }
         WorkshopProgress(fraction, Modifier.fillMaxWidth())
     }
@@ -274,7 +279,7 @@ fun WorkshopAction(
 fun WorkshopSwitch(checked: Boolean) {
     val duration = if (Motion.reduced) 0 else 150
     val thumb by animateDpAsState(if (checked) 18.dp else 0.dp, tween(duration))
-    val track by animateColorAsState(if (checked) Ink.forest else Ink.line, tween(duration))
+    val track by animateColorAsState(if (checked) Ink.brand else Ink.line, tween(duration))
     Box(
         Modifier.size(46.dp, 28.dp).clip(CircleShape).background(track),
         contentAlignment = Alignment.CenterStart,
