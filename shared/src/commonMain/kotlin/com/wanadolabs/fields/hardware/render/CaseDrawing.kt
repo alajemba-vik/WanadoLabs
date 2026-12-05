@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.fields.hardware.PcPart
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.metalBrush
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
@@ -62,7 +63,7 @@ internal fun DrawScope.drawCase(mm: Mm, ctx: RenderCtx) {
             3f,
         )
         val frontPanel = Case.at(Case.CASE_FP)
-        text(ctx, "FRONT", p(frontPanel.x, 80.0), 2.4f * s, SILK.copy(alpha = 0.5f))
+        benchText(ctx, "FRONT", p(frontPanel.x, 80.0), 2.4f * s, SILK.copy(alpha = 0.5f))
         drawCircle(PLUG, 1.4f * s, p(frontPanel.x, frontPanel.y))
         // Rubber grommets where cables pass behind the motherboard tray.
         for (y in listOf(30.0, 70.0, 110.0)) {
@@ -83,6 +84,6 @@ internal fun DrawScope.drawCase(mm: Mm, ctx: RenderCtx) {
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * s, 1.5f * s)),
                 ),
         )
-        text(ctx, "PSU BAY", p(bay.x, bay.y + 6.0), 2.4f * s, SILK.copy(alpha = 0.35f))
+        benchText(ctx, "PSU BAY", p(bay.x, bay.y + 6.0), 2.4f * s, SILK.copy(alpha = 0.35f))
     }
 }

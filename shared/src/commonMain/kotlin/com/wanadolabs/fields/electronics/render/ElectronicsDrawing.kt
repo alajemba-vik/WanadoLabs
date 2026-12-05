@@ -9,16 +9,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
+import com.wanadolabs.ui.bench.METAL_DARK
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.tint
 import com.wanadolabs.ui.bench.tube
-import com.wanadolabs.ui.theme.Fonts
 import kotlin.math.max
 import kotlin.math.min
 
@@ -120,33 +117,6 @@ internal fun DrawScope.leg(from: Offset, to: Offset, s: Float) =
         },
         s,
     )
-
-/** Text printed on the bench, centred on [center]. Too small to read ([px] under 5) is skipped. */
-internal fun DrawScope.label(
-    ctx: RenderCtx,
-    text: String,
-    center: Offset,
-    px: Float,
-    color: Color,
-    weight: FontWeight = FontWeight.Bold,
-    mono: Boolean = false,
-) {
-    if (px < 5f || text.isEmpty()) return
-    val layout =
-        ctx.measurer.measure(
-            text,
-            TextStyle(
-                color = color,
-                fontSize = px.toSp(),
-                fontWeight = weight,
-                fontFamily = if (mono) Fonts.readout else Fonts.body,
-            ),
-        )
-    drawText(
-        layout,
-        topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f),
-    )
-}
 
 internal fun mid(from: Offset, to: Offset) = (from + to) / 2f
 

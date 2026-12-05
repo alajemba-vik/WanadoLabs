@@ -10,7 +10,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.fields.hardware.DebugLight
 import com.wanadolabs.fields.hardware.PcFacts
+import com.wanadolabs.ui.bench.METAL_DARK
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.metalBrush
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
@@ -149,7 +151,7 @@ internal fun DrawScope.drawCpuSocket(mm: Mm, ctx: RenderCtx) {
             drawCircle(Color.Black.copy(alpha = .5f), 1.15f * s, p(x + dx, y + dy))
             drawCircle(METAL, 0.8f * s, p(x + dx, y + dy))
         }
-        text(ctx, "CPU", p(x, y + 14.6), 2.2f * s, SILK)
+        benchText(ctx, "CPU", p(x, y + 14.6), 2.2f * s, SILK)
     }
 }
 
@@ -181,7 +183,7 @@ internal fun DrawScope.drawMemorySlots(mm: Mm, ctx: RenderCtx) {
                 metalBrush(p(x - 1.6, y), p(x + 1.6, y + 1.6), Color(0xFFE4E6E8)),
                 0.4f,
             )
-            text(ctx, name, p(x, 55.0), 2.0f * s, SILK)
+            benchText(ctx, name, p(x, 55.0), 2.0f * s, SILK)
         }
     }
 }
@@ -196,7 +198,7 @@ internal fun DrawScope.drawPowerHeaders(mm: Mm, ctx: RenderCtx) {
             drawRect(Color.Black, p(atx.x + dx - .55, y - .5), sz(1.1, 1.0))
             drawCircle(GOLD.copy(alpha = .5f), .22f * s, p(atx.x + dx, y))
         }
-        text(ctx, "24-PIN", p(atx.x - 5, atx.y - 12), 2.0f * s, SILK)
+        benchText(ctx, "24-PIN", p(atx.x - 5, atx.y - 12), 2.0f * s, SILK)
         val eps = Case.at(Case.MB_EPS)
         box(eps.x - 4.5, eps.y - 2, eps.x + 4.5, eps.y + 2, SLOT, 0.6f)
         for (i in 0 until 4) for (j in 0 until 2) drawRect(
@@ -204,10 +206,10 @@ internal fun DrawScope.drawPowerHeaders(mm: Mm, ctx: RenderCtx) {
             p(eps.x - 3.6 + i * 2.0, eps.y - 1.4 + j * 1.8),
             sz(1.2, 1.1),
         )
-        text(ctx, "CPU 8-PIN", p(eps.x, eps.y + 4.6), 2.0f * s, SILK)
+        benchText(ctx, "CPU 8-PIN", p(eps.x, eps.y + 4.6), 2.0f * s, SILK)
         val fan = Case.at(Case.CPU_FAN)
         box(fan.x - 2.5, fan.y - 1, fan.x + 2.5, fan.y + 1, Color(0xFFEDEBE6), 0.4f)
-        text(ctx, "CPU_FAN", p(fan.x, fan.y + 3.4), 1.8f * s, SILK)
+        benchText(ctx, "CPU_FAN", p(fan.x, fan.y + 3.4), 1.8f * s, SILK)
     }
 }
 
@@ -241,7 +243,7 @@ internal fun DrawScope.drawDebugLights(mm: Mm, ctx: RenderCtx) {
                 sz(1.4, .5),
                 CornerRadius(.2f * s),
             )
-            text(ctx, name, p(89.5, y), 1.8f * s, if (on) CREAM else SILK.copy(alpha = 0.75f))
+            benchText(ctx, name, p(89.5, y), 1.8f * s, if (on) CREAM else SILK.copy(alpha = 0.75f))
         }
     }
 }
@@ -254,7 +256,7 @@ internal fun DrawScope.drawExpansion(mm: Mm, ctx: RenderCtx) {
         // The standoff the SSD's screw notch sits on.
         drawCircle(Color(0xFFB8A46A), 1.1f * s, p(m2.x + 12, m2.y))
         drawCircle(METAL, 0.7f * s, p(m2.x + 12, m2.y))
-        text(ctx, "M.2", p(m2.x, m2.y + 4.6), 2.0f * s, SILK)
+        benchText(ctx, "M.2", p(m2.x, m2.y + 4.6), 2.0f * s, SILK)
         for ((socket, label) in listOf(Case.PCIE1 to "PCIe x16", Case.PCIE2 to "PCIe x4")) {
             val (x, y) = Case.at(socket)
             if (socket == Case.PCIE1)
@@ -280,7 +282,7 @@ internal fun DrawScope.drawExpansion(mm: Mm, ctx: RenderCtx) {
             )
             drawLine(Color.Black, p(x - 32, y), p(x + 32, y), .5f * s)
             box(x + 33.5, y - 1.8, x + 36, y + 1.8, SLOT_ALT, 0.4f)
-            text(ctx, label, p(x, y + 5.4), 2.2f * s, SILK)
+            benchText(ctx, label, p(x, y + 5.4), 2.2f * s, SILK)
         }
 
         val hdmi = Case.at(Case.MB_HDMI)
@@ -294,10 +296,10 @@ internal fun DrawScope.drawExpansion(mm: Mm, ctx: RenderCtx) {
             .5f,
         )
         box(hdmi.x - 2.1, hdmi.y - .9, hdmi.x + 1.5, hdmi.y + .9, PLUG, .3f)
-        text(ctx, "HDMI", p(hdmi.x + 6, hdmi.y + 4.6), 1.8f * s, SILK)
+        benchText(ctx, "HDMI", p(hdmi.x + 6, hdmi.y + 4.6), 1.8f * s, SILK)
         val panel = Case.at(Case.F_PANEL)
         box(panel.x - 3.5, panel.y - 1.5, panel.x + 3.5, panel.y + 1.5, SLOT, 0.4f)
         for (i in 0 until 5) drawCircle(GOLD, 0.35f * s, p(panel.x - 2.4 + i * 1.2, panel.y))
-        text(ctx, "F_PANEL", p(panel.x, panel.y - 4.4), 1.8f * s, SILK)
+        benchText(ctx, "F_PANEL", p(panel.x, panel.y - 4.4), 1.8f * s, SILK)
     }
 }

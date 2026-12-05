@@ -13,6 +13,7 @@ import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.strings
 import com.wanadolabs.fields.electronics.ElectronicsPart as Type
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.theme.Ink
 import kotlin.math.max
 import kotlin.math.min
@@ -65,7 +66,7 @@ internal fun DrawScope.drawReferenceCard(
     drawRoundRect(Ink.paper, rect.topLeft, rect.size, CornerRadius(rect.width * 0.05f))
     val u = rect.width / 40f // the card is 40 units wide
     if (card["type"].str() == CARD_COLOR_CODE) {
-        label(
+        benchText(
             ctx,
             "COLOUR CODE",
             Offset(rect.center.x, rect.top + 3.5f * u),
@@ -84,15 +85,15 @@ internal fun DrawScope.drawReferenceCard(
                     CornerRadius(u),
                     style = Stroke(0.3f * u),
                 )
-            label(ctx, i.toString(), Offset(x + 10.5f * u, y + 2.5f * u), 4f * u, Ink.ink)
+            benchText(ctx, i.toString(), Offset(x + 10.5f * u, y + 2.5f * u), 4f * u, Ink.ink)
         }
         return
     }
-    label(ctx, "CIRCUIT", Offset(rect.center.x, rect.top + 3.5f * u), 2.6f * u, Ink.muted)
+    benchText(ctx, "CIRCUIT", Offset(rect.center.x, rect.top + 3.5f * u), 2.6f * u, Ink.muted)
     for ((id, cell) in cells(card, rect)) {
         val symbol = id.removePrefix(SYMBOL_PREFIX)
         drawSymbol(symbol, cell, ringed = id == highlight)
-        label(
+        benchText(
             ctx,
             symbol.uppercase(),
             Offset(cell.center.x, cell.bottom - 2.2f * min(cell.width, cell.height) / 16f),

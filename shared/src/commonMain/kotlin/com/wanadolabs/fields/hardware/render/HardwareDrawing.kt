@@ -7,9 +7,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.fields.hardware.Case
@@ -21,7 +18,6 @@ import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
 import com.wanadolabs.ui.bench.tint
-import com.wanadolabs.ui.theme.Fonts
 
 /*
  * Drawing helpers shared by every PC part: millimetre drawing, rectangles, raised blocks, printed
@@ -99,33 +95,6 @@ internal fun DrawScope.block(
         Size(w - .4f * s, h - .4f * s),
         CornerRadius(r),
         style = Stroke(.25f * s),
-    )
-}
-
-/** Text printed on the board or a part, centred on [c]. Too small to read is skipped. */
-internal fun DrawScope.text(
-    ctx: RenderCtx,
-    t: String,
-    c: Offset,
-    px: Float,
-    color: Color,
-    weight: FontWeight = FontWeight.Bold,
-    mono: Boolean = false,
-) {
-    if (px < 5f || t.isEmpty()) return
-    val layout =
-        ctx.measurer.measure(
-            t,
-            TextStyle(
-                color = color,
-                fontSize = px.toSp(),
-                fontWeight = weight,
-                fontFamily = if (mono) Fonts.mono else Fonts.body,
-            ),
-        )
-    drawText(
-        layout,
-        topLeft = Offset(c.x - layout.size.width / 2f, c.y - layout.size.height / 2f),
     )
 }
 

@@ -18,6 +18,7 @@ import com.wanadolabs.fields.electronics.LedColor
 import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.Pin
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadowOval
 import com.wanadolabs.ui.bench.tint
@@ -84,7 +85,7 @@ internal fun DrawScope.drawLed(
 
     // A small + beside the long leg once the bench is large enough to read it.
     if (!inTray && s > 3.2f)
-        label(ctx, "+", Offset(knee.x - side * 1.3f * s, knee.y), 2.2f * s, RAIL_RED)
+        benchText(ctx, "+", Offset(knee.x - side * 1.3f * s, knee.y), 2.2f * s, RAIL_RED)
 }
 
 /**

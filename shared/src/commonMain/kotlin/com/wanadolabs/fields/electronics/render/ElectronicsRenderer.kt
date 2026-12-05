@@ -25,6 +25,7 @@ import com.wanadolabs.fields.electronics.sim.Nets
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.utils.ohmsLabel
 import kotlin.math.max
@@ -174,7 +175,7 @@ object ElectronicsRenderer : FieldRenderer {
         )
         drawCircle(Ink.paper, radius * 1.25f, center)
         drawCircle(mix(channels[0], channels[1] * 0.9f, channels[2]), radius, center)
-        label(ctx, "TARGET", center + Offset(0f, radius * 1.9f), radius * 0.55f, Ink.paper)
+        benchText(ctx, "TARGET", center + Offset(0f, radius * 1.9f), radius * 0.55f, Ink.paper)
     }
 
     // ---------------------------------------------------------------- layout

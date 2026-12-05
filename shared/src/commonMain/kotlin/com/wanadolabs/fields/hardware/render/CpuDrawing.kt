@@ -10,7 +10,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import com.wanadolabs.fields.hardware.Case
+import com.wanadolabs.ui.bench.METAL_DARK
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.metalBrush
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
@@ -47,7 +49,7 @@ internal fun DrawScope.drawCpu(c: Offset, s: Float, rot: Boolean, ctx: RenderCtx
         CornerRadius(1.2f * s),
         style = Stroke(.25f * s),
     )
-    text(ctx, "CPU", c, 3.0f * s, METAL_DARK.shade(.25f))
+    benchText(ctx, "CPU", c, 3.0f * s, METAL_DARK.shade(.25f))
     val corner = if (rot) c + Offset(8.6f * s, 8.6f * s) else c + Offset(-8.6f * s, -8.6f * s)
     val d = if (rot) -1f else 1f
     drawPath(

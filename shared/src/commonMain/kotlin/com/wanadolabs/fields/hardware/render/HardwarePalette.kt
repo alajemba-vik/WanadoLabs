@@ -22,8 +22,6 @@ internal val SLOT_ALT = Color(0xFF8C9298) // the colour-coded memory slots to fi
 
 internal val METAL = Color(0xFFC9CED6)
 
-internal val METAL_DARK = Color(0xFF8D949E)
-
 internal val GOLD = Color(0xFFE2B23F)
 
 internal val SHROUD = Color(0xFF23262A)

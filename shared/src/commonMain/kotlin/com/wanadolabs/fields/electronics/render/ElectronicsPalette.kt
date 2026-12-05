@@ -42,8 +42,6 @@ internal val METER_PRINT_YELLOW = Color(0xFFF5C518) // ranges and the selector p
 
 internal val METAL = Color(0xFFC3C8D0)
 
-internal val METAL_DARK = Color(0xFF8D949E)
-
 internal val BODY = Color(0xFF22262D)
 
 /** Wire insulation, by its colour name. */

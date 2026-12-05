@@ -12,6 +12,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.wanadolabs.ui.theme.Fonts
 
 /**
  * Shared shading for everything on the bench. There is one light, above and to the upper left, so
@@ -27,6 +32,42 @@ object Light {
 
 /** Bare steel, the default metal. */
 private val Steel = Color(0xFFC9CDD3)
+
+/** Steel in shade: screw heads, unlit contacts, marks printed on metal. Every field uses it. */
+val METAL_DARK = Color(0xFF8D949E)
+
+/** Text below this size, in pixels, is too small to read and is not drawn. */
+private const val SMALLEST_TEXT_PX = 5f
+
+/**
+ * Text printed on the bench or a part, centred on [center], [px] pixels tall in [family]. Too small
+ * to read is skipped.
+ */
+fun DrawScope.benchText(
+    ctx: RenderCtx,
+    text: String,
+    center: Offset,
+    px: Float,
+    color: Color,
+    weight: FontWeight = FontWeight.Bold,
+    family: FontFamily = Fonts.body,
+) {
+    if (px < SMALLEST_TEXT_PX || text.isEmpty()) return
+    val layout =
+        ctx.measurer.measure(
+            text,
+            TextStyle(
+                color = color,
+                fontSize = px.toSp(),
+                fontWeight = weight,
+                fontFamily = family,
+            ),
+        )
+    drawText(
+        layout,
+        topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f),
+    )
+}
 
 /** The colour darkened towards black by [amount] (0 = unchanged, 1 = black). */
 fun Color.shade(amount: Float): Color =

@@ -18,6 +18,7 @@ import com.wanadolabs.fields.electronics.Pin
 import com.wanadolabs.fields.electronics.WireColor
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.metalBrush
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
@@ -123,12 +124,12 @@ private fun DrawScope.drawMeterJacks(cam: Camera, s: Float, ctx: RenderCtx) {
             Triple(Cal.METER_SOCKET_RED, "VΩ", true),
         )) {
         val c = cam.toPx(jack)
-        label(ctx, name, cam.toPx(jack.x, jack.y - 7.5), 3.4f * s, Color.White, FontWeight.Bold)
+        benchText(ctx, name, cam.toPx(jack.x, jack.y - 7.5), 3.4f * s, Color.White, FontWeight.Bold)
         drawCircle(if (red) Color(0xFFB8322A) else Color(0xFF3A3D3B), 4.0f * s, c)
         drawCircle(Color(0xFF070808), 2.7f * s, c)
         drawCircle(metalBrush(c - Offset(s, s), c + Offset(s, s)), 1.0f * s, c)
         if (jack == Cal.METER_SOCKET_10A || jack == Cal.METER_SOCKET_MA)
-            label(
+            benchText(
                 ctx,
                 "FUSED",
                 cam.toPx(jack.x, jack.y + 6.4),

@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
 import com.wanadolabs.ui.bench.tint
@@ -90,7 +91,7 @@ internal fun DrawScope.drawBoard(cam: Camera, ctx: RenderCtx, s: Float) {
     // The printing is too small to read until the bench is zoomed in.
     if (s > 3.2f) {
         fun print(text: String, x: Double, y: Double) =
-            label(ctx, text, cam.toPx(x, y), 1.7f * s, PRINT, FontWeight.Medium)
+            benchText(ctx, text, cam.toPx(x, y), 1.7f * s, PRINT, FontWeight.Medium)
         for (col in listOf(1, 5, 10, 15, 20, 25, 30)) {
             print(col.toString(), Breadboard.colX(col), 10.9)
             print(col.toString(), Breadboard.colX(col), 44.1)
@@ -102,7 +103,7 @@ internal fun DrawScope.drawBoard(cam: Camera, ctx: RenderCtx, s: Float) {
         }
         for (rail in Breadboard.RAILS) {
             val plus = rail.endsWith("+")
-            label(
+            benchText(
                 ctx,
                 if (plus) "+" else "−",
                 cam.toPx(1.9, Breadboard.ROW_Y.getValue(rail)),

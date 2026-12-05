@@ -13,10 +13,13 @@ import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.fields.hardware.PcFacts
 import com.wanadolabs.fields.hardware.PcKey
 import com.wanadolabs.fields.hardware.PcSim
+import com.wanadolabs.ui.bench.METAL_DARK
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.metalBrush
 import com.wanadolabs.ui.bench.softShadow
 import com.wanadolabs.ui.bench.softShadowOval
+import com.wanadolabs.ui.theme.Fonts
 import kotlin.math.roundToInt
 
 /*
@@ -70,7 +73,7 @@ internal fun DrawScope.drawPsu(part: Part, c: Offset, s: Float, ctx: RenderCtx) 
         Size(16f * s, 8f * s),
         CornerRadius(.8f * s),
     )
-    text(
+    benchText(
         ctx,
         "${(part.numbers[PcKey.WATTS] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W",
         c + Offset(10f * s, 4f * s),
@@ -91,7 +94,7 @@ internal fun DrawScope.drawPsu(part: Part, c: Offset, s: Float, ctx: RenderCtx) 
         Size(4f * s, 3.6f * s),
         CornerRadius(.8f * s),
     )
-    text(ctx, if (on) "I" else "O", rocker, 2.4f * s, CREAM)
+    benchText(ctx, if (on) "I" else "O", rocker, 2.4f * s, CREAM)
 }
 
 /** The monitor on its stand, showing what the PC sends it: nothing, a message or the desktop. */
@@ -142,16 +145,16 @@ internal fun DrawScope.drawMonitor(c: Offset, s: Float, ctx: RenderCtx) {
             rect(inner + Offset(0f, 10.5f * s), 38f * s, 3f * s, Color(0xFF0B4E4B))
             val fps = (ctx.facts["pc.fps"] as? Double) ?: 0.0
             if (fps > 0)
-                text(
+                benchText(
                     ctx,
                     "${fps.roundToInt()} FPS",
                     inner + Offset(11f * s, -8.5f * s),
                     2.6f * s,
                     GOLD,
-                    mono = true,
+                    family = Fonts.mono,
                 )
         }
-        else -> text(ctx, screen, inner, 2.6f * s, CREAM, mono = true)
+        else -> benchText(ctx, screen, inner, 2.6f * s, CREAM, family = Fonts.mono)
     }
     // Glass: a faint diagonal reflection.
     drawRect(
@@ -201,5 +204,5 @@ internal fun DrawScope.drawPower(c: Offset, s: Float, on: Boolean, ctx: RenderCt
         0.6f * s,
         StrokeCap.Round,
     )
-    text(ctx, "POWER", c + Offset(0f, 7f * s), 2.0f * s, SILK)
+    benchText(ctx, "POWER", c + Offset(0f, 7f * s), 2.0f * s, SILK)
 }

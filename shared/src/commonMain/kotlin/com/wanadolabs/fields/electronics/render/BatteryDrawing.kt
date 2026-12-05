@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.metalBrush
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
@@ -121,21 +122,21 @@ internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
         minus,
     )
     // Polarity printed under each terminal, as real batteries carry it.
-    label(
+    benchText(
         ctx,
         "+",
         cam.toPx(Breadboard.BAT_PLUS.x, Breadboard.BAT_Y + 8.4),
         3.4f * s,
         Ink.paper.copy(alpha = .9f),
     )
-    label(
+    benchText(
         ctx,
         "−",
         cam.toPx(Breadboard.BAT_MINUS.x, Breadboard.BAT_Y + 8.4),
         3.4f * s,
         Ink.paper.copy(alpha = .9f),
     )
-    label(
+    benchText(
         ctx,
         "9V",
         Offset(tl.x + w / 2, bandTop + bandH * .42f),
@@ -143,7 +144,7 @@ internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
         BATTERY,
         FontWeight.ExtraBold,
     )
-    label(
+    benchText(
         ctx,
         "ALKALINE",
         Offset(tl.x + w / 2, bandTop + bandH * .78f),

@@ -13,6 +13,7 @@ import com.wanadolabs.fields.hardware.PcKey
 import com.wanadolabs.fields.hardware.PcPart
 import com.wanadolabs.fields.hardware.PcSim
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.metalBrush
 
 /*
@@ -98,7 +99,7 @@ internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, c
     }
     // Its own power socket on the top edge, near the end.
     rect(c + socketOffset(Case.GPU1_PWR, body, s), 5f * s, 2.6f * s, PLUG, 0.4f * s)
-    text(ctx, part.texts[PcKey.NAME] ?: "", c + Offset(36f * s, 4.5f * s), 2.0f * s, SILK)
+    benchText(ctx, part.texts[PcKey.NAME] ?: "", c + Offset(36f * s, 4.5f * s), 2.0f * s, SILK)
 }
 
 /**
@@ -124,7 +125,7 @@ internal fun DrawScope.drawSsd(c: Offset, s: Float, ctx: RenderCtx) {
         Size(12.2f * s, 4.8f * s),
         CornerRadius(.5f * s),
     )
-    text(ctx, "SSD", c + Offset(3.5f * s, 0f), 2.4f * s, SHROUD)
+    benchText(ctx, "SSD", c + Offset(3.5f * s, 0f), 2.4f * s, SHROUD)
     drawCircle(Color.Black.copy(alpha = .6f), .8f * s, c + Offset(11f * s, 0f))
 }
 

@@ -15,6 +15,7 @@ import com.wanadolabs.fields.hardware.PcPart
 import com.wanadolabs.fields.hardware.PcPin
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
+import com.wanadolabs.ui.bench.METAL_DARK
 import com.wanadolabs.ui.bench.RackStyle
 import com.wanadolabs.ui.bench.RenderCtx
 import kotlin.math.max

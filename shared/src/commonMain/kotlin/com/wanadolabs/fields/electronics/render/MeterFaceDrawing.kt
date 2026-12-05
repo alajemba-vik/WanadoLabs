@@ -15,8 +15,10 @@ import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.MeterText
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.tint
+import com.wanadolabs.ui.theme.Fonts
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -66,7 +68,7 @@ internal fun DrawScope.drawMeterDisplay(
         Size(lcdSize.width - 2 * s, lcdSize.height * .28f),
     )
     if (mode != MeterMode.OFF) {
-        label(
+        benchText(
             ctx,
             if (mode == MeterMode.CONTINUITY) "•)))" else "DC",
             cam.toPx(lcd.x + 5.5, lcd.y + 3.6),
@@ -78,7 +80,7 @@ internal fun DrawScope.drawMeterDisplay(
             meterDigits(reading, lcdTl, lcdSize, s)
             // The unit is the mode's own name, except continuity, which reads in ohms.
             val unit = if (mode == MeterMode.CONTINUITY) "Ω" else mode.label
-            label(
+            benchText(
                 ctx,
                 unit,
                 cam.toPx(lcd.x + lcd.w - 5.0, lcd.y + lcd.h - 5.0),
@@ -87,17 +89,17 @@ internal fun DrawScope.drawMeterDisplay(
                 FontWeight.SemiBold,
             )
         } else
-            label(
+            benchText(
                 ctx,
                 reading,
                 cam.toPx(lcd.x + lcd.w / 2, lcd.y + lcd.h / 2),
                 9f * s,
                 LCD_INK,
-                mono = true,
+                family = Fonts.readout,
             )
     }
     val body = Cal.METER_BODY
-    label(
+    benchText(
         ctx,
         "DIGITAL MULTIMETER",
         cam.toPx(body.x + body.w / 2, lcd.y + lcd.h + 5.0),
@@ -149,13 +151,34 @@ internal fun DrawScope.drawMeterDial(cam: Camera, s: Float, ctx: RenderCtx, mode
             at(degrees, dr * 1.16f),
             .45f * s,
         )
-        label(ctx, text, at(degrees), 3.0f * s, Color.White.copy(alpha = .78f), FontWeight.SemiBold)
+        benchText(
+            ctx,
+            text,
+            at(degrees),
+            3.0f * s,
+            Color.White.copy(alpha = .78f),
+            FontWeight.SemiBold,
+        )
     }
     // Each group's heading sits in a corner of the face, clear of the numbers around the dial.
-    label(ctx, "V⎓", dc + Offset(-22f * s, -21f * s), 4.4f * s, Color.White, FontWeight.Bold)
-    label(ctx, "V~", dc + Offset(22f * s, -22f * s), 4.4f * s, METER_PRINT_YELLOW, FontWeight.Bold)
-    label(ctx, "Ω", dc + Offset(24f * s, 22f * s), 4.4f * s, METER_PRINT_YELLOW, FontWeight.Bold)
-    label(ctx, "mA", dc + Offset(-23f * s, 14f * s), 3.8f * s, Color.White, FontWeight.Bold)
+    benchText(ctx, "V⎓", dc + Offset(-22f * s, -21f * s), 4.4f * s, Color.White, FontWeight.Bold)
+    benchText(
+        ctx,
+        "V~",
+        dc + Offset(22f * s, -22f * s),
+        4.4f * s,
+        METER_PRINT_YELLOW,
+        FontWeight.Bold,
+    )
+    benchText(
+        ctx,
+        "Ω",
+        dc + Offset(24f * s, 22f * s),
+        4.4f * s,
+        METER_PRINT_YELLOW,
+        FontWeight.Bold,
+    )
+    benchText(ctx, "mA", dc + Offset(-23f * s, 14f * s), 3.8f * s, Color.White, FontWeight.Bold)
     // The working detents, each lit when the knob points at it. V and mA print with the ranges.
     for ((detent, degrees) in DETENT_ANGLE) {
         val lit = detent == mode
@@ -166,7 +189,7 @@ internal fun DrawScope.drawMeterDial(cam: Camera, s: Float, ctx: RenderCtx, mode
                 else -> null
             }
         if (name != null)
-            label(
+            benchText(
                 ctx,
                 name,
                 at(degrees),
