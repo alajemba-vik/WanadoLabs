@@ -26,35 +26,17 @@ import kotlin.test.assertTrue
  * JVM.
  */
 class LabFilesTest {
-    private fun packs(): File {
-        val candidates =
-            listOfNotNull(
-                System.getenv("WANADO_PACKS"),
-                "firebase/public/packs",
-                "../firebase/public/packs",
-                "../../firebase/public/packs",
-            )
-        return candidates.map { File(it) }.firstOrNull { it.isDirectory }
-            ?: error("Content packs folder not found. Set WANADO_PACKS.")
-    }
-
     private val fields: Map<String, Field> =
         listOf(ElectronicsField, HardwareField).associateBy { it.id }
     private val expected = mapOf("electronics" to 20, "hardware" to 16)
 
     private fun reactions(field: String): Map<String, String> =
-        parseJson(File(packs(), "core/1/fields/$field/reactions.json").readText())
-            .members
-            .mapValues { it.value.str() }
+        parseJson(TestPacks.text("core/1/fields/$field/reactions.json")).members.mapValues {
+            it.value.str()
+        }
 
-    private fun labFiles(): List<File> =
-        packs()
-            .walkTopDown()
-            .filter { it.isFile && it.parentFile.name == "labs" && it.extension == "json" }
-            .sortedBy { it.path }
-            .toList()
-
-    private fun labsOf(field: String) = labFiles().filter { parseLab(it.readText()).field == field }
+    private fun labsOf(field: String) =
+        TestPacks.labFiles().filter { parseLab(it.readText()).field == field }
 
     @Test
     fun everyFieldHasItsLabs() {
@@ -64,7 +46,7 @@ class LabFilesTest {
     @Test
     fun everyLabIsValid() {
         val problems = ArrayList<String>()
-        for (labFile in labFiles()) {
+        for (labFile in TestPacks.labFiles()) {
             val lab = parseLab(labFile.readText())
             val field =
                 fields[lab.field]
@@ -80,7 +62,7 @@ class LabFilesTest {
     @Test
     fun everyLabCanBeCompleted() {
         val problems = ArrayList<String>()
-        for (labFile in labFiles()) {
+        for (labFile in TestPacks.labFiles()) {
             val lab = parseLab(labFile.readText())
             val field = fields.getValue(lab.field)
             val labReactions = reactions(lab.field)
@@ -94,7 +76,7 @@ class LabFilesTest {
 
     @Test
     fun aSingleEightPinCableCannotSupplyThe320WCard() {
-        val lab = parseLab(File(packs(), "hardware-p3/1/labs/10.json").readText())
+        val lab = parseLab(TestPacks.text("hardware-p3/1/labs/10.json"))
         val runner = LabRunner(lab, HardwareField, reactions("hardware")).also { it.start() }
         val cable = checkNotNull(runner.scene.part("cpcie"))
         assertTrue(runner.setPin(cable.id, "a", "PSU_PCIE"))
@@ -106,7 +88,7 @@ class LabFilesTest {
 
     @Test
     fun guidanceKeepsTheBenchStepActiveUntilTheMeterTurns() {
-        val lab = parseLab(File(packs(), "electronics-p3/1/labs/12.json").readText())
+        val lab = parseLab(TestPacks.text("electronics-p3/1/labs/12.json"))
         val runner = LabRunner(lab, ElectronicsField, reactions("electronics")).also { it.start() }
 
         assertFalse(runner.next())
@@ -120,9 +102,9 @@ class LabFilesTest {
 
     @Test
     fun manifestMatchesFilesOnDisk() {
-        val manifest = parseManifest(File(packs(), "manifest.json").readText())
+        val manifest = parseManifest(TestPacks.text("manifest.json"))
         for (pack in manifest.packs) for (packFile in pack.files) {
-            val file = File(packs(), "${pack.id}/${pack.version}/${packFile.path}")
+            val file = File(TestPacks.root, "${pack.id}/${pack.version}/${packFile.path}")
             assertTrue(file.isFile, "missing ${file.path}")
             assertEquals(packFile.sha256, Sha256.hex(file.readBytes()), "checksum of ${file.path}")
         }
@@ -130,16 +112,16 @@ class LabFilesTest {
 
     @Test
     fun catalogListsEveryLabAndEveryPartHasText() {
-        val catalog = parseCatalog(File(packs(), "core/1/catalog.json").readText())
+        val catalog = parseCatalog(TestPacks.text("core/1/catalog.json"))
         assertEquals(expected.keys, catalog.fields.map { it.id }.toSet())
-        for ((id, n) in expected) {
+        for ((id, count) in expected) {
             val listed = catalog.field(id)!!.labs
-            assertEquals(n, listed.size, id)
-            for (l in listed) assertEquals(
-                l.id,
-                parseLab(File(packs(), "${l.pack}/1/${l.file}").readText()).id,
+            assertEquals(count, listed.size, id)
+            for (info in listed) assertEquals(
+                info.id,
+                parseLab(TestPacks.text("${info.pack}/1/${info.file}")).id,
             )
-            val texts = parsePartTexts(File(packs(), "core/1/fields/$id/parts.json").readText())
+            val texts = parsePartTexts(TestPacks.text("core/1/fields/$id/parts.json"))
             for (type in fields.getValue(id).partTypes.keys + "breadboard") assertTrue(
                 texts[type]?.long?.isNotEmpty() == true,
                 "no text for $id/$type",
@@ -149,8 +131,8 @@ class LabFilesTest {
 
     @Test
     fun labOrderIsUniqueAndComplete() {
-        for ((field, n) in expected) assertEquals(
-            (1..n).toList(),
+        for ((field, count) in expected) assertEquals(
+            (1..count).toList(),
             labsOf(field).map { parseLab(it.readText()).order }.sorted(),
             field,
         )

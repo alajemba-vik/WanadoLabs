@@ -23,12 +23,7 @@ import kotlinx.serialization.json.JsonObject
  * checker.
  */
 class StudioTest {
-    private fun packs(): File =
-        listOf("firebase/public/packs", "../firebase/public/packs", "../../firebase/public/packs")
-            .map { File(it) }
-            .first { it.isDirectory }
-
-    private fun lab(path: String) = File(packs(), path).readText()
+    private fun lab(path: String) = TestPacks.text(path)
 
     @Test
     fun jsonWriterRoundTrips() {
@@ -49,13 +44,10 @@ class StudioTest {
 
     @Test
     fun everyBundledLabRoundTripsThroughTheWriter() {
-        packs()
-            .walkTopDown()
-            .filter { it.isFile && it.parentFile.name == "labs" }
-            .forEach {
-                val parsed = parseJson(it.readText())
-                assertEquals(parsed, parseJson(parsed.toJson()), it.path)
-            }
+        TestPacks.labFiles().forEach {
+            val parsed = parseJson(it.readText())
+            assertEquals(parsed, parseJson(parsed.toJson()), it.path)
+        }
     }
 
     @Test
