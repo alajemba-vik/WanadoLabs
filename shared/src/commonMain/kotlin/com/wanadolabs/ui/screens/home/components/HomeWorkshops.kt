@@ -138,8 +138,8 @@ private fun workshopSize(field: WorkshopInfo): String =
         Res.string.home_workshop_size,
         pluralStringResource(
             Res.plurals.home_chapter_count,
-            field.projects.size,
-            field.projects.size,
+            field.chapters.size,
+            field.chapters.size,
         ),
         pluralStringResource(Res.plurals.tile_lab_count, field.labs.size, field.labs.size),
     )

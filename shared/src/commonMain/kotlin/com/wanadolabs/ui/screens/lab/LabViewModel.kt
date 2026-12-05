@@ -122,7 +122,7 @@ class LabViewModel(
             spec = parseLab(mine.json)
             info = LabInfo(labId, 0, mine.title, mine.activity, "core", "")
             val packs =
-                content.catalog?.field(spec.field)?.projects.orEmpty().map { it.pack }.distinct()
+                content.catalog?.field(spec.field)?.chapters.orEmpty().map { it.pack }.distinct()
             val total =
                 packs.flatMap { content.missing(it) }.distinctBy { it.id }.sumOf { it.bytes }
             var base = 0L

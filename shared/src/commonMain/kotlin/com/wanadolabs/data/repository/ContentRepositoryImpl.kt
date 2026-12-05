@@ -190,7 +190,7 @@ class ContentRepositoryImpl(
     }
 
     /**
-     * Looks for a picture in every pack that is ready, for content shared across projects (part
+     * Looks for a picture in every pack that is ready, for content shared across chapters (part
      * cutaways).
      */
     override suspend fun findImage(path: String): ImageBitmap? {

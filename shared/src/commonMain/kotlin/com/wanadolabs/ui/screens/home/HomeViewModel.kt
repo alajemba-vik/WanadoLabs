@@ -63,7 +63,7 @@ class NextLab(
     private val chapterIndex = field.chapterIndexOf(lab.id)
 
     /** The chapter holding the lab, if the catalogue places it in one. */
-    val chapter: ChapterInfo? = field.projects.getOrNull(chapterIndex)
+    val chapter: ChapterInfo? = field.chapters.getOrNull(chapterIndex)
 
     /** The chapter's place in its workshop, from 1. */
     val chapterNumber: Int = chapterIndex + 1

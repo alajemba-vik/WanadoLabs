@@ -29,7 +29,7 @@ data class PathwayUiState(
 
     val chapters: List<PathwayChapter>
         get() =
-            workshop?.projects.orEmpty().mapIndexed { index, chapter ->
+            workshop?.chapters.orEmpty().mapIndexed { index, chapter ->
                 PathwayChapter(chapter, index + 1, chapter.labs.inPathOrder())
             }
 
@@ -69,7 +69,7 @@ class PathwayViewModel(
                 progress = progress.snapshot(labs.map { it.id }),
                 downloadSizes =
                     field
-                        ?.projects
+                        ?.chapters
                         .orEmpty()
                         .associate { it.pack to content.downloadSize(it.pack) }
                         .filterValues { it > 0 },

@@ -1,6 +1,7 @@
 package com.wanadolabs.data.model
 
 import com.wanadolabs.core.json.ContentJson
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -42,7 +43,7 @@ data class Catalog(val fields: List<WorkshopInfo> = emptyList()) {
 
 /**
  * A workshop, such as Electronics or Build a PC. In code and in the lab files a workshop is a
- * "field"; [projects] are its chapters (the JSON key keeps its first name).
+ * "field". The catalog's JSON key for [chapters] keeps its first name, "projects".
  */
 @Serializable
 data class WorkshopInfo(
@@ -51,18 +52,18 @@ data class WorkshopInfo(
     val blurb: String = "",
     val active: Boolean = false,
     val cover: String = "",
-    val projects: List<ChapterInfo> = emptyList(),
+    @SerialName("projects") val chapters: List<ChapterInfo> = emptyList(),
 ) {
     val labs: List<LabInfo>
-        get() = projects.flatMap { it.labs }
+        get() = chapters.flatMap { it.labs }
 
-    /** Where the chapter holding [labId] sits in [projects], or -1 when no chapter holds it. */
-    fun chapterIndexOf(labId: String): Int = projects.indexOfFirst { chapter ->
+    /** Where the chapter holding [labId] sits in [chapters], or -1 when no chapter holds it. */
+    fun chapterIndexOf(labId: String): Int = chapters.indexOfFirst { chapter ->
         chapter.labs.any { it.id == labId }
     }
 
     /** The chapter holding [labId], if any. */
-    fun chapterOf(labId: String): ChapterInfo? = projects.getOrNull(chapterIndexOf(labId))
+    fun chapterOf(labId: String): ChapterInfo? = chapters.getOrNull(chapterIndexOf(labId))
 }
 
 /** A chapter: a group of labs delivered in one pack. */
@@ -110,9 +111,9 @@ fun parseCatalog(text: String): Catalog {
         fields =
             catalog.fields.map { field ->
                 field.copy(
-                    projects =
-                        field.projects.map { project ->
-                            project.copy(labs = project.labs.map { it.copy(pack = project.pack) })
+                    chapters =
+                        field.chapters.map { chapter ->
+                            chapter.copy(labs = chapter.labs.map { it.copy(pack = chapter.pack) })
                         }
                 )
             }
