@@ -90,7 +90,11 @@ fun HomeWorkshops(
                     fields.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                             pair.forEach { field ->
-                                BenchTile(field, progress.doneIn(field.labs), Modifier.weight(1f)) {
+                                WorkshopTile(
+                                    field,
+                                    progress.doneIn(field.labs),
+                                    Modifier.weight(1f),
+                                ) {
                                     onOpenField(field.id)
                                 }
                             }
@@ -101,7 +105,7 @@ fun HomeWorkshops(
             maxWidth < NARROW_WIDTH ->
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     fields.forEach { field ->
-                        BenchTile(field, progress.doneIn(field.labs), Modifier.fillMaxWidth()) {
+                        WorkshopTile(field, progress.doneIn(field.labs), Modifier.fillMaxWidth()) {
                             onOpenField(field.id)
                         }
                     }
@@ -155,16 +159,7 @@ private fun WorkshopShowcase(
     val lift = rememberLift(interaction)
     val name = stringResource(look.title)
     WorkshopCard(modifier) {
-        Column(
-            Modifier.fillMaxWidth()
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    role = Role.Button,
-                    onClickLabel = stringResource(Res.string.tile_open_lab, name),
-                    onClick = onClick,
-                )
-        ) {
+        Column(Modifier.fillMaxWidth().opensWorkshop(interaction, name, onClick)) {
             Box(
                 Modifier.fillMaxWidth().height(SHOWCASE_STAGE).background(look.tint),
                 contentAlignment = Alignment.Center,
@@ -221,15 +216,7 @@ private fun WorkshopCompactCard(
     val total = field.labs.size
     WorkshopCard(modifier.lifted(rememberLift(interaction)), tint = look.tint) {
         Column(
-            Modifier.fillMaxWidth()
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    role = Role.Button,
-                    onClickLabel = stringResource(Res.string.tile_open_lab, name),
-                    onClick = onClick,
-                )
-                .padding(Space.md),
+            Modifier.fillMaxWidth().opensWorkshop(interaction, name, onClick).padding(Space.md),
             verticalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
             PoweredWorkshopArt(
@@ -261,9 +248,14 @@ private fun WorkshopCompactCard(
 
 private val COMPACT_ART = 96.dp
 
-/** A workshop as a row-shaped tile: its object, its name and its progress. */
+/** A workshop as a row-shaped tile: its picture, its name and its progress. */
 @Composable
-private fun BenchTile(field: WorkshopInfo, done: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun WorkshopTile(
+    field: WorkshopInfo,
+    done: Int,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val look = WorkshopLook.forField(field.id)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -274,14 +266,8 @@ private fun BenchTile(field: WorkshopInfo, done: Int, modifier: Modifier, onClic
     WorkshopCard(modifier) {
         Row(
             Modifier.fillMaxWidth()
-                .heightIn(min = BENCH_TILE)
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    role = Role.Button,
-                    onClickLabel = stringResource(Res.string.tile_open_lab, name),
-                    onClick = onClick,
-                )
+                .heightIn(min = TILE_HEIGHT)
+                .opensWorkshop(interaction, name, onClick)
                 .background(
                     if (pressed || focused || hovered) look.tint.copy(alpha = HOVER_TINT)
                     else Ink.surface
@@ -292,9 +278,8 @@ private fun BenchTile(field: WorkshopInfo, done: Int, modifier: Modifier, onClic
         ) {
             ArtThumb(
                 look,
-                Modifier.size(BENCH_THUMB_W, BENCH_THUMB_H),
-                art =
-                    Modifier.lifted(lift, rise = BENCH_RISE, grow = BENCH_GROW, tilt = BENCH_TILT),
+                Modifier.size(TILE_THUMB_W, TILE_THUMB_H),
+                art = Modifier.lifted(lift, rise = TILE_RISE, grow = TILE_GROW, tilt = TILE_TILT),
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Txt(name, Type.title)
@@ -312,10 +297,28 @@ private fun BenchTile(field: WorkshopInfo, done: Int, modifier: Modifier, onClic
     }
 }
 
-private val BENCH_TILE = 92.dp
-private val BENCH_THUMB_W = 82.dp
-private val BENCH_THUMB_H = 68.dp
-private val BENCH_RISE = 2.5.dp
-private const val BENCH_GROW = .055f
-private const val BENCH_TILT = -4f
+private val TILE_HEIGHT = 92.dp
+private val TILE_THUMB_W = 82.dp
+private val TILE_THUMB_H = 68.dp
+private val TILE_RISE = 2.5.dp
+private const val TILE_GROW = .055f
+private const val TILE_TILT = -4f
 private const val HOVER_TINT = .34f
+
+/**
+ * The whole card opens the workshop named [name]. The card's own lift shows hover and press, so
+ * there is no ripple.
+ */
+@Composable
+private fun Modifier.opensWorkshop(
+    interaction: MutableInteractionSource,
+    name: String,
+    onClick: () -> Unit,
+): Modifier =
+    clickable(
+        interactionSource = interaction,
+        indication = null,
+        role = Role.Button,
+        onClickLabel = stringResource(Res.string.tile_open_lab, name),
+        onClick = onClick,
+    )

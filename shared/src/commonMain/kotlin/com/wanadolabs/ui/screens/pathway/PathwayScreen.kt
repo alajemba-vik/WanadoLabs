@@ -148,5 +148,6 @@ private fun WorkshopOverview(
     }
 }
 
+/** The workshop's picture height in its card: smaller on a phone held sideways. */
 private val ART = 140.dp
 private val ART_SIDEWAYS = 104.dp

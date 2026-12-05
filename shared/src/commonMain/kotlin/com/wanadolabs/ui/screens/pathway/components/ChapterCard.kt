@@ -111,8 +111,8 @@ fun ChapterCard(
                         .clip(RoundedCornerShape(Dim.radiusMd))
                         .background(Ink.surface)
                 ) {
-                    labs.forEachIndexed { i, lab ->
-                        if (i > 0) HairlineDivider(start = Space.md)
+                    labs.forEachIndexed { index, lab ->
+                        if (index > 0) HairlineDivider(start = Space.md)
                         LabRow(lab, progress.stars(lab.id), lab.id == nextLabId, onOpenLab)
                     }
                 }
@@ -153,6 +153,7 @@ private fun LabRow(lab: LabInfo, stars: Int, isNext: Boolean, onOpenLab: (String
 }
 
 private val RESIZE = 200.milliseconds
+// The elements' own sizes: the chapter's number, a lab row's least height, its stars.
 private val CHAPTER_BADGE = 32.dp
 private val LAB_ROW = 48.dp
 private val STARS = 17.dp

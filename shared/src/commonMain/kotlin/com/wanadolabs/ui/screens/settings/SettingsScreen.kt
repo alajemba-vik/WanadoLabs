@@ -57,8 +57,8 @@ import wanadolabs.shared.generated.resources.settings_walkthroughs
 import wanadolabs.shared.generated.resources.settings_walkthroughs_detail
 
 /**
- * A real settings home lets learners shape the coaching instead of hiding preferences in lab
- * chrome.
+ * Settings: the learner shapes Puff-Puff's coaching, the bench and motion here, rather than in lab
+ * chrome, and signs out.
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewModel()) {
@@ -167,5 +167,10 @@ private fun AboutCard() {
     }
 }
 
+/**
+ * Puff-Puff in an icon tile: a little smaller than the tile, so the tile's edge shows round him.
+ */
 private val PUFF_IN_TILE = Dim.iconTile - 5.dp
+
+/** Puff-Puff beside the about card's title. */
 private val ABOUT_PUFF = 36.dp

@@ -133,4 +133,25 @@
     <string name="home_invite_title">Your ideas, ready to experiment.</string>
     <string name="home_invite_body">Create a lab in Studio. Sign in to save it across devices.</string>
     <string name="home_open_studio">Open Lab Studio</string>
+
+    <!-- The splash -->
+    <string name="splash_offline_title">Connect once to download your first labs</string>
+    <string name="splash_offline_body">After that they work without a connection.</string>
+    <string name="splash_try_again">Try again</string>
+    <string name="splash_loading">Setting up the workshop…</string>
+
+    <!-- The welcome (onboarding) -->
+    <string name="onboarding_hello_puff">Hi, I’m Puff-Puff, your lab guide! I’m so glad you’re here!</string>
+    <string name="onboarding_hello_title">Learn electronics by building.</string>
+    <string name="onboarding_hello_body">WanadoLabs is a pocket workshop. You’ll light up LEDs, wire real circuits and build a computer, one short lab at a time. No experience needed: we start from the very beginning.</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_lab_puff">I’ll be right beside you. Stuck? Just tap me for a hint.</string>
+    <string name="onboarding_lab_title">How a lab works</string>
+    <string name="onboarding_lab_body">Each lab is a small project. Pick up a part, plug it in, and see what happens. If something burns out, we learn from it and try again.</string>
+    <string name="onboarding_start">Start my first lab</string>
+    <string name="onboarding_skip_label">Go to the workshop</string>
+    <string name="onboarding_reply_hello_1">Hee hee! Hello to you too!</string>
+    <string name="onboarding_reply_hello_2">Let’s make something bright!</string>
+    <string name="onboarding_reply_lab_1">I’m right here when you need a hint.</string>
+    <string name="onboarding_reply_lab_2">We’ll figure it out together.</string>
 </resources>

@@ -19,6 +19,12 @@ import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.stringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.splash_loading
+import wanadolabs.shared.generated.resources.splash_offline_body
+import wanadolabs.shared.generated.resources.splash_offline_title
+import wanadolabs.shared.generated.resources.splash_try_again
 
 /** While the workshop gets ready, or when the first labs can't be downloaded yet. */
 @Composable
@@ -30,22 +36,32 @@ fun SplashScreen(phase: ContentPhase, onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (phase == ContentPhase.OFFLINE) {
-            Mascot(MascotPose.BURNED, 110.dp)
+            Mascot(MascotPose.BURNED, PUFF)
             Message(
-                "Connect once to download your first labs",
-                "After that they work without a connection.",
+                stringResource(Res.string.splash_offline_title),
+                stringResource(Res.string.splash_offline_body),
             )
-            PushButton("Try again", onRetry, Modifier.widthIn(min = 200.dp, max = 360.dp))
+            PushButton(
+                stringResource(Res.string.splash_try_again),
+                onRetry,
+                Modifier.widthIn(min = BUTTON_MIN_WIDTH, max = BUTTON_MAX_WIDTH),
+            )
         } else {
-            Mascot(MascotPose.FOCUS, 110.dp)
-            Message("Setting up the workshop…", "")
+            Mascot(MascotPose.FOCUS, PUFF)
+            Message(stringResource(Res.string.splash_loading))
         }
     }
 }
 
+/** A centred title on the dark page, and a line below it when there is more to say. */
 @Composable
-private fun Message(title: String, text: String) {
-    Txt(title, Type.displayLg, Ink.paper, Modifier.widthIn(max = 440.dp), align = TextAlign.Center)
-    if (text.isNotEmpty())
-        Txt(text, Type.body, Ink.paper, Modifier.widthIn(max = 440.dp), align = TextAlign.Center)
+private fun Message(title: String, text: String = "") {
+    val width = Modifier.widthIn(max = MESSAGE_WIDTH)
+    Txt(title, Type.displayLg, Ink.paper, width, align = TextAlign.Center)
+    if (text.isNotEmpty()) Txt(text, Type.body, Ink.paper, width, align = TextAlign.Center)
 }
+
+private val PUFF = 110.dp
+private val BUTTON_MIN_WIDTH = 200.dp
+private val BUTTON_MAX_WIDTH = 360.dp
+private val MESSAGE_WIDTH = 440.dp

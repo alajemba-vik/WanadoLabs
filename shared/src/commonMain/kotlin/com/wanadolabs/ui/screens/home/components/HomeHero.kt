@@ -42,7 +42,7 @@ import wanadolabs.shared.generated.resources.home_up_next
 import wanadolabs.shared.generated.resources.tile_open_lab
 
 /** From this width the hero puts its words beside the picture rather than under it. */
-val TWO_COLUMN_WIDTH = 640.dp
+internal val TWO_COLUMN_WIDTH = 640.dp
 
 /**
  * Home's one unmistakable destination: the next lab, large, with its workshop's picture. On a phone
@@ -89,29 +89,8 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
                         art(Modifier.weight(ART_WEIGHT).height(SIDE_ART).padding(Space.lg))
                     }
                 else
-                    Column(Modifier.fillMaxWidth()) {
-                        Eyebrow(
-                            eyebrow,
-                            Modifier.padding(start = Space.lg, end = Space.lg, top = Space.lg),
-                            Ink.brandDark,
-                        )
-                        // A desktop column beside the rail can be narrow, and still deserves a
-                        // generous illustration rather than the phone's compressed one.
-                        art(
-                            Modifier.fillMaxWidth()
-                                .height(
-                                    if (LocalExpanded.current) STACKED_ART_WIDE else STACKED_ART
-                                )
-                                .padding(horizontal = Space.lg, vertical = Space.sm)
-                        )
-                        HeroCopy(
-                            null,
-                            lab.title,
-                            blurb,
-                            open,
-                            Modifier.fillMaxWidth()
-                                .padding(start = Space.lg, end = Space.lg, bottom = Space.lg),
-                        )
+                    HeroStacked(eyebrow, art) { modifier ->
+                        HeroCopy(null, lab.title, blurb, open, modifier)
                     }
             }
         }
@@ -128,6 +107,36 @@ private val SIDE_ART = 306.dp
 private val STACKED_ART = 204.dp
 private val STACKED_ART_WIDE = 250.dp
 
+/**
+ * A narrow hero: the eyebrow, then the picture, then [copy] (the title, blurb and Start button)
+ * below it.
+ */
+@Composable
+private fun HeroStacked(
+    eyebrow: String,
+    art: @Composable (Modifier) -> Unit,
+    copy: @Composable (Modifier) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Eyebrow(
+            eyebrow,
+            Modifier.padding(start = Space.lg, end = Space.lg, top = Space.lg),
+            Ink.brandDark,
+        )
+        // A desktop column beside the rail can be narrow, and still deserves a generous
+        // illustration rather than the phone's compressed one.
+        art(
+            Modifier.fillMaxWidth()
+                .height(if (LocalExpanded.current) STACKED_ART_WIDE else STACKED_ART)
+                .padding(horizontal = Space.lg, vertical = Space.sm)
+        )
+        copy(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg, bottom = Space.lg))
+    }
+}
+
+/**
+ * The next lab in words: its eyebrow (when the layout hasn't shown it already), title and blurb.
+ */
 @Composable
 private fun HeroCopy(
     eyebrow: String?,
