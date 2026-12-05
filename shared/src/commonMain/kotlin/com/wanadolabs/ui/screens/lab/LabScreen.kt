@@ -247,9 +247,7 @@ private fun LabChrome(
         val shape = workspaceShape(maxWidth, maxHeight)
         SideEffect { session.workspace.use(shape, density.density) }
         val showGuide =
-            !session.detailOpen &&
-                ui.text.isNotBlank() &&
-                !(ui.completed && !session.resultDismissed)
+            !session.detailOpen && !ui.text.isBlank && !(ui.completed && !session.resultDismissed)
         // The reading is given a fixed strip under the top bar when the camera frames the
         // bench, whether it is collapsed, expanded or moved: expanding it never rescales the
         // experiment.

@@ -70,11 +70,18 @@ class LabRunner(
     private val coach =
         LabCoach(Reactions(listOf(lab.reactions, defaultReactions)), field.statusScale)
 
-    /** The coach's latest reaction. [messageSeq] goes up every time it changes. */
-    val message: String
+    /**
+     * What Puff-Puff said last; null before anything. [messageSeq] goes up every time it changes.
+     */
+    val coachMessage: CoachMessage?
         get() = coach.message
 
-    /** What kind of news [message] is; null before the first message. */
+    /** The words of [coachMessage] when they come from the lab or the workshop, otherwise empty. */
+    @Deprecated("Use coachMessage, which also carries the runner's own lines")
+    val message: String
+        get() = (coach.message as? CoachMessage.Text)?.text.orEmpty()
+
+    /** What kind of news [coachMessage] is; null before the first message. */
     val messageKind: FeedbackKind?
         get() = coach.kind
 
@@ -102,20 +109,27 @@ class LabRunner(
     val stepsDone: Boolean
         get() = stepIndex >= lab.steps.size
 
-    val instruction: String
+    /** What the learner is asked to do now. */
+    val guidance: CoachMessage
         get() {
-            // Every step done but the goal not met yet (a part one hole off, so the LED stays
-            // dark): never go quiet, or the learner is left with no idea what is missing.
             val step =
-                currentStep ?: return if (completed) "" else lab.goalSay.ifBlank { goalNotMetYet() }
-            return if (step.kind == StepKind.PICK)
-                step.rounds.getOrNull(roundIndex)?.say ?: step.say
-            else step.say
+                currentStep
+                    ?: return when {
+                        completed -> CoachMessage.Text("")
+                        // Every step done but the goal not met yet (a part one hole off, so the LED
+                        // stays dark): never go quiet, or the learner has no idea what is missing.
+                        lab.goalSay.isBlank() -> CoachMessage.GoalNotMet(lab.goalLabel)
+                        else -> CoachMessage.Text(lab.goalSay)
+                    }
+            return CoachMessage.Text(
+                if (step.kind == StepKind.PICK) step.rounds.getOrNull(roundIndex)?.say ?: step.say
+                else step.say
+            )
         }
 
-    private fun goalNotMetYet() =
-        "Almost there: the bench isn't showing \"${lab.goalLabel}\" yet. " +
-            "Check where your last part went against the step, then adjust it."
+    /** The words of [guidance] when the lab wrote them, otherwise empty. */
+    val instruction: String
+        get() = (guidance as? CoachMessage.Text)?.text.orEmpty()
 
     /**
      * One star for finishing, one for breaking nothing, one for needing no hint or second guess:
@@ -270,10 +284,8 @@ class LabRunner(
             predictWrong++
             mistakes++
         }
-        coach.say(
-            (if (right) "Right. " else "Not quite. ") + step.why,
-            if (right) FeedbackKind.GOOD else FeedbackKind.BAD,
-        )
+        if (right) coach.say(CoachMessage.Right(step.why), FeedbackKind.GOOD)
+        else coach.say(CoachMessage.NotQuite(step.why), FeedbackKind.BAD)
         predictionAnswered = deferPredictionAdvance
         if (!deferPredictionAdvance) advance()
         update(Duration.ZERO)
@@ -300,8 +312,10 @@ class LabRunner(
         val round = step.rounds.getOrNull(roundIndex) ?: return false
         if (target in round.correct) {
             roundIndex++
-            val named = scene.part(target)?.let { "That is the " + field.label(it) + "." } ?: ""
-            coach.say("Yes. $named", FeedbackKind.GOOD)
+            coach.say(
+                CoachMessage.RightPick(scene.part(target)?.let(field::label)),
+                FeedbackKind.GOOD,
+            )
             if (roundIndex >= step.rounds.size) advance()
             update(Duration.ZERO)
             return true
@@ -309,7 +323,8 @@ class LabRunner(
         mistakes++
         val picked = scene.part(target)?.let { field.label(it) } ?: target.substringAfter(':')
         coach.say(
-            round.wrong.ifEmpty { "That is the {picked}. Try again." }.replace("{picked}", picked),
+            if (round.wrong.isEmpty()) CoachMessage.WrongPick(picked)
+            else CoachMessage.Text(round.wrong.replace(PICKED, picked)),
             FeedbackKind.BAD,
         )
         return false
@@ -322,7 +337,7 @@ class LabRunner(
         val step = currentStep ?: return null
         if (step.kind != StepKind.PROBE || !field.socketExists(scene.workspace, socket)) return null
         if (step.filter.isNotEmpty() && !socket.endsWith(":" + step.filter)) {
-            coach.say("Stay in column ${step.filter} for now.", FeedbackKind.INFO)
+            coach.say(CoachMessage.StayInColumn(step.filter), FeedbackKind.INFO)
             return null
         }
         val live = field.isLive(scene, socket)
@@ -331,14 +346,25 @@ class LabRunner(
         return live
     }
 
-    /** Returns a hint for this exact task, never a spoiler for a later task. */
-    fun hint(): String {
+    /**
+     * Returns a hint for this exact task, never a spoiler for a later task; with none written, the
+     * task itself.
+     */
+    fun takeHint(): CoachMessage {
         val hints = hintsForCurrentStep()
         val usedHere = hintsUsedByStep[stepIndex] ?: 0
         hintsUsed++
         hintsUsedByStep[stepIndex] = usedHere + 1
-        return hints.getOrNull(usedHere) ?: hints.lastOrNull() ?: instruction
+        return (hints.getOrNull(usedHere) ?: hints.lastOrNull())?.let(CoachMessage::Text)
+            ?: guidance
     }
+
+    /** [takeHint]'s words when the lab wrote them, otherwise empty. */
+    @Deprecated(
+        "Use takeHint, which also carries the runner's own lines",
+        ReplaceWith("takeHint()"),
+    )
+    fun hint(): String = (takeHint() as? CoachMessage.Text)?.text.orEmpty()
 
     fun hintsForCurrentStep(): List<String> =
         currentStep?.hints?.takeIf { it.isNotEmpty() } ?: lab.hints
@@ -387,12 +413,6 @@ class LabRunner(
 
     /** Whether a part began this lab in the parts tray (so it has a drawer to go back to). */
     fun startedInTray(partId: String): Boolean = initial[partId]?.inTray == true
-
-    /**
-     * A remark from Puff-Puff about something on the bench that is not part of a step (a wrong
-     * drawer, a tidy bench).
-     */
-    fun tell(text: String, kind: FeedbackKind) = coach.say(text, kind)
 
     // ---- Internals -------------------------------------------------------------------------
 
@@ -462,6 +482,8 @@ class LabRunner(
         const val LAB_COMPLETED = "lab.completed"
         /** The most stars a run can earn; see [stars]. */
         const val MAX_STARS = 3
+        /** Where a lab's words for a wrong pick name the part that was picked. */
+        private const val PICKED = "{picked}"
         /** A safety cap on how many steps one update may finish. */
         private const val MAX_STEPS_PER_UPDATE = 8
     }

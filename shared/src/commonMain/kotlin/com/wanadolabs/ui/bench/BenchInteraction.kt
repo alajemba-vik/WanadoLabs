@@ -8,8 +8,11 @@ import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
+import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.lab.LabSession
 import kotlin.math.max
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.labsession_wrong_drawer
 
 // How touches become lab actions: what a touch landed on, carrying a part, putting it down,
 // plugging it in. Distances are in dp unless named otherwise.
@@ -125,9 +128,12 @@ internal fun putAway(vm: LabSession, part: Part, tray: Tray, drag: DragState): B
         vm.toTray(part.id)
         return true
     }
-    val kind = vm.renderer.drawerName(part.type)
     vm.notice(
-        "That drawer is for ${vm.renderer.drawerName(target.type)}. Put $kind back with the $kind.",
+        UiText.Resource(
+            Res.string.labsession_wrong_drawer,
+            vm.renderer.drawerName(target.type),
+            vm.renderer.drawerName(part.type),
+        ),
         FeedbackKind.BAD,
     )
     return false

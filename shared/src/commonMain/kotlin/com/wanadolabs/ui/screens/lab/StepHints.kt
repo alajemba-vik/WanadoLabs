@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.lab
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.LabRunner
 
 /**
@@ -13,7 +14,8 @@ class StepHints internal constructor(private val runner: LabRunner) {
     var open by mutableStateOf(false)
         private set
 
-    var text by mutableStateOf("")
+    /** The hint showing; null until one is asked for. */
+    var text by mutableStateOf<CoachMessage?>(null)
         private set
 
     val used: Int
@@ -27,16 +29,16 @@ class StepHints internal constructor(private val runner: LabRunner) {
 
     internal fun toggle() {
         open = !open
-        if (open && text.isEmpty()) text = runner.hint()
+        if (open && text == null) text = runner.takeHint()
     }
 
     internal fun another() {
-        if (open && hasAnother) text = runner.hint()
+        if (open && hasAnother) text = runner.takeHint()
     }
 
     /** Closes them for a new step. */
     internal fun reset() {
-        text = ""
+        text = null
         open = false
     }
 }

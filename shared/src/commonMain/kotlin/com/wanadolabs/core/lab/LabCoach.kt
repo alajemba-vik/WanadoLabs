@@ -15,7 +15,8 @@ enum class FeedbackKind {
  * several change at once: the most severe that has a reaction.
  */
 internal class LabCoach(private val reactions: Reactions, private val scale: StatusScale) {
-    var message = ""
+    /** The latest message; null before the first. */
+    var message: CoachMessage? = null
         private set
 
     /** Null before the first message. */
@@ -29,12 +30,13 @@ internal class LabCoach(private val reactions: Reactions, private val scale: Sta
     private var lastStatus: Map<String, String> = emptyMap()
 
     fun reset() {
-        message = ""
+        message = null
         kind = null
     }
 
-    fun say(text: String, kind: FeedbackKind) {
-        message = text.trim()
+    fun say(message: CoachMessage, kind: FeedbackKind) {
+        this.message =
+            if (message is CoachMessage.Text) CoachMessage.Text(message.text.trim()) else message
         this.kind = kind
         seq++
     }
@@ -46,7 +48,7 @@ internal class LabCoach(private val reactions: Reactions, private val scale: Sta
         kind: FeedbackKind,
         facts: Map<String, Any>,
     ) {
-        reactions.text(key, owner, facts)?.let { say(it, kind) }
+        reactions.text(key, owner, facts)?.let { say(CoachMessage.Text(it), kind) }
     }
 
     /** Starts watching statuses from [facts] without reacting to them. */

@@ -1,9 +1,11 @@
 package com.wanadolabs.ui.screens.lab
 
+import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.StepKind
+import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.mascot.MascotPose
 import org.jetbrains.compose.resources.StringResource
 
@@ -18,13 +20,14 @@ data class LabUi(
     val stars: Int = 0,
     val mistakes: Int = 0,
     val destroyed: Int = 0,
-    val text: String = "",
+    /** The step's words, or after the lab what it taught. */
+    val text: CoachMessage = CoachMessage.Text(""),
     val options: List<String> = emptyList(),
     val canContinue: Boolean = false,
-    /** Puff-Puff's latest reaction, from the lab, while it is fresh. */
-    val feedback: String = "",
+    /** Puff-Puff's latest reaction while it is fresh. */
+    val feedback: CoachMessage? = null,
     /** The session's own news (the bench is tidy), shown in place of [feedback] when set. */
-    val feedbackNote: StringResource? = null,
+    val feedbackNote: UiText? = null,
     /** What kind of news the feedback is. Comes from the reaction, not its wording. */
     val feedbackKind: FeedbackKind? = null,
     val pose: MascotPose = MascotPose.POINT,
@@ -50,12 +53,12 @@ data class LabUi(
 internal fun LabRunner.toUi(
     lab: LabSpec,
     reacting: Boolean,
-    note: StringResource?,
+    note: SessionNote?,
     hintOpen: Boolean,
     tidyLeft: Int,
 ): LabUi {
     val step = currentStep
-    val kind = if (note != null) FeedbackKind.GOOD else messageKind
+    val kind = note?.kind ?: messageKind
     val asking = step?.kind == StepKind.PREDICT
     val pose =
         when {
@@ -73,15 +76,15 @@ internal fun LabRunner.toUi(
         stars = stars,
         mistakes = mistakes,
         destroyed = destroyed,
-        text = if (completed) lab.whatIf.ifEmpty { lab.learned } else instruction,
+        text = if (completed) CoachMessage.Text(lab.whatIf.ifEmpty { lab.learned }) else guidance,
         // A prediction keeps its question and options on screen after it is answered, locked, so
         // the learner can see what they chose next to the explanation.
         options = step?.takeIf { asking }?.options.orEmpty(),
         chosen = if (asking) predictionChoice(stepIndex) else null,
         answer = step?.answer ?: -1,
         canContinue = !completed && (step?.kind == StepKind.SAY || (asking && predictionAnswered)),
-        feedback = if (reacting && note == null) message else "",
-        feedbackNote = note.takeIf { reacting },
+        feedback = coachMessage.takeIf { reacting && note == null },
+        feedbackNote = note?.text.takeIf { reacting },
         feedbackKind = kind,
         pose = pose,
         recover = recoverOptions().map { it.button },
@@ -92,6 +95,12 @@ internal fun LabRunner.toUi(
         tidyLeft = tidyLeft,
     )
 }
+
+/**
+ * News from the session itself rather than the lab (the bench is tidy, that drawer is for another
+ * part), shown like one of Puff-Puff's reactions.
+ */
+class SessionNote(val text: UiText, val kind: FeedbackKind)
 
 /** One of Puff-Puff's coaching tips: a dialog with a title, the tip and one button. */
 data class CoachPrompt(

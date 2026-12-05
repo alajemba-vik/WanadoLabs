@@ -20,8 +20,10 @@ import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
+import com.wanadolabs.ui.screens.lab.words
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -57,7 +59,7 @@ internal fun ColumnScope.GuideBody(
     val text =
         when {
             current && ui.completed -> stringResource(Res.string.guide_done_text)
-            current -> ui.text
+            current -> ui.text.words()
             else ->
                 session.lab.steps
                     .getOrNull(viewed)
@@ -129,9 +131,10 @@ private fun CurrentStep(
         AnswerChoices(ui.options, ui.chosen, ui.answer) { index -> session.answer(ui.step, index) }
     }
     Feedback(session, ui, text)
-    if (session.hints.open && session.hints.text.isNotEmpty())
+    val hint = session.hints.text?.words().orEmpty()
+    if (session.hints.open && hint.isNotEmpty())
         Callout(
-            session.hints.text,
+            hint,
             label =
                 stringResource(
                     Res.string.guide_hint_count,
@@ -177,7 +180,7 @@ private fun Feedback(
                     if (right) Res.string.guide_right else Res.string.guide_not_quite,
                     why,
                 )
-            else -> ui.feedbackNote?.let { stringResource(it) } ?: ui.feedback
+            else -> ui.feedbackNote?.resolve() ?: ui.feedback?.words().orEmpty()
         }
     if (feedback.isBlank() || feedback == text) return
     val kind =

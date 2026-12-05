@@ -19,8 +19,8 @@ import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
+import com.wanadolabs.ui.components.UiText
 import kotlin.time.Duration.Companion.seconds
-import org.jetbrains.compose.resources.StringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.labsession_tidy_done
 
@@ -123,7 +123,7 @@ class LabSession(
     private var recorded = false
     private val tidy = TidyCheck(runner)
     /** The session's own news, shown like a reaction until the lab says something new. */
-    private var note: StringResource? = null
+    private var note: SessionNote? = null
 
     init {
         restart()
@@ -189,11 +189,11 @@ class LabSession(
         }
         director.refocus()
         if (tidy.update()) {
-            note = Res.string.labsession_tidy_done
+            note = SessionNote(UiText.Resource(Res.string.labsession_tidy_done), FeedbackKind.GOOD)
             reactionAt = time
         }
         val reacting =
-            time - reactionAt < REACTION_SECONDS && (note != null || runner.message.isNotEmpty())
+            time - reactionAt < REACTION_SECONDS && (note != null || runner.coachMessage != null)
         ui = runner.toUi(lab, reacting, note, hints.open, tidy.left)
         frame++
     }
@@ -214,8 +214,10 @@ class LabSession(
         runner.rest(partId, at)
     }
 
-    fun notice(text: String, kind: FeedbackKind) {
-        runner.tell(text, kind)
+    /** Says [text] like one of Puff-Puff's reactions, until the lab says something new. */
+    fun notice(text: UiText, kind: FeedbackKind) {
+        note = SessionNote(text, kind)
+        reactionAt = time
         refresh()
     }
 

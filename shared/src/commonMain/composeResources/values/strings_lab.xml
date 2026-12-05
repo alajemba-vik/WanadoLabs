@@ -13,6 +13,14 @@
 
     <!-- The session's own news -->
     <string name="labsession_tidy_done">Bench tidy. Everything is back where the next person will look for it.</string>
+    <string name="labsession_wrong_drawer">That drawer is for %1$s. Put %2$s back with the %2$s.</string>
+
+    <!-- Puff-Puff's own lines while a lab runs (the lab's words come from its pack) -->
+    <string name="coach_pick_right">Yes.</string>
+    <string name="coach_pick_right_named">Yes. That is the %1$s.</string>
+    <string name="coach_pick_wrong">That is the %1$s. Try again.</string>
+    <string name="coach_stay_in_column">Stay in column %1$s for now.</string>
+    <string name="coach_goal_not_met">Almost there: the bench isn’t showing “%1$s” yet. Check where your last part went against the step, then adjust it.</string>
 
     <!-- The guide card -->
     <string name="guide_step">Step %1$d</string>
