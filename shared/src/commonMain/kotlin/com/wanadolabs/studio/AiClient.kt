@@ -6,8 +6,7 @@ import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.toJson
 import com.wanadolabs.data.httpRequest
-import com.wanadolabs.data.prefGet
-import com.wanadolabs.data.prefSet
+import com.wanadolabs.data.local.PreferencesManager
 
 /** How a request is sent: Claude's own API, or the common OpenAI-style chat API most other services offer. */
 enum class AiProvider { CLAUDE, OPENAI_COMPATIBLE }
@@ -76,20 +75,20 @@ data class AiSettings(val preset: AiPreset, val apiKey: String, val model: Strin
     val provider: AiProvider get() = preset.provider
     val ready: Boolean get() = (apiKey.isNotBlank() || !preset.needsKey) && model.isNotBlank() && baseUrl.isNotBlank()
 
-    fun save() {
-        prefSet("ai.preset", preset.name); prefSet("ai.key", apiKey); prefSet("ai.model", model); prefSet("ai.baseUrl", baseUrl)
+    fun save(prefs: PreferencesManager) {
+        prefs.putString("ai.preset", preset.name); prefs.putString("ai.key", apiKey); prefs.putString("ai.model", model); prefs.putString("ai.baseUrl", baseUrl)
     }
 
     companion object {
-        fun load(): AiSettings {
-            val p = runCatching { AiPreset.valueOf(prefGet("ai.preset") ?: "") }.getOrDefault(AiPreset.CLAUDE)
+        fun load(prefs: PreferencesManager): AiSettings {
+            val p = runCatching { AiPreset.valueOf(prefs.getString("ai.preset") ?: "") }.getOrDefault(AiPreset.CLAUDE)
             return AiSettings(
-                p, prefGet("ai.key").orEmpty(),
-                prefGet("ai.model")?.takeIf { it.isNotBlank() } ?: p.models.firstOrNull().orEmpty(),
-                prefGet("ai.baseUrl")?.takeIf { it.isNotBlank() } ?: p.baseUrl
+                p, prefs.getString("ai.key").orEmpty(),
+                prefs.getString("ai.model")?.takeIf { it.isNotBlank() } ?: p.models.firstOrNull().orEmpty(),
+                prefs.getString("ai.baseUrl")?.takeIf { it.isNotBlank() } ?: p.baseUrl
             )
         }
-        fun forget() { prefSet("ai.key", "") }
+        fun forget(prefs: PreferencesManager) { prefs.putString("ai.key", "") }
     }
 }
 

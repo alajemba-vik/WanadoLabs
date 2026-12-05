@@ -6,8 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import com.wanadolabs.data.prefGet
-import com.wanadolabs.data.prefSet
+import com.wanadolabs.data.local.PreferencesManager
 
 /** The three things floating over the bench that the learner can arrange. */
 internal enum class Panel { Guide, Readout, Tray }
@@ -21,10 +20,7 @@ internal enum class Panel { Guide, Readout, Tray }
  * and not the panels. They are saved in dp, one arrangement per shape of screen (a phone held upright, a phone
  * held sideways, a wide screen), and brought back inside the screen whenever it changes size.
  */
-internal class Workspace(
-    private val load: (String) -> String? = ::prefGet,
-    private val store: (String, String) -> Unit = ::prefSet
-) {
+internal class Workspace(private val prefs: PreferencesManager) {
     /** Puff-Puff's centre in the guide's overlay; null keeps the guide card in its home corner. */
     var guidePin by mutableStateOf<Offset?>(null)
     /** The guide card's size as the learner set it; null lets the card size itself to its content. */
@@ -49,7 +45,7 @@ internal class Workspace(
         if (shape == key && density == this.density) return
         key = shape; this.density = density
         clear()
-        val parts = load(prefKey())?.split('|') ?: return
+        val parts = prefs.getString(prefKey())?.split('|') ?: return
         if (parts.size != 7 || parts[0] != "v2") return
         fun pair(i: Int) = parts[i].split(',').mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 2 }
         guidePin = pair(1)?.let { Offset(it[0] * density, it[1] * density) }
@@ -64,7 +60,7 @@ internal class Workspace(
     fun save() {
         if (key.isEmpty() || density <= 0f) return
         fun px(o: Offset?) = o?.let { "${it.x / density},${it.y / density}" }.orEmpty()
-        store(prefKey(), listOf(
+        prefs.putString(prefKey(), listOf(
             "v2", px(guidePin), guideSize?.let { "${it.width.value},${it.height.value}" }.orEmpty(),
             px(readoutShift.takeIf { it != Offset.Zero }), readoutScale.toString(), px(trayAt), trayScale.toString()
         ).joinToString("|"))

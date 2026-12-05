@@ -63,6 +63,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.koin.test)
+            implementation(libs.multiplatform.settings.test)
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.kotlin.test)

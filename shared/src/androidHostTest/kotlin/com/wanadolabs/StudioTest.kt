@@ -4,7 +4,7 @@ import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.toJson
-import com.wanadolabs.data.account.AuthRepository
+import com.wanadolabs.data.repository.AuthRepositoryImpl
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.studio.LabAuthor
@@ -73,7 +73,7 @@ class StudioTest {
     }
 
     @Test fun firebaseErrorsReadAsSentences() {
-        assertEquals("There is already an account with that email. Try signing in.", AuthRepository.friendly(parseJson("{\"error\":{\"message\":\"EMAIL_EXISTS\"}}")))
-        assertEquals("Choose a password with at least 6 characters.", AuthRepository.friendly(parseJson("{\"error\":{\"message\":\"WEAK_PASSWORD : Password should be at least 6 characters\"}}")))
+        assertEquals("There is already an account with that email. Try signing in.", AuthRepositoryImpl.friendly(parseJson("{\"error\":{\"message\":\"EMAIL_EXISTS\"}}")))
+        assertEquals("Choose a password with at least 6 characters.", AuthRepositoryImpl.friendly(parseJson("{\"error\":{\"message\":\"WEAK_PASSWORD : Password should be at least 6 characters\"}}")))
     }
 }

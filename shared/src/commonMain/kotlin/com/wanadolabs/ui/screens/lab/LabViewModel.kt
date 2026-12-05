@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.screens.lab
 
+import com.wanadolabs.data.local.PreferencesManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -63,7 +64,8 @@ class LabViewModel(
     reactions: Map<String, String>,
     val partTexts: Map<String, PartText>,
     val images: Map<String, ImageBitmap?>,
-    private val progress: ProgressRepository
+    private val progress: ProgressRepository,
+    prefs: PreferencesManager
 ) {
     val runner = LabRunner(lab, field, reactions, deferPredictionAdvance = true)
     val camera = Camera()
@@ -88,7 +90,7 @@ class LabViewModel(
 
     // The learner's arrangement of the guide card, the reading and the parts organiser. It outlives steps and
     // restarts; "Reset workspace layout" in Lab options puts everything back without touching the experiment.
-    internal val workspace = Workspace()
+    internal val workspace = Workspace(prefs)
     var guidePin by workspace::guidePin
     var guideSize by workspace::guideSize
     var readoutShift by workspace::readoutShift

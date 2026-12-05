@@ -52,8 +52,8 @@ import com.wanadolabs.ui.screens.account.AccountScreen
 import com.wanadolabs.ui.screens.account.ProfileMode
 import com.wanadolabs.ui.screens.studio.StudioScreen
 import com.wanadolabs.ui.screens.onboarding.OnboardingScreen
-import com.wanadolabs.data.prefGet
-import com.wanadolabs.data.prefSet
+import com.wanadolabs.data.local.PreferencesManager
+import org.koin.compose.koinInject
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 import kotlinx.coroutines.launch
@@ -73,8 +73,9 @@ fun App() {
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf("loading") }
-    var onboardingSeen by remember { mutableStateOf(prefGet("onboarding.workshop.v1") == "seen") }
-    suspend fun load() { state = "loading"; AppModule.registerFields(); state = if (AppModule.content.load()) "ready" else "offline" }
+    val prefs = koinInject<PreferencesManager>()
+    var onboardingSeen by remember { mutableStateOf(prefs.getString("onboarding.workshop.v1") == "seen") }
+    suspend fun load() { state = "loading"; state = if (AppModule.content.load()) "ready" else "offline" }
     LaunchedEffect(Unit) {
         load()
         // Then, in the background, update packs the person already has so updates never block a mission.
@@ -101,12 +102,12 @@ fun App() {
             // a real, achievable lab rather than expecting someone to infer the whole model from Home.
             shown == "ready" && !onboardingSeen -> OnboardingScreen(
                 onStartFirstLab = {
-                    prefSet("onboarding.workshop.v1", "seen")
+                    prefs.putString("onboarding.workshop.v1", "seen")
                     onboardingSeen = true
                     AppModule.content.catalog?.fields?.firstOrNull { it.active }?.labs?.minByOrNull { it.order }?.let { nav.open(Screen.Lab(it.id)) }
                 },
                 onExploreWorkshop = {
-                    prefSet("onboarding.workshop.v1", "seen")
+                    prefs.putString("onboarding.workshop.v1", "seen")
                     onboardingSeen = true
                 }
             )

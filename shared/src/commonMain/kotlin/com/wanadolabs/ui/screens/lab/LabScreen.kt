@@ -88,8 +88,6 @@ import com.wanadolabs.ui.theme.floatingShadow
 import com.wanadolabs.utils.megabytes
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.GlyphIcon
-import com.wanadolabs.data.prefGet
-import com.wanadolabs.data.prefSet
 import com.wanadolabs.data.playContinuityTone
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -154,7 +152,7 @@ suspend fun loadLab(labId: String, onDownload: (Long, Long) -> Unit = { _, _ -> 
     val probe = com.wanadolabs.core.lab.LabRunner(spec, field).also { it.start() }
     val images = HashMap<String, ImageBitmap?>()
     for (key in renderer.imageKeys(probe.scene)) images[key] = content.image(key.substringBefore('/'), key.substringAfter('/'))
-    return LabViewModel(info, spec, field, renderer, content.reactions(field.id), content.partTexts(field.id), images, AppModule.progress)
+    return LabViewModel(info, spec, field, renderer, content.reactions(field.id), content.partTexts(field.id), images, AppModule.progress, AppModule.prefs)
 }
 
 @Composable
@@ -372,8 +370,9 @@ fun LabScreen(labId: String, onBack: () -> Unit, onOpenLab: (String) -> Unit) {
  */
 @Composable
 private fun RotateHint(show: Boolean, rotated: Boolean, modifier: Modifier) {
-    var pending by remember { mutableStateOf(prefGet(ROTATE_HINT_KEY) != "seen") }
-    fun done() { pending = false; prefSet(ROTATE_HINT_KEY, "seen") }
+    val prefs = org.koin.compose.koinInject<com.wanadolabs.data.local.PreferencesManager>()
+    var pending by remember { mutableStateOf(prefs.getString(ROTATE_HINT_KEY) != "seen") }
+    fun done() { pending = false; prefs.putString(ROTATE_HINT_KEY, "seen") }
     // Turning the phone is the hint working: no need to show it again.
     LaunchedEffect(rotated) { if (rotated && pending) done() }
     val visible = pending && show

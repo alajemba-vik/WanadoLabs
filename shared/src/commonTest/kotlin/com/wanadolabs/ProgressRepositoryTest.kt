@@ -1,14 +1,16 @@
 package com.wanadolabs
 
-import com.wanadolabs.data.repository.ProgressRepository
+import com.wanadolabs.data.repository.ProgressRepositoryImpl
+import com.wanadolabs.data.local.PreferencesManager
+import com.russhwolf.settings.MapSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ProgressRepositoryTest {
-    private val store = HashMap<String, String>()
     private var day = 100L
-    private fun repo() = ProgressRepository({ store[it] }, { k, v -> store[k] = v }, { day })
+    private val settings = MapSettings()
+    private fun repo() = ProgressRepositoryImpl(PreferencesManager(settings), { day })
 
     @Test fun keepsBestStars() {
         val r = repo()

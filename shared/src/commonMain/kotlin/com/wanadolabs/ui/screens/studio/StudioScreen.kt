@@ -165,11 +165,11 @@ private fun AiCard(session: StudioSession) {
         val next = AiSettings(preset, key, model, baseUrl)
         PushButton(if (session.createAfterSetup) "Connect and create my lab" else "Use this AI", {
             if (next.preset != s.preset) session.pictureModel = next.preset.pictureModel
-            next.save(); session.settings = next; session.editingSettings = false
+            session.saveSettings(next)
             if (session.createAfterSetup) { session.createAfterSetup = false; scope.launch { session.send() } }
         }, enabled = next.ready)
         if (s.apiKey.isNotBlank()) QuietButton("Forget my key on this ${if (isWeb) "browser" else "device"}", {
-            AiSettings.forget(); key = ""; session.settings = AiSettings.load(); session.editingSettings = true
+            key = ""; session.forgetKey()
         })
     }
 }

@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.data.account.UserLab
+import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.di.AppModule
 import com.wanadolabs.ui.screens.lab.USER_LAB_PREFIX
 import com.wanadolabs.ui.theme.Dim

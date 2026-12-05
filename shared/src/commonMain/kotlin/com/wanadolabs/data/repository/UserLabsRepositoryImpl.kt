@@ -1,4 +1,4 @@
-package com.wanadolabs.data.account
+package com.wanadolabs.data.repository
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,31 +10,23 @@ import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.toJson
 import com.wanadolabs.data.httpRequest
+import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.model.AuthException
+import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.nowMillis
-import com.wanadolabs.data.prefGet
-import com.wanadolabs.data.prefSet
 import kotlin.random.Random
-
-/**
- * One lab a person made. [json] is the whole lab file, exactly as the lab runner reads it. [blurb] is the
- * person's own description for its card and [picture] its card picture (base64 JPEG), both optional.
- */
-data class UserLab(
-    val id: String, val title: String, val field: String, val activity: String, val json: String, val updatedAt: Long,
-    val blurb: String = "", val picture: String = ""
-)
 
 /**
  * A signed-in person's own labs, kept in Cloud Firestore at users/{uid}/labs/{labId} (the rules in
  * firebase/firestore.rules let only that person read or write them). A copy is kept on the device so
  * labs already synced still open with no connection.
  */
-class UserLabsRepository(private val auth: AuthRepository) {
-    var labs by mutableStateOf(emptyList<UserLab>()); private set
-    var syncing by mutableStateOf(false); private set
-    var error by mutableStateOf(""); private set
+class UserLabsRepositoryImpl(private val auth: AuthRepository, private val prefs: PreferencesManager) : UserLabsRepository {
+    override var labs by mutableStateOf(emptyList<UserLab>()); private set
+    override var syncing by mutableStateOf(false); private set
+    override var error by mutableStateOf(""); private set
     /** An unsaved lab from Lab Studio, so "Try it" can open it on the bench before it is saved. */
-    var draft: UserLab? = null
+    override var draft: UserLab? = null
 
     private var cachedFor = ""
 
@@ -42,7 +34,7 @@ class UserLabsRepository(private val auth: AuthRepository) {
         "https://firestore.googleapis.com/v1/projects/${AppConfig.FIREBASE_PROJECT_ID}/databases/(default)/documents/users/$uid/labs"
 
     /** Shows the device copy at once, then replaces it with what the server has. */
-    suspend fun refresh() {
+    override suspend fun refresh() {
         val a = auth.account ?: run { labs = emptyList(); return }
         if (cachedFor != a.uid) { labs = readCache(a.uid); cachedFor = a.uid }
         syncing = true; error = ""
@@ -63,10 +55,10 @@ class UserLabsRepository(private val auth: AuthRepository) {
         } finally { syncing = false }
     }
 
-    fun get(id: String): UserLab? = if (draft?.id == id) draft else labs.firstOrNull { it.id == id }
+    override fun get(id: String): UserLab? = if (draft?.id == id) draft else labs.firstOrNull { it.id == id }
 
     /** Creates or overwrites a lab. Returns the saved copy. */
-    suspend fun save(lab: UserLab): UserLab {
+    override suspend fun save(lab: UserLab): UserLab {
         val a = auth.account ?: throw AuthException("Sign in to save labs to your account.")
         val saved = lab.copy(id = lab.id.ifBlank { newId() }, updatedAt = nowMillis())
         val doc = jsonOf("fields" to jsonOf(
@@ -81,7 +73,7 @@ class UserLabsRepository(private val auth: AuthRepository) {
         return saved
     }
 
-    suspend fun delete(id: String) {
+    override suspend fun delete(id: String) {
         val a = auth.account ?: return
         val r = httpRequest("DELETE", "${base(a.uid)}/$id", headers(), null)
         if (!r.ok && r.status != 404) throw AuthException(firestoreError(r.body, r.status))
@@ -89,7 +81,7 @@ class UserLabsRepository(private val auth: AuthRepository) {
         writeCache(a.uid, labs)
     }
 
-    fun clear() { labs = emptyList(); cachedFor = ""; draft = null }
+    override fun clear() { labs = emptyList(); cachedFor = ""; draft = null }
 
     private suspend fun headers() = mapOf("Authorization" to "Bearer ${auth.token()}")
 
@@ -108,12 +100,12 @@ class UserLabsRepository(private val auth: AuthRepository) {
     }
 
     private fun readCache(uid: String): List<UserLab> = runCatching {
-        parseJson(prefGet("userlabs.$uid") ?: return emptyList()).items.map {
+        parseJson(prefs.getString("userlabs.$uid") ?: return emptyList()).items.map {
             UserLab(it["id"].str(), it["title"].str(), it["field"].str(), it["activity"].str(), it["json"].str(), it["updatedAt"].str("0").toLong(), it["blurb"].str(), it["picture"].str())
         }
     }.getOrDefault(emptyList())
 
-    private fun writeCache(uid: String, list: List<UserLab>) = prefSet("userlabs.$uid", J.Arr(list.map {
+    private fun writeCache(uid: String, list: List<UserLab>) = prefs.putString("userlabs.$uid", J.Arr(list.map {
         jsonOf("id" to it.id, "title" to it.title, "field" to it.field, "activity" to it.activity, "json" to it.json, "updatedAt" to it.updatedAt.toString(), "blurb" to it.blurb, "picture" to it.picture)
     }).toJson())
 

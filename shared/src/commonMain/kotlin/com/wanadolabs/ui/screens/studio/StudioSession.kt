@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.wanadolabs.data.account.UserLab
+import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.nowMillis
 import com.wanadolabs.di.AppModule
 import com.wanadolabs.studio.AiSettings
@@ -14,8 +14,7 @@ import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.core.json.J
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.toJson
-import com.wanadolabs.data.prefGet
-import com.wanadolabs.data.prefSet
+import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.shrinkPicture
 import com.wanadolabs.studio.AiClient
 import com.wanadolabs.bundledBytes
@@ -30,8 +29,8 @@ class StudioMessage(val fromPerson: Boolean, val text: String, val isError: Bool
  * Lab Studio's state. It outlives the screen so a person can try a draft on the bench and come back
  * to the same conversation, the same lab and the same unsaved changes.
  */
-class StudioSession {
-    var settings by mutableStateOf(AiSettings.load())
+class StudioSession(private val prefs: PreferencesManager) {
+    var settings by mutableStateOf(AiSettings.load(prefs))
     /** The AI setup panel is open. It stays out of the way until someone asks to create a lab without one. */
     var editingSettings by mutableStateOf(false)
     /** "Create" was pressed before an AI was connected; creating continues as soon as one is. */
@@ -47,6 +46,11 @@ class StudioSession {
     var saveMessage by mutableStateOf("")
     val messages = mutableStateListOf<StudioMessage>()
 
+    /** Keeps the person's AI connection on this device and closes the setup panel. */
+    fun saveSettings(next: AiSettings) { next.save(prefs); settings = next; editingSettings = false }
+    /** Forgets the saved key and reopens the setup panel. */
+    fun forgetKey() { AiSettings.forget(prefs); settings = AiSettings.load(prefs); editingSettings = true }
+
     // The lab's card, as the person wants it: their title, their description, their picture (base64 JPEG).
     // Until they edit the title or description, those follow what the AI wrote.
     var title by mutableStateOf("")
@@ -55,7 +59,7 @@ class StudioSession {
     private var titleEdited = false
     private var blurbEdited = false
     /** The picture model for the connected AI (remembered on this device), and the drawing in progress. */
-    var pictureModel by mutableStateOf(prefGet("ai.pictureModel")?.takeIf { it.isNotBlank() } ?: AiSettings.load().preset.pictureModel)
+    var pictureModel by mutableStateOf(prefs.getString("ai.pictureModel")?.takeIf { it.isNotBlank() } ?: AiSettings.load(prefs).preset.pictureModel)
     var drawing by mutableStateOf(false)
     var pictureError by mutableStateOf("")
 
@@ -71,7 +75,7 @@ class StudioSession {
         if (drawing) return
         drawing = true; pictureError = ""
         try {
-            prefSet("ai.pictureModel", pictureModel)
+            prefs.putString("ai.pictureModel", pictureModel)
             val name = title.ifBlank { l.spec.title }
             val prompt = "A warm, friendly illustration for a hands-on learning lab called \"$name\". ${blurb.ifBlank { l.spec.learned }} " +
                 "Show the real objects involved, as tactile miniatures on a workbench, softly lit, with a plain warm background. No text, letters or numbers."

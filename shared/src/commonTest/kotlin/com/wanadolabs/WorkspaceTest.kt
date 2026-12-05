@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.screens.lab.Workspace
+import com.wanadolabs.data.local.PreferencesManager
+import com.russhwolf.settings.MapSettings
 import com.wanadolabs.ui.screens.lab.workspaceShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,8 +14,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WorkspaceTest {
-    private val saved = HashMap<String, String>()
-    private fun Workspace() = Workspace(saved::get) { k, v -> saved[k] = v }
+    private val prefs = PreferencesManager(MapSettings())
+    private fun Workspace() = Workspace(prefs)
 
     @Test
     fun eachPanelKeepsItsOwnPlace() {

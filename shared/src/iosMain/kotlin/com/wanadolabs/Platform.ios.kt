@@ -69,8 +69,6 @@ actual suspend fun cacheWrite(path: String, bytes: ByteArray) = withContext(Disp
 
 actual val cacheIsPersistent: Boolean = true
 
-actual fun prefGet(key: String): String? = NSUserDefaults.standardUserDefaults.stringForKey(key)
-actual fun prefSet(key: String, value: String) = NSUserDefaults.standardUserDefaults.setObject(value, forKey = key)
 
 actual fun epochDay(): Long = (NSDate().timeIntervalSince1970 / 86_400.0).toLong()
 

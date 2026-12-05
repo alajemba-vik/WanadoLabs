@@ -6,6 +6,7 @@ import com.wanadolabs.App
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    com.wanadolabs.di.initKoin()
     ComposeViewport {
         App()
     }

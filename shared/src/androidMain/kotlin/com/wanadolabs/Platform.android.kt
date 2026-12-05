@@ -29,9 +29,6 @@ actual suspend fun cacheWrite(path: String, bytes: ByteArray) = withContext(Disp
 
 actual val cacheIsPersistent: Boolean = true
 
-private fun prefs() = AndroidApp.context.getSharedPreferences("wanadolabs", Context.MODE_PRIVATE)
-actual fun prefGet(key: String): String? = prefs().getString(key, null)
-actual fun prefSet(key: String, value: String) { prefs().edit().putString(key, value).apply() }
 
 actual fun epochDay(): Long = System.currentTimeMillis() / 86_400_000L
 

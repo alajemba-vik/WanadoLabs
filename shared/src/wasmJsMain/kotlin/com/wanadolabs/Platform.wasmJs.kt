@@ -16,8 +16,6 @@ actual suspend fun cacheWrite(path: String, bytes: ByteArray) { memory[path] = b
 actual val cacheIsPersistent: Boolean = false
 
 // Small JavaScript bridges. In Kotlin/Wasm, js("...") must be the whole body of a top-level function.
-private fun lsGet(key: String): String? = js("window.localStorage.getItem(key)")
-private fun lsSet(key: String, value: String): Unit = js("window.localStorage.setItem(key, value)")
 private fun dateNow(): Double = js("Date.now()")
 private fun fetchBuffer(url: String): Promise<JsAny?> =
     js("fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + url); return r.arrayBuffer(); })")
@@ -30,8 +28,6 @@ private fun bytesOf(buffer: JsAny): JsAny = js("new Uint8Array(buffer)")
 private fun lengthOf(array: JsAny): Int = js("array.length")
 private fun byteAt(array: JsAny, i: Int): Int = js("array[i]")
 
-actual fun prefGet(key: String): String? = try { lsGet(key) } catch (e: Throwable) { null }
-actual fun prefSet(key: String, value: String) { try { lsSet(key, value) } catch (e: Throwable) {} }
 
 actual fun epochDay(): Long = (dateNow() / 86_400_000.0).toLong()
 

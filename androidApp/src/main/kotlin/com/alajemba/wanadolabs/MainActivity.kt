@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         AndroidApp.context = applicationContext
+        com.wanadolabs.di.initKoin()
 
         setContent {
             App()

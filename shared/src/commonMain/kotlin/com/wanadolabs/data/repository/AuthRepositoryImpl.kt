@@ -1,4 +1,4 @@
-package com.wanadolabs.data.account
+package com.wanadolabs.data.repository
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,35 +10,25 @@ import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.toJson
 import com.wanadolabs.data.httpRequest
+import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.model.Account
+import com.wanadolabs.data.model.AuthException
 import com.wanadolabs.data.nowMillis
-import com.wanadolabs.data.prefGet
-import com.wanadolabs.data.prefSet
 
-/** Who is signed in. [idToken] is short-lived; [AuthRepository.token] refreshes it when needed. */
-data class Account(
-    val uid: String,
-    val email: String,
-    val name: String,
-    val idToken: String,
-    val refreshToken: String,
-    val expiresAt: Long
-)
-
-class AuthException(message: String) : Exception(message)
 
 /**
  * Email-and-password accounts through Firebase Authentication's REST API, so the same code runs on
  * Android, iOS and the web without a Firebase SDK. Signing up is optional: everything except saving
  * your own labs works without an account.
  */
-class AuthRepository {
-    var account by mutableStateOf(restore()); private set
-    val signedIn: Boolean get() = account != null
+class AuthRepositoryImpl(private val prefs: PreferencesManager) : AuthRepository {
+    override var account by mutableStateOf(restore()); private set
+    override val signedIn: Boolean get() = account != null
 
     private val key get() = AppConfig.FIREBASE_API_KEY
     private val base = "https://identitytoolkit.googleapis.com/v1/accounts"
 
-    suspend fun signUp(name: String, email: String, password: String) {
+    override suspend fun signUp(name: String, email: String, password: String) {
         val j = call("$base:signUp?key=$key", jsonOf("email" to email.trim(), "password" to password, "returnSecureToken" to true))
         var a = fromAuthResponse(j, name.trim())
         if (name.isNotBlank()) {
@@ -49,18 +39,18 @@ class AuthRepository {
         set(a)
     }
 
-    suspend fun signIn(email: String, password: String) {
+    override suspend fun signIn(email: String, password: String) {
         set(fromAuthResponse(call("$base:signInWithPassword?key=$key", jsonOf("email" to email.trim(), "password" to password, "returnSecureToken" to true)), ""))
     }
 
-    suspend fun sendPasswordReset(email: String) {
+    override suspend fun sendPasswordReset(email: String) {
         call("$base:sendOobCode?key=$key", jsonOf("requestType" to "PASSWORD_RESET", "email" to email.trim()))
     }
 
-    fun signOut() = set(null)
+    override fun signOut() = set(null)
 
     /** A valid ID token for Firestore calls, refreshed a minute before it would expire. */
-    suspend fun token(): String {
+    override suspend fun token(): String {
         val a = account ?: throw AuthException("Sign in to use your labs.")
         if (nowMillis() < a.expiresAt - 60_000) return a.idToken
         val r = httpRequest(
@@ -100,14 +90,14 @@ class AuthRepository {
 
     private fun set(a: Account?) {
         account = a
-        prefSet(PREF, if (a == null) "" else jsonOf(
+        prefs.putString(PREF, if (a == null) "" else jsonOf(
             "uid" to a.uid, "email" to a.email, "name" to a.name,
             "idToken" to a.idToken, "refreshToken" to a.refreshToken, "expiresAt" to a.expiresAt.toString()
         ).toJson())
     }
 
     private fun restore(): Account? {
-        val text = prefGet(PREF)?.takeIf { it.isNotBlank() } ?: return null
+        val text = prefs.getString(PREF)?.takeIf { it.isNotBlank() } ?: return null
         return runCatching {
             val j = parseJson(text)
             Account(j["uid"].str(), j["email"].str(), j["name"].str(), j["idToken"].str(), j["refreshToken"].str(), j["expiresAt"].str("0").toLong())
