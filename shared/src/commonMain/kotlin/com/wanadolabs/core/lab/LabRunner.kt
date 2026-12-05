@@ -9,9 +9,6 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
-import com.wanadolabs.utils.fixed
-import kotlin.math.abs
-import kotlin.math.roundToLong
 import kotlin.random.Random
 import kotlinx.serialization.json.JsonElement
 
@@ -77,6 +74,7 @@ class LabRunner(
 
     val pendingEvents = ArrayList<String>()
 
+    private val reactions = Reactions(listOf(lab.reactions, defaultReactions))
     private val initial = LinkedHashMap<String, Part>()
     private val eventsAll = LinkedHashSet<String>()
     private val stepState = LinkedHashMap<Int, Double>()
@@ -470,7 +468,7 @@ class LabRunner(
         for ((k, v) in now) {
             if (prevStatus[k] == v) continue
             val rank = SEVERITY.indexOf(v).let { if (it < 0) SEVERITY.size else it }
-            if (findReaction("$k=$v") != null && rank < bestRank) {
+            if (reactions.find("$k=$v") != null && rank < bestRank) {
                 best = k to v
                 bestRank = rank
             }
@@ -486,59 +484,9 @@ class LabRunner(
         }
     }
 
-    private fun findReaction(key: String): String? {
-        val wild =
-            key.substringBefore('=').let { name ->
-                val prefix = if (name.startsWith("event:")) "event:" else ""
-                prefix +
-                    "*." +
-                    name.substringAfterLast('.') +
-                    if (key.contains('=')) "=" + key.substringAfter('=') else ""
-            }
-        for (source in listOf(lab.reactions, defaultReactions)) {
-            source[key]?.let {
-                return it
-            }
-            source[wild]?.let {
-                return it
-            }
-        }
-        return null
-    }
-
     private fun reactTo(key: String, owner: String, kind: String) {
-        val text = findReaction(key) ?: return
-        if (text.isEmpty()) return
-        say(fill(text, owner.removePrefix("event:")), kind)
+        reactions.text(key, owner, facts)?.let { say(it, kind) }
     }
-
-    private fun fill(text: String, owner: String): String {
-        val out = StringBuilder()
-        var i = 0
-        while (i < text.length) {
-            val c = text[i]
-            val end = if (c == '{') text.indexOf('}', i) else -1
-            if (end > 0) {
-                val name = text.substring(i + 1, end)
-                val v = facts["$owner.$name"] ?: facts[name]
-                out.append(
-                    when (v) {
-                        null -> "{$name}"
-                        is Number -> short(v.toDouble())
-                        else -> v.toString()
-                    }
-                )
-                i = end + 1
-            } else {
-                out.append(c)
-                i++
-            }
-        }
-        return out.toString()
-    }
-
-    private fun short(v: Double): String =
-        if (abs(v - v.roundToLong()) < 0.05) v.roundToLong().toString() else fixed(v, 1)
 
     companion object {
         private val SEVERITY =
