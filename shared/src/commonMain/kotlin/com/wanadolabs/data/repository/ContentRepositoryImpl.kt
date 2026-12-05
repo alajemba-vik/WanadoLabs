@@ -3,7 +3,6 @@ package com.wanadolabs.data.repository
 import androidx.compose.ui.graphics.ImageBitmap
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
-import com.wanadolabs.data.decodeImage
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.CORE_PACK
 import com.wanadolabs.data.model.Catalog
@@ -25,6 +24,7 @@ import com.wanadolabs.utils.Sha256
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
  * The only way the app reaches lab content. Hides whether a file is bundled, cached or downloaded.
@@ -184,7 +184,7 @@ class ContentRepositoryImpl(
     override suspend fun image(packId: String, path: String): ImageBitmap? {
         val key = "$packId/$path"
         if (key in images) return images[key]
-        val image = bytes(packId, path)?.let { attempt { decodeImage(it) } }
+        val image = bytes(packId, path)?.let { attempt { it.decodeToImageBitmap() } }
         images[key] = image
         return image
     }

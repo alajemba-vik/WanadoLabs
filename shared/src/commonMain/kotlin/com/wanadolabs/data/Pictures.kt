@@ -39,9 +39,7 @@ internal fun fitWithin(width: Int, height: Int, maxSide: Int): IntSize {
     )
 }
 
-/** Decodes a PNG or JPEG file. Throws if the bytes aren't a picture. */
-fun decodeImage(bytes: ByteArray): ImageBitmap = bytes.decodeToImageBitmap()
-
 /** A lab picture stored as base64 JPEG, ready to draw, or null if it is missing or unreadable. */
 fun pictureFrom(base64: String): ImageBitmap? =
-    if (base64.isBlank()) null else runCatching { decodeImage(Base64.decode(base64)) }.getOrNull()
+    if (base64.isBlank()) null
+    else runCatching { Base64.decode(base64).decodeToImageBitmap() }.getOrNull()

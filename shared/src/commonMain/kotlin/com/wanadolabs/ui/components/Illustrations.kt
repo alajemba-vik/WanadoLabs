@@ -12,8 +12,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.wanadolabs.bundledBytes
-import com.wanadolabs.data.decodeImage
 import kotlinx.coroutines.CancellationException
+import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
  * The pictures bundled with the app: each workshop's object, the welcome pages' circuit and meter,
@@ -48,7 +48,8 @@ internal fun rememberIllustration(file: String): ImageBitmap? {
     LaunchedEffect(file) {
         if (image != null) return@LaunchedEffect
         try {
-            image = decodeImage(bundledBytes(ILLUSTRATIONS + file)).also { decoded[file] = it }
+            image =
+                bundledBytes(ILLUSTRATIONS + file).decodeToImageBitmap().also { decoded[file] = it }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
