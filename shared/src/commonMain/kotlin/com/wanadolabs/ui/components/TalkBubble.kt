@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -24,17 +23,11 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 
-/** Which edge of a [TalkBubble] its tail points out of, towards whoever is speaking. */
-enum class TailSide {
-    Start,
-    Bottom,
-}
-
 /**
- * A speech bubble's outline: a rounded box with a small tail pointing at the speaker, cut as one
- * shape so the border runs round the tail without a seam.
+ * A speech bubble's outline: a rounded box with a small tail out of its start edge, pointing at the
+ * speaker, cut as one shape so the border runs round the tail without a seam.
  */
-private class TalkBubbleShape(private val side: TailSide) : Shape {
+private object TalkBubbleShape : Shape {
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
@@ -44,25 +37,16 @@ private class TalkBubbleShape(private val side: TailSide) : Shape {
         val radius = with(density) { Dim.radiusMd.toPx() }
         val body =
             Path().apply {
-                val left = if (side == TailSide.Start) tail else 0f
-                val bottom = if (side == TailSide.Bottom) size.height - tail else size.height
-                addRoundRect(RoundRect(left, 0f, size.width, bottom, CornerRadius(radius)))
+                addRoundRect(RoundRect(tail, 0f, size.width, size.height, CornerRadius(radius)))
             }
+        // The tail sits a little above the middle and leans down towards the speaker. It starts
+        // just inside the box so the two join without a gap.
+        val y = (size.height * .5f).coerceAtMost(size.height - radius)
         val point =
             Path().apply {
-                if (side == TailSide.Start) {
-                    // Tail on the left, a little above the middle, leaning down towards the
-                    // speaker.
-                    val y = (size.height * .5f).coerceAtMost(size.height - radius)
-                    moveTo(tail + 1f, y - tail * .7f)
-                    lineTo(0f, y + tail * .35f)
-                    lineTo(tail + 1f, y + tail * .55f)
-                } else {
-                    val x = size.width * .5f
-                    moveTo(x - tail * .7f, size.height - tail - 1f)
-                    lineTo(x, size.height)
-                    lineTo(x + tail * .7f, size.height - tail - 1f)
-                }
+                moveTo(tail + 1f, y - tail * .7f)
+                lineTo(0f, y + tail * .35f)
+                lineTo(tail + 1f, y + tail * .55f)
                 close()
             }
         return Outline.Generic(Path.combine(PathOperation.Union, body, point))
@@ -70,27 +54,16 @@ private class TalkBubbleShape(private val side: TailSide) : Shape {
 }
 
 /**
- * What Puff-Puff (or anyone) says, in a real speech bubble with a tail. Use it beside the speaker:
- * [TailSide.Start] when the speaker is on the left, [TailSide.Bottom] when the speaker is below.
+ * What Puff-Puff (or anyone) says, in a real speech bubble whose tail points left at the speaker.
  */
 @Composable
-fun TalkBubble(
-    text: String,
-    modifier: Modifier = Modifier,
-    side: TailSide = TailSide.Start,
-) {
-    val shape = remember(side) { TalkBubbleShape(side) }
+fun TalkBubble(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .clip(shape)
+            .clip(TalkBubbleShape)
             .background(Ink.surface)
-            .border(Border.outline, Ink.line, shape)
-            .padding(
-                start = Space.lg + if (side == TailSide.Start) TAIL else 0.dp,
-                end = Space.lg,
-                top = Space.md,
-                bottom = Space.md + if (side == TailSide.Bottom) TAIL else 0.dp,
-            )
+            .border(Border.outline, Ink.line, TalkBubbleShape)
+            .padding(start = Space.lg + TAIL, end = Space.lg, top = Space.md, bottom = Space.md)
     ) {
         Txt(text, Type.bubble)
     }

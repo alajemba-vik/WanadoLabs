@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Every word the app shows, in one place. Keys are grouped by where they appear: shared actions
-  first, then each screen. Lab content (steps, hints, part descriptions) comes from the lab packs.
+  Words shared across the app (actions, progress), then the lab's options and Settings. The other
+  screens' words are in strings_screens.xml, Lab Studio's in strings_studio.xml and the lab's own in
+  strings_lab.xml. Lab content (steps, hints, part descriptions) comes from the lab packs.
 -->
 <resources>
     <!-- Shared actions -->

@@ -36,14 +36,13 @@ val DIALOG_WIDTH = 416.dp
 val DIALOG_WIDTH_EXPANDED = 560.dp
 
 /**
- * The app's dialog: a warm sheet with a title, an optional subtitle and a close button, holding
- * white grouped lists or text and [DialogActions]. It scrolls when the window is short.
+ * The app's dialog: a warm sheet with a title and a close button, holding white grouped lists or
+ * text and [DialogActions]. It scrolls when the window is short.
  */
 @Composable
 fun WorkshopDialog(
     title: String,
     onClose: () -> Unit,
-    subtitle: String = "",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -68,7 +67,7 @@ fun WorkshopDialog(
                 Modifier.verticalScroll(rememberScrollState()).padding(Space.card),
                 verticalArrangement = Arrangement.spacedBy(Space.lg),
             ) {
-                CardHeader(title, subtitle, onClose)
+                CardHeader(title, onClose)
                 content()
             }
         }
@@ -77,25 +76,20 @@ fun WorkshopDialog(
 
 private val ENTER = 180.milliseconds
 
-/** A card's title row: the title, an optional subtitle, and the close button at the end. */
+/** A card's title row: the title, and the close button at the end. */
 @Composable
 fun CardHeader(
     title: String,
-    subtitle: String = "",
-    onClose: (() -> Unit)?,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    closeLabel: String = stringResource(Res.string.action_close),
 ) {
     Row(
         modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-            Txt(title, Type.title, modifier = Modifier.semantics { heading() })
-            if (subtitle.isNotBlank()) Txt(subtitle, Type.caption, Ink.ink2)
-        }
-        onClose?.let { CloseButton(closeLabel, it) }
+        Txt(title, Type.title, modifier = Modifier.weight(1f).semantics { heading() })
+        CloseButton(stringResource(Res.string.action_close), onClose)
     }
 }
 
@@ -111,29 +105,16 @@ fun DialogActions(
     onPrimary: () -> Unit,
     secondary: String? = null,
     onSecondary: () -> Unit = {},
-    destructive: Boolean = false,
 ) {
-    @Composable
-    fun Primary(modifier: Modifier) =
-        if (destructive)
-            PushButton(
-                primary,
-                onPrimary,
-                modifier,
-                fill = Ink.brandDark,
-                edge = Ink.ink,
-                textColor = Ink.paper,
-            )
-        else PushButton(primary, onPrimary, modifier)
     if (LocalCompact.current || secondary == null) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Primary(Modifier.fillMaxWidth())
+            PushButton(primary, onPrimary, Modifier.fillMaxWidth())
             if (secondary != null) QuietButton(secondary, onSecondary, Modifier.fillMaxWidth())
         }
     } else {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             QuietButton(secondary, onSecondary, Modifier.weight(1f))
-            Primary(Modifier.weight(1f))
+            PushButton(primary, onPrimary, Modifier.weight(1f))
         }
     }
 }

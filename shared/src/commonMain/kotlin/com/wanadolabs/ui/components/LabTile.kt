@@ -86,6 +86,8 @@ fun LabTile(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(Dim.radiusCard)
+    // The next lab is drawn as selected, with its labels in the brand colour.
+    val label = if (isNext) Ink.brand else Ink.muted
     val openLabel =
         stringResource(
             if (stars > 0) Res.string.tile_replay_lab else Res.string.tile_open_lab,
@@ -96,11 +98,11 @@ fun LabTile(
             .heightIn(min = TILE_MIN_HEIGHT)
             .hoverLift(interaction)
             .clip(shape)
-            .background(if (isNext) Ink.selectedFill else Ink.surface)
-            .border(
-                if (isNext) Border.outline else Border.hairline,
-                if (isNext) Ink.selectedLine else Ink.cardLine,
-                shape,
+            .then(
+                if (isNext)
+                    Modifier.background(Ink.selectedFill)
+                        .border(Border.outline, Ink.selectedLine, shape)
+                else Modifier.background(Ink.surface).border(Border.hairline, Ink.cardLine, shape)
             )
             .clickable(
                 interactionSource = interaction,
@@ -118,12 +120,8 @@ fun LabTile(
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             LabNode(lab.order, stars > 0, isNext, TILE_NODE)
-            Eyebrow(
-                stringResource(activityName(lab.activity)),
-                Modifier.weight(1f),
-                if (isNext) Ink.brand else Ink.muted,
-            )
-            GlyphIcon(Glyph.ChevronRight, Dim.iconSm, if (isNext) Ink.brand else Ink.muted)
+            Eyebrow(stringResource(activityName(lab.activity)), Modifier.weight(1f), label)
+            GlyphIcon(Glyph.ChevronRight, Dim.iconSm, label)
         }
         Txt(lab.title, Type.bodyStrong, maxLines = 2)
         Spacer(Modifier.weight(1f, fill = false))
@@ -178,7 +176,7 @@ fun LabNode(
 /** How much of a [LabNode] its check fills. */
 private const val CHECK_SHARE = .48f
 
-/** Lays [LabTile]s out in as many equal columns as fit at [minTile] each. */
+/** Lays [LabTile]s out in as many equal columns as fit at [MIN_TILE_WIDTH] each. */
 @Composable
 fun LabGrid(
     labs: List<LabInfo>,
@@ -186,12 +184,11 @@ fun LabGrid(
     nextId: String?,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
-    minTile: Dp = MIN_TILE_WIDTH,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // Three across at most: lab titles stay on one or two lines, and a chapter of six reads as
         // two even rows.
-        val columns = ((maxWidth + Space.md) / (minTile + Space.md)).toInt().coerceIn(1, 3)
+        val columns = ((maxWidth + Space.md) / (MIN_TILE_WIDTH + Space.md)).toInt().coerceIn(1, 3)
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             labs.chunked(columns).forEach { row ->
                 Row(

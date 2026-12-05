@@ -24,7 +24,7 @@ import com.wanadolabs.ui.theme.Space
 
 /**
  * The one card style: surface fill, [Dim.radiusCard] corners, hairline border, no shadow. Never
- * nest one in another.
+ * nest one in another. [tint] replaces the surface fill; a [brush] (a gradient) replaces both.
  */
 @Composable
 fun WorkshopCard(

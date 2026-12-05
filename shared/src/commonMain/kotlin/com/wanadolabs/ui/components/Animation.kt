@@ -15,7 +15,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Motion
 import kotlin.time.Duration
@@ -62,8 +61,8 @@ fun rememberEntrance(duration: Duration): State<Float> {
     return animateFloatAsState(if (entered) 1f else 0f, Motion.tween(duration))
 }
 
-/** Fades in and rises into place as [progress] goes from 0 to 1. */
-fun Modifier.rise(progress: State<Float>, distance: Dp = RISE): Modifier = graphicsLayer {
+/** Fades in and rises [RISE] into place as [progress] goes from 0 to 1. */
+fun Modifier.rise(progress: State<Float>): Modifier = graphicsLayer {
     alpha = progress.value
-    translationY = (1f - progress.value) * distance.toPx()
+    translationY = (1f - progress.value) * RISE.toPx()
 }

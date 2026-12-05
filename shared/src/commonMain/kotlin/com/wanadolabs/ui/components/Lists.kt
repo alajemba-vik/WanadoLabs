@@ -92,12 +92,11 @@ fun IconTile(
     glyph: Glyph?,
     accent: Color,
     modifier: Modifier = Modifier,
-    size: Dp = Dim.iconTile,
     content: @Composable () -> Unit = { glyph?.let { GlyphIcon(it, Dim.iconSm, accent) } },
 ) {
     Box(
         modifier
-            .size(size)
+            .size(Dim.iconTile)
             .clip(RoundedCornerShape(Dim.radiusSm))
             .background(accent.copy(alpha = TILE_TINT)),
         contentAlignment = Alignment.Center,

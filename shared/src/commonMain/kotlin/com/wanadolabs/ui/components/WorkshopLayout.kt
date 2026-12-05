@@ -117,8 +117,11 @@ fun WorkshopPage(
                 // same left edge. A page with a narrower cap (a settings form) keeps that edge
                 // instead of floating in the middle of the window.
                 val pageWidth =
-                    if (wide) DEFAULT_PAGE_WIDTH + ASIDE_WIDTH
-                    else if (side) cap + asideWidth else cap
+                    when {
+                        wide -> DEFAULT_PAGE_WIDTH + ASIDE_WIDTH
+                        side -> cap + asideWidth
+                        else -> cap
+                    }
                 val mainCap = if (side) Dp.Unspecified else cap
                 // The header spans the page above both columns, so a title never ends up below the
                 // rail.
