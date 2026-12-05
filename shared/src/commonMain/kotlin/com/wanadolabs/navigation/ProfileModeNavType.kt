@@ -25,6 +25,10 @@ internal object ProfileModeNavType : NavType<ProfileMode>(isNullableAllowed = fa
         putString(key, serializeAsValue(value))
     }
 
-    override fun get(bundle: SavedState, key: String): ProfileMode? =
-        bundle.read { getStringOrNull(key) }?.let(::parseValue)
+    /**
+     * An address without a mode (#profile) stores none; navigation can't see the route's Kotlin
+     * default for a custom type, so the same default is given here.
+     */
+    override fun get(bundle: SavedState, key: String): ProfileMode =
+        bundle.read { getStringOrNull(key) }?.let(::parseValue) ?: NavDestinations.Profile().mode
 }
