@@ -162,6 +162,19 @@ object Type {
                 fontWeight = FontWeight.Medium,
             )
 
+    /**
+     * Caption-sized words as strong as a button's, for small text actions. Keeps [bodyStrong]'s
+     * line height, so a row of them sits like a row of buttons.
+     */
+    val captionStrong
+        get() =
+            TextStyle(
+                fontFamily = Fonts.body,
+                fontSize = 13.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+
     val label
         get() =
             TextStyle(

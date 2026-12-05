@@ -53,7 +53,7 @@ internal fun GlyphPen.draw(glyph: Glyph) {
             polyline(.52f, .2f, .8f, .2f, .8f, .48f)
             polyline(.2f, .52f, .2f, .8f, .48f, .8f)
         }
-        Glyph.Wrench -> hammer()
+        Glyph.Hammer -> hammer()
         Glyph.Star -> star()
         Glyph.Sparkle -> sparkle()
         Glyph.Tag -> {

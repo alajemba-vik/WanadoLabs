@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.Glyph
@@ -62,7 +61,7 @@ internal fun TidyUp(left: Int) {
         else pluralStringResource(Res.plurals.guide_tidy_left, left, left),
         label = stringResource(if (done) Res.string.guide_bench_tidy else Res.string.guide_tidy_up),
         tone = if (done) Tone.Good else Tone.Warm,
-        glyph = if (done) Glyph.Check else Glyph.Wrench,
+        glyph = if (done) Glyph.Check else Glyph.Hammer,
     )
 }
 
@@ -226,12 +225,8 @@ internal fun CheckProgress(
 /** A quiet text action in the guide (Previous, Hint, About this part). */
 @Composable
 internal fun GuideAction(label: String, onClick: () -> Unit) {
-    LinkButton(label, onClick, color = Ink.electricDark, style = GuideActionText)
+    LinkButton(label, onClick, color = Ink.electricDark, style = Type.captionStrong)
 }
-
-/** The guide's quiet actions: as strong as a button's words, as small as a caption. */
-private val GuideActionText: TextStyle
-    get() = Type.bodyStrong.copy(fontSize = Type.caption.fontSize)
 
 /** Answers this short (in characters) are laid out two to a row. */
 private const val SHORT_ANSWER = 20

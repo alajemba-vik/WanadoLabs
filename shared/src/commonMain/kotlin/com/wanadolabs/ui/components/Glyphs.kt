@@ -31,7 +31,7 @@ enum class Glyph {
     ZoomOut,
     ZoomIn,
     // Stats and settings
-    Wrench,
+    Hammer,
     Star,
     Sparkle,
     Tag,
