@@ -1,13 +1,14 @@
 package com.wanadolabs.data.repository
 
-import com.wanadolabs.data.epochDay
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabProgress
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 /** Stars, streak and settings. Stored as simple key-value pairs on the device. */
 class ProgressRepositoryImpl(
     private val prefs: PreferencesManager,
-    private val today: () -> Long = ::epochDay,
+    private val today: () -> Long = ::utcEpochDay,
 ) : ProgressRepository {
     private fun get(key: String) = prefs.getString(key)
 
@@ -63,3 +64,6 @@ class ProgressRepositoryImpl(
     override fun snapshot(labIds: List<String>): LabProgress =
         LabProgress(labIds.associateWith { stars(it) }.filterValues { it > 0 }, streak())
 }
+
+/** Whole days since 1 January 1970 in UTC, the day the daily streak counts in. */
+private fun utcEpochDay(): Long = Clock.System.now().epochSeconds.seconds.inWholeDays

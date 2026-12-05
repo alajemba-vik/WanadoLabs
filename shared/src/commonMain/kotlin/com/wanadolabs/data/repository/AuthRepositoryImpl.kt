@@ -4,16 +4,34 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.BuildKonfig
-import com.wanadolabs.core.json.get
-import com.wanadolabs.core.json.jsonOf
-import com.wanadolabs.core.json.parseJson
-import com.wanadolabs.core.json.str
-import com.wanadolabs.core.json.toJson
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Account
 import com.wanadolabs.data.model.AuthException
-import com.wanadolabs.data.nowMillis
-import com.wanadolabs.data.remote.JsonHttp
+import com.wanadolabs.data.remote.NetworkJson
+import com.wanadolabs.data.remote.dto.AuthReplyDto
+import com.wanadolabs.data.remote.dto.ErrorReplyDto
+import com.wanadolabs.data.remote.dto.PasswordResetDto
+import com.wanadolabs.data.remote.dto.PasswordSignInDto
+import com.wanadolabs.data.remote.dto.ProfileUpdateDto
+import com.wanadolabs.data.remote.dto.TokenRefreshReplyDto
+import com.wanadolabs.data.remote.errorMessage
+import com.wanadolabs.data.remote.networkResult
+import com.wanadolabs.data.remote.send
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.forms.FormDataContent
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.http.parameters
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -21,161 +39,164 @@ import kotlinx.serialization.json.JsonElement
  * Android, iOS and the web without a Firebase SDK. Signing up is optional: everything except saving
  * your own labs works without an account.
  */
-class AuthRepositoryImpl(private val prefs: PreferencesManager) : AuthRepository {
+class AuthRepositoryImpl(
+    private val prefs: PreferencesManager,
+    private val http: HttpClient,
+) : AuthRepository {
     override var account by mutableStateOf(restore())
         private set
 
     override val signedIn: Boolean
         get() = account != null
 
-    private val key
-        get() = BuildKonfig.FIREBASE_API_KEY
-
-    private val base = "https://identitytoolkit.googleapis.com/v1/accounts"
-
-    override suspend fun signUp(name: String, email: String, password: String) {
-        val j =
-            call(
-                "$base:signUp?key=$key",
-                jsonOf(
-                    "email" to email.trim(),
-                    "password" to password,
-                    "returnSecureToken" to true,
-                ),
-            )
-        var a = fromAuthResponse(j, name.trim())
-        if (name.isNotBlank()) {
-            // Store the display name on the account so it follows the person to their other
-            // devices.
-            val u =
-                call(
-                    "$base:update?key=$key",
-                    jsonOf(
-                        "idToken" to a.idToken,
-                        "displayName" to name.trim(),
-                        "returnSecureToken" to true,
-                    ),
-                )
-            a = fromAuthResponse(u, name.trim(), a)
-        }
-        set(a)
+    override suspend fun signUp(name: String, email: String, password: String) = networkResult {
+        val displayName = name.trim()
+        val created =
+            post("signUp", PasswordSignInDto(email.trim(), password))
+                .body<AuthReplyDto>()
+                .toAccount(displayName)
+        // The display name is stored on the account so it follows the person to their devices.
+        val named =
+            if (displayName.isEmpty()) created
+            else
+                post("update", ProfileUpdateDto(created.idToken, displayName))
+                    .body<AuthReplyDto>()
+                    .toAccount(displayName, previous = created)
+        named.also(::remember)
     }
 
-    override suspend fun signIn(email: String, password: String) {
-        set(
-            fromAuthResponse(
-                call(
-                    "$base:signInWithPassword?key=$key",
-                    jsonOf(
-                        "email" to email.trim(),
-                        "password" to password,
-                        "returnSecureToken" to true,
-                    ),
-                ),
-                "",
-            )
-        )
+    override suspend fun signIn(email: String, password: String) = networkResult {
+        post("signInWithPassword", PasswordSignInDto(email.trim(), password))
+            .body<AuthReplyDto>()
+            .toAccount(name = "")
+            .also(::remember)
     }
 
-    override suspend fun sendPasswordReset(email: String) {
-        call(
-            "$base:sendOobCode?key=$key",
-            jsonOf("requestType" to "PASSWORD_RESET", "email" to email.trim()),
-        )
+    override suspend fun sendPasswordReset(email: String) = networkResult {
+        post("sendOobCode", PasswordResetDto(email.trim()))
+        Unit
     }
 
-    override fun signOut() = set(null)
+    override fun signOut() = remember(null)
 
     /** A valid ID token for Firestore calls, refreshed a minute before it would expire. */
-    override suspend fun token(): String {
-        val a = account ?: throw AuthException("Sign in to use your labs.")
-        if (nowMillis() < a.expiresAt - 60_000) return a.idToken
-        val j =
-            JsonHttp.sendText(
-                "POST",
-                "https://securetoken.googleapis.com/v1/token?key=$key",
-                mapOf("Content-Type" to "application/x-www-form-urlencoded"),
-                "grant_type=refresh_token&refresh_token=${a.refreshToken}",
-            ) { error, status ->
-                // A revoked or expired refresh token means the person has to sign in again.
-                if (status in 400..403) signOut()
-                AuthException(
-                    friendly(error) ?: "Could not refresh your sign-in. Check your connection."
+    override suspend fun token(): Result<String> = networkResult {
+        val current = account ?: throw AuthException("Sign in to use your labs.")
+        val expires = Instant.fromEpochMilliseconds(current.expiresAt)
+        if (Clock.System.now() < expires - REFRESH_MARGIN) return@networkResult current.idToken
+        val response =
+            http.send(TOKEN_URL) {
+                method = HttpMethod.Post
+                url.parameters.append("key", BuildKonfig.FIREBASE_API_KEY)
+                setBody(
+                    FormDataContent(
+                        parameters {
+                            append("grant_type", "refresh_token")
+                            append("refresh_token", current.refreshToken)
+                        }
+                    )
                 )
             }
-        val fresh =
-            a.copy(
-                idToken = j["id_token"].str(),
-                refreshToken = j["refresh_token"].str(a.refreshToken),
-                expiresAt = expiresAt(j["expires_in"].str()),
+        if (!response.status.isSuccess()) {
+            // A revoked or expired refresh token means the person has to sign in again.
+            if (response.status.value in 400..403) signOut()
+            throw AuthException(
+                sentenceFor(response.errorMessage())
+                    ?: "Could not refresh your sign-in. Check your connection."
             )
-        set(fresh)
-        return fresh.idToken
+        }
+        val reply = response.body<TokenRefreshReplyDto>()
+        val fresh =
+            current.copy(
+                idToken = reply.idToken,
+                refreshToken = reply.refreshToken.ifEmpty { current.refreshToken },
+                expiresAt = expiresAt(reply.expiresIn),
+            )
+        remember(fresh)
+        fresh.idToken
     }
 
-    private suspend fun call(url: String, body: JsonElement): JsonElement =
-        JsonHttp.send("POST", url, body = body) { error, status ->
-            AuthException(friendly(error) ?: "Something went wrong ($status). Try again.")
-        }
+    /**
+     * Calls one of the accounts endpoints, such as `signUp`. A failure throws the sentence for
+     * Firebase's error code.
+     */
+    private suspend inline fun <reified B : Any> post(endpoint: String, request: B): HttpResponse {
+        val response =
+            http.send("$ACCOUNTS_URL:$endpoint") {
+                method = HttpMethod.Post
+                url.parameters.append("key", BuildKonfig.FIREBASE_API_KEY)
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+        if (!response.status.isSuccess())
+            throw AuthException(
+                sentenceFor(response.errorMessage())
+                    ?: "Something went wrong (${response.status.value}). Try again."
+            )
+        return response
+    }
 
-    /** When a token that lasts [seconds] (default an hour) runs out, from now. */
-    private fun expiresAt(seconds: String): Long =
-        nowMillis() + (seconds.toLongOrNull() ?: TOKEN_SECONDS) * 1000
+    /**
+     * When a token that lasts [seconds] (as Firebase writes it; an hour when missing) runs out, in
+     * milliseconds since 1970.
+     */
+    private fun expiresAt(seconds: String): Long {
+        val lifetime = seconds.toLongOrNull()?.seconds ?: TOKEN_LIFETIME
+        return (Clock.System.now() + lifetime).toEpochMilliseconds()
+    }
 
-    private fun fromAuthResponse(j: JsonElement, name: String, previous: Account? = null) =
+    /** Reads a sign-in reply, keeping what [previous] knew for anything the reply leaves out. */
+    private fun AuthReplyDto.toAccount(name: String, previous: Account? = null) =
         Account(
-            uid = j["localId"].str(previous?.uid ?: ""),
-            email = j["email"].str(previous?.email ?: ""),
-            name = j["displayName"].str("").ifBlank { name.ifBlank { previous?.name ?: "" } },
-            idToken = j["idToken"].str(previous?.idToken ?: ""),
-            refreshToken = j["refreshToken"].str(previous?.refreshToken ?: ""),
-            expiresAt = expiresAt(j["expiresIn"].str()),
+            uid = localId.ifEmpty { previous?.uid.orEmpty() },
+            email = email.ifEmpty { previous?.email.orEmpty() },
+            name = displayName.ifBlank { name.ifBlank { previous?.name.orEmpty() } },
+            idToken = idToken.ifEmpty { previous?.idToken.orEmpty() },
+            refreshToken = refreshToken.ifEmpty { previous?.refreshToken.orEmpty() },
+            expiresAt = expiresAt(expiresIn),
         )
 
-    private fun set(a: Account?) {
-        account = a
+    /** Makes [signedIn] the current account and keeps it on the device (null signs out). */
+    private fun remember(signedIn: Account?) {
+        account = signedIn
         prefs.putString(
-            PREF,
-            if (a == null) ""
-            else
-                jsonOf(
-                        "uid" to a.uid,
-                        "email" to a.email,
-                        "name" to a.name,
-                        "idToken" to a.idToken,
-                        "refreshToken" to a.refreshToken,
-                        "expiresAt" to a.expiresAt.toString(),
-                    )
-                    .toJson(),
+            PREF_ACCOUNT,
+            signedIn?.let { NetworkJson.encodeToString(Account.serializer(), it) }.orEmpty(),
         )
     }
 
     private fun restore(): Account? {
-        val text = prefs.getString(PREF)?.takeIf { it.isNotBlank() } ?: return null
-        return runCatching {
-            val j = parseJson(text)
-            Account(
-                j["uid"].str(),
-                j["email"].str(),
-                j["name"].str(),
-                j["idToken"].str(),
-                j["refreshToken"].str(),
-                j["expiresAt"].str("0").toLong(),
-            )
-        }
+        val saved = prefs.getString(PREF_ACCOUNT)?.takeIf { it.isNotBlank() } ?: return null
+        return runCatching { NetworkJson.decodeFromString(Account.serializer(), saved) }
             .getOrNull()
             ?.takeIf { it.uid.isNotBlank() && it.refreshToken.isNotBlank() }
     }
 
     companion object {
-        private const val TOKEN_SECONDS = 3600L
-
-        private const val PREF = "account"
+        private const val ACCOUNTS_URL = "https://identitytoolkit.googleapis.com/v1/accounts"
+        private const val TOKEN_URL = "https://securetoken.googleapis.com/v1/token"
+        private val TOKEN_LIFETIME = 1.hours
+        private val REFRESH_MARGIN = 1.minutes
+        private const val PREF_ACCOUNT = "account"
 
         /** Firebase answers with codes like EMAIL_EXISTS; people should see a sentence instead. */
-        fun friendly(j: JsonElement?): String? {
-            val code = j?.get("error")?.get("message").str("").ifBlank { j?.get("error").str("") }
-            if (code.isBlank()) return null
+        fun friendly(reply: JsonElement?): String? =
+            reply
+                ?.let {
+                    runCatching {
+                        NetworkJson.decodeFromJsonElement(ErrorReplyDto.serializer(), it)
+                    }
+                }
+                ?.getOrNull()
+                ?.message
+                .let(::sentenceFor)
+
+        /**
+         * The sentence for a Firebase error [code] (which may carry details after a space or
+         * colon), or null when there is no code.
+         */
+        private fun sentenceFor(code: String?): String? {
+            if (code.isNullOrBlank()) return null
             return when (code.substringBefore(' ').substringBefore(':')) {
                 "EMAIL_EXISTS" -> "There is already an account with that email. Try signing in."
                 "EMAIL_NOT_FOUND",

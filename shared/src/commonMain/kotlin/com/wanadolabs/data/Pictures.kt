@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
  * The longest side, in pixels, of a lab's picture. Small enough to keep with the lab, sharp enough
@@ -29,6 +30,9 @@ fun base64Encode(bytes: ByteArray): String = Base64.encode(bytes)
 
 @OptIn(ExperimentalEncodingApi::class)
 fun base64Decode(text: String): ByteArray = Base64.decode(text)
+
+/** Decodes a PNG or JPEG file. Throws if the bytes aren't a picture. */
+fun decodeImage(bytes: ByteArray): ImageBitmap = bytes.decodeToImageBitmap()
 
 /** A lab picture stored as base64 JPEG, ready to draw, or null if it is missing or unreadable. */
 fun pictureFrom(base64: String): ImageBitmap? =

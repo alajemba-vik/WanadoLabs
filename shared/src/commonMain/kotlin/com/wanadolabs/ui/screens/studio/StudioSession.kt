@@ -11,7 +11,6 @@ import com.wanadolabs.core.json.toJson
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.UserLab
-import com.wanadolabs.data.nowMillis
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.data.shrinkPicture
@@ -22,6 +21,7 @@ import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.studio.pictureModel
 import com.wanadolabs.ui.components.ELECTRONICS_FIELD
 import com.wanadolabs.ui.components.UiText
+import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -52,6 +52,8 @@ class StudioSession(
     private val prefs: PreferencesManager,
     private val content: ContentRepository,
     private val userLabs: UserLabsRepository,
+    private val author: LabAuthor,
+    private val ai: AiClient,
 ) {
     var settings by mutableStateOf(AiSettings.load(prefs))
     /**
@@ -143,7 +145,7 @@ class StudioSession(
             val prompt =
                 "A warm, friendly illustration for a hands-on learning lab called \"$name\". ${blurb.ifBlank { l.spec.learned }} " +
                     "Show the real objects involved, as tactile miniatures on a workbench, softly lit, with a plain warm background. No text, letters or numbers."
-            usePicture(shrinkPicture(AiClient.draw(settings, pictureModel.trim(), prompt)))
+            usePicture(shrinkPicture(ai.draw(settings, pictureModel.trim(), prompt)))
         } catch (e: Exception) {
             pictureError = UiText.of(e, Res.string.studio_draw_failed)
         } finally {
@@ -216,8 +218,6 @@ class StudioSession(
             publishDraft()
         }
     }
-
-    private val author by lazy { LabAuthor(content) }
 
     suspend fun send() {
         val text = request.trim()
@@ -299,16 +299,18 @@ class StudioSession(
         busy = true
         saveMessage = null
         try {
-            val saved = userLabs.save(card(savedId, l))
-            savedId = saved.id
-            unsaved = false
-            // save() updates the local list immediately; refresh also reconciles it with the
-            // server so returning to Studio never needs a manual page leave/re-enter.
-            userLabs.refresh()
-            saveMessage = UiText.Resource(Res.string.studio_saved_message)
-            publishDraft()
-        } catch (e: Exception) {
-            saveMessage = UiText.of(e, Res.string.studio_save_failed)
+            userLabs
+                .save(card(savedId, l))
+                .onSuccess { saved ->
+                    savedId = saved.id
+                    unsaved = false
+                    // save() updates the local list immediately; refresh also reconciles it with
+                    // the server so returning to Studio never needs a manual page leave/re-enter.
+                    userLabs.refresh()
+                    saveMessage = UiText.Resource(Res.string.studio_saved_message)
+                    publishDraft()
+                }
+                .onFailure { saveMessage = UiText.of(it, Res.string.studio_save_failed) }
         } finally {
             busy = false
         }
@@ -337,7 +339,7 @@ class StudioSession(
             l.spec.field,
             l.spec.activity,
             json,
-            nowMillis(),
+            Clock.System.now().toEpochMilliseconds(),
             blurb.trim(),
             picture,
         )

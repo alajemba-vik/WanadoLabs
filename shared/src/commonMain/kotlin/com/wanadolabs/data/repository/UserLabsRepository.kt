@@ -6,6 +6,7 @@ import com.wanadolabs.data.model.UserLab
 interface UserLabsRepository {
     val labs: List<UserLab>
     val syncing: Boolean
+    /** Why the last [refresh] failed, or "" when it worked. */
     val error: String
     /** An unsaved lab from Lab Studio, so "Try it" can open it on the bench before it is saved. */
     var draft: UserLab?
@@ -15,9 +16,10 @@ interface UserLabsRepository {
 
     fun get(id: String): UserLab?
 
-    suspend fun save(lab: UserLab): UserLab
+    /** Creates or overwrites a lab. Succeeds with the saved copy (new labs get their id here). */
+    suspend fun save(lab: UserLab): Result<UserLab>
 
-    suspend fun delete(id: String)
+    suspend fun delete(id: String): Result<Unit>
 
     fun clear()
 }

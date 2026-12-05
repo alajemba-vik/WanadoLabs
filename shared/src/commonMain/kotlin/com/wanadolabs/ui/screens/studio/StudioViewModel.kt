@@ -60,7 +60,8 @@ class StudioViewModel(
 
     /** Deletes a saved lab; if it is the one open in Studio, Studio starts over. */
     fun delete(lab: UserLab) = viewModelScope.launch {
-        runCatching { userLabs.delete(lab.id) }
+        // A lab that couldn't be deleted stays in the list, which is the feedback.
+        userLabs.delete(lab.id)
         if (session.savedId == lab.id) session.startOver()
     }
 }

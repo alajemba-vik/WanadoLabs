@@ -1,6 +1,13 @@
 package com.wanadolabs.data.model
 
-/** Who is signed in. [idToken] is short-lived; [AuthRepository.token] refreshes it when needed. */
+import kotlinx.serialization.Serializable
+
+/**
+ * Who is signed in, kept on the device between launches. [idToken] is short-lived;
+ * [com.wanadolabs.data.repository.AuthRepository.token] refreshes it when needed. [expiresAt] is in
+ * milliseconds since 1970.
+ */
+@Serializable
 data class Account(
     val uid: String,
     val email: String,
@@ -10,4 +17,5 @@ data class Account(
     val expiresAt: Long,
 )
 
+/** An account or saved-labs call failed; the message is a sentence to show as is. */
 class AuthException(message: String) : Exception(message)

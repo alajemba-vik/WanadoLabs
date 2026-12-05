@@ -23,7 +23,7 @@ class AuthoredLab(val spec: LabSpec, val json: String, val summary: String, val 
  * solution). If anything fails, the problems go back to the AI to fix, up to [MAX_ATTEMPTS] times,
  * so a person only ever sees a lab that is known to be completable.
  */
-class LabAuthor(private val content: ContentRepository) {
+class LabAuthor(private val content: ContentRepository, private val ai: AiClient) {
     private val prompts = HashMap<String, String>()
 
     /**
@@ -54,7 +54,7 @@ class LabAuthor(private val content: ContentRepository) {
                 else
                     "Fixing ${lastProblems.size} problem${if (lastProblems.size == 1) "" else "s"} (try $attempt of $MAX_ATTEMPTS)…"
             )
-            val answer = AiClient.complete(settings, system, message)
+            val answer = ai.complete(settings, system, message)
             onStatus("Testing the lab on the bench…")
             val (json, problems) = check(answer, field)
             if (problems.isEmpty() && json != null) {

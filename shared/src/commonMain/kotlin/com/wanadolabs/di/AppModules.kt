@@ -5,6 +5,7 @@ import com.wanadolabs.core.field.FieldRegistry
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.remote.BundledPackSource
 import com.wanadolabs.data.remote.RemotePackSource
+import com.wanadolabs.data.remote.createHttpClient
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.AuthRepositoryImpl
 import com.wanadolabs.data.repository.ContentRepository
@@ -17,6 +18,8 @@ import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.electronics.render.ElectronicsRenderer
 import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.fields.hardware.render.HardwareRenderer
+import com.wanadolabs.studio.AiClient
+import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.ui.bench.RendererRegistry
 import com.wanadolabs.ui.screens.account.AccountViewModel
 import com.wanadolabs.ui.screens.home.HomeViewModel
@@ -36,17 +39,20 @@ import org.koin.mp.KoinPlatformTools
 
 val dataModule = module {
     singleOf(::PreferencesManager)
+    single { createHttpClient() }
     single<ContentRepository> {
         // Packs come from the server when one is configured; the copy bundled with the app is the
         // fallback.
         val remote =
             if (BuildKonfig.PACKS_BASE_URL.isBlank()) BundledPackSource()
-            else RemotePackSource(BuildKonfig.PACKS_BASE_URL)
+            else RemotePackSource(BuildKonfig.PACKS_BASE_URL, get())
         ContentRepositoryImpl(remote, BundledPackSource(), get())
     }
     single<ProgressRepository> { ProgressRepositoryImpl(get()) }
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     singleOf(::UserLabsRepositoryImpl) bind UserLabsRepository::class
+    singleOf(::AiClient)
+    singleOf(::LabAuthor)
     // Lab Studio's conversation outlives its screen, so a draft can be tried on the bench and
     // resumed.
     singleOf(::StudioSession)

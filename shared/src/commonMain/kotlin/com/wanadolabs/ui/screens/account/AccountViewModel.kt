@@ -99,12 +99,11 @@ class AccountViewModel(
         }
         _uiState.update { it.copy(formBusy = true, formMessage = null) }
         viewModelScope.launch {
-            try {
+            val signedIn =
                 if (signUp) auth.signUp(name, email, password) else auth.signIn(email, password)
-                userLabs.refresh()
-            } catch (e: Exception) {
-                problem(UiText.of(e, Res.string.account_error_generic))
-            }
+            signedIn
+                .onSuccess { userLabs.refresh() }
+                .onFailure { problem(UiText.of(it, Res.string.account_error_generic)) }
             _uiState.update { it.copy(formBusy = false) }
         }
     }
@@ -112,12 +111,12 @@ class AccountViewModel(
     fun sendPasswordReset(email: String) {
         if (email.isBlank()) return problem(UiText.Resource(Res.string.account_reset_need_email))
         viewModelScope.launch {
-            try {
-                auth.sendPasswordReset(email)
-                formMessage(UiText.Resource(Res.string.account_reset_sent, email), good = true)
-            } catch (e: Exception) {
-                problem(UiText.of(e, Res.string.account_reset_failed))
-            }
+            auth
+                .sendPasswordReset(email)
+                .onSuccess {
+                    formMessage(UiText.Resource(Res.string.account_reset_sent, email), good = true)
+                }
+                .onFailure { problem(UiText.of(it, Res.string.account_reset_failed)) }
         }
     }
 

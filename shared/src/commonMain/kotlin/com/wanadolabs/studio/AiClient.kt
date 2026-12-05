@@ -1,14 +1,23 @@
 package com.wanadolabs.studio
 
-import com.wanadolabs.core.json.get
-import com.wanadolabs.core.json.items
-import com.wanadolabs.core.json.jsonOf
-import com.wanadolabs.core.json.str
 import com.wanadolabs.data.base64Decode
-import com.wanadolabs.data.httpGet
 import com.wanadolabs.data.local.PreferencesManager
-import com.wanadolabs.data.remote.JsonHttp
-import kotlinx.serialization.json.JsonElement
+import com.wanadolabs.data.remote.NetworkException
+import com.wanadolabs.data.remote.errorMessage
+import com.wanadolabs.data.remote.send
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.header
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
+import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 
 /**
  * How a request is sent: Claude's own API, or the common OpenAI-style chat API most other services
@@ -164,101 +173,70 @@ val AiPreset.pictureModel: String
         }
 
 /**
- * One request, one text answer. The lab author drives the conversation; this only talks to the
- * provider.
+ * One request, one text answer, through the person's own AI. The lab author drives the
+ * conversation; this only talks to the provider. Failures throw [AiException] with a sentence
+ * people can read.
  */
-object AiClient {
+class AiClient(private val http: HttpClient) {
     suspend fun complete(settings: AiSettings, system: String, user: String): String =
-        try {
-            when (settings.provider) {
-                AiProvider.CLAUDE -> claude(settings, system, user)
-                AiProvider.OPENAI_COMPATIBLE -> openAiCompatible(settings, system, user)
-            }
-        } catch (e: IllegalStateException) {
-            if (settings.preset == AiPreset.OLLAMA)
-                throw AiException(
-                    "Couldn't reach Ollama. Check it's running, and that OLLAMA_ORIGINS allows this website."
-                )
-            throw e
+        when (settings.provider) {
+            AiProvider.CLAUDE -> claude(settings, system, user)
+            AiProvider.OPENAI_COMPATIBLE -> openAiCompatible(settings, system, user)
         }
 
-    private suspend fun claude(s: AiSettings, system: String, user: String): String {
-        val body =
-            jsonOf(
-                "model" to s.model,
-                "max_tokens" to 16000,
+    private suspend fun claude(settings: AiSettings, system: String, user: String): String {
+        val request =
+            ClaudeRequestDto(
+                model = settings.model,
+                maxTokens = CLAUDE_MAX_TOKENS,
                 // The system prompt (format guide + every example lab of the field) is identical
-                // between
-                // requests for a field, so it is cached and later requests only pay for the new
-                // part.
-                "system" to
-                    listOf(
-                        jsonOf(
-                            "type" to "text",
-                            "text" to system,
-                            "cache_control" to jsonOf("type" to "ephemeral"),
-                        )
-                    ),
-                "output_config" to jsonOf("effort" to "medium"),
-                // If a safety classifier declines, let the API retry on a suitable fallback model
-                // in the same call.
-                "fallbacks" to "default",
-                "messages" to listOf(jsonOf("role" to "user", "content" to user)),
+                // between requests for a field, so it is cached and later requests only pay for
+                // the new part.
+                system = listOf(ClaudeTextBlockDto(system)),
+                outputConfig = ClaudeOutputConfigDto(effort = "medium"),
+                fallbacks = "default",
+                messages = listOf(ChatMessageDto(ChatRole.USER, user)),
             )
-        val j =
-            JsonHttp.send(
-                "POST",
-                JsonHttp.join(s.baseUrl, "/v1/messages"),
-                mapOf(
-                    "x-api-key" to s.apiKey,
-                    "anthropic-version" to "2026-10-21",
-                    "anthropic-beta" to "server-side-fallback-2026-07-01",
+        val reply =
+            post(settings, "/v1/messages", request) {
+                    header("x-api-key", settings.apiKey)
+                    header("anthropic-version", "2026-10-21")
+                    header("anthropic-beta", "server-side-fallback-2026-07-01")
                     // Required for calls made straight from a web page. The key is the person's
                     // own and never leaves their browser except to Anthropic.
-                    "anthropic-dangerous-direct-browser-access" to "true",
-                ),
-                body,
-                onError = ::failure,
-            )
-        when (j["stop_reason"].str()) {
+                    header("anthropic-dangerous-direct-browser-access", "true")
+                }
+                .body<ClaudeReplyDto>()
+        when (reply.stopReason) {
             "refusal" ->
                 throw AiException(
                     "Claude declined this request. Try describing the lab differently."
                 )
             "max_tokens" -> throw AiException(CUT_OFF)
         }
-        val text =
-            j["content"]
-                ?.items
-                .orEmpty()
-                .filter { it["type"].str() == "text" }
-                .joinToString("") { it["text"].str() }
-        if (text.isBlank()) throw AiException("Claude sent back an empty answer. Try again.")
-        return text
+        return reply.text.ifBlank {
+            throw AiException("Claude sent back an empty answer. Try again.")
+        }
     }
 
-    private suspend fun openAiCompatible(s: AiSettings, system: String, user: String): String {
-        val body =
-            jsonOf(
-                "model" to s.model,
-                "messages" to
-                    listOf(
-                        jsonOf("role" to "system", "content" to system),
-                        jsonOf("role" to "user", "content" to user),
-                    ),
+    private suspend fun openAiCompatible(
+        settings: AiSettings,
+        system: String,
+        user: String,
+    ): String {
+        val request =
+            ChatRequestDto(
+                settings.model,
+                listOf(
+                    ChatMessageDto(ChatRole.SYSTEM, system),
+                    ChatMessageDto(ChatRole.USER, user),
+                ),
             )
-        val j =
-            JsonHttp.send(
-                "POST",
-                JsonHttp.join(s.baseUrl, "/chat/completions"),
-                JsonHttp.bearer(s.apiKey),
-                body,
-                onError = ::failure,
-            )
-        val choice =
-            j["choices"]?.items?.firstOrNull() ?: throw AiException("The AI sent back no answer.")
-        if (choice["finish_reason"].str() == "length") throw AiException(CUT_OFF)
-        return choice["message"]?.get("content").str().ifBlank {
+        val reply =
+            post(settings, "/chat/completions", request) { bearer(settings) }.body<ChatReplyDto>()
+        val choice = reply.choices.firstOrNull() ?: throw AiException("The AI sent back no answer.")
+        if (choice.finishReason == "length") throw AiException(CUT_OFF)
+        return choice.message?.content.orEmpty().ifBlank {
             throw AiException("The AI sent back an empty answer. Try again.")
         }
     }
@@ -271,58 +249,92 @@ object AiClient {
         if (!settings.canDraw)
             throw AiException("${settings.preset.label} can't draw pictures. Add a photo instead.")
         // Gemini's compatible endpoint is documented with response_format; OpenAI's GPT Image
-        // models always
-        // answer in base64 and don't list the parameter, so it is only sent where it is documented.
-        val body =
+        // models always answer in base64 and don't list the parameter, so it is only sent where it
+        // is documented.
+        val request =
             if (settings.preset == AiPreset.GEMINI)
-                jsonOf(
-                    "model" to pictureModel,
-                    "prompt" to prompt,
-                    "n" to 1,
-                    "response_format" to "b64_json",
-                )
-            else
-                jsonOf("model" to pictureModel, "prompt" to prompt, "n" to 1, "size" to "1024x1024")
-        val j =
-            JsonHttp.send(
-                "POST",
-                JsonHttp.join(settings.baseUrl, "/images/generations"),
-                JsonHttp.bearer(settings.apiKey),
-                body,
-                onError = ::failure,
-            )
-        val first = j["data"]?.items?.firstOrNull() ?: throw AiException(NO_PICTURE)
-        val inline = first["b64_json"].str()
-        if (inline.isNotEmpty()) return base64Decode(inline)
-        val link = first["url"].str()
-        if (link.isNotEmpty()) return httpGet(link)
-        throw AiException(NO_PICTURE)
+                ImageRequestDto(pictureModel, prompt, responseFormat = "b64_json")
+            else ImageRequestDto(pictureModel, prompt, size = "1024x1024")
+        val picture =
+            post(settings, "/images/generations", request) { bearer(settings) }
+                .body<ImageReplyDto>()
+                .data
+                .firstOrNull()
+        return when {
+            !picture?.base64.isNullOrEmpty() -> base64Decode(picture.base64)
+            !picture?.url.isNullOrEmpty() -> download(settings, picture.url)
+            else -> throw AiException(NO_PICTURE)
+        }
     }
 
-    private fun failure(reply: JsonElement?, status: Int) = AiException(errorText(reply, status))
+    private fun HttpRequestBuilder.bearer(settings: AiSettings) {
+        if (settings.apiKey.isNotBlank()) bearerAuth(settings.apiKey)
+    }
 
-    private fun errorText(reply: JsonElement?, status: Int): String {
-        val msg = JsonHttp.errorMessage(reply)
+    /** Sends [request] as JSON to [path] under the provider's address; a failure throws. */
+    private suspend inline fun <reified B : Any> post(
+        settings: AiSettings,
+        path: String,
+        request: B,
+        crossinline headers: HttpRequestBuilder.() -> Unit,
+    ): HttpResponse {
+        val url = settings.baseUrl.trimEnd('/') + "/" + path.trimStart('/')
+        val response =
+            reach(settings) {
+                http.send(url) {
+                    method = HttpMethod.Post
+                    contentType(ContentType.Application.Json)
+                    headers()
+                    setBody(request)
+                }
+            }
+        if (!response.status.isSuccess())
+            throw AiException(errorText(response.errorMessage(), response.status))
+        return response
+    }
+
+    /** A picture the provider sent as a link. */
+    private suspend fun download(settings: AiSettings, url: String): ByteArray {
+        val response = reach(settings) { http.send(url) { method = HttpMethod.Get } }
+        if (!response.status.isSuccess()) throw AiException(NO_PICTURE)
+        return response.bodyAsBytes()
+    }
+
+    /** Runs [call], turning an unreachable server into a sentence about the provider. */
+    private inline fun <T> reach(settings: AiSettings, call: () -> T): T =
+        try {
+            call()
+        } catch (e: NetworkException) {
+            throw AiException(
+                if (settings.preset == AiPreset.OLLAMA)
+                    "Couldn't reach Ollama. Check it's running, and that OLLAMA_ORIGINS allows this website."
+                else "Could not reach the AI. Check the address and your connection."
+            )
+        }
+
+    private fun errorText(message: String, status: HttpStatusCode): String {
         // Some Anthropic organizations (zero data retention, Compliance API) refuse any call made
         // from a browser.
-        if (msg.contains("CORS requests are not allowed", ignoreCase = true))
+        if (message.contains("CORS requests are not allowed", ignoreCase = true))
             return "Your Anthropic organization doesn't allow use from a web page. Create a key in a personal Anthropic account, or use another provider."
-        return when (status) {
-            0 -> "Could not reach the AI. Check the address and your connection."
+        return when (status.value) {
             401,
             403 -> "The AI rejected the key. Check that it is correct and active."
-            404 -> "The AI couldn't find that model or address. ${msg}".trim()
+            404 -> "The AI couldn't find that model or address. $message".trim()
             429 ->
                 "The AI says you're sending too many requests or are out of credit. Wait a moment and try again."
             // The provider's own message is often the only useful explanation: for example,
             // an unavailable model, account entitlement, or temporary capacity issue. It is
             // already a response to the user's own request, so retain it instead of masking it.
             in 500..599 ->
-                "The AI service returned $status. ${msg.ifBlank { "Try again in a minute." }}"
-            else -> msg.ifBlank { "The AI request failed ($status)." }
+                "The AI service returned ${status.value}. ${message.ifBlank { "Try again in a minute." }}"
+            else -> message.ifBlank { "The AI request failed (${status.value})." }
         }
     }
-}
 
-private const val CUT_OFF = "The answer was cut off because it got too long. Ask for a smaller lab."
-private const val NO_PICTURE = "The AI sent back no picture. Try again."
+    private companion object {
+        const val CLAUDE_MAX_TOKENS = 16_000
+        const val CUT_OFF = "The answer was cut off because it got too long. Ask for a smaller lab."
+        const val NO_PICTURE = "The AI sent back no picture. Try again."
+    }
+}
