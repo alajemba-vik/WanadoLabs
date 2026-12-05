@@ -72,7 +72,7 @@ internal fun BoxWithConstraintsScope.PartSpotlight(
         cutaway = if (text.cutaway.isEmpty()) null else loadImage(text.cutaway)
     }
     val shown = rememberEntrance(ENTER)
-    val beside = session.spotlightBeside
+    val beside = session.director.spotlightBeside
     val benchWidth = maxWidth - rackEnd
     SpotlightDim(session, shown, beside, benchWidth)
 

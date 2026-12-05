@@ -16,20 +16,20 @@ import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.PartText
 import com.wanadolabs.data.repository.ProgressRepository
-import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.ui.bench.BOARD_SELECTION
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
+import com.wanadolabs.ui.bench.clockSeconds
 import com.wanadolabs.ui.components.UiText
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.labsession_tidy_done
 
 /**
  * One run of a lab on the bench. The bench and its panels send it events; it passes them to the lab
  * runner and publishes what the screen shows as [ui]. It hands the camera to a [CameraDirector],
- * Puff-Puff's tips to a [CoachController] and the smoke and flashes to [BenchEffects].
- * [LabViewModel] loads a lab and owns its session.
+ * Puff-Puff's tips to a [CoachController], his reactions to [GuideReactions] and the smoke and
+ * flashes to [BenchEffects]. [LabViewModel] loads a lab and owns its session.
  */
 class LabSession(
     val info: LabInfo,
@@ -44,9 +44,11 @@ class LabSession(
 ) {
     val runner = LabRunner(lab, field, reactions, deferPredictionAdvance = true)
     val camera = Camera()
-    private val director = CameraDirector(camera, lab, renderer, runner)
+    /** What the camera frames; the lab's top bar and options zoom and refocus it directly. */
+    internal val director = CameraDirector(camera, lab, renderer, runner)
     private val coaching = CoachController(progress)
     private val effects = BenchEffects()
+    private val events = RunEvents(info.id, runner, renderer, progress, effects)
 
     /** Smoke over burned parts and flashes of tested holes, for the bench to draw. */
     val smoke: List<Puff>
@@ -65,6 +67,7 @@ class LabSession(
     var ui by mutableStateOf(LabUi())
         private set
 
+    /** The session's clock, in seconds since it opened; the bench times its animations by it. */
     var time = 0f
         private set
 
@@ -81,12 +84,11 @@ class LabSession(
         private set
 
     /** True after the learner closed the result to look at, or tidy, the finished bench. */
-    var resultDismissed by mutableStateOf(false)
-        private set
+    private var resultDismissed by mutableStateOf(false)
 
     /** Goes up on every short circuit or burned part, so the screen can buzz. */
-    var warningFeedback by mutableStateOf(0)
-        private set
+    val warningFeedback: Int
+        get() = events.warnings
 
     /** The current step's hints. */
     val hints = StepHints(runner)
@@ -118,13 +120,10 @@ class LabSession(
      */
     var selectedScreenRect: Rect? = null
 
-    private var lastSeq = 0
-    private var reactionAt = NEVER
-    private var lastLabelStep = -1
-    private var recorded = false
+    private val reactions = GuideReactions(runner)
     private val tidy = TidyCheck(runner)
-    /** The session's own news, shown like a reaction until the lab says something new. */
-    private var note: SessionNote? = null
+    /** The step whose start was last handled (its names and hints); null before the first. */
+    private var lastStep: Int? = null
 
     init {
         restart()
@@ -139,63 +138,39 @@ class LabSession(
         detailOpen = false
         showNets = false
         resultDismissed = false
-        recorded = false
+        events.reset()
         tidy.reset()
-        note = null
+        reactions.reset()
         hints.reset()
         touched = false
         effects.clear()
         director.reset()
-        lastSeq = runner.messageSeq
-        reactionAt = NEVER
-        lastLabelStep = -1
+        lastStep = null
         namesOn = progress.namesOn || (runner.currentStep?.namesOn ?: false)
         refresh()
     }
 
-    fun tick(dtSec: Float) {
-        time += dtSec
-        if (!detailOpen) runner.tick(dtSec.toDouble().seconds)
-        director.step(dtSec)
-        effects.step(dtSec, time)
+    /** Moves the lab on by [elapsed], the time since the last frame. */
+    fun tick(elapsed: Duration) {
+        val seconds = elapsed.clockSeconds
+        time += seconds
+        if (!detailOpen) runner.tick(elapsed)
+        director.step(seconds)
+        effects.step(seconds, time)
         refresh()
     }
 
     private fun refresh() {
-        if (ElectronicsFacts.shorted(runner.facts) && !ElectronicsFacts.shorted(ui.facts))
-            warningFeedback++
-        // Every event but the lab's completion is something breaking (a burned LED, a blown fuse).
-        for (event in runner.pendingEvents) {
-            if (event == LabRunner.LAB_COMPLETED) {
-                if (!recorded) {
-                    progress.record(info.id, runner.stars)
-                    recorded = true
-                }
-                showNets = lab.showNetsOnDone
-            } else {
-                warningFeedback++
-                renderer.eventPos(event, runner.scene)?.let(effects::smokeAt)
-            }
-        }
-        runner.pendingEvents.clear()
-        if (runner.messageSeq != lastSeq) {
-            lastSeq = runner.messageSeq
-            reactionAt = time
-            note = null
-        }
-        if (runner.stepIndex != lastLabelStep) {
-            lastLabelStep = runner.stepIndex
+        if (events.handle(ui.facts)) showNets = lab.showNetsOnDone
+        reactions.catchUp(time)
+        if (runner.stepIndex != lastStep) {
+            lastStep = runner.stepIndex
             if (runner.currentStep?.namesOn == true) namesOn = true
             hints.reset()
         }
         director.refocus()
-        if (tidy.update()) {
-            note = SessionNote(UiText.Resource(Res.string.labsession_tidy_done), FeedbackKind.GOOD)
-            reactionAt = time
-        }
-        val reacting =
-            time - reactionAt < REACTION_SECONDS && (note != null || runner.coachMessage != null)
-        ui = runner.toUi(lab, reacting, note, hints.open, tidy.left)
+        if (tidy.update()) reactions.say(TIDY_DONE, time)
+        ui = runner.toUi(lab, reactions.fresh(time), reactions.note, hints.open, tidy.left)
         frame++
     }
 
@@ -217,8 +192,7 @@ class LabSession(
 
     /** Says [text] like one of Puff-Puff's reactions, until the lab says something new. */
     fun notice(text: UiText, kind: FeedbackKind) {
-        note = SessionNote(text, kind)
-        reactionAt = time
+        reactions.say(SessionNote(text, kind), time)
         refresh()
     }
 
@@ -302,6 +276,14 @@ class LabSession(
 
     // ---- The result --------------------------------------------------------------------------
 
+    /** True while the result is up: the lab is done and the learner has not closed it. */
+    val resultOpen: Boolean
+        get() = ui.completed && !resultDismissed
+
+    /** True once the learner closed the result to look at, or tidy, the finished bench. */
+    val resultClosed: Boolean
+        get() = ui.completed && resultDismissed
+
     /** Closes the result to look at, or tidy, the finished bench. */
     fun dismissResult() {
         resultDismissed = true
@@ -337,9 +319,6 @@ class LabSession(
         director.endSpotlight()
     }
 
-    val spotlightBeside: Boolean
-        get() = director.spotlightBeside
-
     val selectedText: PartText?
         get() = selected?.let { id -> runner.scene.part(id)?.type ?: id }?.let { partTexts[it] }
 
@@ -353,9 +332,6 @@ class LabSession(
 
     // ---- The camera --------------------------------------------------------------------------
 
-    val zoomedIn: Boolean
-        get() = director.zoomedIn
-
     /** See [CameraDirector.setViewport]. */
     fun setViewport(
         width: Float,
@@ -364,12 +340,6 @@ class LabSession(
         left: Float,
         top: Float = 0f,
     ) = director.setViewport(width, height, padding, left, top)
-
-    fun focusTask() = director.focusTask()
-
-    fun zoomIn() = director.zoomIn()
-
-    fun zoomOut() = director.zoomOut()
 
     fun showOverview() {
         detailOpen = false
@@ -388,17 +358,10 @@ class LabSession(
     val coach: CoachPrompt?
         get() = coaching.current
 
-    /** True while more coaching tips follow the one showing, so the dialog offers to skip them. */
-    val coachHasMore: Boolean
-        get() = coaching.hasMore
-
-    fun advanceCoach() {
-        if (coaching.advance()) focusTask()
-    }
-
-    fun skipCoach() {
-        coaching.finish()
-        focusTask()
+    /** Closes the coaching tip, which never shows again, and frames the step's work. */
+    fun dismissCoach() {
+        coaching.dismiss()
+        director.focusTask()
     }
 
     fun toggleNames() {
@@ -426,8 +389,7 @@ class LabSession(
     }
 
     private companion object {
-        const val NEVER = -100f
-        /** How long a reaction stays on the guide card. */
-        const val REACTION_SECONDS = 5f
+        val TIDY_DONE =
+            SessionNote(UiText.Resource(Res.string.labsession_tidy_done), FeedbackKind.GOOD)
     }
 }

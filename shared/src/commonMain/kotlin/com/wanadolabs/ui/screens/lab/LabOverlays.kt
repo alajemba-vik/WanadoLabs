@@ -70,7 +70,7 @@ internal fun LabOverlays(
             celebrate = true
         }
     }
-    if (ui.completed && !session.resultDismissed && celebrate)
+    if (session.resultOpen && celebrate)
         ResultSheet(session, ui, next?.let { { onOpenLab(it.id) } }, onBack, veilTop = chromeBottom)
     val prompt = layers.prompt
     when {
@@ -94,7 +94,7 @@ internal fun LabOverlays(
             }
     }
     session.coach?.let {
-        CoachOverlay(it, session.coachHasMore, session::advanceCoach, session::skipCoach)
+        CoachOverlay(it, session::dismissCoach)
     }
 }
 

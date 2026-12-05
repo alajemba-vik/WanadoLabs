@@ -47,20 +47,20 @@ import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.playContinuityTone
 import com.wanadolabs.ui.screens.lab.components.FocusToolbar
+import com.wanadolabs.ui.screens.lab.components.InstrumentKind
 import com.wanadolabs.ui.screens.lab.components.InstrumentReadout
-import com.wanadolabs.ui.screens.lab.components.InstrumentType
 import com.wanadolabs.ui.screens.lab.components.LabGuideOverlay
 import com.wanadolabs.ui.screens.lab.components.LabPrompt
 import com.wanadolabs.ui.screens.lab.components.LabToolbar
 import com.wanadolabs.ui.screens.lab.components.PreparingLab
 import com.wanadolabs.ui.screens.lab.components.RotateHint
 import com.wanadolabs.ui.screens.lab.components.bringsToFront
+import com.wanadolabs.ui.screens.lab.components.kind
 import com.wanadolabs.ui.screens.lab.components.movable
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Space
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
-import kotlin.time.DurationUnit
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -108,7 +108,7 @@ private fun LabBench(
 ) {
     RunEveryFrame(session)
     val ui = session.ui
-    val instrument = session.lab.instrument?.takeUnless { it.type == InstrumentType.MULTIMETER }
+    val instrument = session.lab.instrument?.takeUnless { it.kind == InstrumentKind.MULTIMETER }
     val meter =
         session.runner.scene.parts.firstOrNull { it.type == ElectronicsPart.METER && !it.inTray }
     val continuity = meter != null && ui.facts[ElectronicsFacts.meterBeep(meter.id)] == true
@@ -122,7 +122,7 @@ private fun LabBench(
     // through to the system and closes the app. Back peels off the topmost layer first.
     PlatformBackHandler(enabled = true) {
         when {
-            session.coach != null -> session.skipCoach()
+            session.coach != null -> session.dismissCoach()
             layers.prompt != null -> layers.prompt = null
             layers.optionsOpen -> layers.optionsOpen = false
             session.detailOpen -> session.closeDetail()
@@ -132,8 +132,7 @@ private fun LabBench(
 
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val room = remember(session) { BenchRoom() }
-    val hasTools =
-        instrument != null || ui.recover.isNotEmpty() || ui.completed && session.resultDismissed
+    val hasTools = instrument != null || ui.recover.isNotEmpty() || session.resultClosed
 
     Box(Modifier.fillMaxSize()) {
         BenchSurface(Modifier.matchParentSize())
@@ -183,14 +182,9 @@ private class BenchRoom {
 @Composable
 private fun RunEveryFrame(session: LabSession) {
     LaunchedEffect(session) {
-        var last = 0L
+        var last: Long? = null
         while (true) withFrameNanos { now ->
-            if (last != 0L)
-                session.tick(
-                    minOf((now - last).nanoseconds, MAX_FRAME)
-                        .toDouble(DurationUnit.SECONDS)
-                        .toFloat()
-                )
+            last?.let { session.tick(minOf((now - it).nanoseconds, MAX_FRAME)) }
             last = now
         }
     }
@@ -241,8 +235,7 @@ private fun LabChrome(
         // one made for it.
         val shape = workspaceShape(maxWidth, maxHeight)
         SideEffect { session.workspace.use(shape, density.density) }
-        val showGuide =
-            !session.detailOpen && !ui.text.isBlank && !(ui.completed && !session.resultDismissed)
+        val showGuide = !session.detailOpen && !ui.text.isBlank && !session.resultOpen
         // The reading is given a fixed strip under the top bar when the camera frames the
         // bench, whether it is collapsed, expanded or moved: expanding it never rescales the
         // experiment.
@@ -346,7 +339,7 @@ private fun LabTools(
         ui.recover.forEachIndexed { i, label ->
             QuietButton(label, { session.recover(i) }, fillOnCompact = false)
         }
-        if (ui.completed && session.resultDismissed)
+        if (session.resultClosed)
             WorkshopAction(
                 stringResource(Res.string.labscreen_see_results),
                 session::showResult,

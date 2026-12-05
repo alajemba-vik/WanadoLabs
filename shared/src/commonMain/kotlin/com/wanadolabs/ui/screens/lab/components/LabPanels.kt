@@ -105,8 +105,16 @@ internal fun LabOptions(
         }
         ListGroup(stringResource(Res.string.lab_options_camera)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                CameraControl(Res.string.camera_zoom_in, Glyph.ZoomIn, then(session::zoomIn))
-                CameraControl(Res.string.camera_zoom_out, Glyph.ZoomOut, then(session::zoomOut))
+                CameraControl(
+                    Res.string.camera_zoom_in,
+                    Glyph.ZoomIn,
+                    then(session.director::zoomIn),
+                )
+                CameraControl(
+                    Res.string.camera_zoom_out,
+                    Glyph.ZoomOut,
+                    then(session.director::zoomOut),
+                )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 CameraControl(
@@ -114,7 +122,11 @@ internal fun LabOptions(
                     Glyph.Expand,
                     then(session::showOverview),
                 )
-                CameraControl(Res.string.camera_current_step, Glyph.Frame, then(session::focusTask))
+                CameraControl(
+                    Res.string.camera_current_step,
+                    Glyph.Frame,
+                    then(session.director::focusTask),
+                )
             }
         }
         ListGroup(stringResource(Res.string.lab_options_this_lab)) {

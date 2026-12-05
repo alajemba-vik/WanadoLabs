@@ -136,10 +136,10 @@ private fun RowScope.ToolbarTools(
         return
     }
     if (roomy) {
-        ToolbarButton(Res.string.camera_zoom_in, Glyph.ZoomIn, session::zoomIn)
-        ToolbarButton(Res.string.camera_zoom_out, Glyph.ZoomOut, session::zoomOut)
+        ToolbarButton(Res.string.camera_zoom_in, Glyph.ZoomIn, session.director::zoomIn)
+        ToolbarButton(Res.string.camera_zoom_out, Glyph.ZoomOut, session.director::zoomOut)
     }
-    if (roomy || session.zoomedIn)
+    if (roomy || session.director.zoomedIn)
         ToolbarButton(Res.string.camera_fit_bench, Glyph.Frame, session::showOverview)
     ToolbarButton(Res.string.lab_options_title, Glyph.More, onMore)
 }

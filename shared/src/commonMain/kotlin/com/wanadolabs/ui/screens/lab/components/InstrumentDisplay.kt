@@ -38,6 +38,7 @@ import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Fonts
@@ -129,15 +130,16 @@ private fun ReadoutWindow(
     onToggle: () -> Unit,
 ) {
     val name = instrument.title()
-    val title = name.default?.let { stringResource(it) } ?: name.label
-    val kind =
+    val title = name.name.resolve()
+    val source =
         stringResource(
             if (name.estimated) Res.string.readout_estimated else Res.string.readout_simulated
         )
-    val status = reading.status?.let { stringResource(it) } ?: reading.screen
+    val status = reading.status.resolve()
+    val rgb = instrument.kind == InstrumentKind.RGB
     val withUnit = if (reading.unit.isEmpty()) reading.value else "${reading.value} ${reading.unit}"
     val spoken =
-        if (instrument.type == InstrumentType.RGB)
+        if (rgb)
             Channel.entries
                 .map {
                     stringResource(
@@ -148,7 +150,7 @@ private fun ReadoutWindow(
                 }
                 .joinToString(", ")
         else "$withUnit. $status"
-    val description = stringResource(Res.string.readout_about, title, kind, spoken)
+    val description = stringResource(Res.string.readout_about, title, source, spoken)
     val state =
         stringResource(if (tucked) Res.string.readout_collapsed else Res.string.readout_expanded)
     val toggle =
@@ -169,9 +171,9 @@ private fun ReadoutWindow(
     ) {
         Column(Modifier.weight(1f, fill = !tucked)) {
             Txt(title, Type.caption, Ink.ink, maxLines = 2)
-            Txt(kind, Type.caption, Ink.muted)
+            Txt(source, Type.caption, Ink.muted)
         }
-        if (instrument.type == InstrumentType.RGB) {
+        if (rgb) {
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Channel.entries.forEach { channel ->
@@ -223,17 +225,13 @@ private fun ReadoutDetail(
                 .padding(Space.sm),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            if (instrument.type == InstrumentType.RGB)
+            if (instrument.kind == InstrumentKind.RGB)
                 RgbChannels(instrument, facts, Modifier.fillMaxWidth())
             else {
-                Txt(
-                    reading.status?.let { stringResource(it) } ?: reading.screen,
-                    Type.caption,
-                    Ink.ink,
-                )
+                Txt(reading.status.resolve(), Type.caption, Ink.ink)
                 if (instrument.showsCurrentRange(facts))
                     CurrentRange(instrument.current(facts), Modifier.fillMaxWidth())
-                if (instrument.type == InstrumentType.PC_MONITOR)
+                if (instrument.kind == InstrumentKind.PC_MONITOR)
                     dialFor(instrument)?.let {
                         PcDial(
                             it,
