@@ -1,38 +1,95 @@
 #!/usr/bin/env python3
-"""Rebuilds firebase/public/packs/manifest.json from the pack folders (sizes and SHA-256 of every file),
-and copies the packs into the app's bundled resources so the app also runs with no server.
-Run after changing any pack file:  python3 tools/build_packs.py"""
-import hashlib, json, os, shutil
+"""Rebuilds firebase/public/packs/manifest.json from the pack folders (size and SHA-256 of every
+file), and copies the packs into the app's bundled resources so the app also runs with no server.
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-PACKS = os.path.join(HERE, "..", "firebase", "public", "packs")
-BUNDLED = os.path.join(HERE, "..", "shared", "src", "commonMain", "composeResources", "files", "packs")
-REQUIRES = {"core": []}
+Run after changing any pack file:  python3 tools/build_packs.py
+"""
 
-packs = []
-for pack_id in sorted(os.listdir(PACKS)):
-    folder = os.path.join(PACKS, pack_id)
-    if not os.path.isdir(folder): continue
-    versions = sorted((int(v) for v in os.listdir(folder) if v.isdigit()))
-    if not versions: continue
-    version = versions[-1]
-    base = os.path.join(folder, str(version))
-    files = []
-    for root, _, names in os.walk(base):
-        for n in sorted(names):
-            if n.startswith("."): continue
-            full = os.path.join(root, n)
-            data = open(full, "rb").read()
-            files.append({"path": os.path.relpath(full, base).replace(os.sep, "/"), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
-    files.sort(key=lambda f: f["path"])
-    packs.append({"id": pack_id, "version": version, "requires": REQUIRES.get(pack_id, ["core"]), "bytes": sum(f["bytes"] for f in files), "files": files})
+import hashlib
+import json
+import shutil
+from pathlib import Path
 
-json.dump({"schema": 1, "packs": packs}, open(os.path.join(PACKS, "manifest.json"), "w"), indent=1)
-# Bundle only what the manifest lists (each pack's current version folder). Loose folders beside a
-# version folder are never served by the manifest, so copying them would only bloat the app.
-shutil.rmtree(BUNDLED, ignore_errors=True)
-os.makedirs(BUNDLED)
-shutil.copy(os.path.join(PACKS, "manifest.json"), BUNDLED)
-for p in packs:
-    shutil.copytree(os.path.join(PACKS, p["id"], str(p["version"])), os.path.join(BUNDLED, p["id"], str(p["version"])))
-for p in packs: print(f"{p['id']:16} v{p['version']}  {len(p['files']):3} files  {p['bytes'] / 1024:8.1f} KB")
+from labkit import PACKS_DIR, REPO_DIR
+
+BUNDLED_DIR = REPO_DIR / "shared" / "src" / "commonMain" / "composeResources" / "files" / "packs"
+MANIFEST = "manifest.json"
+MANIFEST_SCHEMA = 1
+CORE_PACK = "core"
+"""Every other pack needs the core pack (the catalog and part texts) first."""
+
+
+def latest_version(pack_dir: Path) -> int | None:
+    """The highest numbered version folder of a pack, or None if it has none."""
+    versions = [
+        int(child.name) for child in pack_dir.iterdir() if child.is_dir() and child.name.isdigit()
+    ]
+    return max(versions, default=None)
+
+
+def describe_file(path: Path, version_dir: Path) -> dict:
+    data = path.read_bytes()
+    return {
+        "path": path.relative_to(version_dir).as_posix(),
+        "bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
+
+
+def describe_pack(pack_id: str, version: int) -> dict:
+    """The manifest entry of one pack: every file of its version folder except hidden ones."""
+    version_dir = PACKS_DIR / pack_id / str(version)
+    files = sorted(
+        (
+            describe_file(path, version_dir)
+            for path in version_dir.rglob("*")
+            if path.is_file() and not path.name.startswith(".")
+        ),
+        key=lambda entry: entry["path"],
+    )
+    return {
+        "id": pack_id,
+        "version": version,
+        "requires": [] if pack_id == CORE_PACK else [CORE_PACK],
+        "bytes": sum(entry["bytes"] for entry in files),
+        "files": files,
+    }
+
+
+def describe_packs() -> list[dict]:
+    packs = []
+    for pack_dir in sorted(PACKS_DIR.iterdir()):
+        if not pack_dir.is_dir():
+            continue
+        version = latest_version(pack_dir)
+        if version is None:
+            print(f"skipped {pack_dir.name}: no version folder")
+            continue
+        packs.append(describe_pack(pack_dir.name, version))
+    return packs
+
+
+def bundle(packs: list[dict]) -> None:
+    """Copies the manifest and each pack's current version folder into the app. Loose folders beside
+    a version folder are never served by the manifest, so copying them would only bloat the app."""
+    shutil.rmtree(BUNDLED_DIR, ignore_errors=True)
+    BUNDLED_DIR.mkdir(parents=True)
+    shutil.copy(PACKS_DIR / MANIFEST, BUNDLED_DIR)
+    for pack in packs:
+        version = str(pack["version"])
+        shutil.copytree(PACKS_DIR / pack["id"] / version, BUNDLED_DIR / pack["id"] / version)
+
+
+def main() -> None:
+    packs = describe_packs()
+    manifest = {"schema": MANIFEST_SCHEMA, "packs": packs}
+    (PACKS_DIR / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    bundle(packs)
+    for pack in packs:
+        size_kb = pack["bytes"] / 1024
+        file_count = len(pack["files"])
+        print(f"{pack['id']:16} v{pack['version']}  {file_count:3} files  {size_kb:8.1f} KB")
+
+
+if __name__ == "__main__":
+    main()
