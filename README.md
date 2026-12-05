@@ -2,7 +2,7 @@
 
 A pocket workshop for learning electronics and PC building by doing. You pick up real parts, plug them into a breadboard or a motherboard, and see what happens: an LED lights, a fuse blows, a PC boots or shows its debug lights. Puff-Puff, your lab guide, explains each step and what went wrong when something burns out. Nothing to buy and nothing to break.
 
-One Kotlin Multiplatform codebase runs on **Android**, **iOS** and the **web** (WebAssembly). About **96% of the code is shared** in `commonMain`: the circuit simulator, the lab engine, every screen and every drawing on the bench.
+One Kotlin Multiplatform codebase runs on **Android**, **iOS** and the **web** (WebAssembly). More than **95% of the code is shared** in `commonMain`: the circuit simulator, the lab engine, every screen and every drawing on the bench.
 
 Live web version: https://wanadolabs.web.app
 
@@ -10,7 +10,7 @@ Live web version: https://wanadolabs.web.app
 
 - **36 hands-on labs in two workshops.**
   - *Electronics* (20 labs): power a breadboard, light an LED, choose a resistor, read colour bands, measure voltage and current with a multimeter, find faults and mix colours with an RGB LED.
-  - *Build a PC* (16 labs): seat the CPU, fit memory in pairs, wire the power supply, read the debug lights, add a graphics card and fix a PC that won't boot.
+  - *PC Hardware* (16 labs): seat the CPU, fit memory in pairs, wire the power supply, read the debug lights, add a graphics card and fix a PC that won't boot.
 - **A real simulator, not a slideshow.** Circuits are solved as they are built, so a missing resistor really burns the LED and the meter shows what the circuit is actually doing.
 - **A workbench that behaves like one.** Parts can rest anywhere on the mat. The multimeter has a working dial, sockets and probes. At the end of a lab, parts go back in their own drawers, as in a shared workshop.
 - **Lab Studio.** Describe a lab in your own words and your own AI writes it (Anthropic, OpenAI, Gemini, OpenRouter or a local Ollama model). WanadoLabs then checks the lab and replays its solution on the simulator before you see it, so every lab can be finished. Give it your own title, description and picture (a photo, or one drawn by your AI), then save it to your account. A recorded example shows the whole flow without any AI set up.
@@ -74,7 +74,7 @@ Screen --events--> ViewModel --> Repository (interface) --> local / remote
 - **Navigation Compose** with type-safe `@Serializable` routes. On the web the NavController is bound to the browser, so the address bar shows the page (`#lab/…`, `#workshop/electronics`), the back and forward buttons work, and a link opens the same page.
 - **kotlinx.serialization** decodes the pack manifest, the catalog and part descriptions into data classes. Lab files are read as JSON trees because their parts and steps are open-ended.
 
-Libraries, all at their latest stable release with a wasmJs build: Koin 4.2.2, Navigation Compose 2.10.0, lifecycle ViewModel 2.11.0, kotlinx.serialization 1.13.0, multiplatform-settings 1.3.0.
+Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewModel, kotlinx.serialization and multiplatform-settings. Their versions are in `gradle/libs.versions.toml`.
 
 - **UI:** Compose Multiplatform for every screen and for the bench, which is drawn in millimetres on a Canvas and works the same on every platform.
 - **Platform code** uses `expect`/`actual` for the little that differs: the settings store, files, HTTP, the photo picker (PHPicker on iOS, the system picker on Android, a file input on the web), audio and haptics.
@@ -97,7 +97,7 @@ Libraries, all at their latest stable release with a wasmJs build: Koin 4.2.2, N
 | `iosApp` | Xcode project for iOS. |
 | `webApp` | WebAssembly entry point for the browser. |
 | `firebase` | Hosting for the web app and content packs, and the Firestore rules. |
-| `tools` | Scripts that generate the labs, build the packs and deploy the site. |
+| `tools` | Python scripts that generate the labs and build the packs (`labkit.py` holds their shared builders), draw the map and cover art with Pillow (`art_kit.py`), and deploy the site. |
 
 ## Licence
 
