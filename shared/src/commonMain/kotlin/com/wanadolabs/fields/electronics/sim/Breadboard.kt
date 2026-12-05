@@ -35,6 +35,11 @@ object Breadboard {
             "B-" to 50.47,
         )
 
+    /** The battery's sockets: the snap's cap, and the + and − terminals the leads hang from. */
+    const val BATTERY = "BAT"
+    const val BATTERY_PLUS = "BAT+"
+    const val BATTERY_MINUS = "BAT-"
+
     // The battery sits to the left of the board.
     const val BAT_X = -38.0
     const val BAT_Y = 3.0
@@ -44,15 +49,16 @@ object Breadboard {
     val BAT_MINUS = PointMm(BAT_X + 0.72 * BAT_W, BAT_Y + 1.7)
     val BAT_CAP = PointMm(BAT_X + 0.465 * BAT_W, BAT_Y + 1.7)
 
+    /** Lab files may write the minus sign as "−"; sockets use "-". */
     fun normalise(socket: String): String = socket.replace('−', '-').trim()
 
     /** Row name and column, or null if the text is not a board socket. */
     fun parse(socket: String): Pair<String, Int>? {
-        val s = normalise(socket)
-        val i = s.lastIndexOf(':')
-        if (i <= 0) return null
-        val row = s.substring(0, i)
-        val col = s.substring(i + 1).toIntOrNull() ?: return null
+        val name = normalise(socket)
+        val colon = name.lastIndexOf(':')
+        if (colon <= 0) return null
+        val row = name.substring(0, colon)
+        val col = name.substring(colon + 1).toIntOrNull() ?: return null
         return if (row in ROW_Y) row to col else null
     }
 
@@ -61,6 +67,7 @@ object Breadboard {
     fun exists(socket: String): Boolean {
         val (row, col) = parse(socket) ?: return false
         if (col < 1 || col > COLUMNS) return false
+        // Rails start at column 2 and skip every sixth hole, as printed on a real half-size board.
         return if (row in RAILS) col >= 2 && (col - 2) % 6 != 5 else true
     }
 
@@ -68,16 +75,16 @@ object Breadboard {
 
     fun pos(socket: String): PointMm? =
         when (normalise(socket)) {
-            "BAT" -> BAT_CAP
-            "BAT+" -> BAT_PLUS
-            "BAT-" -> BAT_MINUS
+            BATTERY -> BAT_CAP
+            BATTERY_PLUS -> BAT_PLUS
+            BATTERY_MINUS -> BAT_MINUS
             else -> parse(socket)?.let { (row, col) -> PointMm(colX(col), ROW_Y.getValue(row)) }
         }
 
     /** Holes joined by one metal strip share a group. */
     fun group(socket: String): String {
-        val s = normalise(socket)
-        val (row, col) = parse(s) ?: return s
+        val name = normalise(socket)
+        val (row, col) = parse(name) ?: return name
         return when (row) {
             in RAILS -> row
             in UPPER -> "U$col"
@@ -85,20 +92,13 @@ object Breadboard {
         }
     }
 
-    fun all(): List<String> {
-        val out = ArrayList<String>()
-        for (row in ROW_Y.keys) for (col in 1..COLUMNS) {
-            val n = name(row, col)
-            if (exists(n)) out.add(n)
-        }
-        return out
-    }
+    fun all(): List<String> =
+        ROW_Y.keys.flatMap { row -> (1..COLUMNS).map { col -> name(row, col) } }.filter(::exists)
 
     /** The socket [dCol] columns to the right in the same row, if it is a terminal-strip hole. */
     fun shift(socket: String, dCol: Int): String? {
         val (row, col) = parse(socket) ?: return null
         if (row in RAILS) return null
-        val n = name(row, col + dCol)
-        return if (exists(n)) n else null
+        return name(row, col + dCol).takeIf(::exists)
     }
 }

@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import com.wanadolabs.core.json.get
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
@@ -103,9 +102,9 @@ internal fun DrawScope.drawBattery(cam: Camera, ctx: RenderCtx, s: Float) {
     val hex =
         Path().apply {
             for (i in 0 until 6) {
-                val a = (PI / 6 + i * PI / 3).toFloat()
-                val q = minus + Offset(cos(a), sin(a)) * (3.1f * s)
-                if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y)
+                val angle = (PI / 6 + i * PI / 3).toFloat()
+                val corner = minus + Offset(cos(angle), sin(angle)) * (3.1f * s)
+                if (i == 0) moveTo(corner.x, corner.y) else lineTo(corner.x, corner.y)
             }
             close()
         }
@@ -196,16 +195,16 @@ internal fun DrawScope.drawSnap(c: Offset, w: Float, h: Float, s: Float) {
         style = Stroke(.25f * s),
     )
     for ((dx, rad) in listOf(-.27f to 2.2f, .25f to 2.9f)) {
-        val p = c + Offset(w * dx, 0f)
+        val stud = c + Offset(w * dx, 0f)
         // The back of each press-stud shows as a low, slightly raised disc.
-        drawCircle(Color.Black.copy(alpha = .30f), rad * s, p + Offset(.18f * s, .26f * s))
-        drawCircle(SNAP.tint(.07f), rad * s, p)
+        drawCircle(Color.Black.copy(alpha = .30f), rad * s, stud + Offset(.18f * s, .26f * s))
+        drawCircle(SNAP.tint(.07f), rad * s, stud)
         drawArc(
             Color.White.copy(alpha = .20f),
             180f,
             90f,
             false,
-            p - Offset(rad * s, rad * s),
+            stud - Offset(rad * s, rad * s),
             Size(2 * rad * s, 2 * rad * s),
             style = Stroke(.25f * s),
         )

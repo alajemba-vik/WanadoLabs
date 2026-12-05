@@ -8,8 +8,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.wanadolabs.core.json.get
 import com.wanadolabs.core.scene.Part
+import com.wanadolabs.fields.electronics.BenchCalibration as Cal
+import com.wanadolabs.fields.electronics.DEFAULT_POT_POSITION
+import com.wanadolabs.fields.electronics.PartKey
+import com.wanadolabs.fields.electronics.Pin
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.metalBrush
 import com.wanadolabs.ui.bench.shade
@@ -24,9 +27,10 @@ import kotlin.math.sin
  * The controls a learner operates: the slide switch, the push button and the potentiometer.
  */
 
+/** A slide switch: a steel body with the knob at the side it joins. */
 internal fun DrawScope.drawSwitch(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?) {
-    val c = pins["p2"] ?: return
-    if (cam != null) for ((n, p) in pins) if (part.pins[n] != null) seat(p, s)
+    val c = pins[Pin.P2] ?: return
+    seatPins(part, pins, s, cam)
     val w = 8.6f * s
     val h = 4.4f * s
     val tl = c - Offset(w / 2, h / 2)
@@ -55,7 +59,7 @@ internal fun DrawScope.drawSwitch(part: Part, pins: Map<String, Offset>, s: Floa
         Size(5.8f * s, 1.9f * s),
         CornerRadius(.3f * s),
     )
-    val knob = c + Offset(if (part.flag("pos")) 1.45f * s else -1.45f * s, 0f)
+    val knob = c + Offset(if (part.flag(PartKey.SWITCH_SIDE)) 1.45f * s else -1.45f * s, 0f)
     softShadow(
         knob - Offset(1.3f * s, 1.3f * s),
         Size(2.6f * s, 2.6f * s),
@@ -77,11 +81,12 @@ internal fun DrawScope.drawSwitch(part: Part, pins: Map<String, Offset>, s: Floa
     )
 }
 
+/** A tactile push button: four legs, a square body and a round cap that sinks when pressed. */
 internal fun DrawScope.drawButton(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?) {
     val c = center(pins)
-    if (cam != null) for ((n, p) in pins) if (part.pins[n] != null) seat(p, s)
-    for (p in pins.values) leg(p, c + (p - c) * .55f, s)
-    val down = part.flag("pressed")
+    seatPins(part, pins, s, cam)
+    for (foot in pins.values) leg(foot, c + (foot - c) * .55f, s)
+    val down = part.flag(PartKey.PRESSED)
     val base = 6.2f * s
     softShadow(c - Offset(base / 2, base / 2), Size(base, base), .6f * s, 3.5f, s)
     drawRoundRect(
@@ -127,11 +132,12 @@ internal fun DrawScope.drawButton(part: Part, pins: Map<String, Offset>, s: Floa
         )
 }
 
+/** A trimmer potentiometer: a blue square body and a white rotor turned to the wiper position. */
 internal fun DrawScope.drawPot(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?) {
-    val p2 = pins["p2"] ?: return
-    if (cam != null) for ((n, p) in pins) if (part.pins[n] != null) seat(p, s)
-    val c = p2 + Offset(0f, -3.2f * s)
-    for (p in pins.values) leg(p, Offset(p.x, c.y + 3.6f * s), s)
+    val wiper = pins[Pin.P2] ?: return
+    seatPins(part, pins, s, cam)
+    val c = wiper + Offset(0f, -Cal.POT_LIFT.toFloat() * s)
+    for (foot in pins.values) leg(foot, Offset(foot.x, c.y + 3.6f * s), s)
     val w = 9.5f * s
     val tl = c - Offset(w / 2, w / 2)
     softShadow(tl, Size(w, w), .8f * s, 4f, s)
@@ -170,22 +176,24 @@ internal fun DrawScope.drawPot(part: Part, pins: Map<String, Offset>, s: Float, 
         rr,
         c,
     )
-    val ang = ((-225.0 + (part.num["p"] ?: 0.5) * 270.0) * PI / 180.0).toFloat()
-    val u = Offset(cos(ang), sin(ang))
-    val n = Offset(-u.y, u.x)
+    // The rotor sweeps 270°, from lower left (0) to lower right (1).
+    val position = part.num[PartKey.POSITION] ?: DEFAULT_POT_POSITION
+    val angle = ((-225.0 + position * 270.0) * PI / 180.0).toFloat()
+    val along = Offset(cos(angle), sin(angle))
+    val across = Offset(-along.y, along.x)
     drawLine(
         Color(0xFF8E887D),
-        c - u * (rr * .78f),
-        c + u * (rr * .78f),
+        c - along * (rr * .78f),
+        c + along * (rr * .78f),
         .75f * s,
         StrokeCap.Round,
     )
     drawLine(
         Color(0xFF8E887D),
-        c - n * (rr * .48f),
-        c + n * (rr * .48f),
+        c - across * (rr * .48f),
+        c + across * (rr * .48f),
         .6f * s,
         StrokeCap.Round,
     )
-    drawCircle(TRIMMER.shade(.2f), .45f * s, c + u * (rr * .62f))
+    drawCircle(TRIMMER.shade(.2f), .45f * s, c + along * (rr * .62f))
 }

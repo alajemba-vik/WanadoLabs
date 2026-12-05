@@ -12,8 +12,9 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import com.wanadolabs.core.json.get
+import com.wanadolabs.core.scene.Part
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
+import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.tint
@@ -26,11 +27,12 @@ import kotlin.math.min
  * Drawing helpers shared by every electronics part: wire curves, legs, labels, lit bodies.
  */
 
-internal class Curve(val a: Offset, val c1: Offset, val c2: Offset, val b: Offset) {
+/** A cubic Bézier from [start] to [end]; leads use its control points to aim their ends. */
+internal class Curve(val start: Offset, val c1: Offset, val c2: Offset, val end: Offset) {
     fun path() =
         Path().apply {
-            moveTo(a.x, a.y)
-            cubicTo(c1.x, c1.y, c2.x, c2.y, b.x, b.y)
+            moveTo(start.x, start.y)
+            cubicTo(c1.x, c1.y, c2.x, c2.y, end.x, end.y)
         }
 }
 
@@ -38,22 +40,19 @@ internal class Curve(val a: Offset, val c1: Offset, val c2: Offset, val b: Offse
  * A wire that bows toward the near side of the board, like a jumper resting on it rather than
  * floating above it.
  */
-internal fun arc(a: Offset, b: Offset, s: Float): Curve {
-    val d = b - a
-    val len = max(1f, d.getDistance())
-    var n = Offset(-d.y / len, d.x / len)
-    // Screen y grows downwards. The previous rule forced every jumper to bow upwards, exposing
-    // a
-    // very obvious cut metal end at each socket. Bow them down toward the bench and cover the
-    // last
-    // fraction with the socket rim so the lead reads as inserted into the board.
-    if (n.y < 0 || (n.y == 0f && n.x < 0)) n = Offset(-n.x, -n.y)
-    val lift = min(len * Cal.JUMPER_LIFT.toFloat(), 9f * s)
-    return Curve(a, a + d * 0.25f + n * lift, a + d * 0.75f + n * lift, b)
+internal fun arc(from: Offset, to: Offset, s: Float): Curve {
+    val span = to - from
+    val length = max(1f, span.getDistance())
+    var normal = Offset(-span.y / length, span.x / length)
+    // Screen y grows downwards. Bowing down toward the bench (not up) keeps each lead's cut end
+    // hidden by the socket rim, so the lead reads as pushed into the board.
+    if (normal.y < 0 || (normal.y == 0f && normal.x < 0)) normal = Offset(-normal.x, -normal.y)
+    val lift = min(length * Cal.JUMPER_LIFT.toFloat(), 9f * s)
+    return Curve(from, from + span * 0.25f + normal * lift, from + span * 0.75f + normal * lift, to)
 }
 
-internal fun DrawScope.wire(c: Curve, color: Color, width: Float, s: Float) =
-    tube(c.path(), color, width, s, lift = 1.4f)
+internal fun DrawScope.wire(curve: Curve, color: Color, width: Float, s: Float) =
+    tube(curve.path(), color, width, s, lift = 1.4f)
 
 /**
  * The end of a solid-core jumper: a cut insulation collar and a short tinned tip. Seated, the tip
@@ -86,6 +85,12 @@ internal fun roundLit(base: Color, top: Float, bottom: Float) =
 internal fun DrawScope.seat(at: Offset, s: Float) =
     drawCircle(Color.Black.copy(alpha = 0.42f), .62f * s, at)
 
+/** Seats every pin of [part] that is in a hole. Nothing is seated in the tray ([cam] null). */
+internal fun DrawScope.seatPins(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?) {
+    if (cam == null) return
+    for ((name, at) in pins) if (part.pins[name] != null) seat(at, s)
+}
+
 /** A component leg: bright tinned wire with a darker edge so it stays visible on the pale board. */
 internal fun DrawScope.leg(path: Path, s: Float) {
     val w = Cal.LEAD.toFloat() * s
@@ -108,15 +113,16 @@ internal fun DrawScope.leg(path: Path, s: Float) {
     )
 }
 
-internal fun DrawScope.leg(a: Offset, b: Offset, s: Float) =
+internal fun DrawScope.leg(from: Offset, to: Offset, s: Float) =
     leg(
         Path().apply {
-            moveTo(a.x, a.y)
-            lineTo(b.x, b.y)
+            moveTo(from.x, from.y)
+            lineTo(to.x, to.y)
         },
         s,
     )
 
+/** Text printed on the bench, centred on [center]. Too small to read ([px] under 5) is skipped. */
 internal fun DrawScope.label(
     ctx: RenderCtx,
     text: String,
@@ -143,27 +149,31 @@ internal fun DrawScope.label(
     )
 }
 
-internal fun mid(a: Offset, b: Offset) = (a + b) / 2f
+internal fun mid(from: Offset, to: Offset) = (from + to) / 2f
 
+/** The average of a part's pin positions. */
 internal fun center(pins: Map<String, Offset>): Offset {
     var x = 0f
     var y = 0f
-    for (p in pins.values) {
-        x += p.x
-        y += p.y
+    for (at in pins.values) {
+        x += at.x
+        y += at.y
     }
-    val n = max(1, pins.size)
-    return Offset(x / n, y / n)
+    val count = max(1, pins.size)
+    return Offset(x / count, y / count)
 }
 
 /** The colour an RGB LED shows for three channel brightnesses. Also used for the target chip. */
-internal fun mix(r: Float, g: Float, b: Float): Color {
-    val m = max(max(r, g), max(b, 0.001f))
-    val k = min(1f, m) / m
-    return Color((r * k).coerceIn(0f, 1f), (g * k).coerceIn(0f, 1f), (b * k).coerceIn(0f, 1f))
+internal fun mix(red: Float, green: Float, blue: Float): Color {
+    val brightest = max(max(red, green), max(blue, 0.001f))
+    val scale = min(1f, brightest) / brightest
+    return Color(
+        (red * scale).coerceIn(0f, 1f),
+        (green * scale).coerceIn(0f, 1f),
+        (blue * scale).coerceIn(0f, 1f),
+    )
 }
 
+/** A numeric fact as a float, or 0 if the solver did not report it. */
 internal fun fact(ctx: RenderCtx, key: String): Float =
     ((ctx.facts[key] as? Number)?.toFloat()) ?: 0f
-
-// ---------------------------------------------------------------- workspace

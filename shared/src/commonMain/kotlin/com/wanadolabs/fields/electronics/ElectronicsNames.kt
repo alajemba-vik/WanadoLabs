@@ -1,0 +1,157 @@
+package com.wanadolabs.fields.electronics
+
+/*
+ * The names the Electronics field shares with its lab files: part types, pin names, the keys of a
+ * part's values, the multimeter's modes, and the facts and events the solver reports. Each is
+ * written once, here.
+ */
+
+/** The part types, as lab files name them. */
+object ElectronicsPart {
+    const val BATTERY = "battery"
+    const val CONNECTOR = "connector"
+    const val JUMPER = "jumper"
+    const val RESISTOR = "resistor"
+    const val LED = "led"
+    const val SWITCH = "switch"
+    const val BUTTON = "button"
+    const val POT = "pot"
+    const val RGB = "rgb"
+    const val METER = "meter"
+}
+
+/** Pin names. The snap connector's and the multimeter's leads are named for their colour. */
+object Pin {
+    const val A = "a"
+    const val B = "b"
+    const val ANODE = "anode"
+    const val CATHODE = "cathode"
+    const val P1 = "p1"
+    const val P2 = "p2"
+    const val P3 = "p3"
+    const val A1 = "a1"
+    const val A2 = "a2"
+    const val B1 = "b1"
+    const val B2 = "b2"
+    const val CAP = "cap"
+    const val RED = "red"
+    const val BLACK = "black"
+    const val GREEN = "green"
+    const val BLUE = "blue"
+
+    /** An RGB LED's legs, left to right; the cathode is shared. */
+    val RGB = listOf(RED, CATHODE, GREEN, BLUE)
+
+    /** An RGB LED's colour channels, each an anode pin. */
+    val RGB_CHANNELS = listOf(RED, GREEN, BLUE)
+
+    val THREE = listOf(P1, P2, P3)
+}
+
+/** Keys of a part's values (`num` and `str`) that the field, solver and renderer all read. */
+object PartKey {
+    const val OHMS = "ohms"
+    const val COLOR = "color"
+    /** A potentiometer's wiper position, 0 to 1. */
+    const val POSITION = "p"
+    /** A slide switch's side: 0 joins p1 and p2, 1 joins p2 and p3. */
+    const val SWITCH_SIDE = "pos"
+    const val PRESSED = "pressed"
+    const val FLIPPED = "flip"
+    const val DEAD = "dead"
+
+    /** "dead" for a plain LED, "dead.red" and so on for one RGB channel. */
+    fun dead(channel: String = "") = if (channel.isEmpty()) DEAD else "$DEAD.$channel"
+
+    const val MODE = "mode"
+    const val DEAD_FUSE = "deadFuse"
+    /** A connector spec that starts "on" is already snapped onto the battery. */
+    const val ON = "on"
+}
+
+/** The multimeter's working dial positions, in dial order. [label] is what lab files store. */
+enum class MeterMode(val label: String) {
+    OFF("OFF"),
+    VOLTS("V"),
+    MILLIAMPS("mA"),
+    CONTINUITY("CONT");
+
+    companion object {
+        fun of(label: String?): MeterMode = entries.firstOrNull { it.label == label } ?: OFF
+    }
+}
+
+/** What an LED (or one RGB channel) is doing, from dead to lit. */
+enum class LedStatus {
+    BURNED,
+    BURNING,
+    OVER,
+    GOOD,
+    DIM,
+    FAINT,
+    REVERSED,
+    OFF,
+}
+
+/** Whether the battery is shorted, feeding a closed circuit, or not. */
+enum class CircuitStatus {
+    SHORT,
+    OK,
+    OPEN,
+}
+
+/** The multimeter's state as a lab reads it. */
+enum class MeterStatus {
+    OFF,
+    FUSE,
+    PWR,
+    NEG,
+    BEEP,
+    OK,
+}
+
+/** The multimeter's display when it shows a word rather than a number. */
+object MeterText {
+    const val FUSE = "FUSE"
+    const val OVER = "OVER"
+    const val POWERED = "PWR"
+    /** "Open loop": nothing connects the probes. */
+    const val OPEN = "OL"
+    const val IDLE = "0.00"
+}
+
+/** Fact and event names. Per-part facts are keyed by the part's id (or "id.channel"). */
+object ElectronicsFacts {
+    const val BATTERY_MA = "battery.mA"
+    const val CIRCUIT_STATUS = "circuit.status"
+    /** Event: the multimeter's fuse blew. */
+    const val FUSE_BLOWN = "fuse.blown"
+
+    fun status(key: String) = "$key.status"
+
+    fun milliamps(key: String) = "$key.mA"
+
+    fun brightness(key: String) = "$key.brightness"
+
+    fun watts(key: String) = "$key.watts"
+
+    fun overheating(key: String) = "$key.overheating"
+
+    fun ohms(key: String) = "$key.ohms"
+
+    fun meterMode(key: String) = "$key.mode"
+
+    fun meterValue(key: String) = "$key.value"
+
+    fun meterRawMilliamps(key: String) = "$key.rawmA"
+
+    fun meterText(key: String) = "$key.text"
+
+    fun meterBeep(key: String) = "$key.beep"
+
+    /** Event: the LED or channel [key] burned out. */
+    fun burned(key: String) = "$key.burned"
+
+    /** The key of one RGB LED channel. */
+    fun channel(partId: String, channel: String) = "$partId.$channel"
+}

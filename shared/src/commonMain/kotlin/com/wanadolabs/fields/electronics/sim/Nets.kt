@@ -2,67 +2,75 @@ package com.wanadolabs.fields.electronics.sim
 
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.Scene
+import com.wanadolabs.fields.electronics.ElectronicsPart as Type
+import com.wanadolabs.fields.electronics.PartKey
+import com.wanadolabs.fields.electronics.Pin
 
+/** Disjoint sets of names: [union] joins two sets, [find] names the set one belongs to. */
 class UnionFind {
     private val parent = HashMap<String, String>()
 
-    fun find(x: String): String {
-        var r = x
+    fun find(name: String): String {
+        var root = name
         while (true) {
-            val p = parent[r] ?: break
-            if (p == r) break
-            r = p
+            val up = parent[root] ?: break
+            if (up == root) break
+            root = up
         }
-        var c = x
-        while (c != r) {
-            val n = parent[c] ?: break
-            parent[c] = r
-            c = n
+        // Point everything on the way straight at the root, so the next lookup is quick.
+        var node = name
+        while (node != root) {
+            val next = parent[node] ?: break
+            parent[node] = root
+            node = next
         }
-        return r
+        return root
     }
 
-    fun union(a: String, b: String) {
-        val ra = find(a)
-        val rb = find(b)
-        if (ra != rb) parent[ra] = rb
+    fun union(first: String, second: String) {
+        val rootA = find(first)
+        val rootB = find(second)
+        if (rootA != rootB) parent[rootA] = rootB
     }
 }
 
 /** Works out which breadboard strips are joined by wires, leads and closed contacts. */
 object Nets {
     fun connectorOn(scene: Scene): Boolean =
-        scene.parts.any { it.type == "connector" && it.pins["cap"] == "BAT" }
+        scene.parts.any { it.type == Type.CONNECTOR && it.pins[Pin.CAP] == Breadboard.BATTERY }
 
     fun build(scene: Scene): UnionFind {
-        val uf = UnionFind()
-        fun g(p: Part, pin: String): String? = p.pins[pin]?.let { Breadboard.group(it) }
-        for (p in scene.parts) {
-            if (p.inTray) continue
-            when (p.type) {
-                "connector" ->
-                    if (p.pins["cap"] == "BAT") {
-                        g(p, "red")?.let { uf.union("BAT+", it) }
-                        g(p, "black")?.let { uf.union("BAT-", it) }
+        val nets = UnionFind()
+        fun strip(part: Part, pin: String): String? = part.pins[pin]?.let { Breadboard.group(it) }
+        // Switch and button contacts are only joined once every pin is in the board.
+        fun join(part: Part, from: String, to: String) =
+            nets.union(checkNotNull(strip(part, from)), checkNotNull(strip(part, to)))
+        for (part in scene.parts) {
+            if (part.inTray) continue
+            when (part.type) {
+                Type.CONNECTOR ->
+                    if (part.pins[Pin.CAP] == Breadboard.BATTERY) {
+                        strip(part, Pin.RED)?.let { nets.union(Breadboard.BATTERY_PLUS, it) }
+                        strip(part, Pin.BLACK)?.let { nets.union(Breadboard.BATTERY_MINUS, it) }
                     }
-                "jumper" -> {
-                    val a = g(p, "a")
-                    val b = g(p, "b")
-                    if (a != null && b != null) uf.union(a, b)
+                Type.JUMPER -> {
+                    val from = strip(part, Pin.A)
+                    val to = strip(part, Pin.B)
+                    if (from != null && to != null) nets.union(from, to)
                 }
-                "switch" ->
-                    if (p.allPinsSet()) {
-                        if (p.flag("pos")) uf.union(g(p, "p2")!!, g(p, "p3")!!)
-                        else uf.union(g(p, "p1")!!, g(p, "p2")!!)
+                Type.SWITCH ->
+                    if (part.allPinsSet()) {
+                        if (part.flag(PartKey.SWITCH_SIDE)) join(part, Pin.P2, Pin.P3)
+                        else join(part, Pin.P1, Pin.P2)
                     }
-                "button" ->
-                    if (p.allPinsSet()) {
-                        uf.union(g(p, "a1")!!, g(p, "a2")!!)
-                        uf.union(g(p, "b1")!!, g(p, "b2")!!)
-                        if (p.flag("pressed")) uf.union(g(p, "a1")!!, g(p, "b1")!!)
+                Type.BUTTON ->
+                    if (part.allPinsSet()) {
+                        join(part, Pin.A1, Pin.A2)
+                        join(part, Pin.B1, Pin.B2)
+                        if (part.flag(PartKey.PRESSED)) join(part, Pin.A1, Pin.B1)
                     }
             }
         }
-        return uf
+        return nets
     }
 }

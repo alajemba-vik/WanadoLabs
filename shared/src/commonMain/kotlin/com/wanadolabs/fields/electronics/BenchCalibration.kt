@@ -33,4 +33,9 @@ object BenchCalibration {
     const val JUMPER_LIFT = 0.22
     const val CAP_W = 25.0
     const val CAP_H = 9.0
+
+    /** How far above its holes an LED's dome is drawn, so its two legs show. */
+    const val LED_LIFT = 3.8
+    /** How far above its middle leg a potentiometer's body sits. */
+    const val POT_LIFT = 3.2
 }

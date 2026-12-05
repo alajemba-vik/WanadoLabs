@@ -1,7 +1,8 @@
 package com.wanadolabs.fields.electronics.render
 
 import androidx.compose.ui.graphics.Color
-import com.wanadolabs.core.json.get
+import com.wanadolabs.fields.electronics.DEFAULT_JUMPER_COLOR
+import com.wanadolabs.fields.electronics.DEFAULT_LED_COLOR
 
 /*
  * The colours of the electronics bench: the board, the parts and their materials.
@@ -45,6 +46,7 @@ internal val METAL_DARK = Color(0xFF8D949E)
 
 internal val BODY = Color(0xFF22262D)
 
+/** Wire insulation by the colour name lab files use. */
 internal val WIRES =
     mapOf(
         "yellow" to Color(0xFFE3B622),
@@ -54,6 +56,9 @@ internal val WIRES =
         "red" to Color(0xFFD3312B),
     )
 
+internal fun wireColor(name: String?): Color = WIRES[name] ?: WIRES.getValue(DEFAULT_JUMPER_COLOR)
+
+/** The resistor colour code, 0 (black) to 9 (white). */
 internal val BANDS =
     listOf(
         Color(0xFF141414),
@@ -68,11 +73,9 @@ internal val BANDS =
         Color(0xFFF2F2F2),
     )
 
-internal val GOLD = Color(0xFFC9A43A)
+internal val GOLD = Color(0xFFC9A43A) // a resistor's tolerance band
 
-/** How far above its holes an LED's dome is drawn, in mm, so its two legs show. */
-internal const val LED_LIFT = 3.8
-
+/** LED epoxy by the colour name lab files use. */
 internal val LED_COLORS =
     mapOf(
         "red" to Color(0xFFE02A22),
@@ -81,3 +84,6 @@ internal val LED_COLORS =
         "yellow" to Color(0xFFF2D21B),
         "white" to Color(0xFFF2F2F2),
     )
+
+internal fun ledColor(name: String?): Color =
+    LED_COLORS[name] ?: LED_COLORS.getValue(DEFAULT_LED_COLOR)

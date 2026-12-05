@@ -9,17 +9,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import com.wanadolabs.core.json.get
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
 import com.wanadolabs.ui.bench.tint
-
-/*
- * The breadboard: its body, holes, rails and printed labels.
- */
 
 /**
  * A half-size solderless breadboard in white ABS: a moulded top with a visible edge, the recessed
@@ -50,28 +45,29 @@ internal fun DrawScope.drawBoard(cam: Camera, ctx: RenderCtx, s: Float) {
         style = Stroke(.3f * s),
     )
     // The centre channel: a groove, shadowed at its upper wall and lit along its lower lip.
-    val g = cam.toPx(0.0, 26.3)
-    val gh = 2.4f * s
+    val groove = cam.toPx(0.0, 26.3)
+    val grooveH = 2.4f * s
     drawRect(
         Brush.verticalGradient(
             listOf(BOARD.shade(.24f), BOARD.shade(.11f), BOARD.shade(.05f)),
-            g.y,
-            g.y + gh,
+            groove.y,
+            groove.y + grooveH,
         ),
-        g,
-        Size(size.width, gh),
+        groove,
+        Size(size.width, grooveH),
     )
     drawLine(
         Color.White.copy(alpha = .7f),
-        Offset(g.x, g.y + gh),
-        Offset(g.x + size.width, g.y + gh),
+        Offset(groove.x, groove.y + grooveH),
+        Offset(groove.x + size.width, groove.y + grooveH),
         .25f * s,
     )
+    // The printed red and blue lines along each pair of rails.
     fun rail(y: Double, color: Color) =
         drawLine(
             color,
             cam.toPx(Breadboard.colX(2) - 1.0, y),
-            cam.toPx(Breadboard.colX(30) + 1.0, y),
+            cam.toPx(Breadboard.colX(Breadboard.COLUMNS) + 1.0, y),
             0.42f * s,
             StrokeCap.Round,
         )
@@ -82,49 +78,37 @@ internal fun DrawScope.drawBoard(cam: Camera, ctx: RenderCtx, s: Float) {
     val outer = 1.46f * s
     val inner = 1.0f * s
     for (socket in Breadboard.all()) {
-        val p = cam.toPx(Breadboard.pos(socket)!!)
-        drawRect(HOLE_RIM, Offset(p.x - outer / 2, p.y - outer / 2), Size(outer, outer))
-        drawRect(HOLE, Offset(p.x - inner / 2, p.y - inner / 2), Size(inner, inner))
+        val hole = cam.toPx(checkNotNull(Breadboard.pos(socket)))
+        drawRect(HOLE_RIM, Offset(hole.x - outer / 2, hole.y - outer / 2), Size(outer, outer))
+        drawRect(HOLE, Offset(hole.x - inner / 2, hole.y - inner / 2), Size(inner, inner))
         drawRect(
             HOLE_CLIP,
-            Offset(p.x - inner * .32f, p.y + inner * .14f),
+            Offset(hole.x - inner * .32f, hole.y + inner * .14f),
             Size(inner * .64f, inner * .26f),
         )
     }
+    // The printing is too small to read until the bench is zoomed in.
     if (s > 3.2f) {
-        for (c in listOf(1, 5, 10, 15, 20, 25, 30)) {
-            label(
-                ctx,
-                c.toString(),
-                cam.toPx(Breadboard.colX(c), 10.9),
-                1.7f * s,
-                PRINT,
-                FontWeight.Medium,
-            )
-            label(
-                ctx,
-                c.toString(),
-                cam.toPx(Breadboard.colX(c), 44.1),
-                1.7f * s,
-                PRINT,
-                FontWeight.Medium,
-            )
+        fun print(text: String, x: Double, y: Double) =
+            label(ctx, text, cam.toPx(x, y), 1.7f * s, PRINT, FontWeight.Medium)
+        for (col in listOf(1, 5, 10, 15, 20, 25, 30)) {
+            print(col.toString(), Breadboard.colX(col), 10.9)
+            print(col.toString(), Breadboard.colX(col), 44.1)
         }
         for (row in Breadboard.UPPER + Breadboard.LOWER) {
             val y = Breadboard.ROW_Y.getValue(row)
-            label(ctx, row, cam.toPx(1.7, y), 1.7f * s, PRINT, FontWeight.Medium)
+            print(row, 1.7, y)
+            print(row, Breadboard.WIDTH - 1.7, y)
+        }
+        for (rail in Breadboard.RAILS) {
+            val plus = rail.endsWith("+")
             label(
                 ctx,
-                row,
-                cam.toPx(Breadboard.WIDTH - 1.7, y),
-                1.7f * s,
-                PRINT,
-                FontWeight.Medium,
+                if (plus) "+" else "−",
+                cam.toPx(1.9, Breadboard.ROW_Y.getValue(rail)),
+                2.2f * s,
+                if (plus) RAIL_RED else RAIL_BLUE,
             )
         }
-        label(ctx, "+", cam.toPx(1.9, 4.53), 2.2f * s, RAIL_RED)
-        label(ctx, "−", cam.toPx(1.9, 7.07), 2.2f * s, RAIL_BLUE)
-        label(ctx, "+", cam.toPx(1.9, 47.93), 2.2f * s, RAIL_RED)
-        label(ctx, "−", cam.toPx(1.9, 50.47), 2.2f * s, RAIL_BLUE)
     }
 }

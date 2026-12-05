@@ -11,10 +11,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
-import com.wanadolabs.core.json.get
-import com.wanadolabs.core.json.str
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
+import com.wanadolabs.fields.electronics.ElectronicsFacts as Facts
+import com.wanadolabs.fields.electronics.PartKey
+import com.wanadolabs.fields.electronics.Pin
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadowOval
@@ -32,48 +33,52 @@ import kotlin.math.min
  * bend; the rim has a flat edge on the cathode (−) side. The legs follow the pins, so flipping the
  * part swaps them.
  */
-internal fun ledDome(a: Offset, k: Offset, s: Float, inTray: Boolean): Offset =
-    mid(a, k) + Offset(0f, (if (inTray) -LED_LIFT / 2 else -LED_LIFT).toFloat() * s)
+internal fun ledDome(anode: Offset, cathode: Offset, s: Float, inTray: Boolean): Offset =
+    mid(anode, cathode) + domeLift(s, inTray)
+
+/** How far the dome sits above the middle of the legs: half as far in the tray. */
+private fun domeLift(s: Float, inTray: Boolean) =
+    Offset(0f, (if (inTray) -Cal.LED_LIFT / 2 else -Cal.LED_LIFT).toFloat() * s)
+
+/** In the tray the whole part is centred on its tile; on the bench the legs end in the holes. */
+private fun trayShift(s: Float, inTray: Boolean) =
+    if (inTray) Offset(0f, (Cal.LED_LIFT / 2).toFloat() * s) else Offset.Zero
 
 internal fun DrawScope.drawLed(
     part: Part,
-    a0: Offset,
-    k0: Offset,
+    anodePin: Offset,
+    cathodePin: Offset,
     s: Float,
     ctx: RenderCtx,
     inTray: Boolean,
 ) {
-    // In the tray the whole part is centred on its tile; on the bench the legs end exactly in
-    // the holes.
-    val shift = if (inTray) Offset(0f, (LED_LIFT / 2).toFloat() * s) else Offset.Zero
-    val a = a0 + shift
-    val k = k0 + shift
-    val dead = part.flag("dead")
-    val base =
-        if (dead) Color(0xFF4A302A)
-        else (LED_COLORS[part.str["color"]] ?: LED_COLORS.getValue("red"))
+    val shift = trayShift(s, inTray)
+    val anode = anodePin + shift
+    val cathode = cathodePin + shift
+    val dead = part.flag(PartKey.DEAD)
+    val base = if (dead) Color(0xFF4A302A) else ledColor(part.str[PartKey.COLOR])
     val r = Cal.LED_R.toFloat() * s
-    val c = ledDome(a0, k0, s, inTray) + shift
-    val side = if (k.x >= a.x) 1f else -1f // which way the cathode (flat side) faces
+    val c = ledDome(anodePin, cathodePin, s, inTray) + shift
+    val side = if (cathode.x >= anode.x) 1f else -1f // which way the cathode (flat side) faces
     val rimY = c.y + r * 0.55f
 
     // Legs. The anode is the longer leg, so once it is pushed into the board it carries a bend.
     if (!inTray) {
-        seat(a, s)
-        seat(k, s)
+        seat(anode, s)
+        seat(cathode, s)
     }
-    val knee = Offset(a.x - side * 0.9f * s, (rimY + a.y) / 2f)
+    val knee = Offset(anode.x - side * 0.9f * s, (rimY + anode.y) / 2f)
     leg(
         Path().apply {
             moveTo(c.x - side * r * 0.42f, rimY)
             lineTo(knee.x, knee.y)
-            lineTo(a.x, a.y)
+            lineTo(anode.x, anode.y)
         },
         s,
     )
-    leg(Offset(c.x + side * r * 0.42f, rimY), k, s)
+    leg(Offset(c.x + side * r * 0.42f, rimY), cathode, s)
 
-    val lit = if (dead || inTray) 0f else fact(ctx, part.id + ".brightness").coerceIn(0f, 1f)
+    val lit = if (dead || inTray) 0f else fact(ctx, Facts.brightness(part.id)).coerceIn(0f, 1f)
     ledEpoxy(c, r, s, base, side, lit, frame = true, dead = dead)
 
     // A small + beside the long leg once the bench is large enough to read it.
@@ -225,52 +230,54 @@ internal fun DrawScope.drawRgb(
     ctx: RenderCtx,
     inTray: Boolean,
 ) {
-    val order = listOf("red", "cathode", "green", "blue")
-    val shift = if (inTray) Offset(0f, (LED_LIFT / 2).toFloat() * s) else Offset.Zero
-    val at = order.map { (pins[it] ?: return) + shift }
+    val shift = trayShift(s, inTray)
+    val at = Pin.RGB.map { (pins[it] ?: return) + shift }
     val mid =
         Offset(
             at.sumOf { it.x.toDouble() }.toFloat() / 4,
             at.sumOf { it.y.toDouble() }.toFloat() / 4,
         )
     val r = Cal.LED_R.toFloat() * s * 1.12f
-    val c = mid + Offset(0f, (if (inTray) -LED_LIFT / 2 else -LED_LIFT).toFloat() * s)
+    val c = mid + domeLift(s, inTray)
     val rimY = c.y + r * 0.55f
     val bw = r * 1.7f
     if (!inTray) at.forEach { seat(it, s) }
-    at.forEachIndexed { i, p ->
+    at.forEachIndexed { i, foot ->
         val topX = c.x + (i - 1.5f) * bw * .22f
-        if (order[i] == "cathode") {
-            val knee = Offset(p.x - .9f * s, (rimY + p.y) / 2f)
+        if (Pin.RGB[i] == Pin.CATHODE) {
+            val knee = Offset(foot.x - .9f * s, (rimY + foot.y) / 2f)
             leg(
                 Path().apply {
                     moveTo(topX, rimY)
                     lineTo(knee.x, knee.y)
-                    lineTo(p.x, p.y)
+                    lineTo(foot.x, foot.y)
                 },
                 s,
             )
-        } else leg(Offset(topX, rimY), p, s)
+        } else leg(Offset(topX, rimY), foot, s)
     }
-    val rr = fact(ctx, part.id + ".red.brightness")
-    val gg = fact(ctx, part.id + ".green.brightness")
-    val bb = fact(ctx, part.id + ".blue.brightness")
-    val lit = if (inTray) 0f else max(rr, max(gg, bb)).coerceIn(0f, 1f)
+    val (red, green, blue) = rgbBrightness(ctx, part)
+    val lit = if (inTray) 0f else max(red, max(green, blue)).coerceIn(0f, 1f)
     val milky = Color(0xFFE9ECEF)
     val base =
-        if (lit > 0.01f) lerp(milky, mix(rr, gg * 0.9f, bb), (lit * 0.8f).coerceIn(0f, 0.8f))
+        if (lit > 0.01f) lerp(milky, mix(red, green * 0.9f, blue), (lit * 0.8f).coerceIn(0f, 0.8f))
         else milky
     ledEpoxy(c, r, s, base, 1f, lit * .4f, frame = false)
 }
 
-internal fun DrawScope.glow(c: Offset, b: Float, color: Color, s: Float) {
-    if (b <= 0.01f) return
-    val radius = (2f + 6f * b) * s
+/** The brightness of an RGB LED's red, green and blue channels, as the solver reported them. */
+internal fun rgbBrightness(ctx: RenderCtx, part: Part): List<Float> =
+    Pin.RGB_CHANNELS.map { fact(ctx, Facts.brightness(Facts.channel(part.id, it))) }
+
+/** The light a lit LED throws: a hot core added over the scene and a soft coloured spill. */
+internal fun DrawScope.glow(c: Offset, brightness: Float, color: Color, s: Float) {
+    if (brightness <= 0.01f) return
+    val radius = (2f + 6f * brightness) * s
     drawCircle(
         Brush.radialGradient(
             listOf(
-                Color.White.copy(alpha = min(.55f, b * 0.45f)),
-                color.copy(alpha = min(0.7f, b * 0.55f)),
+                Color.White.copy(alpha = min(.55f, brightness * 0.45f)),
+                color.copy(alpha = min(0.7f, brightness * 0.55f)),
                 color.copy(alpha = 0f),
             ),
             c,
@@ -280,10 +287,10 @@ internal fun DrawScope.glow(c: Offset, b: Float, color: Color, s: Float) {
         c,
         blendMode = BlendMode.Plus,
     )
-    val spill = (5f + 10f * b) * s
+    val spill = (5f + 10f * brightness) * s
     drawCircle(
         Brush.radialGradient(
-            listOf(color.copy(alpha = min(0.4f, b * 0.3f)), color.copy(alpha = 0f)),
+            listOf(color.copy(alpha = min(0.4f, brightness * 0.3f)), color.copy(alpha = 0f)),
             c,
             spill,
         ),
@@ -291,5 +298,3 @@ internal fun DrawScope.glow(c: Offset, b: Float, color: Color, s: Float) {
         c,
     )
 }
-
-// ---------------------------------------------------------------- cards and chips

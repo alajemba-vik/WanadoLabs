@@ -13,6 +13,12 @@ import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
+import com.wanadolabs.fields.electronics.ElectronicsFacts as Facts
+import com.wanadolabs.fields.electronics.ElectronicsField
+import com.wanadolabs.fields.electronics.ElectronicsPart as Type
+import com.wanadolabs.fields.electronics.LedStatus
+import com.wanadolabs.fields.electronics.PartKey
+import com.wanadolabs.fields.electronics.Pin
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.fields.electronics.sim.Nets
 import com.wanadolabs.ui.bench.Camera
@@ -21,7 +27,6 @@ import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.utils.ohmsLabel
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sin
 import kotlinx.serialization.json.JsonElement
 
@@ -34,7 +39,7 @@ object ElectronicsRenderer : FieldRenderer {
 
     /** With the multimeter out, every step's framing keeps its display (and dial) in view. */
     override fun keepInView(scene: Scene): RectMm? =
-        if (scene.parts.any { it.type == "meter" && !it.inTray })
+        if (scene.parts.any { it.type == Type.METER && !it.inTray })
             RectMm(
                 Cal.METER_LCD.x,
                 Cal.METER_LCD.y,
@@ -52,13 +57,13 @@ object ElectronicsRenderer : FieldRenderer {
     // layer.
     override fun partRenderLayer(part: Part): Int =
         when (part.type) {
-            "jumper",
-            "connector",
-            "meter" -> 0
+            Type.JUMPER,
+            Type.CONNECTOR,
+            Type.METER -> 0
             else -> 1
         }
 
-    // ---------------------------------------------------------------- helpers
+    // ---------------------------------------------------------------- workspace
 
     override fun DrawScope.drawWorkspace(cam: Camera, scene: Scene, ctx: RenderCtx) {
         val s = cam.scale
@@ -66,25 +71,26 @@ object ElectronicsRenderer : FieldRenderer {
         drawBoard(cam, ctx, s)
     }
 
+    /** The metal strips under the holes, highlighted when they are joined to the battery's +. */
     override fun DrawScope.drawConnections(cam: Camera, scene: Scene, ctx: RenderCtx) {
-        val s = cam.scale
         val nets = Nets.build(scene)
-        val live = nets.find("BAT+")
-        val w = 1.5f * s
-        fun strip(a: String, b: String, group: String) {
-            val color = if (nets.find(group) == live) Ink.pop else Ink.brand
+        val live = nets.find(Breadboard.BATTERY_PLUS)
+        fun strip(row1: String, row2: String, col1: Int, col2: Int) {
+            val color =
+                if (nets.find(Breadboard.group(Breadboard.name(row1, col1))) == live) Ink.pop
+                else Ink.brand
             drawLine(
                 color.copy(alpha = 0.55f),
-                cam.toPx(Breadboard.pos(a)!!),
-                cam.toPx(Breadboard.pos(b)!!),
-                w,
+                cam.toPx(checkNotNull(Breadboard.pos(Breadboard.name(row1, col1)))),
+                cam.toPx(checkNotNull(Breadboard.pos(Breadboard.name(row2, col2)))),
+                1.5f * cam.scale,
                 StrokeCap.Round,
             )
         }
-        for (r in Breadboard.RAILS) strip("$r:2", "$r:30", r)
-        for (c in 1..Breadboard.COLUMNS) {
-            strip("A:$c", "E:$c", "U$c")
-            strip("F:$c", "J:$c", "L$c")
+        for (rail in Breadboard.RAILS) strip(rail, rail, 2, Breadboard.COLUMNS)
+        for (col in 1..Breadboard.COLUMNS) {
+            strip(Breadboard.UPPER.first(), Breadboard.UPPER.last(), col, col)
+            strip(Breadboard.LOWER.first(), Breadboard.LOWER.last(), col, col)
         }
     }
 
@@ -98,19 +104,19 @@ object ElectronicsRenderer : FieldRenderer {
         ctx: RenderCtx,
     ) {
         when (part.type) {
-            "jumper" -> drawJumper(part, pins, s, cam)
-            "connector" -> drawConnector(part, pins, s, cam)
-            "resistor" -> drawResistor(part, pins, s, cam, ctx)
-            "led" -> {
-                val a = pins["anode"] ?: return
-                val k = pins["cathode"] ?: return
-                drawLed(part, a, k, s, ctx, inTray = cam == null || part.loose())
+            Type.JUMPER -> drawJumper(part, pins, s, cam)
+            Type.CONNECTOR -> drawConnector(part, pins, s, cam)
+            Type.RESISTOR -> drawResistor(part, pins, s, cam, ctx)
+            Type.LED -> {
+                val anode = pins[Pin.ANODE] ?: return
+                val cathode = pins[Pin.CATHODE] ?: return
+                drawLed(part, anode, cathode, s, ctx, inTray = cam == null || part.loose())
             }
-            "rgb" -> drawRgb(part, pins, s, ctx, inTray = cam == null || part.loose())
-            "switch" -> drawSwitch(part, pins, s, cam)
-            "button" -> drawButton(part, pins, s, cam)
-            "pot" -> drawPot(part, pins, s, cam)
-            "meter" -> if (cam != null) drawMeter(part, pins, s, cam, ctx)
+            Type.RGB -> drawRgb(part, pins, s, ctx, inTray = cam == null || part.loose())
+            Type.SWITCH -> drawSwitch(part, pins, s, cam)
+            Type.BUTTON -> drawButton(part, pins, s, cam)
+            Type.POT -> drawPot(part, pins, s, cam)
+            Type.METER -> if (cam != null) drawMeter(part, pins, s, cam, ctx)
         }
     }
 
@@ -122,30 +128,28 @@ object ElectronicsRenderer : FieldRenderer {
     ) {
         if (part.inTray || part.loose()) return
         when (part.type) {
-            "led" -> {
-                val a = pins["anode"] ?: return
-                val k = pins["cathode"] ?: return
-                var b = fact(ctx, part.id + ".brightness")
-                if (ctx.facts[part.id + ".status"] == "BURNING")
-                    b *= 1f + 0.5f * sin(ctx.timeSec * 36f)
+            Type.LED -> {
+                val anode = pins[Pin.ANODE] ?: return
+                val cathode = pins[Pin.CATHODE] ?: return
+                var brightness = fact(ctx, Facts.brightness(part.id))
+                if (ctx.facts[Facts.status(part.id)] == LedStatus.BURNING.name)
+                    brightness *= 1f + 0.5f * sin(ctx.timeSec * 36f)
                 glow(
-                    ledDome(a, k, s, inTray = false),
-                    b,
-                    LED_COLORS[part.str["color"]] ?: LED_COLORS.getValue("red"),
+                    ledDome(anode, cathode, s, inTray = false),
+                    brightness,
+                    ledColor(part.str[PartKey.COLOR]),
                     s,
                 )
             }
-            "rgb" -> {
-                val r = fact(ctx, part.id + ".red.brightness")
-                val g = fact(ctx, part.id + ".green.brightness")
-                val bl = fact(ctx, part.id + ".blue.brightness")
-                glow(center(pins), max(r, max(g, bl)), mix(r, g * 0.9f, bl), s)
+            Type.RGB -> {
+                val (red, green, blue) = rgbBrightness(ctx, part)
+                glow(center(pins), max(red, max(green, blue)), mix(red, green * 0.9f, blue), s)
             }
         }
     }
 
     override fun cardTargets(card: JsonElement, rect: Rect): List<Pair<String, Rect>> =
-        if (card["type"].str() == "diagram") cells(card, rect) else emptyList()
+        if (card["type"].str() == CARD_DIAGRAM) cells(card, rect) else emptyList()
 
     override fun DrawScope.drawCard(
         card: JsonElement,
@@ -154,16 +158,17 @@ object ElectronicsRenderer : FieldRenderer {
         ctx: RenderCtx,
     ) = drawReferenceCard(card, rect, highlight, ctx)
 
+    /** The colour to match, as "red,green,blue" brightnesses, on a paper disc. */
     override fun DrawScope.drawChip(spec: String, center: Offset, radius: Float, ctx: RenderCtx) {
-        val v = spec.split(',').mapNotNull { it.trim().toFloatOrNull() }
-        if (v.size != 3) return
+        val channels = spec.split(',').mapNotNull { it.trim().toFloatOrNull() }
+        if (channels.size != 3) return
         drawCircle(
             Color.Black.copy(alpha = 0.3f),
             radius * 1.25f,
             center + Offset(radius * 0.1f, radius * 0.18f),
         )
         drawCircle(Ink.paper, radius * 1.25f, center)
-        drawCircle(mix(v[0], v[1] * 0.9f, v[2]), radius, center)
+        drawCircle(mix(channels[0], channels[1] * 0.9f, channels[2]), radius, center)
         label(ctx, "TARGET", center + Offset(0f, radius * 1.9f), radius * 0.55f, Ink.paper)
     }
 
@@ -172,35 +177,31 @@ object ElectronicsRenderer : FieldRenderer {
     override fun naturalPins(part: Part): Map<String, PointMm> {
         fun row(names: List<String>, step: Double): Map<String, PointMm> {
             val start = -step * (names.size - 1) / 2
-            return names.mapIndexed { i, n -> n to PointMm(start + i * step, 0.0) }.toMap()
+            return names.mapIndexed { i, name -> name to PointMm(start + i * step, 0.0) }.toMap()
         }
         return when (part.type) {
-            "resistor" -> row(listOf("a", "b"), 12.7)
-            "led" ->
-                row(
-                    if (part.flag("flip")) listOf("cathode", "anode")
-                    else listOf("anode", "cathode"),
-                    2.54,
-                )
-            "switch",
-            "pot" ->
-                row(listOf("p1", "p2", "p3"), 2.54).let { m ->
-                    if (part.type == "pot") m.mapValues { PointMm(it.value.x, 3.2) } else m
-                }
-            "rgb" -> row(listOf("red", "cathode", "green", "blue"), 2.54)
-            "button" ->
+            Type.RESISTOR -> row(listOf(Pin.A, Pin.B), 5 * Breadboard.PITCH)
+            Type.LED -> row(ElectronicsField.ledPins(part), Breadboard.PITCH)
+            Type.SWITCH -> row(Pin.THREE, Breadboard.PITCH)
+            Type.POT ->
+                row(Pin.THREE, Breadboard.PITCH).mapValues { PointMm(it.value.x, Cal.POT_LIFT) }
+            Type.RGB -> row(Pin.RGB, Breadboard.PITCH)
+            Type.BUTTON -> {
+                val half = Breadboard.PITCH
+                val rows = 1.5 * Breadboard.PITCH
                 mapOf(
-                    "a1" to PointMm(-2.54, -3.81),
-                    "a2" to PointMm(-2.54, 3.81),
-                    "b1" to PointMm(2.54, -3.81),
-                    "b2" to PointMm(2.54, 3.81),
+                    Pin.A1 to PointMm(-half, -rows),
+                    Pin.A2 to PointMm(-half, rows),
+                    Pin.B1 to PointMm(half, -rows),
+                    Pin.B2 to PointMm(half, rows),
                 )
-            "jumper" -> row(listOf("a", "b"), 13.0)
-            "connector" ->
+            }
+            Type.JUMPER -> row(listOf(Pin.A, Pin.B), 13.0)
+            Type.CONNECTOR ->
                 mapOf(
-                    "cap" to PointMm(0.0, -2.5),
-                    "red" to PointMm(-7.0, 6.0),
-                    "black" to PointMm(7.0, 6.0),
+                    Pin.CAP to PointMm(0.0, -2.5),
+                    Pin.RED to PointMm(-7.0, 6.0),
+                    Pin.BLACK to PointMm(7.0, 6.0),
                 )
             else -> emptyMap()
         }
@@ -208,10 +209,10 @@ object ElectronicsRenderer : FieldRenderer {
 
     override fun restPin(part: Part, pin: String, scene: Scene): PointMm =
         when (part.type) {
-            "connector" ->
+            Type.CONNECTOR ->
                 when (pin) {
-                    "cap" -> PointMm(Breadboard.BAT_CAP.x, Breadboard.BAT_Y - 9.0)
-                    "red" ->
+                    Pin.CAP -> PointMm(Breadboard.BAT_CAP.x, Breadboard.BAT_Y - 9.0)
+                    Pin.RED ->
                         PointMm(Breadboard.BAT_X + Breadboard.BAT_W + 4.0, Breadboard.BAT_Y + 5.0)
                     else ->
                         PointMm(
@@ -219,7 +220,7 @@ object ElectronicsRenderer : FieldRenderer {
                             Breadboard.BAT_Y + Breadboard.BAT_H - 5.0,
                         )
                 }
-            "meter" -> if (pin == "red") Cal.PROBE_REST_RED else Cal.PROBE_REST_BLACK
+            Type.METER -> if (pin == Pin.RED) Cal.PROBE_REST_RED else Cal.PROBE_REST_BLACK
             else -> {
                 val other =
                     part.pins.entries
@@ -233,79 +234,68 @@ object ElectronicsRenderer : FieldRenderer {
                     )
                 else
                     PointMm(
-                        Breadboard.WIDTH / 2 + if (pin == "a") -9.0 else 9.0,
+                        Breadboard.WIDTH / 2 + if (pin == Pin.A) -9.0 else 9.0,
                         Breadboard.HEIGHT + 6.0,
                     )
             }
         }
 
     override fun bounds(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Rect {
-        if (part.type == "battery" && cam != null)
+        if (part.type == Type.BATTERY && cam != null)
             return Rect(
                 cam.toPx(Breadboard.BAT_X, Breadboard.BAT_Y),
                 Size(Breadboard.BAT_W.toFloat() * s, Breadboard.BAT_H.toFloat() * s),
             )
-        if (part.type == "meter" && cam != null) {
-            val b = Cal.METER_BODY
-            return Rect(cam.toPx(b.x, b.y), Size(b.w.toFloat() * s, b.h.toFloat() * s))
+        if (part.type == Type.METER && cam != null) {
+            val body = Cal.METER_BODY
+            return Rect(cam.toPx(body.x, body.y), Size(body.w.toFloat() * s, body.h.toFloat() * s))
         }
         if (pins.isEmpty()) return Rect.Zero
         val pad =
             s *
                 when (part.type) {
-                    "resistor" -> 2.0f
-                    "led",
-                    "rgb" -> 3.3f
-                    "switch" -> 3.2f
-                    "button" -> 3.4f
-                    "pot" -> 5.0f
-                    "connector" -> 6.0f
+                    Type.RESISTOR -> 2.0f
+                    Type.LED,
+                    Type.RGB -> 3.3f
+                    Type.SWITCH -> 3.2f
+                    Type.BUTTON -> 3.4f
+                    Type.POT -> 5.0f
+                    Type.CONNECTOR -> 6.0f
                     else -> 1.6f
                 }
-        var l = Float.MAX_VALUE
-        var t = Float.MAX_VALUE
-        var r = -Float.MAX_VALUE
-        var b = -Float.MAX_VALUE
-        for (p in pins.values) {
-            l = min(l, p.x)
-            t = min(t, p.y)
-            r = max(r, p.x)
-            b = max(b, p.y)
-        }
+        val left = pins.values.minOf { it.x }
+        val top = pins.values.minOf { it.y }
+        val right = pins.values.maxOf { it.x }
+        val bottom = pins.values.maxOf { it.y }
         val up =
             when (part.type) {
-                "pot" -> 6.5f * s
-                "led" -> LED_LIFT.toFloat() * s
+                Type.POT -> 6.5f * s
+                Type.LED -> Cal.LED_LIFT.toFloat() * s
                 else -> 0f
             }
-        return Rect(l - pad, t - pad - up, r + pad, b + pad)
+        return Rect(left - pad, top - pad - up, right + pad, bottom + pad)
     }
 
     override fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean =
-        part.type == "meter" &&
+        part.type == Type.METER &&
             (at - camera.toPx(Cal.METER_DIAL)).getDistance() <=
                 (Cal.METER_DIAL_R + 5).toFloat() * camera.scale
 
+    /** The field's label, capitalised; a resistor shows its value unless the lab hides it. */
     override fun tagName(part: Part, hideValues: Boolean): String =
         when (part.type) {
-            "resistor" ->
-                if (hideValues) "Resistor" else "Resistor " + ohmsLabel(part.num["ohms"] ?: 0.0)
-            "led" -> "LED"
-            "rgb" -> "RGB LED"
-            "pot" -> "Potentiometer"
-            "connector" -> "Snap connector"
-            "jumper" -> "Jumper"
-            "meter" -> "Multimeter"
-            "battery" -> "9 V battery"
-            "button" -> "Push button"
-            "switch" -> "Switch"
-            else -> part.type
+            Type.RESISTOR ->
+                if (hideValues) "Resistor"
+                else "Resistor " + ohmsLabel(part.num[PartKey.OHMS] ?: 0.0)
+            Type.JUMPER -> "Jumper"
+            else -> ElectronicsField.label(part).replaceFirstChar { it.uppercase() }
         }
 
+    /** Events are named "<part id>.<what happened>"; they show over the part's pins. */
     override fun eventPos(event: String, scene: Scene): PointMm? {
         val part = scene.part(event.substringBefore('.')) ?: return null
-        val pts = part.pins.values.filterNotNull().mapNotNull { Breadboard.pos(it) }
-        if (pts.isEmpty()) return null
-        return PointMm(pts.sumOf { it.x } / pts.size, pts.sumOf { it.y } / pts.size)
+        val points = part.pins.values.filterNotNull().mapNotNull { Breadboard.pos(it) }
+        if (points.isEmpty()) return null
+        return PointMm(points.sumOf { it.x } / points.size, points.sumOf { it.y } / points.size)
     }
 }
