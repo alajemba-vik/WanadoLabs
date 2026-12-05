@@ -7,6 +7,8 @@ import com.wanadolabs.core.lab.LabActivity
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
+import com.wanadolabs.data.model.inPathOrder
+import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.repository.ContentRepository
 
 /**
@@ -19,8 +21,9 @@ object StudioPrompt {
         val examples = ArrayList<Pair<String, LabSpec>>()
         // An example that can't be downloaded or read is left out; the others still teach the
         // format.
-        for (lab in info?.labs.orEmpty().sortedBy { it.order }) {
-            runCatching { content.ensure(lab.pack) }
+        for (lab in info?.labs.orEmpty().inPathOrder()) {
+            // Cancelling Lab Studio still stops the download.
+            networkResult { content.ensure(lab.pack) }
             val text = content.text(lab.pack, lab.file) ?: continue
             runCatching { examples.add(text to parseLab(text)) }
         }

@@ -56,17 +56,17 @@ fun UserLab.toFirestoreDocument(): FirestoreDocumentDto =
 /** The lab in a document, or null when the document has no id or no lab file. */
 fun FirestoreDocumentDto.toUserLab(): UserLab? {
     val id = name.orEmpty().substringAfterLast('/')
-    fun text(key: String, default: String = "") = fields[key]?.stringValue ?: default
-    val json = text(LabField.JSON)
+    fun stringAt(key: String, default: String = "") = fields[key]?.stringValue ?: default
+    val json = stringAt(LabField.JSON)
     if (id.isBlank() || json.isBlank()) return null
     return UserLab(
         id = id,
-        title = text(LabField.TITLE, "Untitled lab"),
-        field = text(LabField.FIELD),
-        activity = text(LabField.ACTIVITY, LabActivity.DEFAULT.tag),
+        title = stringAt(LabField.TITLE, "Untitled lab"),
+        field = stringAt(LabField.FIELD),
+        activity = stringAt(LabField.ACTIVITY, LabActivity.DEFAULT.tag),
         json = json,
         updatedAt = fields[LabField.UPDATED_AT]?.integerValue?.toLongOrNull() ?: 0L,
-        blurb = text(LabField.BLURB),
-        picture = text(LabField.PICTURE),
+        blurb = stringAt(LabField.BLURB),
+        picture = stringAt(LabField.PICTURE),
     )
 }

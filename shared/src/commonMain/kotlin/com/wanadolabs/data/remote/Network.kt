@@ -20,9 +20,9 @@ class NetworkException(host: String) : Exception("Could not reach $host. Check y
 suspend fun HttpClient.send(url: String, build: HttpRequestBuilder.() -> Unit): HttpResponse =
     try {
         request(url, build)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
         throw NetworkException(Url(url).host)
     }
 
@@ -33,9 +33,9 @@ suspend fun HttpClient.send(url: String, build: HttpRequestBuilder.() -> Unit): 
 suspend inline fun <reified T> HttpResponse.bodyOr(unreadable: () -> Exception): T =
     try {
         body()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
         throw unreadable()
     }
 
@@ -52,8 +52,8 @@ suspend fun HttpResponse.errorMessage(): String = runCatching {
 suspend inline fun <T> networkResult(block: () -> T): Result<T> =
     try {
         Result.success(block())
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Result.failure(e)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Result.failure(failure)
     }

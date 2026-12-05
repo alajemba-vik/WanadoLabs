@@ -225,9 +225,9 @@ class ContentRepositoryImpl(
     private inline fun <T> attempt(block: () -> T): T? =
         try {
             block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             null
         }
 

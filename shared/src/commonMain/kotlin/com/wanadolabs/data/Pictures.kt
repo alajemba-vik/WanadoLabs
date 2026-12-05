@@ -12,7 +12,7 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  * The longest side, in pixels, of a lab's picture. Small enough to keep with the lab, sharp enough
  * for its card.
  */
-const val LAB_PICTURE_SIDE = 640
+internal const val LAB_PICTURE_SIDE = 640
 
 /** JPEG quality (0 to 100) for a lab's picture: small files with no visible blocks. */
 internal const val LAB_PICTURE_JPEG_QUALITY = 82
@@ -25,10 +25,10 @@ internal const val LAB_PICTURE_JPEG_QUALITY = 82
 @Composable expect fun rememberPicturePicker(onPicked: (String?) -> Unit): () -> Unit
 
 /**
- * Shrinks a picture (PNG or JPEG bytes) so its longer side is at most [maxSide], and returns it as
- * base64 JPEG.
+ * Shrinks a picture (PNG or JPEG bytes) so its longer side is at most [LAB_PICTURE_SIDE], and
+ * returns it as base64 JPEG.
  */
-expect fun shrinkPicture(bytes: ByteArray, maxSide: Int = LAB_PICTURE_SIDE): String
+expect fun shrinkPicture(bytes: ByteArray): String
 
 /** The size of a [width] by [height] picture shrunk so its longer side is at most [maxSide]. */
 internal fun fitWithin(width: Int, height: Int, maxSide: Int): IntSize {

@@ -6,9 +6,9 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 
-actual fun shrinkPicture(bytes: ByteArray, maxSide: Int): String {
+actual fun shrinkPicture(bytes: ByteArray): String {
     val image = Image.makeFromEncoded(bytes)
-    val size = fitWithin(image.width, image.height, maxSide)
+    val size = fitWithin(image.width, image.height, LAB_PICTURE_SIDE)
     val surface = Surface.makeRasterN32Premul(size.width, size.height)
     surface.canvas.drawImageRect(image, Rect.makeWH(size.width.toFloat(), size.height.toFloat()))
     val data =

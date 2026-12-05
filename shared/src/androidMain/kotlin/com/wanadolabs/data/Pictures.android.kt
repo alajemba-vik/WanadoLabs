@@ -35,11 +35,11 @@ actual fun rememberPicturePicker(onPicked: (String?) -> Unit): () -> Unit {
     }
 }
 
-actual fun shrinkPicture(bytes: ByteArray, maxSide: Int): String {
+actual fun shrinkPicture(bytes: ByteArray): String {
     val full =
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             ?: throw IllegalArgumentException("That file isn't a picture.")
-    val size = fitWithin(full.width, full.height, maxSide)
+    val size = fitWithin(full.width, full.height, LAB_PICTURE_SIDE)
     val small = Bitmap.createScaledBitmap(full, size.width, size.height, true)
     val out = ByteArrayOutputStream()
     small.compress(Bitmap.CompressFormat.JPEG, LAB_PICTURE_JPEG_QUALITY, out)
