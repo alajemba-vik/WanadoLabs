@@ -19,7 +19,7 @@
     <string name="ai_other">Other</string>
     <string name="ai_other_model_hint">The model name from your provider</string>
     <string name="ai_other_note">Any service with an OpenAI-style chat API. Enter its address, ending in /v1 or similar.</string>
-    <string name="studio_ai_setup">AI SETUP</string>
+    <string name="studio_ai_setup">AI setup</string>
     <string name="studio_ai_connected">%1$s · %2$s</string>
     <string name="studio_ai_not_connected">Not connected yet. You’ll connect your own AI once.</string>
     <string name="studio_change">Change</string>
@@ -111,7 +111,7 @@
     <string name="studio_ai_no_working_lab">The AI couldn’t produce a working lab after %1$d tries. Last problems: %2$s</string>
 
     <!-- The result -->
-    <string name="studio_your_lab">YOUR LAB</string>
+    <string name="studio_your_lab">Your lab</string>
     <string name="studio_empty">Describe a lab and it will appear here. Every lab is tested on the bench before you see it.</string>
     <string name="studio_how_1">Describe it</string>
     <string name="studio_how_1_detail">Say what you want to teach, in your own words.</string>
@@ -125,6 +125,8 @@
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
     </plurals>
+    <!-- One step of the lab: its name, then what Puff-Puff says in it. -->
+    <string name="studio_step_line">%1$s: %2$s</string>
     <string name="studio_tested">Tested: it can be finished</string>
     <string name="studio_example_tag">Example</string>
     <string name="studio_not_saved">Not saved</string>

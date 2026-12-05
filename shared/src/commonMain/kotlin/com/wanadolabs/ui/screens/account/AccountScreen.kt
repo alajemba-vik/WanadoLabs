@@ -75,13 +75,14 @@ import wanadolabs.shared.generated.resources.settings_title
 fun AccountScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
-    mode: ProfileMode = ProfileMode.OVERVIEW,
-    onOpenLab: (String) -> Unit = {},
+    mode: ProfileMode,
+    onOpenLab: (String) -> Unit,
     viewModel: AccountViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
     val account = state.account
+    val progress = state.progress
     var form by
         remember(account) { mutableStateOf(if (account == null) mode else ProfileMode.OVERVIEW) }
     val wide = LocalExpanded.current
@@ -109,19 +110,21 @@ fun AccountScreen(
                     )
             }
         },
-        aside = if (rail && overview) ({ ProgressStats(state.journey, state.totalLabs) }) else null,
+        aside =
+            if (rail && overview) ({ ProgressStats(progress.journey, progress.totalLabs) })
+            else null,
     ) {
         if (overview) {
             WhoYouAre(account)
-            if (!rail) ProgressStats(state.journey, state.totalLabs)
-            if (state.journey.labsDone > 0) WorkshopsProgress(state.fields, state.journey)
+            if (!rail) ProgressStats(progress.journey, progress.totalLabs)
+            if (progress.journey.labsDone > 0) WorkshopsProgress(state.workshops, progress.journey)
         }
         when {
             // The same tiles as Home: a made lab is a lab, and here it opens like one.
             account != null ->
                 MyLabsSection(
                     state.myLabs,
-                    state.progress,
+                    progress.stars,
                     onOpenLab,
                     Modifier.padding(top = Space.sm),
                 )
@@ -166,10 +169,11 @@ private fun AccountForms(
             SignInForm(
                 shown,
                 state,
-                viewModel,
+                onSubmit = viewModel::submit,
+                onForgotPassword = viewModel::sendPasswordReset,
+                onClearMessage = viewModel::clearFormMessage,
                 onSwitch = onForm,
                 onClose = { onForm(ProfileMode.OVERVIEW) },
-                onDone = { onForm(ProfileMode.OVERVIEW) },
             )
     }
 }

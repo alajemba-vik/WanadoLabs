@@ -50,10 +50,10 @@ internal val TWO_COLUMN_WIDTH = 640.dp
  */
 @Composable
 fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
-    val field = next.field
+    val workshop = next.workshop
     val lab = next.lab
-    val look = WorkshopLook.forField(field.id)
-    val electronics = field.id == ElectronicsField.ID
+    val look = WorkshopLook.forField(workshop.id)
+    val electronics = workshop.id == ElectronicsField.ID
     // The approved Electronics hero is a lilac studio scene. Workshop colours still distinguish the
     // catalogue cards below it, but should not turn this primary discovery moment honey-coloured.
     val heroTint = if (electronics) Ink.brandLight else look.tint

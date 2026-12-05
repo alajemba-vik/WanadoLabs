@@ -42,8 +42,8 @@ import wanadolabs.shared.generated.resources.account_workshop_progress
  * opens and closes it, then one row per workshop below hairlines.
  */
 @Composable
-fun WorkshopsProgress(fields: List<WorkshopInfo>, progress: LabProgress) {
-    if (fields.isEmpty()) return
+fun WorkshopsProgress(workshops: List<WorkshopInfo>, progress: LabProgress) {
+    if (workshops.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     WorkshopCard(Modifier.fillMaxWidth()) {
         ExpandableHeader(
@@ -60,17 +60,17 @@ fun WorkshopsProgress(fields: List<WorkshopInfo>, progress: LabProgress) {
             )
         }
         if (open)
-            fields.forEach { field ->
+            workshops.forEach { workshop ->
                 HairlineDivider()
-                WorkshopRow(field, progress)
+                WorkshopRow(workshop, progress)
             }
     }
 }
 
 @Composable
-private fun WorkshopRow(field: WorkshopInfo, progress: LabProgress) {
-    val look = WorkshopLook.forField(field.id)
-    val labs = field.labs
+private fun WorkshopRow(workshop: WorkshopInfo, progress: LabProgress) {
+    val look = WorkshopLook.forField(workshop.id)
+    val labs = workshop.labs
     val stars = labs.sumOf { progress.stars(it.id) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.rowH, vertical = Space.sm),

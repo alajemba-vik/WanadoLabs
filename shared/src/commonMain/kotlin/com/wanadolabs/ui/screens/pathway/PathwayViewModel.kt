@@ -61,14 +61,14 @@ class PathwayViewModel(
 
     /** Reads the path again, e.g. when the learner comes back from a lab with new stars. */
     fun refresh() {
-        val field = content.catalog?.field(fieldId)
-        val labs = field?.labs.orEmpty()
+        val workshop = content.catalog?.field(fieldId)
+        val labs = workshop?.labs.orEmpty()
         _uiState.value =
             PathwayUiState(
-                workshop = field,
+                workshop = workshop,
                 progress = progress.snapshot(labs.map { it.id }),
                 downloadSizes =
-                    field
+                    workshop
                         ?.chapters
                         .orEmpty()
                         .associate { it.pack to content.downloadSize(it.pack) }

@@ -274,7 +274,7 @@ class StudioSession(
         saveMessage = null
         try {
             userLabs
-                .save(card(savedId, authored))
+                .save(savedLab(savedId, authored))
                 .onSuccess { saved ->
                     savedId = saved.id
                     unsaved = false
@@ -312,14 +312,14 @@ class StudioSession(
     /** The bench opens labs by id; the draft lets it open this lab before (or without) saving. */
     private fun publishDraft() {
         val authored = lab ?: return
-        userLabs.draft = card(DRAFT_ID, authored)
+        userLabs.draft = savedLab(DRAFT_ID, authored)
     }
 
     /**
      * The lab as saved: the person's title goes into the lab file too, so the bench shows the same
      * name.
      */
-    private fun card(id: String, authored: AuthoredLab): UserLab {
+    private fun savedLab(id: String, authored: AuthoredLab): UserLab {
         val name = title.trim().ifBlank { authored.spec.title }
         return UserLab(
             id = id,

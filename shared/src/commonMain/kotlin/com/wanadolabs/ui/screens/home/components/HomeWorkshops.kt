@@ -63,9 +63,9 @@ private val NARROW_WIDTH = 320.dp
  */
 @Composable
 fun HomeWorkshops(
-    fields: List<WorkshopInfo>,
+    workshops: List<WorkshopInfo>,
     progress: LabProgress,
-    onOpenField: (String) -> Unit,
+    onOpenWorkshop: (String) -> Unit,
 ) {
     val wide = LocalExpanded.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -75,27 +75,27 @@ fun HomeWorkshops(
                     Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(Space.lg),
                 ) {
-                    fields.forEach { field ->
+                    workshops.forEach { workshop ->
                         WorkshopShowcase(
-                            field,
-                            progress.doneIn(field.labs),
+                            workshop,
+                            progress.doneIn(workshop.labs),
                             Modifier.weight(1f).fillMaxHeight(),
                         ) {
-                            onOpenField(field.id)
+                            onOpenWorkshop(workshop.id)
                         }
                     }
                 }
             maxWidth >= TWO_COLUMN_WIDTH ->
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                    fields.chunked(2).forEach { pair ->
+                    workshops.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                            pair.forEach { field ->
+                            pair.forEach { workshop ->
                                 WorkshopTile(
-                                    field,
-                                    progress.doneIn(field.labs),
+                                    workshop,
+                                    progress.doneIn(workshop.labs),
                                     Modifier.weight(1f),
                                 ) {
-                                    onOpenField(field.id)
+                                    onOpenWorkshop(workshop.id)
                                 }
                             }
                             if (pair.size == 1) Box(Modifier.weight(1f))
@@ -104,9 +104,13 @@ fun HomeWorkshops(
                 }
             maxWidth < NARROW_WIDTH ->
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                    fields.forEach { field ->
-                        WorkshopTile(field, progress.doneIn(field.labs), Modifier.fillMaxWidth()) {
-                            onOpenField(field.id)
+                    workshops.forEach { workshop ->
+                        WorkshopTile(
+                            workshop,
+                            progress.doneIn(workshop.labs),
+                            Modifier.fillMaxWidth(),
+                        ) {
+                            onOpenWorkshop(workshop.id)
                         }
                     }
                 }
@@ -117,13 +121,13 @@ fun HomeWorkshops(
                     Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(Space.md),
                 ) {
-                    fields.forEach { field ->
+                    workshops.forEach { workshop ->
                         WorkshopCompactCard(
-                            field,
-                            progress.doneIn(field.labs),
+                            workshop,
+                            progress.doneIn(workshop.labs),
                             Modifier.weight(1f).fillMaxHeight(),
                         ) {
-                            onOpenField(field.id)
+                            onOpenWorkshop(workshop.id)
                         }
                     }
                 }
@@ -133,15 +137,15 @@ fun HomeWorkshops(
 
 /** "3 chapters · 18 labs". */
 @Composable
-private fun workshopSize(field: WorkshopInfo): String =
+private fun workshopSize(workshop: WorkshopInfo): String =
     stringResource(
         Res.string.home_workshop_size,
         pluralStringResource(
             Res.plurals.home_chapter_count,
-            field.chapters.size,
-            field.chapters.size,
+            workshop.chapters.size,
+            workshop.chapters.size,
         ),
-        pluralStringResource(Res.plurals.tile_lab_count, field.labs.size, field.labs.size),
+        pluralStringResource(Res.plurals.tile_lab_count, workshop.labs.size, workshop.labs.size),
     )
 
 /**
@@ -149,12 +153,12 @@ private fun workshopSize(field: WorkshopInfo): String =
  */
 @Composable
 private fun WorkshopShowcase(
-    field: WorkshopInfo,
+    workshop: WorkshopInfo,
     done: Int,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val look = WorkshopLook.forField(field.id)
+    val look = WorkshopLook.forField(workshop.id)
     val interaction = remember { MutableInteractionSource() }
     val lift = rememberLift(interaction)
     val name = stringResource(look.title)
@@ -166,7 +170,7 @@ private fun WorkshopShowcase(
             ) {
                 PoweredWorkshopArt(
                     look.powered,
-                    field.id,
+                    workshop.id,
                     Modifier.fillMaxWidth()
                         .height(SHOWCASE_ART)
                         .padding(horizontal = Space.xl)
@@ -181,11 +185,11 @@ private fun WorkshopShowcase(
                     Txt(name, Type.displayLg, modifier = Modifier.weight(1f))
                     GlyphIcon(Glyph.ChevronRight, SHOWCASE_CHEVRON, Ink.brand)
                 }
-                Txt(field.blurb, Type.body, Ink.ink2)
-                Txt(workshopSize(field), Type.caption, Ink.muted)
+                Txt(workshop.blurb, Type.body, Ink.ink2)
+                Txt(workshopSize(workshop), Type.caption, Ink.muted)
                 BenchProgress(
                     done,
-                    field.labs.size,
+                    workshop.labs.size,
                     Modifier.fillMaxWidth().padding(top = Space.xs),
                 )
             }
@@ -205,15 +209,15 @@ private val SHOWCASE_CHEVRON = 22.dp
  */
 @Composable
 private fun WorkshopCompactCard(
-    field: WorkshopInfo,
+    workshop: WorkshopInfo,
     done: Int,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val look = WorkshopLook.forField(field.id)
+    val look = WorkshopLook.forField(workshop.id)
     val interaction = remember { MutableInteractionSource() }
     val name = stringResource(look.title)
-    val total = field.labs.size
+    val total = workshop.labs.size
     WorkshopCard(modifier.lifted(rememberLift(interaction)), tint = look.tint) {
         Column(
             Modifier.fillMaxWidth().opensWorkshop(interaction, name, onClick).padding(Space.md),
@@ -221,7 +225,7 @@ private fun WorkshopCompactCard(
         ) {
             PoweredWorkshopArt(
                 look.powered,
-                field.id,
+                workshop.id,
                 Modifier.fillMaxWidth().height(COMPACT_ART).padding(horizontal = Space.xs),
             )
             Row(
@@ -231,7 +235,7 @@ private fun WorkshopCompactCard(
                 Txt(name, Type.title, modifier = Modifier.weight(1f))
                 GlyphIcon(Glyph.ChevronRight, Dim.iconSm, Ink.brand)
             }
-            Txt(workshopSize(field), Type.caption, Ink.ink2, maxLines = 2)
+            Txt(workshopSize(workshop), Type.caption, Ink.ink2, maxLines = 2)
             WorkshopProgress(
                 done.toFloat() / total.coerceAtLeast(1),
                 Modifier.fillMaxWidth().padding(top = Space.xxs),
@@ -251,12 +255,12 @@ private val COMPACT_ART = 96.dp
 /** A workshop as a row-shaped tile: its picture, its name and its progress. */
 @Composable
 private fun WorkshopTile(
-    field: WorkshopInfo,
+    workshop: WorkshopInfo,
     done: Int,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val look = WorkshopLook.forField(field.id)
+    val look = WorkshopLook.forField(workshop.id)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
@@ -285,10 +289,10 @@ private fun WorkshopTile(
                 Txt(name, Type.title)
                 // Progress earns space on every device. It gives the catalogue a useful visual
                 // rhythm and means the learner does not have to parse a fraction to feel progress.
-                if (!LocalExpanded.current) Txt(workshopSize(field), Type.caption, Ink.ink2)
+                if (!LocalExpanded.current) Txt(workshopSize(workshop), Type.caption, Ink.ink2)
                 BenchProgress(
                     done,
-                    field.labs.size,
+                    workshop.labs.size,
                     Modifier.fillMaxWidth().padding(top = Space.xs),
                 )
             }

@@ -6,14 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.model.ChapterInfo
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.LabProgress
-import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.model.inPathOrder
-import com.wanadolabs.data.model.labId
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
+import com.wanadolabs.ui.screens.studio.MyLabsState
+import com.wanadolabs.ui.screens.studio.myLabsState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,32 +22,25 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
-    val fields: List<WorkshopInfo> = emptyList(),
-    /** Stars for catalog labs and the learner's own labs, for every tile. */
-    val progress: LabProgress = LabProgress(),
-    /** Catalog labs only: the learning journey in the progress card. */
-    val journey: LabProgress = LabProgress(),
-    val totalLabs: Int = 0,
-    val signedIn: Boolean = false,
-    val myLabs: List<UserLab> = emptyList(),
-    val myLabsSyncing: Boolean = false,
-    val myLabsError: String = "",
+    val workshops: List<WorkshopInfo> = emptyList(),
+    val progress: ProgressSummary = ProgressSummary(),
+    val myLabs: MyLabsState = MyLabsState(),
 ) {
     /**
      * The first unfinished lab across the workshops, with where it sits: Home's one primary
      * destination.
      */
     val next: NextLab?
-        get() = fields.firstNotNullOfOrNull { field ->
-            val labs = field.labs.inPathOrder()
+        get() = workshops.firstNotNullOfOrNull { workshop ->
+            val labs = workshop.labs.inPathOrder()
             labs
-                .firstOrNull { !progress.completed(it.id) }
-                ?.let { lab -> NextLab(field, lab, labs, progress) }
+                .firstOrNull { !progress.stars.completed(it.id) }
+                ?.let { lab -> NextLab(workshop, lab, labs, progress.stars) }
         }
 
     /** True when there are labs and every one of them is done. */
     val allDone: Boolean
-        get() = next == null && fields.any { it.labs.isNotEmpty() }
+        get() = next == null && workshops.any { it.labs.isNotEmpty() }
 }
 
 /**
@@ -55,15 +48,15 @@ data class HomeUiState(
  * [workshopLabs] are the workshop's labs in path order.
  */
 class NextLab(
-    val field: WorkshopInfo,
+    val workshop: WorkshopInfo,
     val lab: LabInfo,
     workshopLabs: List<LabInfo>,
     progress: LabProgress,
 ) {
-    private val chapterIndex = field.chapterIndexOf(lab.id)
+    private val chapterIndex = workshop.chapterIndexOf(lab.id)
 
     /** The chapter holding the lab, if the catalogue places it in one. */
-    val chapter: ChapterInfo? = field.chapters.getOrNull(chapterIndex)
+    val chapter: ChapterInfo? = workshop.chapters.getOrNull(chapterIndex)
 
     /** The chapter's place in its workshop, from 1. */
     val chapterNumber: Int = chapterIndex + 1
@@ -91,20 +84,12 @@ class HomeViewModel(
 
     init {
         refresh()
-        // The account and the synced labs are observable state in their repositories.
         viewModelScope.launch {
-            snapshotFlow { MyLabs(auth.signedIn, userLabs.labs, userLabs.syncing, userLabs.error) }
-                .collect { mine ->
-                    _uiState.update {
-                        it.copy(
-                            signedIn = mine.signedIn,
-                            myLabs = mine.labs,
-                            myLabsSyncing = mine.syncing,
-                            myLabsError = mine.error,
-                        )
-                    }
-                    refresh()
-                }
+            myLabsState(auth, userLabs).collect { mine ->
+                _uiState.update { it.copy(myLabs = mine) }
+                // The learner's own labs have stars of their own on their tiles.
+                refresh()
+            }
         }
         // Whenever someone signs in, fetch their labs.
         viewModelScope.launch {
@@ -116,25 +101,11 @@ class HomeViewModel(
 
     /** Reads progress again, e.g. when the learner comes back from a lab. */
     fun refresh() {
-        val catalog = content.catalog
-        val ids = catalog?.labs.orEmpty().map { it.id }
-        // The learner's own labs earn stars too, shown on their tiles; they don't count towards the
-        // catalog total.
-        val mine = userLabs.labs.map { it.labId }
         _uiState.update {
             it.copy(
-                fields = catalog?.activeFields.orEmpty(),
-                progress = progress.snapshot(ids + mine),
-                journey = progress.snapshot(ids),
-                totalLabs = ids.size,
+                workshops = content.catalog?.activeFields.orEmpty(),
+                progress = progress.summary(content, userLabs),
             )
         }
     }
-
-    private data class MyLabs(
-        val signedIn: Boolean,
-        val labs: List<UserLab>,
-        val syncing: Boolean,
-        val error: String,
-    )
 }

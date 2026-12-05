@@ -4,16 +4,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.model.Account
-import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.WorkshopInfo
-import com.wanadolabs.data.model.labId
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.UiText
+import com.wanadolabs.ui.screens.home.ProgressSummary
+import com.wanadolabs.ui.screens.home.summary
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,12 +35,9 @@ data class FormMessage(val text: UiText, val isGood: Boolean)
 
 data class AccountUiState(
     val account: Account? = null,
-    val fields: List<WorkshopInfo> = emptyList(),
-    /** Catalog labs only: the learning journey. */
-    val journey: LabProgress = LabProgress(),
-    /** Catalog and own labs, for the tiles. */
-    val progress: LabProgress = LabProgress(),
-    val totalLabs: Int = 0,
+    /** The workshops that have labs, for progress per workshop. */
+    val workshops: List<WorkshopInfo> = emptyList(),
+    val progress: ProgressSummary = ProgressSummary(),
     val myLabs: List<UserLab> = emptyList(),
     /** The sign-in or sign-up form: waiting for the server, and what it said. */
     val formBusy: Boolean = false,
@@ -71,16 +68,12 @@ class AccountViewModel(
         }
     }
 
+    /** Reads progress again, e.g. when the learner comes back from a lab. */
     fun refresh() {
-        val catalog = content.catalog
-        val ids = catalog?.labs.orEmpty().map { it.id }
-        val mine = userLabs.labs.map { it.labId }
-        _uiState.update {
-            it.copy(
-                fields = catalog?.activeFields.orEmpty().filter { it.labs.isNotEmpty() },
-                journey = progress.snapshot(ids),
-                progress = progress.snapshot(ids + mine),
-                totalLabs = ids.size,
+        _uiState.update { state ->
+            state.copy(
+                workshops = content.catalog?.activeFields.orEmpty().filter { it.labs.isNotEmpty() },
+                progress = progress.summary(content, userLabs),
             )
         }
     }

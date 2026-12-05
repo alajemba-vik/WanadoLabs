@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.AppConfig
 import com.wanadolabs.navigation.ProfileMode
@@ -64,15 +65,21 @@ fun HomeScreen(
     LaunchedEffect(Unit) { viewModel.refresh() }
     val next = state.next
     val wide = LocalExpanded.current
-    val myLabs: @Composable (Boolean) -> Unit = { inRail ->
-        MyLabs(state, onOpenLab, { onOpenProfile(ProfileMode.SIGN_IN) }, onOpenStudio, inRail)
+    val myLabs: @Composable (TextStyle) -> Unit = { titleStyle ->
+        MyLabs(
+            state,
+            onOpenLab,
+            { onOpenProfile(ProfileMode.SIGN_IN) },
+            onOpenStudio,
+            titleStyle,
+        )
     }
     WorkshopPage(
         aside =
             if (wide)
                 ({
-                    ProgressStats(state.journey, state.totalLabs)
-                    myLabs(true)
+                    ProgressStats(state.progress.journey, state.progress.totalLabs)
+                    myLabs(Type.title)
                 })
             else null
     ) {
@@ -107,20 +114,20 @@ fun HomeScreen(
                 stringResource(
                     Res.string.home_chapter,
                     next.chapterNumber,
-                    stringResource(WorkshopLook.forField(next.field.id).title),
+                    stringResource(WorkshopLook.forField(next.workshop.id).title),
                 ),
                 chapter.title,
                 next.chapterLabs,
-                state.progress,
+                state.progress.stars,
                 next.lab.id,
                 onOpenLab,
                 titleStyle = Type.displayLg,
             )
-        if (state.fields.isNotEmpty()) {
+        if (state.workshops.isNotEmpty()) {
             Txt(stringResource(Res.string.home_workshops), Type.displayLg)
-            HomeWorkshops(state.fields, state.progress, onOpenField)
+            HomeWorkshops(state.workshops, state.progress.stars, onOpenField)
         }
-        if (!wide) myLabs(false)
+        if (!wide) myLabs(Type.displayLg)
     }
 }
 
@@ -134,20 +141,21 @@ private fun MyLabs(
     onOpenLab: (String) -> Unit,
     onSignIn: () -> Unit,
     onOpenStudio: () -> Unit,
-    inRail: Boolean,
+    titleStyle: TextStyle,
 ) {
-    val signedIn = state.signedIn
+    val myLabs = state.myLabs
+    val signedIn = myLabs.signedIn
     val openStudio = stringResource(Res.string.home_open_studio)
     MyLabsSection(
-        state.myLabs,
-        state.progress,
+        myLabs.labs,
+        state.progress.stars,
         onOpenLab,
-        titleStyle = if (inRail) Type.title else Type.displayLg,
-        syncing = state.myLabsSyncing,
+        titleStyle = titleStyle,
+        syncing = myLabs.syncing,
         instead = if (signedIn) null else ({ StudioInvite(onOpenStudio, onSignIn) }),
     ) {
         if (signedIn) QuietButton(openStudio, onOpenStudio, Modifier.fillMaxWidth())
-        if (state.myLabsError.isNotEmpty()) Txt(state.myLabsError, Type.caption, Ink.brandDark)
+        if (myLabs.error.isNotEmpty()) Txt(myLabs.error, Type.caption, Ink.brandDark)
     }
 }
 

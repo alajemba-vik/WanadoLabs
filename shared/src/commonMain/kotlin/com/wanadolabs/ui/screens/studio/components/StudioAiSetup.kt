@@ -84,7 +84,10 @@ private val ADDRESS_TYPED = setOf(AiPreset.CUSTOM, AiPreset.OLLAMA)
  */
 @Composable
 fun StudioAiSetup(session: StudioSession) {
-    if (!session.editingSettings) return FoldedSetup(session)
+    if (!session.editingSettings) {
+        FoldedSetup(session)
+        return
+    }
     val saved = session.settings
     val scope = rememberCoroutineScope()
     var preset by remember { mutableStateOf(saved.preset) }
@@ -101,7 +104,7 @@ fun StudioAiSetup(session: StudioSession) {
         }
         preset.note?.let { Txt(stringResource(it), Type.caption, Ink.ink2) }
         if (preset.needsKey) KeySteps(preset, key) { key = it }
-        ModelStep(preset, model, number = if (preset.needsKey) 3 else 1) { model = it }
+        ModelStep(preset, model, number = if (preset.needsKey) KEY_STEPS + 1 else 1) { model = it }
         if (preset in ADDRESS_TYPED)
             TextInput(
                 stringResource(Res.string.studio_api_address),
@@ -158,6 +161,9 @@ private fun SetupHeader(session: StudioSession) {
         Txt(stringResource(Res.string.studio_setup_first), Type.bodyStrong, Ink.ink)
     Txt(stringResource(Res.string.studio_setup_intro), Type.caption, Ink.ink2)
 }
+
+/** How many steps [KeySteps] adds before choosing a model. */
+private const val KEY_STEPS = 2
 
 /** Steps 1 and 2 for a service that needs a key: where to get one, and where to paste it. */
 @Composable

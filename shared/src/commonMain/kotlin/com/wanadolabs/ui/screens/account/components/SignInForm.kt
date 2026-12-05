@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import com.wanadolabs.navigation.ProfileMode
@@ -29,7 +28,6 @@ import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.account.AccountUiState
-import com.wanadolabs.ui.screens.account.AccountViewModel
 import com.wanadolabs.ui.screens.account.MIN_PASSWORD_LENGTH
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
@@ -56,16 +54,18 @@ import wanadolabs.shared.generated.resources.account_sign_up_lead
 import wanadolabs.shared.generated.resources.account_welcome_back
 
 /**
- * Creating an account or signing in. What is typed stays here; the result comes from the ViewModel.
+ * Creating an account or signing in. What is typed stays here; the result comes back in [state].
+ * [onClose] leaves the form, when the person cancels or once they are signed in.
  */
 @Composable
 fun SignInForm(
     form: ProfileMode,
     state: AccountUiState,
-    viewModel: AccountViewModel,
+    onSubmit: (form: ProfileMode, name: String, email: String, password: String) -> Unit,
+    onForgotPassword: (email: String) -> Unit,
+    onClearMessage: () -> Unit,
     onSwitch: (ProfileMode) -> Unit,
     onClose: () -> Unit,
-    onDone: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -74,7 +74,7 @@ fun SignInForm(
     val busy = state.formBusy
     val good = state.formMessage?.isGood == true
     // Signing in replaces the form with the profile.
-    LaunchedEffect(state.account) { if (state.account != null) onDone() }
+    LaunchedEffect(state.account) { if (state.account != null) onClose() }
 
     PaddedCard {
         Row(
@@ -105,7 +105,7 @@ fun SignInForm(
         )
         AccountModeSwitch(form, Modifier.fillMaxWidth()) {
             onSwitch(it)
-            viewModel.clearFormMessage()
+            onClearMessage()
         }
         if (signUp)
             TextInput(
@@ -120,7 +120,7 @@ fun SignInForm(
             email,
             {
                 email = it
-                if (!good) viewModel.clearFormMessage()
+                if (!good) onClearMessage()
             },
             Modifier.fillMaxWidth(),
             kind = InputKind.Email,
@@ -145,7 +145,7 @@ fun SignInForm(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 LinkButton(
                     stringResource(Res.string.account_forgot),
-                    { viewModel.sendPasswordReset(email) },
+                    { onForgotPassword(email) },
                     color = Ink.electricDark,
                     style = Type.caption,
                 )
@@ -161,7 +161,7 @@ fun SignInForm(
                     else -> Res.string.account_sign_in
                 }
             ),
-            { viewModel.submit(form, name, email, password) },
+            { onSubmit(form, name, email, password) },
             Modifier.fillMaxWidth(),
             enabled = !busy,
         )

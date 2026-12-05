@@ -1,6 +1,5 @@
 package com.wanadolabs.ui.screens.studio.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,15 +7,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.LocalCompact
@@ -26,12 +23,12 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.screens.studio.StudioMessage
 import com.wanadolabs.ui.screens.studio.StudioSession
-import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -61,47 +58,57 @@ import wanadolabs.shared.generated.resources.studio_working
 
 /**
  * Asking for a lab, then refining it: the workshop to build in, the conversation so far, what to
- * write next, ideas and an example to start from, and the button that sends it. [fields] are the
- * workshops to choose from, as id and title.
+ * write next, ideas and an example to start from, and the button that sends it. [workshops] are the
+ * workshops to choose from.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StudioConversation(session: StudioSession, fields: List<Pair<String, String>>) {
+fun StudioConversation(session: StudioSession, workshops: List<WorkshopInfo>) {
     val scope = rememberCoroutineScope()
-    val editing = session.lab != null
-    val fresh = !editing && session.messages.isEmpty()
+    val refining = session.lab != null
+    val fresh = !refining && session.messages.isEmpty()
+    val prompts = promptsFor(session.fieldId)
     PaddedCard(tint = Ink.brandLight) {
         Txt(
-            stringResource(if (editing) Res.string.studio_refine else Res.string.studio_what_build),
+            stringResource(
+                if (refining) Res.string.studio_refine else Res.string.studio_what_build
+            ),
             Type.displayLg,
         )
-        if (!editing) {
+        if (!refining) {
             Txt(stringResource(Res.string.studio_build_lead), Type.caption, Ink.ink2)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
                 verticalArrangement = Arrangement.spacedBy(Space.xs),
             ) {
-                fields.forEach { (id, title) ->
-                    Chip(title, session.fieldId == id, { session.fieldId = id })
+                workshops.forEach { workshop ->
+                    Chip(
+                        stringResource(WorkshopLook.forField(workshop.id).title),
+                        session.fieldId == workshop.id,
+                        { session.fieldId = workshop.id },
+                    )
                 }
             }
         }
         session.messages.forEach { Bubble(it) }
         if (session.busy) WorkingLine(session)
-        RequestInput(session, editing)
+        RequestInput(
+            session,
+            if (refining) Res.string.studio_hint_refine else prompts.hint,
+        )
         if (fresh)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                ideas(session.fieldId).forEach { id ->
+                prompts.ideas.forEach { id ->
                     val idea = stringResource(id)
                     Chip(idea, false, { session.request = idea })
                 }
             }
         // No AI yet? Watch one being made first, from a recorded run, before setting anything up.
         if (fresh && !session.busy) ExampleOffer { scope.launch { session.playExample() } }
-        SendButton(session, editing) {
+        SendButton(session, refining) {
             if (session.settings.ready) scope.launch { session.send() }
             else {
                 session.createAfterSetup = true
@@ -127,9 +134,9 @@ private fun WorkingLine(session: StudioSession) {
     }
 }
 
-/** Where the person writes their request, with an example of one for this workshop. */
+/** Where the person writes their request, with an example of one as its [placeholder]. */
 @Composable
-private fun RequestInput(session: StudioSession, editing: Boolean) {
+private fun RequestInput(session: StudioSession, placeholder: StringResource) {
     TextInput(
         "",
         session.request,
@@ -137,14 +144,7 @@ private fun RequestInput(session: StudioSession, editing: Boolean) {
         Modifier.fillMaxWidth(),
         minLines = if (LocalExpanded.current) WIDE_LINES else PHONE_LINES,
         enabled = !session.busy,
-        placeholder =
-            stringResource(
-                when {
-                    editing -> Res.string.studio_hint_refine
-                    session.fieldId == HardwareField.ID -> Res.string.studio_hint_hardware
-                    else -> Res.string.studio_hint_electronics
-                }
-            ),
+        placeholder = stringResource(placeholder),
     )
 }
 
@@ -153,19 +153,19 @@ private fun RequestInput(session: StudioSession, editing: Boolean) {
  * primary action, so changing it becomes a quiet button.
  */
 @Composable
-private fun SendButton(session: StudioSession, editing: Boolean, onSend: () -> Unit) {
+private fun SendButton(session: StudioSession, refining: Boolean, onSend: () -> Unit) {
     val text =
         stringResource(
             when {
                 session.busy -> Res.string.studio_working
-                editing -> Res.string.studio_change_lab
+                refining -> Res.string.studio_change_lab
                 // Say up front that the first lab needs an AI, rather than only after the press.
                 !session.settings.ready -> Res.string.studio_connect_to_create
                 else -> Res.string.studio_create
             }
         )
     val enabled = !session.busy && session.request.isNotBlank() && session.fieldId.isNotEmpty()
-    if (editing) QuietButton(text, onSend, enabled = enabled)
+    if (refining) QuietButton(text, onSend, enabled = enabled)
     else PushButton(text, onSend, enabled = enabled)
 }
 
@@ -175,20 +175,32 @@ private const val PHONE_LINES = 3
 
 private val WORKING_PUFF = 40.dp
 
-/** Three ideas to start from in the workshop [fieldId]. */
-private fun ideas(fieldId: String): List<StringResource> =
-    if (fieldId == HardwareField.ID)
+/** What the request box suggests for one workshop: an example request and three ideas. */
+private class WorkshopPrompts(val hint: StringResource, val ideas: List<StringResource>)
+
+private val HARDWARE_PROMPTS =
+    WorkshopPrompts(
+        Res.string.studio_hint_hardware,
         listOf(
             Res.string.studio_idea_hardware_1,
             Res.string.studio_idea_hardware_2,
             Res.string.studio_idea_hardware_3,
-        )
-    else
+        ),
+    )
+
+private val ELECTRONICS_PROMPTS =
+    WorkshopPrompts(
+        Res.string.studio_hint_electronics,
         listOf(
             Res.string.studio_idea_electronics_1,
             Res.string.studio_idea_electronics_2,
             Res.string.studio_idea_electronics_3,
-        )
+        ),
+    )
+
+/** The prompts for the workshop [fieldId]; Electronics' for any workshop without its own. */
+private fun promptsFor(fieldId: String): WorkshopPrompts =
+    if (fieldId == HardwareField.ID) HARDWARE_PROMPTS else ELECTRONICS_PROMPTS
 
 /** The recorded example: what it is, and the button that plays it. */
 @Composable
@@ -200,11 +212,7 @@ private fun ExampleOffer(onPlay: () -> Unit) {
         }
     }
     val label = stringResource(Res.string.studio_example_button)
-    val box =
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(Dim.radiusMd))
-            .background(Ink.canvasWarm)
-            .padding(Space.md)
+    val box = Modifier.fillMaxWidth().studioPanel(Ink.canvasWarm)
     // A phone stacks the words over a full-width button; wider screens keep them side by side.
     if (LocalCompact.current)
         Column(box, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -235,15 +243,13 @@ private fun Bubble(message: StudioMessage) {
     ) {
         Box(
             Modifier.widthIn(max = BUBBLE_WIDTH)
-                .clip(RoundedCornerShape(Dim.radiusMd))
-                .background(
+                .studioPanel(
                     when {
                         message.isError -> Ink.badLight
                         message.fromPerson -> Ink.brandLight
                         else -> Ink.canvasWarm
                     }
                 )
-                .padding(Space.md)
         ) {
             Txt(message.text.resolve(), Type.body, Ink.ink)
         }

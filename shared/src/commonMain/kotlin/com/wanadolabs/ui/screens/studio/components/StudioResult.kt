@@ -53,6 +53,7 @@ import wanadolabs.shared.generated.resources.studio_saved
 import wanadolabs.shared.generated.resources.studio_sign_in_to_save
 import wanadolabs.shared.generated.resources.studio_start_over
 import wanadolabs.shared.generated.resources.studio_step_count
+import wanadolabs.shared.generated.resources.studio_step_line
 import wanadolabs.shared.generated.resources.studio_tested
 import wanadolabs.shared.generated.resources.studio_try
 import wanadolabs.shared.generated.resources.studio_your_lab
@@ -72,15 +73,19 @@ fun StudioResult(
     val lab = session.lab
     PaddedCard {
         Eyebrow(stringResource(Res.string.studio_your_lab))
-        if (lab == null) return@PaddedCard EmptyStage(session.fieldId)
+        if (lab == null) {
+            EmptyStage(session.fieldId)
+            return@PaddedCard
+        }
         LabCardEditor(session)
         LabFacts(session, lab)
         lab.spec.steps.forEachIndexed { index, step ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 Txt("${index + 1}", Type.label, Ink.brandDark)
+                val name = step.label.ifBlank { step.kind }
                 Txt(
-                    step.label.ifBlank { step.kind } +
-                        (if (step.say.isNotBlank()) ": " + step.say else ""),
+                    if (step.say.isBlank()) name
+                    else stringResource(Res.string.studio_step_line, name, step.say),
                     Type.caption,
                     Ink.ink2,
                     maxLines = 2,

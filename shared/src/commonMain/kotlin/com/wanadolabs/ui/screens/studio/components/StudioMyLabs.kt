@@ -1,19 +1,15 @@
 package com.wanadolabs.ui.screens.studio.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.labId
@@ -23,9 +19,8 @@ import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopLook
+import com.wanadolabs.ui.screens.studio.MyLabsState
 import com.wanadolabs.ui.screens.studio.StudioSession
-import com.wanadolabs.ui.screens.studio.StudioUiState
-import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -48,17 +43,17 @@ import wanadolabs.shared.generated.resources.tile_my_labs
 @Composable
 fun StudioMyLabs(
     session: StudioSession,
-    state: StudioUiState,
+    myLabs: MyLabsState,
     onDelete: (UserLab) -> Unit,
     onOpenLab: (String) -> Unit,
     onOpenAccount: () -> Unit,
 ) {
     if (!AppConfig.accountsEnabled) return
-    /** The lab whose Delete was pressed once and now asks to be pressed again. */
+    // The lab whose Delete was pressed once and now asks to be pressed again.
     var confirmingDelete by remember { mutableStateOf<String?>(null) }
     PaddedCard {
         Eyebrow(stringResource(Res.string.tile_my_labs))
-        if (!state.signedIn) {
+        if (!myLabs.signedIn) {
             Txt(stringResource(Res.string.studio_sign_in_keep), Type.body, Ink.ink2)
             QuietButton(
                 stringResource(Res.string.studio_sign_in_or_create),
@@ -67,17 +62,17 @@ fun StudioMyLabs(
             )
             return@PaddedCard
         }
-        if (state.myLabsError.isNotEmpty()) Txt(state.myLabsError, Type.caption, Ink.bad)
-        if (state.myLabs.isEmpty())
+        if (myLabs.error.isNotEmpty()) Txt(myLabs.error, Type.caption, Ink.bad)
+        if (myLabs.labs.isEmpty())
             Txt(
                 stringResource(
-                    if (state.myLabsSyncing) Res.string.studio_loading
+                    if (myLabs.syncing) Res.string.studio_loading
                     else Res.string.studio_nothing_saved
                 ),
                 Type.body,
                 Ink.ink2,
             )
-        state.myLabs.forEach { lab ->
+        myLabs.labs.forEach { lab ->
             SavedLabRow(
                 lab,
                 open = lab.id == session.savedId,
@@ -107,10 +102,7 @@ private fun SavedLabRow(
     onDelete: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(Dim.radiusMd))
-            .background(if (open) Ink.brandLight else Ink.canvasWarm)
-            .padding(Space.md),
+        Modifier.fillMaxWidth().studioPanel(if (open) Ink.brandLight else Ink.canvasWarm),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Column(Modifier.fillMaxWidth()) {

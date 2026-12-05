@@ -57,7 +57,7 @@ fun PathwayScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Coming back from a lab: show the stars just earned.
     LaunchedEffect(Unit) { viewModel.refresh() }
-    val field = state.workshop
+    val workshop = state.workshop
     val next = state.next
     var openChapter by rememberSaveable(fieldId) { mutableStateOf(state.nextChapterId) }
     val look = WorkshopLook.forField(fieldId)
@@ -65,13 +65,13 @@ fun PathwayScreen(
     WorkshopPage(
         header = { WorkshopHeader(stringResource(look.title), onBack) },
         aside =
-            if (field != null && state.labs.isNotEmpty())
-                ({ WorkshopOverview(field, look, state.done, next, onOpenLab) })
+            if (workshop != null && state.labs.isNotEmpty())
+                ({ WorkshopOverview(workshop, look, state.done, next, onOpenLab) })
             else null,
         asideFirstWhenStacked = true,
     ) {
         when {
-            field == null || state.labs.isEmpty() ->
+            workshop == null || state.labs.isEmpty() ->
                 Txt(stringResource(Res.string.pathway_no_labs), Type.body)
             // On a wide screen every chapter is open and its labs are cards: there is room for the
             // whole path, and hiding most of it behind accordions is a phone habit.
@@ -113,7 +113,7 @@ fun PathwayScreen(
 /** The workshop at a glance: its object, what you do there, progress, and the next lab. */
 @Composable
 private fun WorkshopOverview(
-    field: WorkshopInfo,
+    workshop: WorkshopInfo,
     look: WorkshopLook,
     done: Int,
     next: LabInfo?,
@@ -124,12 +124,12 @@ private fun WorkshopOverview(
         // A phone held sideways has little height to give, so the object is drawn smaller there.
         PoweredWorkshopArt(
             look.powered,
-            field.id,
+            workshop.id,
             Modifier.fillMaxWidth().height(if (sideways) ART_SIDEWAYS else ART),
         )
         // The page title already names the workshop, so the card leads with what you do in it.
-        Txt(field.blurb, Type.body, Ink.ink2)
-        BenchProgress(done, field.labs.size, Modifier.fillMaxWidth())
+        Txt(workshop.blurb, Type.body, Ink.ink2)
+        BenchProgress(done, workshop.labs.size, Modifier.fillMaxWidth())
         // The next lab sits in the same card below a hairline, not in a second card nested inside.
         if (next != null) {
             HairlineDivider(start = 0.dp)
