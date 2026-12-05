@@ -20,6 +20,33 @@ data class UserLab(
 )
 
 /**
+ * The parts of a saved lab the labs database limits in length, in characters. These values must
+ * stay identical to `isValidLab` in firebase/firestore.rules, which refuses a longer lab outright.
+ */
+enum class SavedLabPart(val maxLength: Int) {
+    TITLE(200),
+    BLURB(600),
+    PICTURE(400_000),
+    LAB_FILE(300_000);
+
+    fun of(lab: UserLab): String =
+        when (this) {
+            TITLE -> lab.title
+            BLURB -> lab.blurb
+            PICTURE -> lab.picture
+            LAB_FILE -> lab.json
+        }
+}
+
+/** The first part of this lab too long for the labs database, or null when it can be saved. */
+fun UserLab.oversizedPart(): SavedLabPart? =
+    SavedLabPart.entries.firstOrNull { it.of(this).length > it.maxLength }
+
+/** Saving failed before reaching the server because [part] is longer than the database accepts. */
+class LabTooLargeException(val part: SavedLabPart) :
+    Exception("The lab's ${part.name.lowercase()} is longer than ${part.maxLength} characters.")
+
+/**
  * Lab ids that start with this are the person's own labs (see UserLabsRepository), not catalog
  * labs. Build and read such ids with [userLabId], [UserLab.labId] and [savedLabIdOf].
  */

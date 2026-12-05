@@ -20,6 +20,9 @@ service cloud.firestore {
 
     // A lab saved from Lab Studio. `json` is the lab file itself; `blurb` (the person's own
     // description) and `picture` (a small base64 JPEG for its card) are optional.
+    // The length limits must match SavedLabPart in
+    // shared/src/commonMain/kotlin/com/wanadolabs/data/model/UserLab.kt, which checks them before
+    // saving so the app can say what is too long.
     function isValidLab(lab) {
       return lab.keys().hasOnly(['title', 'field', 'activity', 'json', 'updatedAt', 'blurb', 'picture'])
         && isStringUpTo(lab.title, 200)

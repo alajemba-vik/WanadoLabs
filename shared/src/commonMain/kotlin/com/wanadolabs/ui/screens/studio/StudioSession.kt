@@ -10,20 +10,27 @@ import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.toJson
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.model.LabTooLargeException
+import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.model.UserLab
-import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.data.shrinkPicture
 import com.wanadolabs.studio.AiClient
 import com.wanadolabs.studio.AiSettings
+import com.wanadolabs.studio.AuthorStep
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.ui.components.ELECTRONICS_FIELD
 import com.wanadolabs.ui.components.UiText
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_draw_failed
 import wanadolabs.shared.generated.resources.studio_error_generic
@@ -36,9 +43,15 @@ import wanadolabs.shared.generated.resources.studio_fixed_in_tries
 import wanadolabs.shared.generated.resources.studio_opened
 import wanadolabs.shared.generated.resources.studio_save_failed
 import wanadolabs.shared.generated.resources.studio_saved_message
+import wanadolabs.shared.generated.resources.studio_status_fixing
 import wanadolabs.shared.generated.resources.studio_status_reading
 import wanadolabs.shared.generated.resources.studio_status_testing
 import wanadolabs.shared.generated.resources.studio_status_writing
+import wanadolabs.shared.generated.resources.studio_summary_default
+import wanadolabs.shared.generated.resources.studio_too_large_lab
+import wanadolabs.shared.generated.resources.studio_too_large_picture
+import wanadolabs.shared.generated.resources.studio_too_long_blurb
+import wanadolabs.shared.generated.resources.studio_too_long_title
 
 /** One line of the Studio conversation. */
 class StudioMessage(val fromPerson: Boolean, val text: UiText, val isError: Boolean = false)
@@ -49,7 +62,6 @@ class StudioMessage(val fromPerson: Boolean, val text: UiText, val isError: Bool
  */
 class StudioSession(
     private val prefs: PreferencesManager,
-    private val content: ContentRepository,
     private val userLabs: UserLabsRepository,
     private val author: LabAuthor,
     private val ai: AiClient,
@@ -68,11 +80,30 @@ class StudioSession(
     /** What a long step is doing right now, or null to show a plain "working". */
     var status by mutableStateOf<UiText?>(null)
     var lab by mutableStateOf<AuthoredLab?>(null)
+    /** The lab on screen came from the recorded example, not the person's own AI. */
+    var example by mutableStateOf(false)
     /** Firestore id of the saved lab being edited, or blank for a new one. */
     var savedId by mutableStateOf("")
     var unsaved by mutableStateOf(false)
     var saveMessage by mutableStateOf<UiText?>(null)
     val messages = mutableStateListOf<StudioMessage>()
+
+    // The lab's card, as the person wants it: their title, their description, their picture (base64
+    // JPEG). Until they edit the title or description, those follow what the AI wrote.
+    var title by mutableStateOf("")
+    var blurb by mutableStateOf("")
+    var picture by mutableStateOf("")
+    private var titleEdited = false
+    private var blurbEdited = false
+    /** The picture model for the connected AI, remembered on this device. */
+    var pictureModel by
+        mutableStateOf(
+            prefs.getString(PICTURE_MODEL_KEY)?.takeIf { it.isNotBlank() }
+                ?: settings.preset.pictureModel
+        )
+    /** The AI is drawing the card picture. */
+    var drawing by mutableStateOf(false)
+    var pictureError by mutableStateOf<UiText?>(null)
 
     /** Keeps the person's AI connection on this device and closes the setup panel. */
     fun saveSettings(next: AiSettings) {
@@ -88,38 +119,19 @@ class StudioSession(
         editingSettings = true
     }
 
-    // The lab's card, as the person wants it: their title, their description, their picture (base64
-    // JPEG). Until they edit the title or description, those follow what the AI wrote.
-    var title by mutableStateOf("")
-    var blurb by mutableStateOf("")
-    var picture by mutableStateOf("")
-    private var titleEdited = false
-    private var blurbEdited = false
-    /**
-     * The picture model for the connected AI (remembered on this device), and the drawing in
-     * progress.
-     */
-    var pictureModel by
-        mutableStateOf(
-            prefs.getString(PICTURE_MODEL_KEY)?.takeIf { it.isNotBlank() }
-                ?: AiSettings.load(prefs).preset.pictureModel
-        )
-    var drawing by mutableStateOf(false)
-    var pictureError by mutableStateOf<UiText?>(null)
-
-    // Kept within what the labs database accepts (firebase/firestore.rules).
     fun rename(text: String) {
-        title = text.take(120)
+        title = text.take(TITLE_LENGTH)
         titleEdited = true
         changed()
     }
 
     fun describe(text: String) {
-        blurb = text.take(600)
+        blurb = text.take(SavedLabPart.BLURB.maxLength)
         blurbEdited = true
         changed()
     }
 
+    /** Uses a picture the person chose; null when they closed the picker without one. */
     fun usePicture(base64: String?) {
         if (base64 == null) return
         picture = base64
@@ -134,26 +146,25 @@ class StudioSession(
 
     /** Asks the person's own AI to draw the card picture from the title and description. */
     suspend fun drawPicture() {
-        val l = lab ?: return
+        val authored = lab ?: return
         if (drawing) return
         drawing = true
         pictureError = null
         try {
             prefs.putString(PICTURE_MODEL_KEY, pictureModel)
-            val name = title.ifBlank { l.spec.title }
             val prompt =
-                "A warm, friendly illustration for a hands-on learning lab called \"$name\". ${blurb.ifBlank { l.spec.learned }} " +
-                    "Show the real objects involved, as tactile miniatures on a workbench, softly lit, with a plain warm background. No text, letters or numbers."
+                picturePrompt(
+                    title.ifBlank { authored.spec.title },
+                    blurb.ifBlank { authored.spec.learned },
+                )
             usePicture(shrinkPicture(ai.draw(settings, pictureModel.trim(), prompt)))
-        } catch (e: Exception) {
-            pictureError = UiText.of(e, Res.string.studio_draw_failed)
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            pictureError = UiText.of(error, Res.string.studio_draw_failed)
         } finally {
             drawing = false
         }
     }
-
-    /** The lab on screen came from the recorded example, not the person's own AI. */
-    var example by mutableStateOf(false)
 
     /**
      * Shows Lab Studio working without an AI: replays a recorded request and answer, at the pace of
@@ -166,29 +177,24 @@ class StudioSession(
         example = true
         fieldId = ELECTRONICS_FIELD
         busy = true
-        messages.add(StudioMessage(true, UiText.Resource(Res.string.studio_example_request)))
-        fun fail(text: UiText) = messages.add(StudioMessage(false, text, isError = true))
+        say(UiText.Resource(Res.string.studio_example_request), fromPerson = true)
         try {
-            status = UiText.Resource(Res.string.studio_status_reading)
-            delay(900)
-            status = UiText.Resource(Res.string.studio_status_writing)
-            delay(1800)
+            show(AuthorStep.Reading(author.workshopTitle(ELECTRONICS_FIELD)))
+            delay(EXAMPLE_READING)
+            show(AuthorStep.Writing)
+            delay(EXAMPLE_WRITING)
             val answer = bundledBytes(EXAMPLE_FILE).decodeToString()
-            status = UiText.Resource(Res.string.studio_status_testing)
-            delay(900)
+            show(AuthorStep.Testing)
+            delay(EXAMPLE_TESTING)
             val field = FieldRegistry.get(ELECTRONICS_FIELD)
             if (field == null) {
-                fail(UiText.Resource(Res.string.studio_example_unavailable))
+                sayProblem(UiText.Resource(Res.string.studio_example_unavailable))
                 return
             }
             val (json, problems) = LabAuthor.check(answer, field)
             if (json == null || problems.isNotEmpty()) {
-                fail(
-                    UiText.Resource(
-                        Res.string.studio_example_failed,
-                        problems.firstOrNull().orEmpty(),
-                    )
-                )
+                val firstProblem = problems.firstOrNull().orEmpty()
+                sayProblem(UiText.Resource(Res.string.studio_example_failed, firstProblem))
                 return
             }
             val result = AuthoredLab(parseLab(json), json, LabAuthor.summaryOf(answer), 1)
@@ -196,60 +202,42 @@ class StudioSession(
             title = result.spec.title
             blurb = result.spec.learned
             unsaved = true
-            messages.add(
-                StudioMessage(
-                    false,
-                    UiText.Resource(Res.string.studio_example_done, result.summary),
-                )
-            )
+            say(UiText.Resource(Res.string.studio_example_done, summaryOf(result)))
             publishDraft()
-        } catch (e: Exception) {
-            fail(UiText.of(e, Res.string.studio_example_not_shown))
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            sayProblem(UiText.of(error, Res.string.studio_example_not_shown))
         } finally {
             busy = false
             status = null
         }
     }
 
-    private fun changed() {
-        if (lab != null) {
-            unsaved = true
-            publishDraft()
-        }
-    }
-
+    /** Sends the request to the person's AI: a new lab, or a change to the one on screen. */
     suspend fun send() {
         val text = request.trim()
         if (text.isEmpty() || busy || !settings.ready) return
         busy = true
         saveMessage = null
-        messages.add(StudioMessage(true, UiText.Plain(text)))
+        say(UiText.Plain(text), fromPerson = true)
         request = ""
         try {
-            val result =
-                author.write(settings, fieldId, text, lab?.json) { status = UiText.Plain(it) }
+            val result = author.write(settings, fieldId, text, lab?.json, ::show)
             lab = result
             example = false
-            if (!titleEdited) title = result.spec.title.take(120)
-            if (!blurbEdited) blurb = result.spec.learned.take(600)
+            if (!titleEdited) title = result.spec.title.take(TITLE_LENGTH)
+            if (!blurbEdited) blurb = result.spec.learned.take(SavedLabPart.BLURB.maxLength)
             unsaved = true
-            messages.add(
-                StudioMessage(
-                    false,
-                    if (result.attempts > 1)
-                        UiText.Resource(
-                            Res.string.studio_fixed_in_tries,
-                            result.summary,
-                            result.attempts,
-                        )
-                    else UiText.Plain(result.summary),
-                )
+            val summary = summaryOf(result)
+            say(
+                if (result.attempts > 1)
+                    UiText.Resource(Res.string.studio_fixed_in_tries, summary, result.attempts)
+                else UiText.Plain(summary)
             )
             publishDraft()
-        } catch (e: Exception) {
-            messages.add(
-                StudioMessage(false, UiText.of(e, Res.string.studio_error_generic), isError = true)
-            )
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            sayProblem(UiText.of(error, Res.string.studio_error_generic))
             if (lab == null) request = text // nothing was made: give the words back to edit
         } finally {
             busy = false
@@ -257,7 +245,7 @@ class StudioSession(
         }
     }
 
-    /** Opens a saved lab for changes. */
+    /** Opens a saved lab for changes. A saved lab whose file no longer reads is left closed. */
     fun edit(saved: UserLab) {
         val spec = runCatching { parseLab(saved.json) }.getOrNull() ?: return
         lab = AuthoredLab(spec, saved.json, "", 0)
@@ -272,7 +260,7 @@ class StudioSession(
         blurbEdited = saved.blurb.isNotBlank()
         pictureError = null
         messages.clear()
-        messages.add(StudioMessage(false, UiText.Resource(Res.string.studio_opened, saved.title)))
+        say(UiText.Resource(Res.string.studio_opened, saved.title))
         publishDraft()
     }
 
@@ -294,12 +282,12 @@ class StudioSession(
     }
 
     suspend fun save() {
-        val l = lab ?: return
+        val authored = lab ?: return
         busy = true
         saveMessage = null
         try {
             userLabs
-                .save(card(savedId, l))
+                .save(card(savedId, authored))
                 .onSuccess { saved ->
                     savedId = saved.id
                     unsaved = false
@@ -309,38 +297,87 @@ class StudioSession(
                     saveMessage = UiText.Resource(Res.string.studio_saved_message)
                     publishDraft()
                 }
-                .onFailure { saveMessage = UiText.of(it, Res.string.studio_save_failed) }
+                .onFailure { error ->
+                    saveMessage =
+                        if (error is LabTooLargeException) tooLarge(error.part)
+                        else UiText.of(error, Res.string.studio_save_failed)
+                }
         } finally {
             busy = false
         }
     }
 
+    private fun changed() {
+        if (lab != null) {
+            unsaved = true
+            publishDraft()
+        }
+    }
+
+    private fun say(text: UiText, fromPerson: Boolean = false) {
+        messages.add(StudioMessage(fromPerson, text))
+    }
+
+    private fun sayProblem(text: UiText) {
+        messages.add(StudioMessage(fromPerson = false, text, isError = true))
+    }
+
+    /** Puts what the lab author is doing into words for the working line. */
+    private suspend fun show(step: AuthorStep) {
+        status =
+            when (step) {
+                is AuthorStep.Reading ->
+                    UiText.Resource(Res.string.studio_status_reading, step.workshopTitle)
+                AuthorStep.Writing -> UiText.Resource(Res.string.studio_status_writing)
+                // UiText has no plural form, so the count is put into words here.
+                is AuthorStep.Fixing ->
+                    UiText.Plain(
+                        getPluralString(
+                            Res.plurals.studio_status_fixing,
+                            step.problems,
+                            step.problems,
+                            step.attempt,
+                            LabAuthor.MAX_ATTEMPTS,
+                        )
+                    )
+                AuthorStep.Testing -> UiText.Resource(Res.string.studio_status_testing)
+            }
+    }
+
+    /** The AI's one-line description of [authored], or a plain one when it wrote none. */
+    private suspend fun summaryOf(authored: AuthoredLab): String =
+        authored.summary.ifBlank { getString(Res.string.studio_summary_default) }
+
+    /** Why a lab couldn't be saved, when one of its parts is longer than the database accepts. */
+    private fun tooLarge(part: SavedLabPart): UiText =
+        when (part) {
+            SavedLabPart.TITLE -> UiText.Resource(Res.string.studio_too_long_title, part.maxLength)
+            SavedLabPart.BLURB -> UiText.Resource(Res.string.studio_too_long_blurb, part.maxLength)
+            SavedLabPart.PICTURE -> UiText.Resource(Res.string.studio_too_large_picture)
+            SavedLabPart.LAB_FILE -> UiText.Resource(Res.string.studio_too_large_lab)
+        }
+
     /** The bench opens labs by id; the draft lets it open this lab before (or without) saving. */
     private fun publishDraft() {
-        val l = lab ?: return
-        userLabs.draft = card(DRAFT_ID, l)
+        val authored = lab ?: return
+        userLabs.draft = card(DRAFT_ID, authored)
     }
 
     /**
      * The lab as saved: the person's title goes into the lab file too, so the bench shows the same
      * name.
      */
-    private fun card(id: String, l: AuthoredLab): UserLab {
-        val name = title.trim().ifBlank { l.spec.title }
-        val json = runCatching {
-            val j = parseJson(l.json) as JsonObject
-            JsonObject(j + ("title" to JsonPrimitive(name))).toJson()
-        }
-            .getOrDefault(l.json)
+    private fun card(id: String, authored: AuthoredLab): UserLab {
+        val name = title.trim().ifBlank { authored.spec.title }
         return UserLab(
-            id,
-            name,
-            l.spec.field,
-            l.spec.activity,
-            json,
-            Clock.System.now().toEpochMilliseconds(),
-            blurb.trim(),
-            picture,
+            id = id,
+            title = name,
+            field = authored.spec.field,
+            activity = authored.spec.activity,
+            json = withTitle(authored.json, name),
+            updatedAt = Clock.System.now().toEpochMilliseconds(),
+            blurb = blurb.trim(),
+            picture = picture,
         )
     }
 
@@ -348,5 +385,29 @@ class StudioSession(
         const val DRAFT_ID = "studio-draft"
         private const val PICTURE_MODEL_KEY = "ai.pictureModel"
         private const val EXAMPLE_FILE = "files/studio/example-electronics.txt"
+        /** The lab file's title key (the same key the lab runner reads). */
+        private const val TITLE_KEY = "title"
+
+        /** The longest title a person can type, well within what the labs database accepts. */
+        private const val TITLE_LENGTH = 120
+
+        // The recorded example moves at the pace of a real run.
+        private val EXAMPLE_READING = 900.milliseconds
+        private val EXAMPLE_WRITING = 1.8.seconds
+        private val EXAMPLE_TESTING = 900.milliseconds
+
+        /** The lab file with its title replaced by [title]. */
+        private fun withTitle(json: String, title: String): String = runCatching {
+            val lab = parseJson(json) as JsonObject
+            JsonObject(lab + (TITLE_KEY to JsonPrimitive(title))).toJson()
+        }
+            // Every lab here passed the checker, so it reads; if not, keep the file as written.
+            .getOrDefault(json)
+
+        /** What the AI is asked to draw for a lab called [name] about [about]. */
+        private fun picturePrompt(name: String, about: String): String =
+            "A warm, friendly illustration for a hands-on learning lab called \"$name\". $about " +
+                "Show the real objects involved, as tactile miniatures on a workbench, softly " +
+                "lit, with a plain warm background. No text, letters or numbers."
     }
 }

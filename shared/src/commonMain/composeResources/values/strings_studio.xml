@@ -52,9 +52,14 @@
 
     <!-- Messages and progress -->
     <string name="studio_example_request">Why does a resistor matter? Make a lab where the learner finds out what would happen without one.</string>
-    <string name="studio_status_reading">Reading the Electronics workshop…</string>
+    <string name="studio_status_reading">Reading the %1$s workshop…</string>
     <string name="studio_status_writing">Writing the lab…</string>
     <string name="studio_status_testing">Testing the lab on the bench…</string>
+    <plurals name="studio_status_fixing">
+        <item quantity="one">Fixing %1$d problem (try %2$d of %3$d)…</item>
+        <item quantity="other">Fixing %1$d problems (try %2$d of %3$d)…</item>
+    </plurals>
+    <string name="studio_summary_default">Here is your lab.</string>
     <string name="studio_example_unavailable">The Electronics workshop isn’t available.</string>
     <string name="studio_example_failed">The example didn’t pass the checks: %1$s</string>
     <string name="studio_example_done">%1$s (This is a recorded example. Connect your own AI to make a lab from your own idea.)</string>
@@ -64,6 +69,10 @@
     <string name="studio_opened">Opened “%1$s”. Tell me what to change.</string>
     <string name="studio_saved_message">Saved to My labs — ready on this device and your other signed-in devices.</string>
     <string name="studio_save_failed">Could not save.</string>
+    <string name="studio_too_long_title">The title is too long to save. Keep it to %1$d characters or fewer.</string>
+    <string name="studio_too_long_blurb">The description is too long to save. Keep it to %1$d characters or fewer.</string>
+    <string name="studio_too_large_picture">The picture is too large to save. Choose a smaller one.</string>
+    <string name="studio_too_large_lab">This lab is too large to save. Ask your AI for a shorter lab.</string>
     <string name="studio_draw_failed">Couldn’t draw a picture.</string>
 
     <!-- The result -->

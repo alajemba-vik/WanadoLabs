@@ -13,8 +13,24 @@ import com.wanadolabs.data.repository.ContentRepository
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** A lab the AI wrote and the checker accepted, plus the AI's one-line description of it. */
+/**
+ * A lab the AI wrote and the checker accepted, plus the AI's one-line description of it ([summary]
+ * is blank when the AI wrote none).
+ */
 class AuthoredLab(val spec: LabSpec, val json: String, val summary: String, val attempts: Int)
+
+/** What [LabAuthor.write] is doing, for the screen to put into words. */
+sealed interface AuthorStep {
+    /** Reading the workshop's parts and example labs; [workshopTitle] is the catalog's name. */
+    data class Reading(val workshopTitle: String) : AuthorStep
+
+    data object Writing : AuthorStep
+
+    /** Sending [problems] back to the AI, on try [attempt] of [LabAuthor.MAX_ATTEMPTS]. */
+    data class Fixing(val problems: Int, val attempt: Int) : AuthorStep
+
+    data object Testing : AuthorStep
+}
 
 /**
  * Turns a description into a working lab file: asks the AI, then runs the same checks the app's
@@ -27,19 +43,19 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
 
     /**
      * Writes a new lab when [current] is null, or changes [current] (a lab file) as [request] asks.
-     * [onStatus] gets short progress lines for the screen.
+     * [onStep] hears each step as it starts.
      */
     suspend fun write(
         settings: AiSettings,
         fieldId: String,
         request: String,
         current: String?,
-        onStatus: (String) -> Unit,
+        onStep: suspend (AuthorStep) -> Unit,
     ): AuthoredLab {
         val field = FieldRegistry.get(fieldId) ?: throw AiException("Unknown field '$fieldId'.")
-        onStatus("Reading the ${fieldTitle(fieldId)} workshop…")
-        val system =
-            prompts.getOrPut(fieldId) { StudioPrompt.build(content, field, fieldTitle(fieldId)) }
+        val workshopTitle = workshopTitle(fieldId)
+        onStep(AuthorStep.Reading(workshopTitle))
+        val system = prompts.getOrPut(fieldId) { StudioPrompt.build(content, field, workshopTitle) }
         var message =
             if (current == null) {
                 "Write a new lab for this request:\n\n$request"
@@ -48,13 +64,12 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
             }
         var lastProblems = emptyList<String>()
         for (attempt in 1..MAX_ATTEMPTS) {
-            onStatus(
-                if (attempt == 1) "Writing the lab…"
-                else
-                    "Fixing ${lastProblems.size} problem${if (lastProblems.size == 1) "" else "s"} (try $attempt of $MAX_ATTEMPTS)…"
+            onStep(
+                if (attempt == 1) AuthorStep.Writing
+                else AuthorStep.Fixing(lastProblems.size, attempt)
             )
             val answer = ai.complete(settings, system, message)
-            onStatus("Testing the lab on the bench…")
+            onStep(AuthorStep.Testing)
             val (json, problems) = check(answer, field)
             if (problems.isEmpty() && json != null) {
                 return AuthoredLab(parseLab(json), json, summaryOf(answer), attempt)
@@ -76,7 +91,8 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
         )
     }
 
-    private fun fieldTitle(id: String) = content.catalog?.field(id)?.title ?: id
+    /** The workshop's name in the catalog, or its id while the catalog has none. */
+    fun workshopTitle(fieldId: String): String = content.catalog?.field(fieldId)?.title ?: fieldId
 
     companion object {
         const val MAX_ATTEMPTS = 3
@@ -173,7 +189,10 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
             return if (start >= 0 && end > start) text.substring(start, end + 1) else null
         }
 
-        /** The sentence the AI writes before the JSON block, shown in the Studio chat. */
+        /**
+         * The sentence the AI writes before the JSON block, shown in the Studio chat; blank when
+         * there is none.
+         */
         fun summaryOf(answer: String): String =
             answer
                 .substringBefore("```")
@@ -182,6 +201,5 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
                 .filter { it.isNotBlank() }
                 .joinToString(" ")
                 .take(SUMMARY_LIMIT)
-                .ifBlank { "Here is your lab." }
     }
 }

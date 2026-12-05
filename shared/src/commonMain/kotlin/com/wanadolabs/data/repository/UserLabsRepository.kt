@@ -16,7 +16,10 @@ interface UserLabsRepository {
 
     fun get(id: String): UserLab?
 
-    /** Creates or overwrites a lab. Succeeds with the saved copy (new labs get their id here). */
+    /**
+     * Creates or overwrites a lab. Succeeds with the saved copy (new labs get their id here); fails
+     * with a [com.wanadolabs.data.model.LabTooLargeException] when a part is too long to store.
+     */
     suspend fun save(lab: UserLab): Result<UserLab>
 
     suspend fun delete(id: String): Result<Unit>

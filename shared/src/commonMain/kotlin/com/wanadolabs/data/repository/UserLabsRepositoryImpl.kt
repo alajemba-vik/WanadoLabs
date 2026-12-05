@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import com.wanadolabs.BuildKonfig
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.AccountException
+import com.wanadolabs.data.model.LabTooLargeException
 import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.data.model.oversizedPart
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.bodyOr
 import com.wanadolabs.data.remote.dto.FirestoreListDto
@@ -111,6 +113,8 @@ class UserLabsRepositoryImpl(
     override suspend fun save(lab: UserLab): Result<UserLab> = networkResult {
         val account =
             auth.account ?: throw AccountException("Sign in to save labs to your account.")
+        // Checked here so a long lab gets a clear reason rather than the database's bare refusal.
+        lab.oversizedPart()?.let { throw LabTooLargeException(it) }
         val saved =
             lab.copy(
                 id = lab.id.ifBlank { newId() },
