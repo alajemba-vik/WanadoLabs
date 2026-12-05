@@ -22,15 +22,15 @@ class PreferencesManager(private val settings: Settings) {
     fun putFlag(key: String, value: Boolean) = putString(key, if (value) FLAG_ON else FLAG_OFF)
 
     /**
-     * Whether a one-time moment (the welcome, a hint) was already shown. These markers are stored
-     * as the text "seen", not as a flag: that is how devices already saved them.
+     * Whether a one-time moment (the welcome, a hint, a coach tip) was already shown. It is a flag;
+     * the welcome and the rotate hint used to store the text "seen", which still reads as shown.
      */
-    fun hasSeen(key: String): Boolean = getString(key) == SEEN
+    fun hasSeen(key: String): Boolean = getFlag(key) == true || getString(key) == LEGACY_SEEN
 
-    fun markSeen(key: String) = putString(key, SEEN)
+    fun markSeen(key: String) = putFlag(key, true)
 
     private companion object {
-        const val SEEN = "seen"
+        const val LEGACY_SEEN = "seen"
         const val FLAG_ON = "1"
         const val FLAG_OFF = "0"
     }

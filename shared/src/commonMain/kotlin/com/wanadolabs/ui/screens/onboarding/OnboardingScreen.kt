@@ -78,8 +78,8 @@ import wanadolabs.shared.generated.resources.onboarding_reply_lab_2
 import wanadolabs.shared.generated.resources.onboarding_start
 
 /**
- * One page of the welcome: what Puff-Puff says, how he behaves and what he replies when tapped,
- * the page's words, its picture and its button.
+ * One page of the welcome: what Puff-Puff says, how he behaves and what he replies when tapped, the
+ * page's words, its picture and its button.
  */
 private class Page(
     val puff: StringResource,

@@ -44,9 +44,9 @@ class ProgressRepositoryImpl(
     override var puffPuffOn by flag("settings.puff-puff", default = true)
     override var walkthroughsOn by flag("settings.walkthroughs", default = true)
 
-    override fun hasSeenCoach(key: String): Boolean = prefs.getFlag(coachKey(key)) == true
+    override fun hasSeenCoach(key: String): Boolean = prefs.hasSeen(coachKey(key))
 
-    override fun markCoachSeen(key: String) = prefs.putFlag(coachKey(key), true)
+    override fun markCoachSeen(key: String) = prefs.markSeen(coachKey(key))
 
     override fun snapshot(labIds: List<String>): LabProgress =
         LabProgress(labIds.associateWith { stars(it) }.filterValues { it > 0 }, streak())
