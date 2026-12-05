@@ -33,9 +33,10 @@ fun StudioScreen(
     val wide = LocalExpanded.current
     val names = state.fields.map { it.id to stringResource(BenchLook.forField(it.id).title) }
     val aiSetup = @Composable { StudioAiSetup(session) }
-    val myLabs = @Composable {
-        StudioMyLabs(session, state, viewModel::delete, onOpenLab, onOpenAccount)
-    }
+    val myLabs =
+        @Composable {
+            StudioMyLabs(session, state, viewModel::delete, onOpenLab, onOpenAccount)
+        }
     // Desktop: the lab being made is the page's centre (request, then the lab itself as a large
     // stage), and the AI connection and saved labs sit in the rail, like the inspector of an
     // authoring tool.

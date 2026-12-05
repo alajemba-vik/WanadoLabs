@@ -73,7 +73,8 @@ fun LabCardEditor(session: StudioSession) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             QuietButton(
                 stringResource(
-                    if (image == null) Res.string.studio_add_photo else Res.string.studio_change_photo
+                    if (image == null) Res.string.studio_add_photo
+                    else Res.string.studio_change_photo
                 ),
                 pick,
                 Modifier.fillMaxWidth(),
@@ -81,7 +82,8 @@ fun LabCardEditor(session: StudioSession) {
             if (canDraw)
                 QuietButton(
                     stringResource(
-                        if (session.drawing) Res.string.studio_drawing else Res.string.studio_draw_ai
+                        if (session.drawing) Res.string.studio_drawing
+                        else Res.string.studio_draw_ai
                     ),
                     { scope.launch { session.drawPicture() } },
                     Modifier.fillMaxWidth(),
@@ -110,7 +112,8 @@ fun LabCardEditor(session: StudioSession) {
                 session.pictureModel,
                 { session.pictureModel = it.trim() },
                 Modifier.fillMaxWidth(),
-                placeholder = stringResource(Res.string.studio_picture_model_hint, settings.preset.label),
+                placeholder =
+                    stringResource(Res.string.studio_picture_model_hint, settings.preset.label),
             )
         else ->
             Row(verticalAlignment = Alignment.CenterVertically) {
