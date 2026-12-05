@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.AppConfig
-import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.BrandLockup
 import com.wanadolabs.ui.components.ChapterSection
 import com.wanadolabs.ui.components.CircleButton
@@ -23,6 +22,7 @@ import com.wanadolabs.ui.components.ProgressStats
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.screens.account.ProfileMode
 import com.wanadolabs.ui.screens.home.components.HomeHero
@@ -107,7 +107,7 @@ fun HomeScreen(
                 stringResource(
                     Res.string.home_chapter,
                     next.chapterNumber,
-                    stringResource(BenchLook.forField(next.field.id).title),
+                    stringResource(WorkshopLook.forField(next.field.id).title),
                 ),
                 chapter.title,
                 next.chapterLabs,

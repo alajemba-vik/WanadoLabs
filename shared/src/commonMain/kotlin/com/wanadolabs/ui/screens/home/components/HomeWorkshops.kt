@@ -28,14 +28,14 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.ui.components.ArtThumb
-import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.PoweredWorkshopArt
 import com.wanadolabs.ui.components.Txt
-import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopCard
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.components.lifted
 import com.wanadolabs.ui.components.rememberLift
@@ -145,7 +145,7 @@ private fun workshopSize(field: FieldInfo): String =
  */
 @Composable
 private fun WorkshopShowcase(field: FieldInfo, done: Int, modifier: Modifier, onClick: () -> Unit) {
-    val look = BenchLook.forField(field.id)
+    val look = WorkshopLook.forField(field.id)
     val interaction = remember { MutableInteractionSource() }
     val lift = rememberLift(interaction)
     val name = stringResource(look.title)
@@ -164,13 +164,13 @@ private fun WorkshopShowcase(field: FieldInfo, done: Int, modifier: Modifier, on
                 Modifier.fillMaxWidth().height(SHOWCASE_STAGE).background(look.tint),
                 contentAlignment = Alignment.Center,
             ) {
-                WorkshopArt(
-                    look.objectArt,
+                PoweredWorkshopArt(
+                    look.powered,
+                    field.id,
                     Modifier.fillMaxWidth()
                         .height(SHOWCASE_ART)
                         .padding(horizontal = Space.xl)
                         .lifted(lift, rise = SHOWCASE_RISE, grow = SHOWCASE_GROW),
-                    powerOnKey = field.id,
                 )
             }
             Column(
@@ -210,7 +210,7 @@ private fun WorkshopCompactCard(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val look = BenchLook.forField(field.id)
+    val look = WorkshopLook.forField(field.id)
     val interaction = remember { MutableInteractionSource() }
     val name = stringResource(look.title)
     val total = field.labs.size
@@ -227,10 +227,10 @@ private fun WorkshopCompactCard(
                 .padding(Space.md),
             verticalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
-            WorkshopArt(
-                look.objectArt,
+            PoweredWorkshopArt(
+                look.powered,
+                field.id,
                 Modifier.fillMaxWidth().height(COMPACT_ART).padding(horizontal = Space.xs),
-                powerOnKey = field.id,
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -259,7 +259,7 @@ private val COMPACT_ART = 96.dp
 /** A workshop as a row-shaped tile: its object, its name and its progress. */
 @Composable
 private fun BenchTile(field: FieldInfo, done: Int, modifier: Modifier, onClick: () -> Unit) {
-    val look = BenchLook.forField(field.id)
+    val look = WorkshopLook.forField(field.id)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()

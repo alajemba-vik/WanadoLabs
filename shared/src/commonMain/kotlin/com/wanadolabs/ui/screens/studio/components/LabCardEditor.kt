@@ -18,11 +18,11 @@ import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.data.rememberPicturePicker
 import com.wanadolabs.studio.canDraw
 import com.wanadolabs.ui.components.ArtThumb
-import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.theme.Ink
@@ -64,7 +64,7 @@ fun LabCardEditor(session: StudioSession) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ArtThumb(
-            BenchLook.forField(session.fieldId),
+            WorkshopLook.forField(session.fieldId),
             Modifier.size(PICTURE_W, PICTURE_H),
             picture = image,
             pictureLabel = stringResource(Res.string.studio_picture),

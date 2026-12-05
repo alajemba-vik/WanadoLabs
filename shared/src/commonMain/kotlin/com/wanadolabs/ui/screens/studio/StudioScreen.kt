@@ -3,9 +3,9 @@ package com.wanadolabs.ui.screens.studio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.WorkshopHeader
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.screens.studio.components.StudioAiSetup
 import com.wanadolabs.ui.screens.studio.components.StudioConversation
@@ -31,7 +31,7 @@ fun StudioScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val session = viewModel.session
     val wide = LocalExpanded.current
-    val names = state.fields.map { it.id to stringResource(BenchLook.forField(it.id).title) }
+    val names = state.fields.map { it.id to stringResource(WorkshopLook.forField(it.id).title) }
     val aiSetup = @Composable { StudioAiSetup(session) }
     val myLabs =
         @Composable {

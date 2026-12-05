@@ -18,7 +18,6 @@ import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
-import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.ExpandableHeader
 import com.wanadolabs.ui.components.Glyph
@@ -26,6 +25,7 @@ import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -71,7 +71,7 @@ fun WorkshopsProgress(fields: List<FieldInfo>, progress: LabProgress) {
 
 @Composable
 private fun WorkshopRow(field: FieldInfo, progress: LabProgress) {
-    val look = BenchLook.forField(field.id)
+    val look = WorkshopLook.forField(field.id)
     val labs = field.labs
     val stars = labs.sumOf { progress.stars(it.id) }
     Row(

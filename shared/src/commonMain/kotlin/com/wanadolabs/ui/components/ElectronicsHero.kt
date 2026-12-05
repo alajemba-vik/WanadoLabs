@@ -7,15 +7,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -27,7 +25,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.wanadolabs.ui.theme.Ink
@@ -45,7 +42,7 @@ import wanadolabs.shared.generated.resources.artwork_hero_description
  * timeline measured in seconds ([Timeline]).
  */
 
-/** The loose parts that assemble at the start, drawn over the finished picture's frame. */
+/** The loose parts that assemble at the start, each on its own layer the size of the scene. */
 private class HeroParts(
     val board: ImageBitmap,
     val led: ImageBitmap,
@@ -55,10 +52,10 @@ private class HeroParts(
 
 @Composable
 private fun rememberHeroParts(): HeroParts? {
-    val board = rememberIllustration(WorkshopObject.HeroBoard.file)
-    val led = rememberIllustration(WorkshopObject.HeroLed.file)
-    val resistor = rememberIllustration(WorkshopObject.HeroResistor.file)
-    val battery = rememberIllustration(WorkshopObject.HeroBattery.file)
+    val board = rememberIllustration(BOARD_FILE)
+    val led = rememberIllustration(LED_FILE)
+    val resistor = rememberIllustration(RESISTOR_FILE)
+    val battery = rememberIllustration(BATTERY_FILE)
     return if (board != null && led != null && resistor != null && battery != null)
         HeroParts(board, led, resistor, battery)
     else null
@@ -69,22 +66,21 @@ private fun rememberHeroParts(): HeroParts? {
  * the wiring lesson; with reduced motion it shows the finished circuit, still.
  */
 @Composable
-fun LivingScienceHero(
+fun ElectronicsHero(
     modifier: Modifier = Modifier,
     description: String? = stringResource(Res.string.artwork_hero_description),
 ) {
-    val picture = rememberIllustration(WorkshopObject.LivingHero.file)
+    val picture = rememberIllustration(Illustration.ElectronicsHeroScene.file)
     val parts = rememberHeroParts()
     val ready = picture != null && parts != null
-    val window = LocalWindowInfo.current
-    var visible by remember { mutableStateOf(false) }
+    val playback = rememberPlayback()
     val clock = remember { Animatable(if (Motion.reduced) Timeline.STILL else 0f) }
-    LaunchedEffect(ready, visible, Motion.reduced, window.isWindowFocused) {
+    LaunchedEffect(ready, playback.canPlay, Motion.reduced) {
         if (Motion.reduced) {
             clock.snapTo(Timeline.STILL)
             return@LaunchedEffect
         }
-        if (!ready || !visible || !window.isWindowFocused) return@LaunchedEffect
+        if (!ready || !playback.canPlay) return@LaunchedEffect
         while (true) {
             if (clock.value >= Timeline.LOOP_END) clock.snapTo(Timeline.LOOP_START)
             val remaining = (Timeline.LOOP_END - clock.value).toDouble().seconds
@@ -97,20 +93,18 @@ fun LivingScienceHero(
             )
         }
     }
-    Box(modifier.onShown { visible = it }) {
+    Box(modifier.then(playback.tracker)) {
         if (picture == null) return@Box
         Canvas(
             Modifier.matchParentSize().semantics {
                 if (description != null) contentDescription = description
             }
         ) {
-            val fit = minOf(size.width / Hero.SIZE.width, size.height / Hero.SIZE.height)
-            if (fit <= 0f) return@Canvas
+            val frame = fitCentered(Hero.SIZE)
+            if (frame.isEmpty) return@Canvas
+            val fit = frame.width / Hero.SIZE.width
             val time = if (Motion.reduced || !ready) Timeline.STILL else clock.value
-            translate(
-                (size.width - Hero.SIZE.width * fit) / 2f,
-                (size.height - Hero.SIZE.height * fit) / 2f,
-            ) {
+            translate(frame.left, frame.top) {
                 scale(fit, fit, Offset.Zero) {
                     if (parts != null && time < Timeline.ASSEMBLED)
                         drawAssembly(time, parts, picture)
@@ -163,14 +157,11 @@ private fun dropped(height: Float, landed: Float) = Offset(0f, -height * (1f - l
  * the LED's strip, which closes the circuit and lights it. Then both leads come out and it repeats.
  */
 private fun DrawScope.drawWiring(time: Float) {
-    val looping = time >= Timeline.LOOP_START
-    val sinceLoop = time - Timeline.LOOP_START
-    // Seconds since the leads began to move: the first run starts once the parts have assembled,
-    // each later loop a moment after the reset.
-    val wireTime = if (looping) sinceLoop - Timeline.LOOP_WIRE_DELAY else time - Timeline.ASSEMBLED
-    val reset = if (looping) Timeline.LOOP_RESET.at(sinceLoop) else Timeline.FIRST_RESET.at(time)
-    val lightOff =
-        if (looping) Timeline.LOOP_LIGHT_OFF.at(sinceLoop) else Timeline.FIRST_LIGHT_OFF.at(time)
+    val run = if (time >= Timeline.LOOP.start) Timeline.LOOP else Timeline.FIRST_RUN
+    val elapsed = time - run.start
+    val wireTime = elapsed - run.wiresFrom
+    val reset = run.reset.at(elapsed)
+    val lightOff = run.lightOff.at(elapsed)
     val purpleIn = Timeline.PURPLE_PLUGS_IN.at(wireTime)
     val orangeIn = Timeline.ORANGE_PLUGS_IN.at(wireTime)
     val hop = Timeline.ORANGE_HOPS.at(wireTime)
@@ -183,8 +174,8 @@ private fun DrawScope.drawWiring(time: Float) {
     val orangeTip = lerp(orangePlugged, Hero.ORANGE_LOOSE, reset)
     val purpleTip =
         lerp(lerp(Hero.PURPLE_LOOSE, Hero.PURPLE_HOLE, purpleIn), Hero.PURPLE_LOOSE, reset)
-    drawLead(orangeLeadPath(orangeTip), orangeTip, OrangeLead)
-    drawLead(purpleLeadPath(purpleTip), purpleTip, PurpleLead)
+    drawLead(orangeLeadPath(orangeTip), orangeTip, ORANGE_LEAD)
+    drawLead(purpleLeadPath(purpleTip), purpleTip, PURPLE_LEAD)
 }
 
 /**
@@ -213,20 +204,7 @@ private fun purpleLeadPath(tip: Offset) =
 
 /** The LED's halo and its lit glass, at [light] from 0 to 1. */
 private fun DrawScope.drawLedLight(light: Float) {
-    drawCircle(
-        Brush.radialGradient(
-            listOf(
-                LED_HALO.copy(alpha = .65f * light),
-                Ink.glow.copy(alpha = .26f * light),
-                Color.Transparent,
-            ),
-            Hero.HALO_CENTER,
-            Hero.HALO_RADIUS,
-        ),
-        Hero.HALO_RADIUS,
-        Hero.HALO_CENTER,
-        blendMode = BlendMode.Screen,
-    )
+    drawLedHalo(Hero.HALO_CENTER, Hero.HALO_RADIUS, light)
     clipPath(Path().apply { addOval(Hero.LED_GLASS) }) {
         drawCircle(
             Brush.radialGradient(
@@ -253,9 +231,9 @@ private class LeadColors(
     val connector: Color,
 )
 
-private val OrangeLead =
+private val ORANGE_LEAD =
     LeadColors(Color(0xFF88532F), Color(0xFFE99640), Color(0xFFFFD38B), Color(0xFFB7824E))
-private val PurpleLead =
+private val PURPLE_LEAD =
     LeadColors(Color(0xFF432B55), Color(0xFF76538C), Color(0xFFB69BCE), Color(0xFF80618E))
 
 /** A jumper lead along [path]: a shadowed cable with a shine, its plug and metal pin at [tip]. */
@@ -293,17 +271,22 @@ private fun DrawScope.drawLead(
     )
 }
 
-private fun lerp(
-    from: Offset,
-    to: Offset,
-    fraction: Float,
-): Offset = from + (to - from) * fraction
-
 /** A stretch of the timeline, in seconds. */
 private class Span(val begin: Float, val end: Float) {
     /** How far through this span the moment [time] is, eased, from 0 to 1. */
     fun at(time: Float): Float = smoothstep((time - begin) / (end - begin))
 }
+
+/**
+ * One pass of the wiring lesson. Times are seconds since [start]: the leads begin to move at
+ * [wiresFrom], the LED goes out during [lightOff] and the leads come out during [reset].
+ */
+private class Run(
+    val start: Float,
+    val wiresFrom: Float,
+    val lightOff: Span,
+    val reset: Span,
+)
 
 /** When things happen, in seconds. */
 private object Timeline {
@@ -314,8 +297,6 @@ private object Timeline {
     /** The span that loops for ever after the first run. */
     const val LOOP_START = 11.2f
     const val LOOP_END = 20.8f
-    /** In each loop the leads start moving a moment after the reset. */
-    const val LOOP_WIRE_DELAY = .35f
 
     // Assembly, from the start.
     val BOARD_DROPS = Span(0f, .8f)
@@ -324,17 +305,29 @@ private object Timeline {
     val BATTERY_SLIDES = Span(1.6f, ASSEMBLED)
     val PICTURE_FADES_IN = Span(2.05f, ASSEMBLED)
 
-    // Wiring, from when the leads begin to move.
+    // Wiring, from when the leads begin to move (see [Run]).
     val PURPLE_PLUGS_IN = Span(0f, 1.2f)
     val ORANGE_PLUGS_IN = Span(1.3f, 2.5f)
     val ORANGE_HOPS = Span(3.5f, 4.3f)
     val LED_LIGHTS = Span(4.3f, 4.9f)
 
-    // The first run ends on its own clock; each loop ends on the loop's.
-    val FIRST_LIGHT_OFF = Span(10f, 10.25f)
-    val FIRST_RESET = Span(10.25f, LOOP_START)
-    val LOOP_LIGHT_OFF = Span(8.05f, 8.3f)
-    val LOOP_RESET = Span(8.3f, 9.35f)
+    /** The first run: the leads move once the parts have assembled. */
+    val FIRST_RUN =
+        Run(
+            start = 0f,
+            wiresFrom = ASSEMBLED,
+            lightOff = Span(10f, 10.25f),
+            reset = Span(10.25f, LOOP_START),
+        )
+
+    /** Every later loop: the leads move a moment after the reset. */
+    val LOOP =
+        Run(
+            start = LOOP_START,
+            wiresFrom = .35f,
+            lightOff = Span(8.05f, 8.3f),
+            reset = Span(8.3f, 9.35f),
+        )
 }
 
 /** Places in the picture, in its own pixels. */
@@ -389,8 +382,13 @@ private object Lead {
     const val PIN_WIDTH = 6.75f
 }
 
-// The illustration's own colours: the board's shadow, lit glass and the leads' metal pins.
+// The parts' layers, inside files/illustrations.
+private const val BOARD_FILE = "living-science/hero-board.webp"
+private const val LED_FILE = "living-science/hero-led.webp"
+private const val RESISTOR_FILE = "living-science/hero-resistor.webp"
+private const val BATTERY_FILE = "living-science/hero-battery.webp"
+
+// The illustration's own colours: the board's shadow, the LED's lit core and the leads' pins.
 private val BOARD_SHADOW = Color(0xFF705185)
-private val LED_HALO = Color(0xFFFFF2AB)
 private val LED_CORE = Color(0xFFFFFFE8)
 private val CONNECTOR_PIN = Color(0xFFC2B9BA)

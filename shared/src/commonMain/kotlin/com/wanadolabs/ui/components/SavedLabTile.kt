@@ -39,7 +39,7 @@ fun SavedLabTile(
     onOpenLab: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val look = BenchLook.forField(lab.field)
+    val look = WorkshopLook.forField(lab.field)
     val id = USER_LAB_PREFIX + lab.id
     val openLabel = stringResource(Res.string.tile_open_lab, lab.title)
     val place = stringResource(Res.string.tile_saved_lab_place, stringResource(look.title))

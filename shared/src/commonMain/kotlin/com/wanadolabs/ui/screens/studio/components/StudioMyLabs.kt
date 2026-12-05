@@ -17,12 +17,12 @@ import androidx.compose.ui.draw.clip
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.data.model.UserLab
-import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.screens.studio.StudioUiState
 import com.wanadolabs.ui.theme.Dim
@@ -113,7 +113,7 @@ private fun SavedLabRow(
     ) {
         Column(Modifier.fillMaxWidth()) {
             Txt(lab.title, Type.bodyStrong, Ink.ink)
-            Eyebrow(stringResource(BenchLook.forField(lab.field).title))
+            Eyebrow(stringResource(WorkshopLook.forField(lab.field).title))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             LinkButton(stringResource(Res.string.studio_play), onPlay, style = Type.caption)

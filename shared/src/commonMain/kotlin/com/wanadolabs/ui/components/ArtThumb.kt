@@ -28,7 +28,7 @@ val ART_THUMB = DpSize(64.dp, 56.dp)
  */
 @Composable
 fun ArtThumb(
-    look: BenchLook,
+    look: WorkshopLook,
     modifier: Modifier = Modifier,
     picture: ImageBitmap? = null,
     pictureLabel: String? = null,
@@ -41,6 +41,6 @@ fun ArtThumb(
     ) {
         if (picture != null)
             Image(picture, pictureLabel, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else WorkshopArt(look.objectArt, art.fillMaxSize().padding(inset))
+        else WorkshopArt(look.illustration, art.fillMaxSize().padding(inset))
     }
 }

@@ -78,7 +78,7 @@ private fun FirstStars() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.inline),
         ) {
-            WorkshopArt(WorkshopObject.Badge, Modifier.size(BADGE))
+            WorkshopArt(Illustration.Badge, Modifier.size(BADGE))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 Txt(stringResource(Res.string.tile_progress_title), Type.bodyStrong)
                 Txt(stringResource(Res.string.tile_progress_first), Type.caption, Ink.ink2)

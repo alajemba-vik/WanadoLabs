@@ -15,7 +15,6 @@ import com.wanadolabs.AppConfig
 import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.ui.components.ArtThumb
-import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.NumberBadge
@@ -25,6 +24,7 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.activityName
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.mascot.Mascot
@@ -152,7 +152,7 @@ private fun EmptyStage(fieldId: String) {
     if (!LocalExpanded.current) return
     // On a wide screen the empty stage shows how a lab gets made, instead of a blank box.
     ArtThumb(
-        BenchLook.forField(fieldId),
+        WorkshopLook.forField(fieldId),
         Modifier.fillMaxWidth().height(STAGE),
         inset = Space.md,
     )

@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.ui.components.BenchLook
 import com.wanadolabs.ui.components.BenchProgress
 import com.wanadolabs.ui.components.ChapterSection
 import com.wanadolabs.ui.components.Eyebrow
@@ -23,10 +22,11 @@ import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.PaddedCard
+import com.wanadolabs.ui.components.PoweredWorkshopArt
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
-import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopHeader
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.screens.pathway.components.ChapterCard
 import com.wanadolabs.ui.theme.Ink
@@ -60,7 +60,7 @@ fun PathwayScreen(
     val field = state.workshop
     val next = state.next
     var openChapter by rememberSaveable(fieldId) { mutableStateOf(state.nextChapterId) }
-    val look = BenchLook.forField(fieldId)
+    val look = WorkshopLook.forField(fieldId)
     // The workshop card is beside the chapters when there is room, above them on a phone.
     WorkshopPage(
         header = { WorkshopHeader(stringResource(look.title), onBack) },
@@ -114,7 +114,7 @@ fun PathwayScreen(
 @Composable
 private fun WorkshopOverview(
     field: FieldInfo,
-    look: BenchLook,
+    look: WorkshopLook,
     done: Int,
     next: LabInfo?,
     onOpenLab: (String) -> Unit,
@@ -122,10 +122,10 @@ private fun WorkshopOverview(
     val sideways = LocalSideways.current
     PaddedCard(tint = look.tint, spacing = Space.lg) {
         // A phone held sideways has little height to give, so the object is drawn smaller there.
-        WorkshopArt(
-            look.objectArt,
+        PoweredWorkshopArt(
+            look.powered,
+            field.id,
             Modifier.fillMaxWidth().height(if (sideways) ART_SIDEWAYS else ART),
-            powerOnKey = field.id,
         )
         // The page title already names the workshop, so the card leads with what you do in it.
         Txt(field.blurb, Type.body, Ink.ink2)
