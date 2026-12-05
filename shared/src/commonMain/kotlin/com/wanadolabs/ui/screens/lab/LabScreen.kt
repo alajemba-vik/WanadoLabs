@@ -35,6 +35,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.playContinuityTone
+import com.wanadolabs.fields.electronics.ElectronicsFacts
+import com.wanadolabs.fields.electronics.ElectronicsPart
 import com.wanadolabs.ui.LightSystemBarIcons
 import com.wanadolabs.ui.PlatformBackHandler
 import com.wanadolabs.ui.bench.BenchSurface
@@ -112,8 +114,9 @@ private fun LabBench(
     RunEveryFrame(session)
     val ui = session.ui
     val instrument = session.lab.instrument?.takeUnless { it.type == InstrumentType.MULTIMETER }
-    val meter = session.runner.scene.parts.firstOrNull { it.type == METER_TYPE && !it.inTray }
-    val continuity = meter != null && ui.facts[meter.meterFact(METER_BEEP)] == true
+    val meter =
+        session.runner.scene.parts.firstOrNull { it.type == ElectronicsPart.METER && !it.inTray }
+    val continuity = meter != null && ui.facts[ElectronicsFacts.meterBeep(meter.id)] == true
     BenchFeedback(session, ui, meter?.id, continuity)
     val layers = remember(session) { LabLayers() }
     // Only ask before leaving when there is something to lose.

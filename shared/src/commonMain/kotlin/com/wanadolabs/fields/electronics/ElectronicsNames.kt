@@ -185,6 +185,9 @@ object ElectronicsFacts {
     /** Event: the LED or channel [key] burned out. */
     fun burned(key: String) = "$key.burned"
 
+    /** Whether [facts] say the battery is shorted. */
+    fun shorted(facts: Map<String, Any>) = facts[CIRCUIT_STATUS] == CircuitStatus.SHORT.name
+
     /** The key of one RGB LED channel. */
     fun channel(partId: String, channel: String) = "$partId.$channel"
 }

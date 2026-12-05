@@ -33,6 +33,22 @@ class PartType(
     val actions: Set<ActionKind>,
     /** True when its connectors may touch sockets that are already occupied (instrument probes). */
     val sharesSockets: Boolean = false,
+    /**
+     * True for a measuring instrument (a multimeter): it stays on the bench, is never put away in
+     * the parts cabinet, and is held by its probes.
+     */
+    val instrument: Boolean = false,
+)
+
+/**
+ * How Puff-Puff weighs a change in a part's status (the facts ending ".status"). When several
+ * change at once the one earliest in [bySeverity] is spoken (unlisted statuses rank last). A part
+ * entering one of [mistakes] counts against the learner; entering one of [good] is praise.
+ */
+class StatusScale(
+    val bySeverity: List<String>,
+    val mistakes: Set<String>,
+    val good: Set<String>,
 )
 
 /**
@@ -44,6 +60,9 @@ interface Field {
     val id: String
     val partTypes: Map<String, PartType>
     val simulator: Simulator
+
+    /** How the coach ranks the part statuses this field's simulator reports. */
+    val statusScale: StatusScale
 
     fun socketExists(workspace: String, socket: String): Boolean
 
@@ -80,6 +99,15 @@ interface Field {
      */
     fun tick(scene: Scene, result: SimResult, dtMs: Double): List<String>
 
+    /**
+     * Sockets outside [allSockets] that one free connector may also go to (a battery clip goes on
+     * the battery). None by default.
+     */
+    fun extraSockets(part: Part, pin: String): List<String> = emptyList()
+
+    /** Where a turnable part's dial sits, from 0 to 1. */
+    fun dialPosition(part: Part): Double = MIDDLE
+
     /** True when two sockets are connected through conductors in the current scene. */
     fun joined(scene: Scene, a: String, b: String): Boolean
 
@@ -89,6 +117,12 @@ interface Field {
     /** A short name for a part as the learner would say it, e.g. "470 Ω resistor". */
     fun label(part: Part): String
 }
+
+/** Where a dial sits when a field does not say: in the middle. */
+private const val MIDDLE = 0.5
+
+/** Whether [part] is a measuring instrument; see [PartType.instrument]. */
+fun Field.isInstrument(part: Part): Boolean = partTypes[part.type]?.instrument == true
 
 /** Every field, registered by the field at start-up and looked up by a lab's "field". */
 object FieldRegistry {

@@ -108,6 +108,9 @@ object PcFacts {
     const val DISPLAY_OK = "display.ok"
     const val SSD_PRESENT = "ssd.present"
 
-    /** The value of [BOARD_POWER] once the PSU feeds the board standby power. */
-    const val POWER_GOOD = "GOOD"
+    /**
+     * The status of a part that works as intended ([CPU_COOLING], [RAM_STATUS], [GPU_STATUS],
+     * [PSU_STATUS]), and the value of [BOARD_POWER] once the PSU feeds the board standby power.
+     */
+    const val GOOD = "GOOD"
 }

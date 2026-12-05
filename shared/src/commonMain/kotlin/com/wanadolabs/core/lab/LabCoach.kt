@@ -1,5 +1,7 @@
 package com.wanadolabs.core.lab
 
+import com.wanadolabs.core.field.StatusScale
+
 /** What kind of news a coach message is, as reported in [LabRunner.messageKind]. */
 enum class FeedbackKind {
     GOOD,
@@ -9,10 +11,10 @@ enum class FeedbackKind {
 
 /**
  * Puff-Puff's side of a lab run: the latest message, and the reactions to what changed on the
- * bench. A change of status is a mistake when it is one of [MISTAKES]; when several statuses change
- * at once, the most severe one with a reaction is spoken.
+ * bench. The field's [scale] says which status changes are mistakes, and which one is spoken when
+ * several change at once: the most severe that has a reaction.
  */
-internal class LabCoach(private val reactions: Reactions) {
+internal class LabCoach(private val reactions: Reactions, private val scale: StatusScale) {
     var message = ""
         private set
 
@@ -63,19 +65,20 @@ internal class LabCoach(private val reactions: Reactions) {
         var worstRank = Int.MAX_VALUE
         for ((key, status) in now) {
             if (lastStatus[key] == status) continue
-            val rank = SEVERITY.indexOf(status).let { if (it < 0) SEVERITY.size else it }
+            val rank =
+                scale.bySeverity.indexOf(status).let { if (it < 0) scale.bySeverity.size else it }
             if (reactions.find("$key=$status") != null && rank < worstRank) {
                 worst = key to status
                 worstRank = rank
             }
-            if (status in MISTAKES) mistakes++
+            if (status in scale.mistakes) mistakes++
         }
         lastStatus = now
         worst?.let { (key, status) ->
             val kind =
                 when (status) {
-                    in MISTAKES -> FeedbackKind.BAD
-                    "GOOD" -> FeedbackKind.GOOD
+                    in scale.mistakes -> FeedbackKind.BAD
+                    in scale.good -> FeedbackKind.GOOD
                     else -> FeedbackKind.INFO
                 }
             reactTo("$key=$status", key.substringBeforeLast('.'), kind, facts)
@@ -87,10 +90,4 @@ internal class LabCoach(private val reactions: Reactions) {
         facts
             .filter { it.key.endsWith(".status") && it.value is String }
             .mapValues { it.value as String }
-
-    private companion object {
-        /** Part statuses a simulator reports, most severe first. */
-        val SEVERITY = listOf("SHORT", "BURNING", "REVERSED", "OVER", "GOOD", "DIM", "FAINT")
-        val MISTAKES = setOf("SHORT", "BURNING", "REVERSED")
-    }
 }

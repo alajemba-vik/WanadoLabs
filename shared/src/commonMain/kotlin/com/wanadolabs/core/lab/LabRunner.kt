@@ -65,7 +65,8 @@ class LabRunner(
     /** Events since the screen last looked ("led1.burned", "lab.completed"); it clears them. */
     val pendingEvents = ArrayList<String>()
 
-    private val coach = LabCoach(Reactions(listOf(lab.reactions, defaultReactions)))
+    private val coach =
+        LabCoach(Reactions(listOf(lab.reactions, defaultReactions)), field.statusScale)
 
     /** The coach's latest reaction. [messageSeq] goes up every time it changes. */
     val message: String

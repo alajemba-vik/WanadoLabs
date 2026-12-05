@@ -97,7 +97,7 @@ object PcSim {
         facts[PcFacts.SCREEN] = screenFor(status, running)
         facts[PcFacts.FPS] = fps(status, gpu, display && hdmiTo != Case.MB_HDMI, ram)
         facts[PcFacts.RUNNING] = running
-        facts[PcFacts.BOARD_POWER] = if (standby) PcFacts.POWER_GOOD else "NONE"
+        facts[PcFacts.BOARD_POWER] = if (standby) PcFacts.GOOD else "NONE"
         facts[PcFacts.BOARD_LED] = status.debugLight?.name ?: ""
         facts[PcFacts.FRONT_PANEL] = fp
         facts[PcFacts.CPU_STATUS] =
@@ -112,7 +112,7 @@ object PcSim {
             when {
                 !cooler -> "NONE"
                 !paste || !fan -> "POOR"
-                else -> "GOOD"
+                else -> PcFacts.GOOD
             }
         facts[PcFacts.RAM_STATUS] = ram.status.name
         facts[PcFacts.RAM_SLOTS] = ram.slots.joinToString("+")
@@ -207,7 +207,7 @@ object PcSim {
                     card == null -> "NONE"
                     !powered -> "NO_POWER"
                     lanes < 16 -> "SLOW"
-                    else -> "GOOD"
+                    else -> PcFacts.GOOD
                 }
     }
 
@@ -250,7 +250,7 @@ object PcSim {
             load > 1.0 -> "OVERLOAD"
             load > 0.85 -> "TIGHT"
             load < 0.6 -> "OVERSIZED"
-            else -> "GOOD"
+            else -> PcFacts.GOOD
         }
 
     /** What the monitor shows. These are the PC's own messages, not app text. */

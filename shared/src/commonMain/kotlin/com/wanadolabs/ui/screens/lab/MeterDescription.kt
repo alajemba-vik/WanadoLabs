@@ -10,6 +10,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.scene.Part
+import com.wanadolabs.fields.electronics.ElectronicsFacts
+import com.wanadolabs.fields.electronics.MeterMode
+import com.wanadolabs.fields.electronics.MeterText
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
@@ -41,30 +44,20 @@ internal fun meterLine(
 ): MeterLine {
     val shown = value?.toString().orEmpty()
     return when (shown) {
-        "FUSE" -> MeterLine(Res.string.meter_fuse)
-        "PWR" -> MeterLine(Res.string.meter_power)
-        "OVER" -> MeterLine(Res.string.meter_overload)
+        MeterText.FUSE -> MeterLine(Res.string.meter_fuse)
+        MeterText.POWERED -> MeterLine(Res.string.meter_power)
+        MeterText.OVER -> MeterLine(Res.string.meter_overload)
         else ->
-            when (mode) {
-                "V" -> MeterLine(Res.string.meter_volts, shown)
-                "mA" -> MeterLine(Res.string.meter_milliamps, shown)
-                "CONT" ->
+            when (MeterMode.of(mode as? String)) {
+                MeterMode.VOLTS -> MeterLine(Res.string.meter_volts, shown)
+                MeterMode.MILLIAMPS -> MeterLine(Res.string.meter_milliamps, shown)
+                MeterMode.CONTINUITY ->
                     if (continuity) MeterLine(Res.string.meter_continuity, shown)
                     else MeterLine(Res.string.meter_no_continuity)
-                else -> MeterLine(Res.string.meter_off)
+                MeterMode.OFF -> MeterLine(Res.string.meter_off)
             }
     }
 }
-
-/**
- * The facts the multimeter publishes about itself: see [METER_MODE], [METER_TEXT], [METER_BEEP].
- */
-internal fun Part.meterFact(name: String) = "$id.$name"
-
-/** The dial's mode, the words on its display, and whether it beeps for continuity. */
-internal const val METER_MODE = "mode"
-internal const val METER_TEXT = "text"
-internal const val METER_BEEP = "beep"
 
 /**
  * The bench's description for screen readers while a multimeter is on it: what its display reads,
@@ -80,8 +73,8 @@ internal fun Modifier.meterAccess(
     if (meter == null) return this
     val line =
         meterLine(
-            facts[meter.meterFact(METER_MODE)],
-            facts[meter.meterFact(METER_TEXT)],
+            facts[ElectronicsFacts.meterMode(meter.id)],
+            facts[ElectronicsFacts.meterText(meter.id)],
             continuity,
         )
     val reading = stringResource(line.words, line.value)

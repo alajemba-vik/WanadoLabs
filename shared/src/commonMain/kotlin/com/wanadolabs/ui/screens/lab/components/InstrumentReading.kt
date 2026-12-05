@@ -1,8 +1,11 @@
 package com.wanadolabs.ui.screens.lab.components
 
 import com.wanadolabs.core.lab.Instrument
-import com.wanadolabs.ui.screens.lab.CIRCUIT_STATUS
-import com.wanadolabs.ui.screens.lab.SHORT
+import com.wanadolabs.fields.electronics.ElectronicsFacts
+import com.wanadolabs.fields.electronics.MeterMode
+import com.wanadolabs.fields.electronics.Pin
+import com.wanadolabs.fields.hardware.PcFacts
+import com.wanadolabs.fields.hardware.PcStatus
 import com.wanadolabs.utils.fixed
 import kotlin.math.sqrt
 import org.jetbrains.compose.resources.StringResource
@@ -93,11 +96,11 @@ internal fun Instrument.title(): InstrumentTitle {
     )
 }
 
-/** The three channels of an RGB LED's reading. */
-internal enum class Channel(val key: String, val label: StringResource) {
-    Red("red", Res.string.readout_channel_red),
-    Green("green", Res.string.readout_channel_green),
-    Blue("blue", Res.string.readout_channel_blue),
+/** The three channels of an RGB LED's reading, each named by its anode [pin]. */
+internal enum class Channel(val pin: String, val label: StringResource) {
+    Red(Pin.RED, Res.string.readout_channel_red),
+    Green(Pin.GREEN, Res.string.readout_channel_green),
+    Blue(Pin.BLUE, Res.string.readout_channel_blue),
 }
 
 /** The value the instrument watches, from the lab's facts. */
@@ -106,11 +109,14 @@ internal fun Instrument.current(facts: Map<String, Any>): Double =
 
 /** The current through one channel of an RGB LED, in mA. */
 internal fun Instrument.channel(facts: Map<String, Any>, channel: Channel): Double =
-    (facts["$fact.${channel.key}.$MA"] as? Number)?.toDouble() ?: 0.0
+    (facts[ElectronicsFacts.milliamps(ElectronicsFacts.channel(fact, channel.pin))] as? Number)
+        ?.toDouble() ?: 0.0
 
 /** True when the reading should show where the current sits among the safe bands. */
 internal fun Instrument.showsCurrentRange(facts: Map<String, Any>): Boolean =
-    type != InstrumentType.PC_MONITOR && fact != SUPPLY_FACT && facts[CIRCUIT_STATUS] != SHORT
+    type != InstrumentType.PC_MONITOR &&
+        fact != ElectronicsFacts.BATTERY_MA &&
+        !ElectronicsFacts.shorted(facts)
 
 /** What the strip reads for [instrument] given the lab's [facts]. */
 internal fun reading(
@@ -138,16 +144,16 @@ private fun pcReading(
             instrument.fact.endsWith(LOAD) -> fixed(value * 100, 0) to "%"
             else -> fixed(value, 0) to ""
         }
-    val status = facts[PC_STATUS]
-    val screen = (facts[PC_SCREEN] as? String).orEmpty()
+    val status = facts[PcFacts.STATUS]
+    val screen = (facts[PcFacts.SCREEN] as? String).orEmpty()
     val signal =
         when {
-            status == PC_BOOTS || completed -> Signal.Ready
-            status == PC_OFF || screen.isEmpty() -> Signal.Idle
+            status == PcStatus.BOOTS.name || completed -> Signal.Ready
+            status == PcStatus.OFF.name || screen.isEmpty() -> Signal.Idle
             else -> Signal.Warning
         }
     val temperature = instrument.fact.endsWith(TEMP)
-    val running = facts[PC_RUNNING]
+    val running = facts[PcFacts.RUNNING]
     return when {
         temperature && running != true && value >= SHUTDOWN_C ->
             Readout(number, unit, Res.string.readout_thermal_shutdown, signal)
@@ -160,11 +166,11 @@ private fun pcReading(
 
 private fun currentReading(instrument: Instrument, facts: Map<String, Any>): Readout {
     val current = instrument.current(facts)
-    val short = facts[CIRCUIT_STATUS] == SHORT
+    val short = ElectronicsFacts.shorted(facts)
     val (status, signal) =
         when {
             short -> Res.string.readout_short to Signal.Warning
-            instrument.fact == SUPPLY_FACT && current > TRACE_MA ->
+            instrument.fact == ElectronicsFacts.BATTERY_MA && current > TRACE_MA ->
                 Res.string.readout_total_supply to Signal.Reading
             current > OVERLOAD_MA -> Res.string.readout_overload to Signal.Warning
             current > HIGH_MA -> Res.string.readout_high to Signal.Warning
@@ -252,8 +258,8 @@ internal fun dialFor(instrument: Instrument): DialScale? =
         else -> null
     }
 
-/** The unit of every current reading. */
-internal const val MA = "mA"
+/** The unit of every current reading, as the multimeter's dial writes it. */
+internal val MA = MeterMode.MILLIAMPS.label
 private const val SIMULATED = "Simulated"
 private const val ESTIMATED = "Estimated"
 private const val TEMP = "temp"
@@ -261,9 +267,3 @@ private const val FPS = "fps"
 private const val LOAD = "load"
 /** A PC shuts itself down at this temperature. */
 private const val SHUTDOWN_C = 95
-private const val SUPPLY_FACT = "battery.mA"
-private const val PC_STATUS = "pc.status"
-private const val PC_SCREEN = "pc.screen"
-private const val PC_RUNNING = "pc.running"
-private const val PC_BOOTS = "BOOTS"
-private const val PC_OFF = "OFF"

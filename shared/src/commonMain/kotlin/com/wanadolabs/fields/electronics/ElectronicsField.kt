@@ -4,6 +4,7 @@ import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.ActionKind.*
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartType
+import com.wanadolabs.core.field.StatusScale
 import com.wanadolabs.core.field.buildPart
 import com.wanadolabs.core.json.boolean
 import com.wanadolabs.core.scene.Part
@@ -30,6 +31,25 @@ object ElectronicsField : Field {
 
     override val id = ID
     override val simulator: Simulator = CircuitSolver()
+
+    /** A short is the worst news, then a burning or reversed LED; a dim LED is the mildest. */
+    override val statusScale =
+        StatusScale(
+            bySeverity =
+                listOf(
+                        CircuitStatus.SHORT,
+                        LedStatus.BURNING,
+                        LedStatus.REVERSED,
+                        LedStatus.OVER,
+                        LedStatus.GOOD,
+                        LedStatus.DIM,
+                        LedStatus.FAINT,
+                    )
+                    .map { it.name },
+            mistakes =
+                setOf(CircuitStatus.SHORT.name, LedStatus.BURNING.name, LedStatus.REVERSED.name),
+            good = setOf(LedStatus.GOOD.name),
+        )
 
     /** How long an LED survives above its maximum current before it burns out. */
     val BURN_TIME = 550.milliseconds
@@ -68,6 +88,7 @@ object ElectronicsField : Field {
                     true,
                     setOf(PROBE, TURN, SELECT),
                     sharesSockets = true,
+                    instrument = true,
                 ),
             )
             .associateBy { it.id }
@@ -249,6 +270,15 @@ object ElectronicsField : Field {
         part.num[burnMs] = 0.0
         return ElectronicsFacts.burned(factKey)
     }
+
+    /** The snap connector's cap also goes on the battery, which is not a breadboard hole. */
+    override fun extraSockets(part: Part, pin: String): List<String> =
+        if (part.type == Type.CONNECTOR && pin == Pin.CAP) listOf(Breadboard.BATTERY)
+        else emptyList()
+
+    /** A potentiometer's wiper. */
+    override fun dialPosition(part: Part): Double =
+        part.num[PartKey.POSITION] ?: DEFAULT_POT_POSITION
 
     override fun joined(scene: Scene, a: String, b: String): Boolean {
         val nets = Nets.build(scene)

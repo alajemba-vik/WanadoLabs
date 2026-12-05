@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.screens.lab
 
+import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.lab.LabRunner
 
 /**
@@ -35,7 +36,7 @@ internal class TidyCheck(private val runner: LabRunner) {
     private fun partsOut(): Int =
         runner.scene.parts.count { part ->
             !part.fixed &&
-                part.type != METER_TYPE &&
+                !runner.field.isInstrument(part) &&
                 ((runner.startedInTray(part.id) && !part.inTray) || part.loose())
         }
 }

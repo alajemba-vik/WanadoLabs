@@ -14,9 +14,9 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import com.wanadolabs.core.field.ActionKind
+import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.ui.screens.lab.LabSession
-import com.wanadolabs.ui.screens.lab.METER_TYPE
 import com.wanadolabs.ui.screens.lab.Panel
 import kotlin.math.exp
 
@@ -316,7 +316,7 @@ private fun DragState.tapAt(
     // hole.
     val probeTarget =
         armed is Grab.Pin &&
-            armed.part.type == METER_TYPE &&
+            vm.field.isInstrument(armed.part) &&
             grabbed is Grab.Pin &&
             grabbed.part !== armed.part
     val socket =
@@ -366,7 +366,7 @@ private fun DragState.drop(
             }
         is Grab.Pin ->
             when {
-                overRack && !grabbed.fromTray && grabbed.part.type != METER_TYPE ->
+                overRack && !grabbed.fromTray && !vm.field.isInstrument(grabbed.part) ->
                     if (!putAway(vm, grabbed.part, tray, this)) lifted?.putBack(vm)
                 overRack || tray.contains(pos, count) -> lifted?.putBack(vm)
                 near != null -> commit(vm, grabbed, near, haptics)

@@ -3,12 +3,12 @@ package com.wanadolabs.ui.bench
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.wanadolabs.core.field.ActionKind
+import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.ui.screens.lab.LabSession
-import com.wanadolabs.ui.screens.lab.METER_TYPE
 import kotlin.math.max
 
 // How touches become lab actions: what a touch landed on, carrying a part, putting it down,
@@ -16,10 +16,6 @@ import kotlin.math.max
 
 /** What the lab selects when the board itself is tapped. */
 internal const val BOARD_SELECTION = "breadboard"
-
-/** The battery clip's connector, and the battery terminals it lands on (both studs at once). */
-internal const val BATTERY_CLIP_PIN = "cap"
-internal const val BATTERY_SOCKET = "BAT"
 
 /** How near a touch must be to a lead end, or a tap to a hole while testing holes. */
 private const val PIN_REACH = 26f
@@ -129,9 +125,9 @@ internal fun putAway(vm: LabSession, part: Part, tray: Tray, drag: DragState): B
         vm.toTray(part.id)
         return true
     }
-    val kind = drawerName(part.type)
+    val kind = vm.renderer.drawerName(part.type)
     vm.notice(
-        "That drawer is for ${drawerName(target.type)}. Put $kind back with the $kind.",
+        "That drawer is for ${vm.renderer.drawerName(target.type)}. Put $kind back with the $kind.",
         FeedbackKind.BAD,
     )
     return false
@@ -204,15 +200,15 @@ internal fun nearestFit(vm: LabSession, part: Part, at: Offset, reach: Float): S
     nearestSocket(vm, at, reach) { vm.runner.fit(part.id, it) != null }
 
 /**
- * The nearest socket within [reach] that a lead end may go into; a battery clip also fits the
- * battery.
+ * The nearest socket within [reach] that a lead end may go into, including any the field offers
+ * that lead beyond its holes (a battery clip also fits the battery).
  */
 internal fun nearestLeadSocket(vm: LabSession, lead: Grab.Pin, at: Offset, reach: Float): String? =
     nearestSocket(
         vm,
         at,
         reach,
-        extra = if (lead.pin == BATTERY_CLIP_PIN) listOf(BATTERY_SOCKET) else emptyList(),
+        extra = vm.field.extraSockets(lead.part, lead.pin),
     ) {
         vm.runner.canSetPin(lead.part.id, lead.pin, it)
     }
@@ -271,7 +267,7 @@ internal fun hit(vm: LabSession, views: List<PartView>, at: Offset, dp: Float): 
             // centimetres back from the tip. Once it touches the circuit it gets the usual reach,
             // so it can't steal touches meant for the parts around it.
             val pinReach =
-                if (view.part.type == METER_TYPE && view.part.pins[name] == null)
+                if (vm.field.isInstrument(view.part) && view.part.pins[name] == null)
                     max(reach, PROBE_HANDLE_MM * vm.camera.scale)
                 else reach
             val distance = (pos - at).getDistance()
@@ -297,7 +293,7 @@ internal fun hit(vm: LabSession, views: List<PartView>, at: Offset, dp: Float): 
                 view.bounds.bottom + padY,
             )
         if (view.bounds.isEmpty || !box.contains(at)) continue
-        if (view.part.fixed || view.part.type == METER_TYPE) return Grab.Fixed(view.part)
+        if (view.part.fixed || vm.field.isInstrument(view.part)) return Grab.Fixed(view.part)
         if (view.inTray) {
             return if (type.freePins) Grab.Pin(view.part, type.pins.first(), true)
             else Grab.Whole(view.part, type.pins.first(), Offset.Zero, true)
@@ -309,7 +305,8 @@ internal fun hit(vm: LabSession, views: List<PartView>, at: Offset, dp: Float): 
             if ((near.value - at).getDistance() > LEAD_BODY_REACH * dp) continue
             return Grab.Pin(view.part, near.key, false)
         }
-        if (ActionKind.TURN in type.actions) return Grab.Turn(view.part, view.part.num["p"] ?: 0.5)
+        if (ActionKind.TURN in type.actions)
+            return Grab.Turn(view.part, vm.field.dialPosition(view.part))
         if (ActionKind.PRESS in type.actions) return Grab.Press(view.part)
         val first = type.pins.first()
         return Grab.Whole(view.part, first, (view.pins[first] ?: at) - at, false)

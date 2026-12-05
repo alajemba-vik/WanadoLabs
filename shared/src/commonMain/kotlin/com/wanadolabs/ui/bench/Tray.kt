@@ -40,6 +40,14 @@ enum class TrayDock {
 internal fun trayDockFor(width: Dp, height: Dp): TrayDock =
     if (trayOnSide(width, height)) TrayDock.End else TrayDock.Bottom
 
+/** How a field's parts organiser looks. */
+enum class RackStyle {
+    /** A dark moulded case of small drawers, lit from above, for components. */
+    Case,
+    /** A flat grey staging mat with roomy printed places, for big parts such as PC hardware. */
+    Mat,
+}
+
 /**
  * The parts organiser's geometry, and the one source of truth for it: where it is drawn, which
  * drawer a point is over, where each part rests, how far it scrolls and where a part goes back to
@@ -57,19 +65,42 @@ internal class Tray(
     val dp: Float,
     val lead: Float = 0f,
     val inset: Float = 0f,
-    val hardware: Boolean = false,
+    val style: RackStyle = RackStyle.Case,
     val at: Offset? = null,
 ) {
+    /** For callers that still say whether the organiser holds PC hardware. */
+    @Deprecated(
+        "Pass the renderer's rackStyle",
+        ReplaceWith("Tray(size, dock, thickness, dp, lead, inset, style, at)"),
+    )
+    constructor(
+        size: Size,
+        dock: TrayDock,
+        thickness: Float,
+        dp: Float,
+        lead: Float = 0f,
+        inset: Float = 0f,
+        hardware: Boolean,
+        at: Offset? = null,
+    ) : this(
+        size,
+        dock,
+        thickness,
+        dp,
+        lead,
+        inset,
+        if (hardware) RackStyle.Mat else RackStyle.Case,
+        at,
+    )
+
     val side
         get() = dock != TrayDock.Bottom
 
-    /** One drawer's length along the organiser; hardware parts are bigger and get more room. */
+    /** One drawer's length along the organiser; a mat's parts are bigger and get more room. */
     val slot =
-        when {
-            hardware && side -> 88
-            hardware -> 132
-            side -> 74
-            else -> 94
+        when (style) {
+            RackStyle.Mat -> if (side) 88 else 132
+            RackStyle.Case -> if (side) 74 else 94
         } * dp
 
     /** The most room the organiser can have along its length. */

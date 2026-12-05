@@ -18,9 +18,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
+import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.ui.screens.lab.LabSession
-import com.wanadolabs.ui.screens.lab.METER_TYPE
 import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
 import kotlin.math.min
@@ -36,7 +36,7 @@ internal fun hasPartsStorage(vm: LabSession): Boolean = homes(vm).isNotEmpty()
 internal fun homes(vm: LabSession): List<Part> {
     val parts =
         vm.runner.scene.parts.filter {
-            !it.fixed && it.type != METER_TYPE && (it.inTray || vm.runner.startedInTray(it.id))
+            !it.fixed && !vm.field.isInstrument(it) && (it.inTray || vm.runner.startedInTray(it.id))
         }
     // Kinds the lab started with keep their place; a kind put away later gets new drawers at the
     // end, so nothing already in the cabinet moves.
@@ -46,32 +46,13 @@ internal fun homes(vm: LabSession): List<Part> {
     return parts.sortedBy { rank.getValue(it.type) }
 }
 
-/** What a drawer of [type] holds, as it would be written on its label. */
-internal fun drawerName(type: String): String =
-    when (type) {
-        "resistor" -> "resistors"
-        "led" -> "LEDs"
-        "rgb" -> "RGB LEDs"
-        "jumper" -> "jumper wires"
-        "connector" -> "battery snaps"
-        "switch" -> "switches"
-        "button" -> "push buttons"
-        "pot" -> "potentiometers"
-        "cpu" -> "processors"
-        "ram" -> "memory sticks"
-        "gpu" -> "graphics cards"
-        "cable" -> "cables"
-        "fan" -> "fans"
-        "paste" -> "thermal paste"
-        "cooler" -> "coolers"
-        "ssd" -> "drives"
-        "psu" -> "power supplies"
-        else -> type + "s"
-    }
-
-/** The organiser's colours: a dark moulded case for electronics, a grey mat for hardware. */
-private class RackColors(hardware: Boolean) {
-    val body = if (hardware) Color(0xFF686272) else Color(0xFF393342)
+/** The organiser's colours: a dark moulded case, or a lighter grey mat. */
+private class RackColors(style: RackStyle) {
+    val body =
+        when (style) {
+            RackStyle.Case -> Color(0xFF393342)
+            RackStyle.Mat -> Color(0xFF686272)
+        }
     val well = Color(0xFF6D627A)
     val rim = Color(0xFFACA0B6)
     val text = Color(0xFFF5EDF9)
@@ -93,7 +74,7 @@ internal fun DrawScope.drawPartsRack(
     val count = homes.size
     val carried =
         drag.grab.partForPlacement()?.takeIf {
-            drag.moved && !drag.trayScrolling && !it.inTray && it.type != METER_TYPE
+            drag.moved && !drag.trayScrolling && !it.inTray && !vm.field.isInstrument(it)
         }
     if (count == 0 && carried == null) return
     val rack = tray.rackBounds(count)
@@ -106,10 +87,10 @@ internal fun DrawScope.drawPartsRack(
             (target == null ||
                 target.type == carried.type ||
                 homes.none { it.type == carried.type })
-    val colors = RackColors(tray.hardware)
+    val colors = RackColors(tray.style)
     drawRackCase(
         rack,
-        tray.hardware,
+        tray.style,
         colors,
         edge = if (!returning) null else if (fits) Ink.mint else Ink.bad,
         dp,
@@ -126,7 +107,7 @@ internal fun DrawScope.drawPartsRack(
                     lit -> Ink.mint
                     else -> colors.rim.copy(alpha = .45f)
                 }
-            if (tray.hardware)
+            if (tray.style == RackStyle.Mat)
                 drawStagingArea(pocket, index, tray.side, edge, lit, empty, colors, dp)
             else drawWell(pocket, edge, colors, dp)
             if (!vm.lab.hideValues || vm.namesOn)
@@ -141,19 +122,21 @@ internal fun DrawScope.drawPartsRack(
 }
 
 /**
- * The case, lit from above on electronics; its rim turns mint or red while a part is held over it.
+ * The organiser's body: a moulded case is lit from above, a mat has a dashed edge. Its rim turns
+ * mint or red while a part is held over it.
  */
 private fun DrawScope.drawRackCase(
     rack: Rect,
-    hardware: Boolean,
+    style: RackStyle,
     colors: RackColors,
     edge: Color?,
     dp: Float,
 ) {
     val corner = CornerRadius(8 * dp)
-    if (!hardware) softShadow(rack.topLeft, rack.size, 8 * dp, 3f, dp)
+    val moulded = style == RackStyle.Case
+    if (moulded) softShadow(rack.topLeft, rack.size, 8 * dp, 3f, dp)
     drawRoundRect(colors.body, rack.topLeft, rack.size, corner)
-    if (!hardware)
+    if (moulded)
         drawRoundRect(
             Brush.verticalGradient(
                 listOf(
@@ -177,7 +160,7 @@ private fun DrawScope.drawRackCase(
             Stroke(
                 dp,
                 pathEffect =
-                    if (hardware && edge == null)
+                    if (!moulded && edge == null)
                         PathEffect.dashPathEffect(floatArrayOf(5 * dp, 4 * dp))
                     else null,
             ),
@@ -251,11 +234,7 @@ private fun DrawScope.drawDrawerLabel(
     ctx: RenderCtx,
 ) {
     val dp = ctx.density
-    // Every drawer of resistors says "Resistor", so the label keeps only the value.
-    val name =
-        vm.renderer.tagName(home, vm.lab.hideValues).removePrefix("Resistor ").ifEmpty {
-            "Resistor"
-        }
+    val name = vm.renderer.drawerLabel(home, vm.lab.hideValues)
     val label =
         ctx.measurer.measure(
             name,

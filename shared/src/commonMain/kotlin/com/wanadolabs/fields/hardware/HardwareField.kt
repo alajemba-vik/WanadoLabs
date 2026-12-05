@@ -4,6 +4,7 @@ import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.ActionKind.*
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartType
+import com.wanadolabs.core.field.StatusScale
 import com.wanadolabs.core.field.buildPart
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
@@ -24,6 +25,9 @@ object HardwareField : Field {
 
     override val id = ID
     override val simulator: Simulator = Simulator { scene -> PcSim.solve(scene) }
+
+    /** A part reported working is good news; the build's other statuses are steps, not mistakes. */
+    override val statusScale = StatusScale(listOf(PcFacts.GOOD), emptySet(), setOf(PcFacts.GOOD))
 
     override val partTypes: Map<String, PartType> =
         listOf(
@@ -135,7 +139,7 @@ object HardwareField : Field {
         if (lastTemp != null)
             scene.parts.firstOrNull { it.type == Type.CPU }?.num?.set(PcKey.LAST_TEMP, lastTemp)
 
-        val standby = result.facts[PcFacts.BOARD_POWER] == PcFacts.POWER_GOOD
+        val standby = result.facts[PcFacts.BOARD_POWER] == PcFacts.GOOD
         val frontPanel = result.facts[PcFacts.FRONT_PANEL] == true
         val shutdown = status == PcStatus.SHUTDOWN.name || status == PcStatus.OVERHEAT.name
         if (!standby || !frontPanel || shutdown) {

@@ -90,10 +90,11 @@ internal fun DrawScope.drawSocketGuidance(
     // and the mat, while red remains reserved for an actual electrical mistake or burnout.
     val color = Ink.pop
     val halo = Ink.pop.copy(alpha = if (ready) .28f else .15f + .16f * pulse)
-    if (target == BATTERY_SOCKET) {
-        // The battery clip lands on both studs at once, so its target outlines the pair rather than
+    val studs = vm.renderer.studsHalfSpan(target)
+    if (studs != null) {
+        // A battery clip lands on both studs at once, so its target outlines the pair rather than
         // drawing a ring between them that reads as a third terminal.
-        val half = 6.35f * camera.scale + radius
+        val half = studs * camera.scale + radius
         val box = Rect(at.x - half, at.y - radius, at.x + half, at.y + radius)
         drawRoundRect(
             halo,

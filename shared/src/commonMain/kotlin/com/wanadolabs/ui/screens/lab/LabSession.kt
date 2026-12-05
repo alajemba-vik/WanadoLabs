@@ -16,6 +16,7 @@ import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.PartText
 import com.wanadolabs.data.repository.ProgressRepository
+import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
 import org.jetbrains.compose.resources.StringResource
@@ -159,7 +160,7 @@ class LabSession(
     }
 
     private fun refresh() {
-        if (runner.facts[CIRCUIT_STATUS] == SHORT && ui.facts[CIRCUIT_STATUS] != SHORT)
+        if (ElectronicsFacts.shorted(runner.facts) && !ElectronicsFacts.shorted(ui.facts))
             warningFeedback++
         // Every event but the lab's completion is something breaking (a burned LED, a blown fuse).
         for (event in runner.pendingEvents) {

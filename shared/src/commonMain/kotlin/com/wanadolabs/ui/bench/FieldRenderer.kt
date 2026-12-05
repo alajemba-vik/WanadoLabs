@@ -87,8 +87,24 @@ interface FieldRenderer {
     /** Whether [at] is on a fixed part's dial or switch, which a tap then clicks. */
     fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false
 
-    /** The part's name on its tag and drawer, without its value when [hideValues]. */
+    /** The part's name on its tag, without its value when [hideValues]. */
     fun tagName(part: Part, hideValues: Boolean): String
+
+    /** The label on the drawer that holds [part]. Its tag name unless the field says otherwise. */
+    fun drawerLabel(part: Part, hideValues: Boolean): String = tagName(part, hideValues)
+
+    /** What a drawer of parts of [type] holds, as the learner would say it ("resistors"). */
+    fun drawerName(type: String): String
+
+    /** How the field's parts organiser looks and how much room its drawers give. */
+    val rackStyle: RackStyle
+        get() = RackStyle.Case
+
+    /**
+     * Half the distance between the two studs of a socket a connector lands on at once (a battery's
+     * terminals), in millimetres, so its placement target outlines both. Null for an ordinary hole.
+     */
+    fun studsHalfSpan(socket: String): Float? = null
 
     /**
      * A region the camera must keep on screen whenever it frames a step, such as an instrument's

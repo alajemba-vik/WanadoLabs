@@ -100,10 +100,3 @@ data class CoachPrompt(
     val pose: MascotPose,
     val action: StringResource,
 )
-
-/** The part type of the multimeter on the bench. */
-internal const val METER_TYPE = "meter"
-
-/** The fact that says how the circuit is doing, and its value while the circuit is shorted. */
-internal const val CIRCUIT_STATUS = "circuit.status"
-internal const val SHORT = "SHORT"

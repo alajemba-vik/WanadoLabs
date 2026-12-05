@@ -14,6 +14,7 @@ import com.wanadolabs.fields.hardware.PcPart
 import com.wanadolabs.fields.hardware.PcPin
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
+import com.wanadolabs.ui.bench.RackStyle
 import com.wanadolabs.ui.bench.RenderCtx
 import kotlin.math.max
 
@@ -149,6 +150,22 @@ object HardwareRenderer : FieldRenderer {
 
     override fun tagName(part: Part, hideValues: Boolean): String =
         HardwareField.label(part).replaceFirstChar { it.uppercase() }
+
+    /** PC parts are big, so they wait on a staging mat rather than in drawers. */
+    override val rackStyle = RackStyle.Mat
+
+    override fun drawerName(type: String): String =
+        when (type) {
+            PcPart.CPU -> "processors"
+            PcPart.RAM -> "memory sticks"
+            PcPart.GPU -> "graphics cards"
+            PcPart.CABLE -> "cables"
+            PcPart.PASTE -> "thermal paste"
+            PcPart.COOLER -> "coolers"
+            PcPart.SSD -> "drives"
+            PcPart.PSU -> "power supplies"
+            else -> type + "s"
+        }
 
     /** The invisible guide pins that size a one-piece part in the tray. */
     private const val GUIDE_LEFT = "_l"

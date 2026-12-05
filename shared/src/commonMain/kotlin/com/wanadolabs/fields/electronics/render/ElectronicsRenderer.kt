@@ -38,6 +38,9 @@ import kotlinx.serialization.json.JsonElement
 object ElectronicsRenderer : FieldRenderer {
     override val workspaceBounds = RectMm(0.0, 0.0, Breadboard.WIDTH, Breadboard.HEIGHT)
 
+    /** Half the distance between the battery's terminals, in millimetres. */
+    private const val BATTERY_STUDS_HALF_SPAN = 6.35f
+
     /** With the multimeter out, every step's framing keeps its display (and dial) in view. */
     override fun keepInView(scene: Scene): RectMm? =
         if (scene.parts.any { it.type == Type.METER && !it.inTray })
@@ -291,6 +294,28 @@ object ElectronicsRenderer : FieldRenderer {
             Type.JUMPER -> "Jumper"
             else -> ElectronicsField.label(part).replaceFirstChar { it.uppercase() }
         }
+
+    /** Every drawer of resistors would say "Resistor", so a resistor's drawer shows its value. */
+    override fun drawerLabel(part: Part, hideValues: Boolean): String =
+        if (part.type == Type.RESISTOR && !hideValues) ohmsLabel(part.num[PartKey.OHMS] ?: 0.0)
+        else tagName(part, hideValues)
+
+    override fun drawerName(type: String): String =
+        when (type) {
+            Type.RESISTOR -> "resistors"
+            Type.LED -> "LEDs"
+            Type.RGB -> "RGB LEDs"
+            Type.JUMPER -> "jumper wires"
+            Type.CONNECTOR -> "battery snaps"
+            Type.SWITCH -> "switches"
+            Type.BUTTON -> "push buttons"
+            Type.POT -> "potentiometers"
+            else -> type + "s"
+        }
+
+    /** The battery's two terminals, 12.7 mm apart, take the snap connector together. */
+    override fun studsHalfSpan(socket: String): Float? =
+        if (socket == Breadboard.BATTERY) BATTERY_STUDS_HALF_SPAN else null
 
     /** Events are named "<part id>.<what happened>"; they show over the part's pins. */
     override fun eventPos(event: String, scene: Scene): PointMm? {
