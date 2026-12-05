@@ -205,13 +205,15 @@ internal fun tap(vm: LabSession, grab: Grab?, at: Offset, t: Tray, dp: Float): B
         vm.act(grab.part.id, ActionKind.TOGGLE)
         return true
     }
+    // While testing holes, a tap tests the hole under it, even where a wire's end overlaps that hole.
+    val probed = if (step?.kind == "probe" && !vm.runner.completed && !t.contains(at, homes(vm).size))
+        nearestSocket(vm, at, 18 * dp) { true } else null
     when {
+        probed != null && grab !is Grab.Fixed && grab !is Grab.Press -> vm.tapSocket(probed)
         grab is Grab.Whole && ActionKind.TOGGLE in (vm.field.partTypes[grab.part.type]?.actions ?: emptySet()) && !grab.fromTray -> vm.act(grab.part.id, ActionKind.TOGGLE)
         grab is Grab.Whole && grab.fromTray && ActionKind.FLIP in (vm.field.partTypes[grab.part.type]?.actions ?: emptySet()) -> vm.act(grab.part.id, ActionKind.FLIP)
         part != null -> vm.select(part.id)
         grab is Grab.Press -> {}
-        step?.kind == "probe" && !t.contains(at, homes(vm).size) ->
-            nearestSocket(vm, at, 18 * dp) { true }?.let { vm.tapSocket(it) }
         else -> {
             val b = vm.renderer.workspaceBounds
             val board = Rect(vm.camera.toPx(b.x, b.y), Size(b.w.toFloat() * vm.camera.scale, b.h.toFloat() * vm.camera.scale))
