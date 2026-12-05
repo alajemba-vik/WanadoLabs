@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
+import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import kotlinx.coroutines.launch
@@ -57,7 +58,12 @@ object WorkshopIndication : IndicationNodeFactory {
                             hovered -> HOVERED
                             else -> 0f
                         }
-                    launch { wash.animateTo(target, tween(if (target > wash.value) 90 else 220)) }
+                    launch {
+                        wash.animateTo(
+                            target,
+                            tween(if (target > wash.value) FADE_IN_MILLIS else FADE_OUT_MILLIS),
+                        )
+                    }
                     invalidateDraw()
                 }
             }
@@ -69,11 +75,13 @@ object WorkshopIndication : IndicationNodeFactory {
             if (wash.value > 0f)
                 drawRoundRect(Ink.brand.copy(alpha = wash.value), cornerRadius = radius)
             if (focused)
-                drawRoundRect(Ink.brand, cornerRadius = radius, style = Stroke(2f * density))
+                drawRoundRect(Ink.brand, cornerRadius = radius, style = Stroke(Border.focus.toPx()))
             if (wash.isRunning) invalidateDraw()
         }
     }
 
     private const val PRESSED = .12f
     private const val HOVERED = .05f
+    private const val FADE_IN_MILLIS = 90
+    private const val FADE_OUT_MILLIS = 220
 }

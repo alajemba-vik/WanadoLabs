@@ -79,7 +79,11 @@ fun GlyphIcon(
  * Draws [glyph] in [color]. Its holes are painted [hole] when the background is known (a filled
  * button), or cleared to transparent when [hole] is null (the layer must then be offscreen).
  */
-internal fun DrawScope.drawGlyph(glyph: Glyph, color: Color, hole: Color?) {
+internal fun DrawScope.drawGlyph(
+    glyph: Glyph,
+    color: Color,
+    hole: Color?,
+) {
     GlyphPen(this, color, hole, size.minDimension, weightOf(glyph)).draw(glyph)
 }
 

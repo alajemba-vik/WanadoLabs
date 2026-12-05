@@ -40,7 +40,11 @@ internal class GlyphPen(
     ) = scope.drawLine(color, at(x0, y0), at(x1, y1), side * width, cap)
 
     /** A stroked line through the points, given as x, y pairs. [round] also rounds the corners. */
-    fun polyline(vararg xy: Float, closed: Boolean = false, round: Boolean = false) =
+    fun polyline(
+        vararg xy: Float,
+        closed: Boolean = false,
+        round: Boolean = false,
+    ) =
         scope.drawPath(
             path(xy, closed),
             color,
@@ -54,10 +58,17 @@ internal class GlyphPen(
 
     fun fill(path: Path) = scope.drawPath(path, color)
 
-    fun dot(radius: Float, x: Float, y: Float) = scope.drawCircle(color, side * radius, at(x, y))
+    fun dot(
+        radius: Float,
+        x: Float,
+        y: Float,
+    ) = scope.drawCircle(color, side * radius, at(x, y))
 
-    fun ring(radius: Float, x: Float, y: Float) =
-        scope.drawCircle(color, side * radius, at(x, y), style = stroke)
+    fun ring(
+        radius: Float,
+        x: Float,
+        y: Float,
+    ) = scope.drawCircle(color, side * radius, at(x, y), style = stroke)
 
     /** A rounded outline, like a phone's body. */
     fun frame(

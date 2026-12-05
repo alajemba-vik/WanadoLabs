@@ -46,7 +46,6 @@ object Ink {
     val ink = Color(0xFF30254B)
     val ink2 = Color(0xFF514561)
     val night = ink // physical lab chrome remains purposefully dark
-    val nightRaised = Color(0xFF494060)
     val nightLine = Color(0xFF7C728C)
     // Drag handles and resize grips: findable, but quieter than any action.
     val handle = Color(0xFF9589A6)
@@ -57,7 +56,6 @@ object Ink {
     val muted = Color(0xFF62596F)
     val line = Color(0xFFE1DCE6)
     val paper = Color(0xFFFAF8F4)
-    val good = Color(0xFF5B9B7B)
     val goodLight = Color(0xFFDAEEE4)
     val bad = Color(0xFFC65D68)
     val badLight = Color(0xFFF9CCD1)

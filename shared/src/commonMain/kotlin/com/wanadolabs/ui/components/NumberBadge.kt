@@ -18,7 +18,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 
 /** The usual size of a [NumberBadge]: a step of a guide. */
-val NUMBER_BADGE = 26.dp
+private val NUMBER_BADGE = 26.dp
 
 /**
  * A number on a small tinted badge: a step of a guide, a chapter, the lab after this one. Round by

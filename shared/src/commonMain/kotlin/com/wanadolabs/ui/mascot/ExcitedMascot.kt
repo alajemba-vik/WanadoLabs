@@ -120,7 +120,11 @@ private fun DrawScope.drawHelloSparks(cycle: Float) {
 
 /** The first page: one hello-hop with a cheerful face, a landing squash, then quiet breathing. */
 @Composable
-private fun HelloHop(cycleState: State<Float>, greetingState: State<Float>, size: Dp) {
+private fun HelloHop(
+    cycleState: State<Float>,
+    greetingState: State<Float>,
+    size: Dp,
+) {
     val face = if (cycleState.value in 0.10f..0.36f) PuffPose.Cheer else PuffPose.Calm
     Box(
         Modifier.size(size).graphicsLayer {
@@ -150,7 +154,11 @@ private fun HelloHop(cycleState: State<Float>, greetingState: State<Float>, size
  * for reading; the face stays thoughtful rather than treating instruction as a celebration.
  */
 @Composable
-private fun AttentiveLean(cycleState: State<Float>, greetingState: State<Float>, size: Dp) {
+private fun AttentiveLean(
+    cycleState: State<Float>,
+    greetingState: State<Float>,
+    size: Dp,
+) {
     val face = if (cycleState.value in 0.28f..0.42f) PuffPose.Cheer else PuffPose.Calm
     Box(
         Modifier.size(size).graphicsLayer {
@@ -173,7 +181,11 @@ private fun AttentiveLean(cycleState: State<Float>, greetingState: State<Float>,
 }
 
 /** A half sine from [from] to [to] in the cycle: 0, up to 1, back to 0. Zero outside it. */
-private fun arc(cycle: Float, from: Float, to: Float): Float {
+private fun arc(
+    cycle: Float,
+    from: Float,
+    to: Float,
+): Float {
     val progress = (cycle - from) / (to - from)
     return if (progress in 0f..1f) sin((progress * PI).toFloat()) else 0f
 }

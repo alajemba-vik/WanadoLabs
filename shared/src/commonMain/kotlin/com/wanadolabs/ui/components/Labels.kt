@@ -22,7 +22,11 @@ import com.wanadolabs.ui.theme.Type
  * is never the only label of anything.
  */
 @Composable
-fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Ink.muted) {
+fun Eyebrow(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Ink.muted,
+) {
     Txt(text.uppercase(), Type.label, color, modifier)
 }
 

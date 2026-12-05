@@ -23,14 +23,18 @@ import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.sidebar_app_name
 
+/**
+ * The app icon's mark: two plum rails meeting at an amber spark, on an ink tile. Drawn in the
+ * icon's own 120-unit grid and scaled to fit.
+ */
 @Composable
 fun BrandMark(modifier: Modifier = Modifier) {
     Canvas(modifier.size(BRAND_MARK)) {
-        val factor = size.minDimension / 120f
+        val factor = size.minDimension / MARK_GRID
         scale(factor, factor, Offset.Zero) {
             drawRoundRect(
                 Ink.ink,
-                size = Size(120f, 120f),
+                size = Size(MARK_GRID, MARK_GRID),
                 cornerRadius = CornerRadius(25f, 25f),
             )
             val rail = Stroke(15f, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -69,6 +73,9 @@ fun BrandMark(modifier: Modifier = Modifier) {
 }
 
 private val BRAND_MARK = 32.dp
+
+/** The side of the grid the mark is designed on. */
+private const val MARK_GRID = 120f
 
 /** The mark and the app's name side by side. */
 @Composable

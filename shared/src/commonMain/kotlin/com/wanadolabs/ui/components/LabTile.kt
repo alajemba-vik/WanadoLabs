@@ -137,13 +137,18 @@ private val TILE_NODE = 28.dp
 private val TILE_STARS = 16.dp
 
 /** The usual size of a [LabNode]. */
-val LAB_NODE = 30.dp
+private val LAB_NODE = 30.dp
 
 /**
  * A lab's node on its chapter's path: a check when done, lit when it is next, its number otherwise.
  */
 @Composable
-fun LabNode(order: Int, done: Boolean, isNext: Boolean, size: Dp = LAB_NODE) {
+fun LabNode(
+    order: Int,
+    done: Boolean,
+    isNext: Boolean,
+    size: Dp = LAB_NODE,
+) {
     Box(
         Modifier.size(size)
             .clip(CircleShape)

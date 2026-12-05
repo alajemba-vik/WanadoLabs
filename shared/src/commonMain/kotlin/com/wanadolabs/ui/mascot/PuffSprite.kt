@@ -63,7 +63,11 @@ fun PuffPortrait(modifier: Modifier, tint: ColorFilter? = null) {
  * Puff-Puff reacts instead of snapping from one expression to the next.
  */
 @Composable
-internal fun PuffSprite(pose: PuffPose, modifier: Modifier, tint: ColorFilter? = null) {
+internal fun PuffSprite(
+    pose: PuffPose,
+    modifier: Modifier,
+    tint: ColorFilter? = null,
+) {
     val atlas = rememberIllustration(SPRITE_SHEET) ?: return
     val squash = remember { Animatable(1f) }
     var lastPose by remember { mutableStateOf(pose) }

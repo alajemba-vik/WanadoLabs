@@ -46,14 +46,14 @@ import wanadolabs.shared.generated.resources.sidebar_profile
 import wanadolabs.shared.generated.resources.sidebar_studio
 
 /** Width of the desktop sidebar. */
-val SIDEBAR_WIDTH = 248.dp
+private val SIDEBAR_WIDTH = 248.dp
 
 /**
  * The desktop sidebar: the WanadoLabs name and one entry per destination, so every part of the app
  * is one click away. Shown beside every screen except a lab when [LocalExpanded] is true.
  */
 @Composable
-fun WorkshopSidebar(
+private fun WorkshopSidebar(
     current: NavDestinations?,
     fields: List<FieldInfo>,
     goTo: (NavDestinations) -> Unit,
@@ -168,7 +168,7 @@ private fun SidebarItem(
 
 /** A hairline between the sidebar and the page. */
 @Composable
-fun SidebarDivider() {
+private fun SidebarDivider() {
     Box(Modifier.width(Border.hairline).fillMaxHeight().background(Ink.line))
 }
 
