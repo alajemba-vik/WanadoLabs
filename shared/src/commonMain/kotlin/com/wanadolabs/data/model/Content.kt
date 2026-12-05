@@ -4,9 +4,12 @@ import com.wanadolabs.core.json.ContentJson
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
+/** The pack every other pack builds on: the catalog, part descriptions and reactions. */
+const val CORE_PACK = "core"
+
 /** The list of content packs on the server (manifest.json): what each holds and how to check it. */
 @Serializable
-data class PackManifest(val schema: Int = 1, val packs: List<PackInfo> = emptyList()) {
+data class PackManifest(val packs: List<PackInfo> = emptyList()) {
     fun pack(id: String): PackInfo? = packs.firstOrNull { it.id == id }
 }
 

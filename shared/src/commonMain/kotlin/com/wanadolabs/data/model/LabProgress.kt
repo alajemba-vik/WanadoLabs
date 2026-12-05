@@ -15,5 +15,10 @@ data class LabProgress(val starsByLab: Map<String, Int> = emptyMap(), val streak
         get() = starsByLab.values.sum()
 
     val xp: Int
-        get() = totalStars * 10
+        get() = totalStars * XP_PER_STAR
+
+    companion object {
+        /** Experience points are stars, scaled up so progress feels bigger. */
+        const val XP_PER_STAR = 10
+    }
 }
