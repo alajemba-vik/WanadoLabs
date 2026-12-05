@@ -1,7 +1,6 @@
 package com.wanadolabs.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
+import com.wanadolabs.ui.theme.tweenOver
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -77,7 +77,7 @@ sealed interface PowerOn {
 
 /**
  * A [PoweredIllustration] that switches on once it is seen, and again whenever [replayKey] changes
- * (a different lab or workshop). With reduced motion it is shown already on, still.
+ * (a different lab or workshop). With reduced motion it is the still picture, without the effect.
  */
 @Composable
 fun PoweredWorkshopArt(
@@ -96,7 +96,7 @@ fun PoweredWorkshopArt(
         }
         if (image == null || !playback.canPlay) return@LaunchedEffect
         delay(art.effect.delay)
-        power.animateTo(1f, tween(POWER_ON.inWholeMilliseconds.toInt()))
+        power.animateTo(1f, tweenOver(POWER_ON))
     }
     Box(modifier.then(playback.tracker)) {
         val bitmap = image ?: return@Box

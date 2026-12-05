@@ -16,17 +16,17 @@ import com.wanadolabs.data.decodeImage
 import kotlinx.coroutines.CancellationException
 
 /**
- * The pictures bundled with the app: each workshop's object, the onboarding scenes, the reward
- * badge and the Electronics hero's finished scene. [file] is the picture's path inside
- * files/illustrations. They are drawn, not live: the working circuits are on the bench.
+ * The pictures bundled with the app: each workshop's object, the welcome pages' circuit and meter,
+ * and the reward badge. [file] is the picture's path inside files/illustrations. They are drawn,
+ * not live: the working circuits are on the bench. (Home's Electronics hero loads its own layers;
+ * see ElectronicsHero.)
  */
 enum class Illustration(val file: String) {
     Circuit("circuit.png"),
     Computer("computer.png"),
     Meter("meter.png"),
     Badge("badge.png"),
-    ElectronicsWorkshop("living-science/electronics-workshop.webp"),
-    ElectronicsHeroScene("living-science/hero-sculptural-base.webp"),
+    ElectronicsWorkshop("electronics-workshop.webp"),
 }
 
 /** The folder of bundled illustrations, under composeResources. */

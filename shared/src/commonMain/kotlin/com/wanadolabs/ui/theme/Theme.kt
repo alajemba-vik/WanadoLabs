@@ -23,12 +23,11 @@ import androidx.compose.ui.unit.sp
  *   success, `bad` danger.
  * - Selected, current and up next: `selectedFill` with a `selectedLine` edge. Never `goodLight`,
  *   which says "done".
- * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for Build a PC.
+ * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for the hardware workshop.
  */
 object Ink {
-    // Living Science: a quiet paper field lets the lilac objects, amber glass and mint casings do
-    // the expressive work. These roles are shared by every platform rather than recolouring one
-    // page.
+    // A quiet paper field lets the lilac objects, amber glass and mint casings do the expressive
+    // work.
     val brand = Color(0xFF6547A8) // plum accent and primary interactive ink
     val brandLight = Color(0xFFE5D6F7)
     val brandDark = Color(0xFF4A347C)
@@ -38,7 +37,7 @@ object Ink {
     val glowDark = Color(0xFFC98D51)
     val mint = Color(0xFF8ECAB4)
     val mintDark = Color(0xFF3C7364)
-    // Build a PC's workshop tint, cooler than goodLight so it never reads as "done".
+    // The hardware workshop's tint, cooler than goodLight so it never reads as "done".
     val mintLight = Color(0xFFDDEFEA)
     val apricot = glow // the primary button's face
     val apricotDark = glowDark
@@ -268,12 +267,11 @@ object Dim {
     val radiusLg = 28.dp
     /** Minimum height of a tappable list row. */
     val row = 56.dp
+    /** Depth of the bench's parts rack. */
     val tray = 80.dp
+    /** Minimum hit target of any control (Apple HIG: 44pt). */
     val touch = 44.dp
-    /**
-     * Minimum hit target for a standalone icon button (Material: 48dp, Apple HIG: 44pt) — bigger
-     * than SPEC.md's 42dp.
-     */
+    /** Minimum hit target for a standalone icon button (Material: 48dp). */
     val iconButton = 48.dp
     /** Icon sizes: inline with a caption, in a row or button, and the tinted tile behind one. */
     val iconSm = 16.dp
@@ -282,8 +280,9 @@ object Dim {
 }
 
 /**
- * Elevation per SPEC.md section 15. `raised` is for things resting on the paper (the pocket meter,
- * cards); `floating` is for things hovering over the bench (speech bubble, detail panel, dialogs).
+ * The two shadows, for things lifted off what they cover (cards resting on the paper have none,
+ * only a hairline). `raised` is a little above the bench (the guide card and its tuck, a part's
+ * spotlight); `floating` is the highest layer (the end-of-lab result sheet).
  */
 fun Modifier.raisedShadow(shape: Shape = RoundedCornerShape(Dim.radiusMd)): Modifier =
     shadow(
