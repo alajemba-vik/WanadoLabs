@@ -19,10 +19,10 @@ import com.wanadolabs.ui.screens.studio.StudioScreen
 import kotlin.reflect.typeOf
 
 /** Home and the pages reached from it. On a desktop each sits beside the sidebar. */
-fun NavGraphBuilder.homeGraph(navController: NavController, fields: List<WorkshopInfo>) {
+fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<WorkshopInfo>) {
     @Composable
     fun Page(current: NavDestinations, content: @Composable () -> Unit) =
-        WithSidebar(current, fields, { navController.goToTopLevel(it) }, content)
+        WithSidebar(current, workshops, { navController.goToTopLevel(it) }, content)
     fun openLab(id: String) = navController.navigate(NavDestinations.Lab(id))
     val back: () -> Unit = { navController.popBackStack() }
 

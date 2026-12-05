@@ -18,7 +18,7 @@ import com.wanadolabs.ui.components.LocalExpanded
  */
 @Composable
 fun AppNavHost(
-    fields: List<WorkshopInfo>,
+    workshops: List<WorkshopInfo>,
     onboardingSeen: Boolean,
     firstLabId: String?,
     onOnboardingFinished: () -> Unit,
@@ -39,7 +39,7 @@ fun AppNavHost(
         popExitTransition = transitions.popExit,
     ) {
         onboardingGraph(navController, firstLabId, onOnboardingFinished)
-        homeGraph(navController, fields)
+        homeGraph(navController, workshops)
         labGraph(navController)
     }
 }

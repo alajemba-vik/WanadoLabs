@@ -54,7 +54,7 @@ fun App() {
                 if (!ready) SplashScreen(state.phase, splash::load)
                 else
                     AppNavHost(
-                        fields = state.fields,
+                        workshops = state.fields,
                         onboardingSeen = state.onboardingSeen,
                         firstLabId = state.firstLabId,
                         onOnboardingFinished = splash::finishOnboarding,
