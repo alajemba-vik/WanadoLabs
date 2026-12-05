@@ -2,6 +2,7 @@ package com.wanadolabs.core.lab
 
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
+import com.wanadolabs.core.field.PartSpecKey
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.int
 import com.wanadolabs.core.json.items
@@ -47,12 +48,12 @@ object LabCheck {
         val ids = HashSet<String>()
         val startingParts = lab.preplaced + lab.tray
         for (spec in startingParts + lab.variants.flatMap { it.parts }) {
-            val type = spec["type"].str()
+            val type = spec[PartSpecKey.TYPE].str()
             if (field.partTypes[type] == null) {
                 errors.add("Unknown part type '$type'")
                 continue
             }
-            val id = spec["id"].str("")
+            val id = spec[PartSpecKey.ID].str("")
             if (id.isNotEmpty() && spec in startingParts && !ids.add(id))
                 errors.add("Duplicate part id '$id'")
         }
@@ -118,7 +119,7 @@ object LabCheck {
         val runner = LabRunner(lab, field, reactions)
         runner.start(variant)
         // A lab with variants may record one solution per variant: [{"variants": [[…], […]]}].
-        val perVariant = lab.solution.first()["variants"]
+        val perVariant = lab.solution.first()[LabFileKey.VARIANTS]
         val ops =
             if (variant >= 0 && perVariant != null) perVariant.items[variant].items
             else lab.solution

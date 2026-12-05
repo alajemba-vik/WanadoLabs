@@ -8,6 +8,7 @@ import com.wanadolabs.bundledBytes
 import com.wanadolabs.core.field.FieldRegistry
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.toJson
+import com.wanadolabs.core.lab.LabFileKey
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabTooLargeException
@@ -337,8 +338,6 @@ class StudioSession(
     companion object {
         const val DRAFT_ID = "studio-draft"
         private const val EXAMPLE_FILE = "files/studio/example-electronics.txt"
-        /** The lab file's title key (the same key the lab runner reads). */
-        private const val TITLE_KEY = "title"
 
         /** The longest title a person can type, well within what the labs database accepts. */
         private const val TITLE_LENGTH = 120
@@ -351,7 +350,7 @@ class StudioSession(
         /** The lab file with its title replaced by [title]. */
         private fun withTitle(json: String, title: String): String = runCatching {
             val lab = parseJson(json) as JsonObject
-            JsonObject(lab + (TITLE_KEY to JsonPrimitive(title))).toJson()
+            JsonObject(lab + (LabFileKey.TITLE to JsonPrimitive(title))).toJson()
         }
             // Every lab here passed the checker, so it reads; if not, keep the file as written.
             .getOrDefault(json)

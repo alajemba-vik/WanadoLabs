@@ -132,46 +132,49 @@ fun rectOf(json: JsonElement?): RectMm? =
 fun parseLab(text: String): LabSpec {
     val json = parseJson(text)
     val conditions = ConditionParser()
-    val steps = json["steps"].items.mapIndexed { index, step -> parseStep(step, index, conditions) }
-    val goal = json["goal"]
+    val steps =
+        json[LabFileKey.STEPS].items.mapIndexed { index, step ->
+            parseStep(step, index, conditions)
+        }
+    val goal = json[LabFileKey.GOAL]
     // A goal is either a condition itself ({"label": …, "all": […]}) or wraps one in "when".
     val goalCondition = goal?.let { if (ConditionKeyword.of(it) != null) it else it["when"] }
     return LabSpec(
-        id = json["id"].str().ifEmpty { throw LabFormatException("Lab has no id") },
-        field = json["field"].str(),
-        project = json["project"].str(),
-        order = json["order"].int(),
-        title = json["title"].str(),
-        activity = json["activity"].str(LabActivity.DEFAULT.tag),
-        learned = json["learned"].str(),
-        workspace = json["workspace"]?.get("type").str(),
+        id = json[LabFileKey.ID].str().ifEmpty { throw LabFormatException("Lab has no id") },
+        field = json[LabFileKey.FIELD].str(),
+        project = json[LabFileKey.PROJECT].str(),
+        order = json[LabFileKey.ORDER].int(),
+        title = json[LabFileKey.TITLE].str(),
+        activity = json[LabFileKey.ACTIVITY].str(LabActivity.DEFAULT.tag),
+        learned = json[LabFileKey.LEARNED].str(),
+        workspace = json[LabFileKey.WORKSPACE]?.get("type").str(),
         instrument =
-            json["instrument"]?.let {
+            json[LabFileKey.INSTRUMENT]?.let {
                 Instrument(it["type"].str(), it["fact"].str(), it["label"].str(""))
             },
-        preplaced = json["preplaced"].items,
-        tray = json["tray"].items,
+        preplaced = json[LabFileKey.PREPLACED].items,
+        tray = json[LabFileKey.TRAY].items,
         steps = steps,
         goalLabel = goal?.get("label").str("Goal"),
         goal = conditions.parse(goalCondition),
         goalSay = goal?.get("say").str(""),
-        overview = rectOf(json["overview"]),
-        reactions = json["reactions"].members.mapValues { it.value.str() },
+        overview = rectOf(json[LabFileKey.OVERVIEW]),
+        reactions = json[LabFileKey.REACTIONS].members.mapValues { it.value.str() },
         recover =
-            json["recover"].items.map {
+            json[LabFileKey.RECOVER].items.map {
                 Recover(it["after"].str(), it["button"].str(), it["replace"].str())
             },
         variants =
-            json["variants"].items.map {
+            json[LabFileKey.VARIANTS].items.map {
                 Variant(it["name"].str(), it["parts"].items, it["remove"].strings())
             },
-        hints = json["hints"].strings(),
-        whatIf = json["whatIf"].str(""),
-        card = json["card"],
-        hideValues = json["hideValues"].bool(false),
-        solution = json["solution"].items,
+        hints = json[LabFileKey.HINTS].strings(),
+        whatIf = json[LabFileKey.WHAT_IF].str(""),
+        card = json[LabFileKey.CARD],
+        hideValues = json[LabFileKey.HIDE_VALUES].bool(false),
+        solution = json[LabFileKey.SOLUTION].items,
         factNames = conditions.factNames,
-        showNetsOnDone = json["showNetsOnDone"].bool(false),
+        showNetsOnDone = json[LabFileKey.SHOW_NETS_ON_DONE].bool(false),
     )
 }
 

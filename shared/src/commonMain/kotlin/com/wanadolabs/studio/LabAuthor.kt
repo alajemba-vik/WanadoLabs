@@ -7,6 +7,7 @@ import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.toJson
 import com.wanadolabs.core.lab.LabCheck
+import com.wanadolabs.core.lab.LabFileKey
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.data.repository.ContentRepository
@@ -128,14 +129,14 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
                     return null to listOf("The JSON is not valid: ${error.message}")
                 }
             if (parsed !is JsonObject) return null to listOf("The lab must be one JSON object.")
-            val slug = parsed["id"].str().substringAfterLast('/').ifBlank { DRAFT_SLUG }
+            val slug = parsed[LabFileKey.ID].str().substringAfterLast('/').ifBlank { DRAFT_SLUG }
             val fixed =
                 JsonObject(
                     LinkedHashMap(parsed).apply {
-                        put("id", JsonPrimitive("$AUTHORED_ID_PREFIX$slug"))
-                        put("field", JsonPrimitive(field.id))
-                        put("project", JsonPrimitive(AUTHORED_PROJECT))
-                        put("order", JsonPrimitive(0.0))
+                        put(LabFileKey.ID, JsonPrimitive("$AUTHORED_ID_PREFIX$slug"))
+                        put(LabFileKey.FIELD, JsonPrimitive(field.id))
+                        put(LabFileKey.PROJECT, JsonPrimitive(AUTHORED_PROJECT))
+                        put(LabFileKey.ORDER, JsonPrimitive(0.0))
                     }
                 )
             val json = fixed.toJson(pretty = true)

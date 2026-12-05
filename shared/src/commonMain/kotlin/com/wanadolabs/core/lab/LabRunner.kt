@@ -2,6 +2,7 @@ package com.wanadolabs.core.lab
 
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
+import com.wanadolabs.core.field.PartSpecKey
 import com.wanadolabs.core.json.boolean
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.str
@@ -148,7 +149,7 @@ class LabRunner(
         variantName = chosen?.name ?: ""
         if (chosen != null) {
             scene.parts.removeAll { it.id in chosen.remove }
-            chosen.parts.forEach { addPart(it, it["tray"]?.boolean == true) }
+            chosen.parts.forEach { addPart(it, it[PartSpecKey.TRAY]?.boolean == true) }
         }
         for (part in scene.parts) initial[part.id] = part.copy()
         update(Duration.ZERO)
@@ -185,10 +186,10 @@ class LabRunner(
      * after its type and a running number ("resistor3").
      */
     private fun addPart(spec: JsonElement, inTray: Boolean) {
-        val type = spec["type"].str()
+        val type = spec[PartSpecKey.TYPE].str()
         if (field.partTypes[type] == null)
             throw LabFormatException("Unknown part type '$type' in ${lab.id}")
-        val id = spec["id"].str("").ifEmpty { type + (++unnamedParts) }
+        val id = spec[PartSpecKey.ID].str("").ifEmpty { type + (++unnamedParts) }
         val part = field.newPart(id, type, spec)
         part.inTray = inTray
         if (inTray) for (pin in part.pins.keys.toList()) part.pins[pin] = null
