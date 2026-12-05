@@ -177,7 +177,7 @@ internal fun DrawScope.drawPot(part: Part, pins: Map<String, Offset>, s: Float, 
         c,
     )
     // The rotor sweeps 270°, from lower left (0) to lower right (1).
-    val position = part.num[PartKey.POSITION] ?: DEFAULT_POT_POSITION
+    val position = part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION
     val angle = ((-225.0 + position * 270.0) * PI / 180.0).toFloat()
     val along = Offset(cos(angle), sin(angle))
     val across = Offset(-along.y, along.x)

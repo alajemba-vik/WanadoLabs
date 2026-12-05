@@ -42,7 +42,7 @@ object PcPin {
     const val BAY = "bay"
 }
 
-/** Keys of a part's values (`num` and `str`). */
+/** Keys of a part's values (`numbers` and `texts`). */
 object PcKey {
     const val WATTS = "watts"
     const val ON = "on"

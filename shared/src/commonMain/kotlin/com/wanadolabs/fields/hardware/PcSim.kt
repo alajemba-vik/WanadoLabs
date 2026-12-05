@@ -63,12 +63,12 @@ object PcSim {
 
         val draw =
             BASE_WATTS +
-                (if (cpu != null) cpu.num[PcKey.WATTS] ?: DEFAULT_CPU_WATTS else 0.0) +
+                (if (cpu != null) cpu.numbers[PcKey.WATTS] ?: DEFAULT_CPU_WATTS else 0.0) +
                 gpu.watts
-        val psuWatts = psu?.num?.get(PcKey.WATTS) ?: 0.0
+        val psuWatts = psu?.numbers?.get(PcKey.WATTS) ?: 0.0
         val load = if (psuWatts > 0) draw / psuWatts else 0.0
 
-        val lastTemp = cpu?.num?.get(PcKey.LAST_TEMP)
+        val lastTemp = cpu?.numbers?.get(PcKey.LAST_TEMP)
         val temp =
             when {
                 !running || !cpuSeated || !eps -> lastTemp ?: ROOM_C
@@ -116,7 +116,7 @@ object PcSim {
             }
         facts[PcFacts.RAM_STATUS] = ram.status.name
         facts[PcFacts.RAM_SLOTS] = ram.slots.joinToString("+")
-        facts[PcFacts.RAM_GB] = ram.sticks.sumOf { it.num[PcKey.GB] ?: DEFAULT_RAM_GB }
+        facts[PcFacts.RAM_GB] = ram.sticks.sumOf { it.numbers[PcKey.GB] ?: DEFAULT_RAM_GB }
         facts[PcFacts.GPU_STATUS] = gpu.status
         facts[PcFacts.GPU_LANES] = gpu.lanes.toDouble()
         facts[PcFacts.GPU_POWERED] = gpu.powered
@@ -140,7 +140,7 @@ object PcSim {
         fun cable(kind: String, from: String, to: String): Boolean =
             scene.parts.any {
                 it.type == Type.CABLE &&
-                    it.str[PcKey.KIND] == kind &&
+                    it.texts[PcKey.KIND] == kind &&
                     !it.inTray &&
                     it.pins.values.filterNotNull().toSet() == setOf(from, to)
             }
@@ -150,7 +150,7 @@ object PcSim {
             scene.parts
                 .firstOrNull {
                     it.type == Type.CABLE &&
-                        it.str[PcKey.KIND] == CableKind.HDMI &&
+                        it.texts[PcKey.KIND] == CableKind.HDMI &&
                         !it.inTray &&
                         Case.MON_HDMI in it.pins.values
                 }
@@ -218,7 +218,7 @@ object PcSim {
                 it.type == Type.GPU && !it.inTray && it.pins[PcPin.SLOT] != null
             }
         val slot = Case.gpuSlot(card?.pins?.get(PcPin.SLOT))
-        val watts = card?.num?.get(PcKey.WATTS) ?: 0.0
+        val watts = card?.numbers?.get(PcKey.WATTS) ?: 0.0
         val cableBudget =
             when {
                 !hasPsu -> 0.0
@@ -268,7 +268,7 @@ object PcSim {
         val card = gpu.card
         val base =
             if (card != null && onCard)
-                (card.num[PcKey.FPS] ?: DEFAULT_GPU_FPS) *
+                (card.numbers[PcKey.FPS] ?: DEFAULT_GPU_FPS) *
                     (if (gpu.lanes == 16) 1.0 else X4_SLOT_FPS)
             else ONBOARD_FPS
         return (base * (if (ram.status == RamStatus.SINGLE) SINGLE_CHANNEL_FPS else 1.0))

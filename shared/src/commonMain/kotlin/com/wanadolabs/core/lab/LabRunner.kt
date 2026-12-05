@@ -199,7 +199,7 @@ class LabRunner(
         val part = scene.part(partId) ?: return false
         for ((pin, socket) in pins) part.pins[pin] = socket
         part.inTray = false
-        part.loose.clear()
+        part.restingAt.clear()
         update(0.0)
         return true
     }
@@ -214,7 +214,7 @@ class LabRunner(
         if (part.fixed) return false
         for ((pin, spot) in at) if (pin in part.pins) {
             part.pins[pin] = null
-            part.loose[pin] = spot
+            part.restingAt[pin] = spot
         }
         part.inTray = false
         update(0.0)
@@ -231,7 +231,7 @@ class LabRunner(
         if (socket != null && !canSetPin(partId, pin, socket)) return false
         if (socket == null && (part.fixed || pin !in part.pins)) return false
         part.pins[pin] = socket
-        if (socket != null) part.loose.remove(pin)
+        if (socket != null) part.restingAt.remove(pin)
         part.inTray = false
         update(0.0)
         return true
@@ -242,7 +242,7 @@ class LabRunner(
         val part = scene.part(partId) ?: return false
         if (part.fixed) return false
         for (pin in part.pins.keys.toList()) part.pins[pin] = null
-        part.loose.clear()
+        part.restingAt.clear()
         part.inTray = true
         update(0.0)
         return true
@@ -365,10 +365,10 @@ class LabRunner(
     fun recover(option: Recover): Boolean {
         val fresh = initial[option.replace] ?: return false
         val part = scene.part(option.replace) ?: return false
-        part.num.clear()
-        part.num.putAll(fresh.num)
-        part.str.clear()
-        part.str.putAll(fresh.str)
+        part.numbers.clear()
+        part.numbers.putAll(fresh.numbers)
+        part.texts.clear()
+        part.texts.putAll(fresh.texts)
         eventsAll.remove(option.after)
         update(0.0)
         return true
@@ -392,7 +392,7 @@ class LabRunner(
 
     /** A field marks a broken part with a "dead…" value (an LED's "dead" after it burns). */
     private fun isDamaged(id: String): Boolean =
-        scene.part(id)?.num?.keys?.any { it.startsWith("dead") } == true
+        scene.part(id)?.numbers?.keys?.any { it.startsWith("dead") } == true
 
     private fun advance() {
         stepIndex++

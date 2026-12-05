@@ -59,7 +59,7 @@ internal fun Field.factsOf(
     val facts = LinkedHashMap<String, Any>(result.facts)
     for (part in scene.parts) {
         facts[part.id + ".placed"] = part.placed()
-        for ((key, value) in part.num) facts[part.id + "." + key] = value
+        for ((key, value) in part.numbers) facts[part.id + "." + key] = value
         for ((pin, socket) in part.pins) facts[part.id + ".at." + pin] =
             if (socket == null) "" else socketGroup(socket)
     }

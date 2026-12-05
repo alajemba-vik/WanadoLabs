@@ -81,7 +81,7 @@ enum class WireColor(val label: String) {
     }
 }
 
-/** Keys of a part's values (`num` and `str`) that the field, solver and renderer all read. */
+/** Keys of a part's values (`numbers` and `texts`) that the field, solver and renderer all read. */
 object PartKey {
     const val OHMS = "ohms"
     const val COLOR = "color"

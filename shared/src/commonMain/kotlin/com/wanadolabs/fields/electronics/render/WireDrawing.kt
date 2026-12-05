@@ -17,7 +17,7 @@ import com.wanadolabs.ui.bench.Camera
 internal fun DrawScope.drawJumper(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?) {
     val from = pins[Pin.A] ?: return
     val to = pins[Pin.B] ?: return
-    val color = wireColor(WireColor.of(part.str[PartKey.COLOR]))
+    val color = wireColor(WireColor.of(part.texts[PartKey.COLOR]))
     val cable = arc(from, to, s)
     wire(cable, color, Cal.WIRE.toFloat() * s, s)
     leadEnd(from, cable.c1, s, color, cam != null && part.pins[Pin.A] != null)

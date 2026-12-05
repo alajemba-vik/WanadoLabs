@@ -167,25 +167,25 @@ object ElectronicsField : Field {
             },
         ) {
             when (type) {
-                Type.RESISTOR -> num[PartKey.OHMS] = DEFAULT_OHMS
-                Type.LED -> str[PartKey.COLOR] = LedColor.DEFAULT.label
+                Type.RESISTOR -> numbers[PartKey.OHMS] = DEFAULT_OHMS
+                Type.LED -> texts[PartKey.COLOR] = LedColor.DEFAULT.label
                 Type.POT -> {
-                    num[PartKey.OHMS] = DEFAULT_POT_OHMS
-                    num[PartKey.POSITION] = DEFAULT_POT_POSITION
+                    numbers[PartKey.OHMS] = DEFAULT_POT_OHMS
+                    numbers[PartKey.POSITION] = DEFAULT_POT_POSITION
                 }
-                Type.SWITCH -> num[PartKey.SWITCH_SIDE] = 0.0
-                Type.BUTTON -> num[PartKey.PRESSED] = 0.0
-                Type.METER -> str[PartKey.MODE] = MeterMode.OFF.label
+                Type.SWITCH -> numbers[PartKey.SWITCH_SIDE] = 0.0
+                Type.BUTTON -> numbers[PartKey.PRESSED] = 0.0
+                Type.METER -> texts[PartKey.MODE] = MeterMode.OFF.label
                 Type.BATTERY -> fixed = true
-                Type.JUMPER -> str[PartKey.COLOR] = WireColor.DEFAULT.label
+                Type.JUMPER -> texts[PartKey.COLOR] = WireColor.DEFAULT.label
             }
         }
 
     override fun act(part: Part, action: ActionKind, value: Double): Boolean {
         when (part.type to action) {
             Type.SWITCH to TOGGLE -> part.toggle(PartKey.SWITCH_SIDE)
-            Type.BUTTON to PRESS -> part.num[PartKey.PRESSED] = if (value != 0.0) 1.0 else 0.0
-            Type.POT to TURN -> part.num[PartKey.POSITION] = value.coerceIn(0.0, 1.0)
+            Type.BUTTON to PRESS -> part.numbers[PartKey.PRESSED] = if (value != 0.0) 1.0 else 0.0
+            Type.POT to TURN -> part.numbers[PartKey.POSITION] = value.coerceIn(0.0, 1.0)
             Type.LED to FLIP -> {
                 part.toggle(PartKey.FLIPPED)
                 val anode = part.pins[Pin.ANODE]
@@ -194,15 +194,15 @@ object ElectronicsField : Field {
             }
             Type.METER to TURN -> {
                 val modes = MeterMode.entries
-                part.str[PartKey.MODE] =
+                part.texts[PartKey.MODE] =
                     modes[value.roundToInt().coerceIn(0, modes.lastIndex)].label
             }
             Type.METER to TOGGLE -> {
                 val modes = MeterMode.entries
                 // An unknown mode counts as before OFF, so the next press turns the dial to OFF.
-                val label = part.str[PartKey.MODE] ?: MeterMode.OFF.label
+                val label = part.texts[PartKey.MODE] ?: MeterMode.OFF.label
                 val next = (modes.indexOfFirst { it.label == label } + 1) % modes.size
-                part.str[PartKey.MODE] = modes[next].label
+                part.texts[PartKey.MODE] = modes[next].label
             }
             else -> return false
         }
@@ -228,11 +228,11 @@ object ElectronicsField : Field {
                         (result.facts[ElectronicsFacts.meterRawMilliamps(part.id)] as? Double)
                             ?: 0.0
                     if (
-                        MeterMode.of(part.str[PartKey.MODE]) == MeterMode.MILLIAMPS &&
+                        MeterMode.of(part.texts[PartKey.MODE]) == MeterMode.MILLIAMPS &&
                             !part.flag(PartKey.DEAD_FUSE) &&
                             abs(rawMilliamps) > FUSE_MA
                     ) {
-                        part.num[PartKey.DEAD_FUSE] = 1.0
+                        part.numbers[PartKey.DEAD_FUSE] = 1.0
                         events.add(ElectronicsFacts.FUSE_BLOWN)
                     }
                 }
@@ -257,17 +257,17 @@ object ElectronicsField : Field {
         val burnMs = prefix + "burnMs"
         val peak = prefix + "peakmA"
         if (result.facts[ElectronicsFacts.status(factKey)] != LedStatus.BURNING.name) {
-            if ((part.num[burnMs] ?: 0.0) != 0.0) part.num[burnMs] = 0.0
+            if ((part.numbers[burnMs] ?: 0.0) != 0.0) part.numbers[burnMs] = 0.0
             return null
         }
         val milliamps = (result.facts[ElectronicsFacts.milliamps(factKey)] as? Double) ?: 0.0
-        part.num[peak] = max(part.num[peak] ?: 0.0, milliamps)
-        part.num[prefix + "peakTimes"] = (part.num[peak] ?: 0.0) / CircuitSolver.RATED_MA
-        val burning = (part.num[burnMs] ?: 0.0) + elapsedMs
-        part.num[burnMs] = burning
+        part.numbers[peak] = max(part.numbers[peak] ?: 0.0, milliamps)
+        part.numbers[prefix + "peakTimes"] = (part.numbers[peak] ?: 0.0) / CircuitSolver.RATED_MA
+        val burning = (part.numbers[burnMs] ?: 0.0) + elapsedMs
+        part.numbers[burnMs] = burning
         if (burning < BURN_TIME.toDouble(DurationUnit.MILLISECONDS)) return null
-        part.num[PartKey.dead(channel)] = 1.0
-        part.num[burnMs] = 0.0
+        part.numbers[PartKey.dead(channel)] = 1.0
+        part.numbers[burnMs] = 0.0
         return ElectronicsFacts.burned(factKey)
     }
 
@@ -278,7 +278,7 @@ object ElectronicsField : Field {
 
     /** A potentiometer's wiper. */
     override fun dialPosition(part: Part): Double =
-        part.num[PartKey.POSITION] ?: DEFAULT_POT_POSITION
+        part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION
 
     override fun joined(scene: Scene, a: String, b: String): Boolean {
         val nets = Nets.build(scene)
@@ -290,7 +290,7 @@ object ElectronicsField : Field {
 
     override fun label(part: Part): String =
         when (part.type) {
-            Type.RESISTOR -> ohmsLabel(part.num[PartKey.OHMS] ?: 0.0) + " resistor"
+            Type.RESISTOR -> ohmsLabel(part.numbers[PartKey.OHMS] ?: 0.0) + " resistor"
             Type.LED -> "LED"
             Type.RGB -> "RGB LED"
             Type.POT -> "potentiometer"

@@ -72,7 +72,7 @@ object HardwareField : Field {
     override fun pinAllowed(part: Part, pin: String, socket: String): Boolean =
         part.type == Type.CABLE &&
             Case.kindOf(socket) ==
-                when (val kind = part.str[PcKey.KIND]) {
+                when (val kind = part.texts[PcKey.KIND]) {
                     CableKind.GPU16 -> CableKind.PCIE8
                     else -> kind
                 }
@@ -81,24 +81,24 @@ object HardwareField : Field {
         buildPart(id, type, spec, Case.TYPE) {
             when (type) {
                 Type.CPU -> {
-                    num[PcKey.ROTATED] = 0.0
-                    num[PcKey.WATTS] = PcSim.DEFAULT_CPU_WATTS
+                    numbers[PcKey.ROTATED] = 0.0
+                    numbers[PcKey.WATTS] = PcSim.DEFAULT_CPU_WATTS
                 }
                 Type.PSU -> {
-                    num[PcKey.ON] = 0.0
-                    num[PcKey.WATTS] = PcSim.DEFAULT_PSU_WATTS
+                    numbers[PcKey.ON] = 0.0
+                    numbers[PcKey.WATTS] = PcSim.DEFAULT_PSU_WATTS
                 }
                 Type.GPU -> {
-                    num[PcKey.WATTS] = PcSim.DEFAULT_GPU_WATTS
-                    num[PcKey.FPS] = PcSim.DEFAULT_GPU_FPS
-                    str[PcKey.NAME] = DEFAULT_GPU_NAME
+                    numbers[PcKey.WATTS] = PcSim.DEFAULT_GPU_WATTS
+                    numbers[PcKey.FPS] = PcSim.DEFAULT_GPU_FPS
+                    texts[PcKey.NAME] = DEFAULT_GPU_NAME
                 }
-                Type.RAM -> num[PcKey.GB] = PcSim.DEFAULT_RAM_GB
-                Type.SSD -> num[PcKey.GB] = DEFAULT_SSD_GB
-                Type.CABLE -> str[PcKey.KIND] = CableKind.ATX24
+                Type.RAM -> numbers[PcKey.GB] = PcSim.DEFAULT_RAM_GB
+                Type.SSD -> numbers[PcKey.GB] = DEFAULT_SSD_GB
+                Type.CABLE -> texts[PcKey.KIND] = CableKind.ATX24
                 Type.POWER -> {
-                    num[PcKey.ON] = 0.0
-                    num[PcKey.PRESSES] = 0.0
+                    numbers[PcKey.ON] = 0.0
+                    numbers[PcKey.PRESSES] = 0.0
                 }
                 Type.MONITOR -> fixed = true
             }
@@ -110,7 +110,7 @@ object HardwareField : Field {
             Type.PSU to TOGGLE -> part.toggle(PcKey.ON)
             Type.POWER to PRESS ->
                 if (value != 0.0) {
-                    part.num[PcKey.PRESSES] = (part.num[PcKey.PRESSES] ?: 0.0) + 1
+                    part.numbers[PcKey.PRESSES] = (part.numbers[PcKey.PRESSES] ?: 0.0) + 1
                     part.toggle(PcKey.ON)
                 }
             else -> return false
@@ -137,14 +137,14 @@ object HardwareField : Field {
                 else -> null
             }
         if (lastTemp != null)
-            scene.parts.firstOrNull { it.type == Type.CPU }?.num?.set(PcKey.LAST_TEMP, lastTemp)
+            scene.parts.firstOrNull { it.type == Type.CPU }?.numbers?.set(PcKey.LAST_TEMP, lastTemp)
 
         val standby = result.facts[PcFacts.BOARD_POWER] == PcFacts.GOOD
         val frontPanel = result.facts[PcFacts.FRONT_PANEL] == true
         val shutdown = status == PcStatus.SHUTDOWN.name || status == PcStatus.OVERHEAT.name
         if (!standby || !frontPanel || shutdown) {
             for (part in scene.parts) if (part.type == Type.POWER && part.flag(PcKey.ON))
-                part.num[PcKey.ON] = 0.0
+                part.numbers[PcKey.ON] = 0.0
         }
         return emptyList()
     }
@@ -163,15 +163,16 @@ object HardwareField : Field {
             Type.CPU -> "CPU"
             Type.PASTE -> "thermal paste"
             Type.COOLER -> "CPU cooler"
-            Type.RAM -> "${(part.num[PcKey.GB] ?: PcSim.DEFAULT_RAM_GB).roundToInt()} GB RAM stick"
-            Type.GPU -> "${part.str[PcKey.NAME] ?: "graphics"} graphics card"
+            Type.RAM ->
+                "${(part.numbers[PcKey.GB] ?: PcSim.DEFAULT_RAM_GB).roundToInt()} GB RAM stick"
+            Type.GPU -> "${part.texts[PcKey.NAME] ?: "graphics"} graphics card"
             Type.SSD -> "M.2 SSD"
             Type.PSU ->
-                "${(part.num[PcKey.WATTS] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W power supply"
+                "${(part.numbers[PcKey.WATTS] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W power supply"
             Type.MONITOR -> "monitor"
             Type.POWER -> "power button"
             Type.CABLE ->
-                when (part.str[PcKey.KIND]) {
+                when (part.texts[PcKey.KIND]) {
                     CableKind.ATX24 -> "24-pin power cable"
                     CableKind.EPS8 -> "8-pin CPU power cable"
                     CableKind.PCIE8 -> "PCIe power cable"

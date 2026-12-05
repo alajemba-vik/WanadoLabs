@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 internal fun DrawScope.drawPsu(part: Part, c: Offset, s: Float, ctx: RenderCtx) {
     block(c, 64 * s, 24 * s, Color(0xFF26292C), 2 * s, s, depth = 2f, height = 9f)
     val fc = c + Offset(-14f * s, 2f * s)
-    fan(fc, 9 * s, running(ctx) && !part.inTray && !part.loose(), ctx, Color(0xFF3D443E))
+    fan(fc, 9 * s, running(ctx) && !part.inTray && !part.isLying(), ctx, Color(0xFF3D443E))
     // Wire grille over the fan.
     for (k in 1..3) drawCircle(
         METAL.copy(alpha = .55f),
@@ -72,7 +72,7 @@ internal fun DrawScope.drawPsu(part: Part, c: Offset, s: Float, ctx: RenderCtx) 
     )
     text(
         ctx,
-        "${(part.num[PcKey.WATTS] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W",
+        "${(part.numbers[PcKey.WATTS] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W",
         c + Offset(10f * s, 4f * s),
         3.0f * s,
         SHROUD,

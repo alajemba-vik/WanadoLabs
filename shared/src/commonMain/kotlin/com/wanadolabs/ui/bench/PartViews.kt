@@ -165,7 +165,7 @@ private fun looseEndTarget(
 ): Offset {
     val cam = vm.camera
     val natural = vm.renderer.naturalPins(part)
-    val lying = part.loose[name]
+    val lying = part.restingAt[name]
     // A wire picked up off the bench comes along whole; one with an end still plugged in stretches
     // from it.
     val heldEnd = heldLead?.let { natural[it.pin] }

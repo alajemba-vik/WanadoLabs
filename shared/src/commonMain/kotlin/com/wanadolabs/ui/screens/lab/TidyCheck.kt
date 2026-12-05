@@ -37,6 +37,6 @@ internal class TidyCheck(private val runner: LabRunner) {
         runner.scene.parts.count { part ->
             !part.fixed &&
                 !runner.field.isInstrument(part) &&
-                ((runner.startedInTray(part.id) && !part.inTray) || part.loose())
+                ((runner.startedInTray(part.id) && !part.inTray) || part.isLying())
         }
 }

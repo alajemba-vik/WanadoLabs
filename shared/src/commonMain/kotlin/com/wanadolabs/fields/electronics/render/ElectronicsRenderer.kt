@@ -114,9 +114,9 @@ object ElectronicsRenderer : FieldRenderer {
             Type.LED -> {
                 val anode = pins[Pin.ANODE] ?: return
                 val cathode = pins[Pin.CATHODE] ?: return
-                drawLed(part, anode, cathode, s, ctx, inTray = cam == null || part.loose())
+                drawLed(part, anode, cathode, s, ctx, inTray = cam == null || part.isLying())
             }
-            Type.RGB -> drawRgb(part, pins, s, ctx, inTray = cam == null || part.loose())
+            Type.RGB -> drawRgb(part, pins, s, ctx, inTray = cam == null || part.isLying())
             Type.SWITCH -> drawSwitch(part, pins, s, cam)
             Type.BUTTON -> drawButton(part, pins, s, cam)
             Type.POT -> drawPot(part, pins, s, cam)
@@ -130,7 +130,7 @@ object ElectronicsRenderer : FieldRenderer {
         s: Float,
         ctx: RenderCtx,
     ) {
-        if (part.inTray || part.loose()) return
+        if (part.inTray || part.isLying()) return
         when (part.type) {
             Type.LED -> {
                 val anode = pins[Pin.ANODE] ?: return
@@ -141,7 +141,7 @@ object ElectronicsRenderer : FieldRenderer {
                 glow(
                     ledDome(anode, cathode, s, inTray = false),
                     brightness,
-                    ledColor(LedColor.of(part.str[PartKey.COLOR])),
+                    ledColor(LedColor.of(part.texts[PartKey.COLOR])),
                     s,
                 )
             }
@@ -290,14 +290,14 @@ object ElectronicsRenderer : FieldRenderer {
         when (part.type) {
             Type.RESISTOR ->
                 if (hideValues) "Resistor"
-                else "Resistor " + ohmsLabel(part.num[PartKey.OHMS] ?: 0.0)
+                else "Resistor " + ohmsLabel(part.numbers[PartKey.OHMS] ?: 0.0)
             Type.JUMPER -> "Jumper"
             else -> ElectronicsField.label(part).replaceFirstChar { it.uppercase() }
         }
 
     /** Every drawer of resistors would say "Resistor", so a resistor's drawer shows its value. */
     override fun drawerLabel(part: Part, hideValues: Boolean): String =
-        if (part.type == Type.RESISTOR && !hideValues) ohmsLabel(part.num[PartKey.OHMS] ?: 0.0)
+        if (part.type == Type.RESISTOR && !hideValues) ohmsLabel(part.numbers[PartKey.OHMS] ?: 0.0)
         else tagName(part, hideValues)
 
     override fun drawerName(type: String): String =

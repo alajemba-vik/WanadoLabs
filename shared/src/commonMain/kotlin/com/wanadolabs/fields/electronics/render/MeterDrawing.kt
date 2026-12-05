@@ -43,7 +43,7 @@ internal fun DrawScope.drawMeter(
     cam: Camera,
     ctx: RenderCtx,
 ) {
-    val mode = MeterMode.of(part.str[PartKey.MODE])
+    val mode = MeterMode.of(part.texts[PartKey.MODE])
     drawMeterBody(cam, s)
     drawMeterDisplay(
         cam,

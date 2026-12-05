@@ -90,7 +90,7 @@ internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, c
         Size(60f * s, .6f * s),
         CornerRadius(.3f * s),
     )
-    val big = (part.num[PcKey.WATTS] ?: PcSim.DEFAULT_GPU_WATTS) >= TRIPLE_FAN_WATTS
+    val big = (part.numbers[PcKey.WATTS] ?: PcSim.DEFAULT_GPU_WATTS) >= TRIPLE_FAN_WATTS
     val fans = if (big) listOf(-24f, 0f, 24f) else listOf(-14f, 14f)
     for (fx in fans) {
         drawCircle(Color.Black.copy(alpha = .45f), 7.9f * s, c + Offset(fx * s, 1f * s))
@@ -98,7 +98,7 @@ internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, c
     }
     // Its own power socket on the top edge, near the end.
     rect(c + socketOffset(Case.GPU1_PWR, body, s), 5f * s, 2.6f * s, PLUG, 0.4f * s)
-    text(ctx, part.str[PcKey.NAME] ?: "", c + Offset(36f * s, 4.5f * s), 2.0f * s, SILK)
+    text(ctx, part.texts[PcKey.NAME] ?: "", c + Offset(36f * s, 4.5f * s), 2.0f * s, SILK)
 }
 
 /**

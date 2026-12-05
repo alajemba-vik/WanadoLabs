@@ -64,14 +64,14 @@ class CircuitSolver : Simulator {
                         Resistance(
                             circuit.net(part, Pin.A),
                             circuit.net(part, Pin.B),
-                            part.num[PartKey.OHMS] ?: DEFAULT_OHMS,
+                            part.numbers[PartKey.OHMS] ?: DEFAULT_OHMS,
                             part,
                         )
                     )
                 Type.POT -> {
-                    val total = part.num[PartKey.OHMS] ?: DEFAULT_POT_OHMS
+                    val total = part.numbers[PartKey.OHMS] ?: DEFAULT_POT_OHMS
                     val wiper =
-                        (part.num[PartKey.POSITION] ?: DEFAULT_POT_POSITION).coerceIn(0.0, 1.0)
+                        (part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION).coerceIn(0.0, 1.0)
                     val (p1, p2, p3) = Pin.THREE.map { circuit.net(part, it) }
                     circuit.resistances.add(Resistance(p1, p2, maxOf(1.0, wiper * total), null))
                     circuit.resistances.add(
@@ -85,7 +85,7 @@ class CircuitSolver : Simulator {
                             part.id,
                             circuit.net(part, Pin.ANODE),
                             circuit.net(part, Pin.CATHODE),
-                            LedColor.of(part.str[PartKey.COLOR]).forwardVolts,
+                            LedColor.of(part.texts[PartKey.COLOR]).forwardVolts,
                             part.flag(PartKey.DEAD),
                         )
                     )
@@ -109,7 +109,7 @@ class CircuitSolver : Simulator {
                             null,
                         )
                     }
-                    when (MeterMode.of(part.str[PartKey.MODE])) {
+                    when (MeterMode.of(part.texts[PartKey.MODE])) {
                         MeterMode.VOLTS -> circuit.resistances.add(probes(METER_VOLTS_OHMS))
                         MeterMode.MILLIAMPS ->
                             if (!part.flag(PartKey.DEAD_FUSE))
@@ -140,8 +140,8 @@ class CircuitSolver : Simulator {
                 facts[Facts.ohms(part.id)] =
                     maxOf(
                         1.0,
-                        (part.num[PartKey.POSITION] ?: DEFAULT_POT_POSITION) *
-                            (part.num[PartKey.OHMS] ?: DEFAULT_POT_OHMS),
+                        (part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION) *
+                            (part.numbers[PartKey.OHMS] ?: DEFAULT_POT_OHMS),
                     )
         }
     }
@@ -196,7 +196,7 @@ class CircuitSolver : Simulator {
         meter: Part,
         facts: MutableMap<String, Any>,
     ) {
-        val mode = MeterMode.of(meter.str[PartKey.MODE])
+        val mode = MeterMode.of(meter.texts[PartKey.MODE])
         val reading = read(scene, circuit, meter, mode)
         val status =
             when {

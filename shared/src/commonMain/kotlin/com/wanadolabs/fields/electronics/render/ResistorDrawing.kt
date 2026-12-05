@@ -50,7 +50,7 @@ internal fun DrawScope.drawResistorBody(part: Part, c: Offset, s: Float, ctx: Re
         }
     drawPath(body, roundLit(base, c.y - thick / 2, c.y + thick / 2))
     // Colour code: two significant digits, then the power of ten, then gold (5 %).
-    var significant = part.num[PartKey.OHMS] ?: DEFAULT_OHMS
+    var significant = part.numbers[PartKey.OHMS] ?: DEFAULT_OHMS
     var exponent = 0
     while (significant >= 100) {
         significant /= 10

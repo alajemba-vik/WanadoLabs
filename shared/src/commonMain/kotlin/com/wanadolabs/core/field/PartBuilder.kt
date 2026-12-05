@@ -40,9 +40,9 @@ fun Field.buildPart(
             key == "at" -> anchor = text
             key in partType.pins -> part.pins[key] = text?.let(pinValue)
             special(part, key, value) -> {}
-            number != null -> part.num[key] = number
-            flag != null -> part.num[key] = if (flag) 1.0 else 0.0
-            text != null -> part.str[key] = text
+            number != null -> part.numbers[key] = number
+            flag != null -> part.numbers[key] = if (flag) 1.0 else 0.0
+            text != null -> part.texts[key] = text
         }
     }
     anchor?.let { at ->

@@ -75,7 +75,7 @@ object HardwareRenderer : FieldRenderer {
                     drawCircle(METAL, 1.6f * s, c + Offset(-0.4f * s, -0.4f * s))
                 }
             PcPart.COOLER -> drawCooler(c, s, running(ctx), ctx)
-            PcPart.RAM -> drawRam(c, s, running(ctx) && !part.inTray && !part.loose(), ctx)
+            PcPart.RAM -> drawRam(c, s, running(ctx) && !part.inTray && !part.isLying(), ctx)
             PcPart.GPU ->
                 drawGpu(
                     part,
@@ -83,7 +83,7 @@ object HardwareRenderer : FieldRenderer {
                     s,
                     running(ctx) &&
                         !part.inTray &&
-                        !part.loose() &&
+                        !part.isLying() &&
                         ctx.facts["gpu.powered"] == true,
                     ctx,
                 )

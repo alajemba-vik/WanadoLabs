@@ -42,7 +42,7 @@ private fun cableLook(kind: String?): CableLook =
 internal fun DrawScope.drawCable(part: Part, pins: Map<String, Offset>, s: Float) {
     val endA = pins[PcPin.END_A] ?: return
     val endB = pins[PcPin.END_B] ?: return
-    val kind = part.str[PcKey.KIND]
+    val kind = part.texts[PcKey.KIND]
     val look = cableLook(kind)
     val seated = part.pins[PcPin.END_A] != null && part.pins[PcPin.END_B] != null
     val top = if (endA.y < endB.y) endA else endB
