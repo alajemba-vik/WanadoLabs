@@ -114,7 +114,9 @@ buildkonfig {
     defaultConfigs {
         // Where content packs are downloaded from. Blank uses only the copy bundled in the app.
         buildConfigField(
-            STRING, "PACKS_BASE_URL", config("PACKS_BASE_URL", "https://wanadolabs.web.app/packs")
+            STRING,
+            "PACKS_BASE_URL",
+            config("PACKS_BASE_URL", "https://wanadolabs.web.app/packs"),
         )
         // Firebase console > Project settings > General > Your apps (Web app). Blank hides
         // accounts and "My labs".
