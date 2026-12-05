@@ -1,6 +1,24 @@
 package com.wanadolabs.studio
 
 import com.wanadolabs.data.local.PreferencesManager
+import org.jetbrains.compose.resources.StringResource
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.ai_claude
+import wanadolabs.shared.generated.resources.ai_claude_note
+import wanadolabs.shared.generated.resources.ai_gemini
+import wanadolabs.shared.generated.resources.ai_gemini_model_hint
+import wanadolabs.shared.generated.resources.ai_ollama
+import wanadolabs.shared.generated.resources.ai_ollama_local
+import wanadolabs.shared.generated.resources.ai_ollama_model_hint
+import wanadolabs.shared.generated.resources.ai_ollama_note
+import wanadolabs.shared.generated.resources.ai_openai
+import wanadolabs.shared.generated.resources.ai_openai_model_hint
+import wanadolabs.shared.generated.resources.ai_openrouter
+import wanadolabs.shared.generated.resources.ai_openrouter_model_hint
+import wanadolabs.shared.generated.resources.ai_openrouter_note
+import wanadolabs.shared.generated.resources.ai_other
+import wanadolabs.shared.generated.resources.ai_other_model_hint
+import wanadolabs.shared.generated.resources.ai_other_note
 
 /**
  * How a request is sent: Claude's own API, or the common OpenAI-style chat API most other services
@@ -14,10 +32,12 @@ enum class AiProvider {
 /**
  * The services people can pick in Lab Studio, with everything a newcomer needs: where to get a key,
  * where to find model names, and the API address filled in. Links were checked against each
- * provider's docs.
+ * provider's docs. Words people read ([label], [providerName], [modelHint], [note]) are string
+ * resources in strings_studio.xml.
  */
 enum class AiPreset(
-    val label: String,
+    /** The name on the provider's chip. */
+    val label: StringResource,
     val provider: AiProvider,
     val baseUrl: String,
     val keyUrl: String,
@@ -25,8 +45,10 @@ enum class AiPreset(
     val needsKey: Boolean = true,
     /** Model names offered as one-tap choices (only where we can name them reliably). */
     val models: List<String> = emptyList(),
-    val modelHint: String = "",
-    val note: String = "",
+    /** Where to find a model name, shown when there are no one-tap choices. */
+    val modelHint: StringResource? = null,
+    /** A word about the service under its chip. */
+    val note: StringResource? = null,
     /**
      * Whether the service offers the OpenAI-style images endpoint. Claude writes but doesn't draw,
      * and OpenRouter and Ollama don't offer the endpoint.
@@ -40,65 +62,66 @@ enum class AiPreset(
      * down in August 2026).
      */
     val pictureModel: String = "",
+    /** The provider's own name in sentences ("sent only to Ollama"); the label by default. */
+    val providerName: StringResource = label,
 ) {
     CLAUDE(
-        "Claude",
+        Res.string.ai_claude,
         AiProvider.CLAUDE,
         "https://api.anthropic.com",
         keyUrl = "https://platform.claude.com/settings/keys",
         modelsUrl = "https://platform.claude.com/docs/en/about-claude/models/overview",
         models = listOf("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"),
-        note = "Opus writes the best labs. Sonnet and Haiku are faster and cost less.",
+        note = Res.string.ai_claude_note,
     ),
     OPENAI(
-        "OpenAI",
+        Res.string.ai_openai,
         AiProvider.OPENAI_COMPATIBLE,
         "https://api.openai.com/v1",
         keyUrl = "https://platform.openai.com/api-keys",
         modelsUrl = "https://developers.openai.com/api/docs/models",
-        modelHint = "Copy a model name from OpenAI's models page",
+        modelHint = Res.string.ai_openai_model_hint,
         canDraw = true,
         pictureModel = "gpt-image-2.5-flare",
     ),
     GEMINI(
-        "Gemini",
+        Res.string.ai_gemini,
         AiProvider.OPENAI_COMPATIBLE,
         "https://generativelanguage.googleapis.com/v1beta/openai",
         keyUrl = "https://aistudio.google.com/apikey",
         modelsUrl = "https://aistudio.google.com/docs/models",
-        modelHint = "Copy a Gemini model name from Google's guide",
+        modelHint = Res.string.ai_gemini_model_hint,
         canDraw = true,
         pictureModel = "gemini-2.5-flash-image",
     ),
     OPENROUTER(
-        "OpenRouter",
+        Res.string.ai_openrouter,
         AiProvider.OPENAI_COMPATIBLE,
         "https://openrouter.ai/api/v1",
         keyUrl = "https://openrouter.ai/settings/keys",
         modelsUrl = "https://openrouter.ai/models",
-        modelHint = "Copy a model's name from the OpenRouter models page",
-        note = "One key for models from many companies.",
+        modelHint = Res.string.ai_openrouter_model_hint,
+        note = Res.string.ai_openrouter_note,
     ),
     OLLAMA(
-        "Ollama (this computer)",
+        Res.string.ai_ollama_local,
         AiProvider.OPENAI_COMPATIBLE,
         "http://localhost:11434/v1",
         keyUrl = "",
         modelsUrl = "https://ollama.com/search",
         needsKey = false,
-        modelHint = "The name you used with ollama pull, e.g. llama3.2",
-        note =
-            "Runs a free model on your own computer. Ollama must be running, and it must allow this website (set OLLAMA_ORIGINS).",
+        modelHint = Res.string.ai_ollama_model_hint,
+        note = Res.string.ai_ollama_note,
+        providerName = Res.string.ai_ollama,
     ),
     CUSTOM(
-        "Other",
+        Res.string.ai_other,
         AiProvider.OPENAI_COMPATIBLE,
         "",
         keyUrl = "",
         modelsUrl = "",
-        modelHint = "The model name from your provider",
-        note =
-            "Any service with an OpenAI-style chat API. Enter its address, ending in /v1 or similar.",
+        modelHint = Res.string.ai_other_model_hint,
+        note = Res.string.ai_other_note,
         canDraw = true,
     ),
 }

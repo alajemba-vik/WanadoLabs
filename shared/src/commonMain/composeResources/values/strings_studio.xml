@@ -3,6 +3,22 @@
      My labs. The labs people make come from their AI, not from here. -->
 <resources>
     <!-- AI setup -->
+    <string name="ai_claude">Claude</string>
+    <string name="ai_claude_note">Opus writes the best labs. Sonnet and Haiku are faster and cost less.</string>
+    <string name="ai_openai">OpenAI</string>
+    <string name="ai_openai_model_hint">Copy a model name from OpenAI’s models page</string>
+    <string name="ai_gemini">Gemini</string>
+    <string name="ai_gemini_model_hint">Copy a Gemini model name from Google’s guide</string>
+    <string name="ai_openrouter">OpenRouter</string>
+    <string name="ai_openrouter_model_hint">Copy a model’s name from the OpenRouter models page</string>
+    <string name="ai_openrouter_note">One key for models from many companies.</string>
+    <string name="ai_ollama">Ollama</string>
+    <string name="ai_ollama_local">Ollama (this computer)</string>
+    <string name="ai_ollama_model_hint">The name you used with ollama pull, e.g. llama3.2</string>
+    <string name="ai_ollama_note">Runs a free model on your own computer. Ollama must be running, and it must allow this website (set OLLAMA_ORIGINS).</string>
+    <string name="ai_other">Other</string>
+    <string name="ai_other_model_hint">The model name from your provider</string>
+    <string name="ai_other_note">Any service with an OpenAI-style chat API. Enter its address, ending in /v1 or similar.</string>
     <string name="studio_ai_setup">AI SETUP</string>
     <string name="studio_ai_connected">%1$s · %2$s</string>
     <string name="studio_ai_not_connected">Not connected yet. You’ll connect your own AI once.</string>

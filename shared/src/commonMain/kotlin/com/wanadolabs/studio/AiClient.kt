@@ -17,6 +17,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlin.io.encoding.Base64
+import org.jetbrains.compose.resources.getString
 
 /** An AI call failed; the message is a sentence to show as is. */
 class AiException(message: String) : Exception(message)
@@ -96,7 +97,9 @@ class AiClient(private val http: HttpClient) {
      */
     suspend fun draw(settings: AiSettings, pictureModel: String, prompt: String): ByteArray {
         if (!settings.canDraw)
-            throw AiException("${settings.preset.label} can't draw pictures. Add a photo instead.")
+            throw AiException(
+                "${getString(settings.preset.providerName)} can't draw pictures. Add a photo instead."
+            )
         // Gemini's compatible endpoint is documented with response_format; OpenAI's GPT Image
         // models always answer in base64 and don't list the parameter, so it is only sent where it
         // is documented.

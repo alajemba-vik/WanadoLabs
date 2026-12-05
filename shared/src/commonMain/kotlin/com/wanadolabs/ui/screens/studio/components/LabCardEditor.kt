@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.data.rememberPicturePicker
@@ -53,12 +54,32 @@ import wanadolabs.shared.generated.resources.studio_title
  */
 @Composable
 fun LabCardEditor(session: StudioSession) {
+    val image = remember(session.picture) { pictureFrom(session.picture) }
+    PictureRow(session, image)
+    PictureSource(session)
+    session.pictureError?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
+    TextInput(
+        stringResource(Res.string.studio_title),
+        session.title,
+        session::rename,
+        Modifier.fillMaxWidth(),
+        placeholder = session.lab?.spec?.title.orEmpty(),
+    )
+    TextInput(
+        stringResource(Res.string.studio_description),
+        session.blurb,
+        session::describe,
+        Modifier.fillMaxWidth(),
+        minLines = 2,
+        placeholder = stringResource(Res.string.studio_description_hint),
+    )
+}
+
+/** The card picture beside its actions: a photo, a drawing by the AI, or no picture. */
+@Composable
+private fun PictureRow(session: StudioSession, image: ImageBitmap?) {
     val scope = rememberCoroutineScope()
     val pick = rememberPicturePicker { session.usePicture(it) }
-    val image = remember(session.picture) { pictureFrom(session.picture) }
-    var changingModel by remember { mutableStateOf(false) }
-    val settings = session.settings
-    val canDraw = settings.canDraw
     Row(
         horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -79,7 +100,7 @@ fun LabCardEditor(session: StudioSession) {
                 pick,
                 Modifier.fillMaxWidth(),
             )
-            if (canDraw)
+            if (session.settings.canDraw)
                 QuietButton(
                     stringResource(
                         if (session.drawing) Res.string.studio_drawing
@@ -98,11 +119,25 @@ fun LabCardEditor(session: StudioSession) {
                 )
         }
     }
+}
+
+/**
+ * Where a drawn picture would come from: why this AI can't draw, the picture model to type, or the
+ * model in use with a way to change it.
+ */
+@Composable
+private fun PictureSource(session: StudioSession) {
+    var changingModel by remember { mutableStateOf(false) }
+    val settings = session.settings
     when {
-        !canDraw ->
+        !settings.canDraw ->
             Txt(
                 if (!settings.ready) stringResource(Res.string.studio_cant_draw_unset)
-                else stringResource(Res.string.studio_cant_draw, settings.preset.providerName),
+                else
+                    stringResource(
+                        Res.string.studio_cant_draw,
+                        stringResource(settings.preset.providerName),
+                    ),
                 Type.caption,
                 Ink.ink2,
             )
@@ -113,7 +148,10 @@ fun LabCardEditor(session: StudioSession) {
                 { session.pictureModel = it.trim() },
                 Modifier.fillMaxWidth(),
                 placeholder =
-                    stringResource(Res.string.studio_picture_model_hint, settings.preset.label),
+                    stringResource(
+                        Res.string.studio_picture_model_hint,
+                        stringResource(settings.preset.label),
+                    ),
             )
         else ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -131,23 +169,8 @@ fun LabCardEditor(session: StudioSession) {
                 )
             }
     }
-    session.pictureError?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
-    TextInput(
-        stringResource(Res.string.studio_title),
-        session.title,
-        session::rename,
-        Modifier.fillMaxWidth(),
-        placeholder = session.lab?.spec?.title.orEmpty(),
-    )
-    TextInput(
-        stringResource(Res.string.studio_description),
-        session.blurb,
-        session::describe,
-        Modifier.fillMaxWidth(),
-        minLines = 2,
-        placeholder = stringResource(Res.string.studio_description_hint),
-    )
 }
 
+/** The card picture's own size. */
 private val PICTURE_W = 112.dp
 private val PICTURE_H = 92.dp

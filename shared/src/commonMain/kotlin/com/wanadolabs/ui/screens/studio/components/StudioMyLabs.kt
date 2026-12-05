@@ -54,7 +54,8 @@ fun StudioMyLabs(
     onOpenAccount: () -> Unit,
 ) {
     if (!AppConfig.accountsEnabled) return
-    var confirmDelete by remember { mutableStateOf("") }
+    /** The lab whose Delete was pressed once and now asks to be pressed again. */
+    var confirmingDelete by remember { mutableStateOf<String?>(null) }
     PaddedCard {
         Eyebrow(stringResource(Res.string.tile_my_labs))
         if (!state.signedIn) {
@@ -80,14 +81,14 @@ fun StudioMyLabs(
             SavedLabRow(
                 lab,
                 open = lab.id == session.savedId,
-                confirming = confirmDelete == lab.id,
+                confirming = confirmingDelete == lab.id,
                 onPlay = { onOpenLab(lab.labId) },
                 onEdit = { session.edit(lab) },
                 onDelete = {
-                    if (confirmDelete != lab.id) confirmDelete = lab.id
+                    if (confirmingDelete != lab.id) confirmingDelete = lab.id
                     else {
                         onDelete(lab)
-                        confirmDelete = ""
+                        confirmingDelete = null
                     }
                 },
             )
@@ -95,6 +96,7 @@ fun StudioMyLabs(
     }
 }
 
+/** One saved lab: its title and workshop, then Play, Edit and Delete. */
 @Composable
 private fun SavedLabRow(
     lab: UserLab,

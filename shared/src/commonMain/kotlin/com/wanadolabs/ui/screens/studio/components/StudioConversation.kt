@@ -61,7 +61,8 @@ import wanadolabs.shared.generated.resources.studio_working
 
 /**
  * Asking for a lab, then refining it: the workshop to build in, the conversation so far, what to
- * write next, ideas and an example to start from, and the button that sends it.
+ * write next, ideas and an example to start from, and the button that sends it. [fields] are the
+ * workshops to choose from, as id and title.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -86,34 +87,8 @@ fun StudioConversation(session: StudioSession, fields: List<Pair<String, String>
             }
         }
         session.messages.forEach { Bubble(it) }
-        if (session.busy)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.md),
-            ) {
-                Mascot(MascotPose.FOCUS, WORKING_PUFF)
-                Txt(
-                    session.status?.resolve() ?: stringResource(Res.string.studio_working),
-                    Type.body,
-                    Ink.ink2,
-                )
-            }
-        TextInput(
-            "",
-            session.request,
-            { session.request = it },
-            Modifier.fillMaxWidth(),
-            minLines = if (LocalExpanded.current) 5 else 3,
-            enabled = !session.busy,
-            placeholder =
-                stringResource(
-                    when {
-                        editing -> Res.string.studio_hint_refine
-                        session.fieldId == HardwareField.ID -> Res.string.studio_hint_hardware
-                        else -> Res.string.studio_hint_electronics
-                    }
-                ),
-        )
+        if (session.busy) WorkingLine(session)
+        RequestInput(session, editing)
         if (fresh)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
@@ -126,31 +101,81 @@ fun StudioConversation(session: StudioSession, fields: List<Pair<String, String>
             }
         // No AI yet? Watch one being made first, from a recorded run, before setting anything up.
         if (fresh && !session.busy) ExampleOffer { scope.launch { session.playExample() } }
-        PushButton(
-            stringResource(
-                when {
-                    session.busy -> Res.string.studio_working
-                    editing -> Res.string.studio_change_lab
-                    // Say up front that the first lab needs an AI, rather than only after the
-                    // press.
-                    !session.settings.ready -> Res.string.studio_connect_to_create
-                    else -> Res.string.studio_create
-                }
-            ),
-            {
-                if (session.settings.ready) scope.launch { session.send() }
-                else {
-                    session.createAfterSetup = true
-                    session.editingSettings = true
-                }
-            },
-            enabled = !session.busy && session.request.isNotBlank() && session.fieldId.isNotEmpty(),
+        SendButton(session, editing) {
+            if (session.settings.ready) scope.launch { session.send() }
+            else {
+                session.createAfterSetup = true
+                session.editingSettings = true
+            }
+        }
+    }
+}
+
+/** Puff-Puff concentrating, and what the long step is doing. */
+@Composable
+private fun WorkingLine(session: StudioSession) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        Mascot(MascotPose.FOCUS, WORKING_PUFF)
+        Txt(
+            session.status?.resolve() ?: stringResource(Res.string.studio_working),
+            Type.body,
+            Ink.ink2,
         )
     }
 }
 
+/** Where the person writes their request, with an example of one for this workshop. */
+@Composable
+private fun RequestInput(session: StudioSession, editing: Boolean) {
+    TextInput(
+        "",
+        session.request,
+        { session.request = it },
+        Modifier.fillMaxWidth(),
+        minLines = if (LocalExpanded.current) WIDE_LINES else PHONE_LINES,
+        enabled = !session.busy,
+        placeholder =
+            stringResource(
+                when {
+                    editing -> Res.string.studio_hint_refine
+                    session.fieldId == HardwareField.ID -> Res.string.studio_hint_hardware
+                    else -> Res.string.studio_hint_electronics
+                }
+            ),
+    )
+}
+
+/**
+ * Creating the first lab is the card's primary action. Once there is a lab, saving it is the page's
+ * primary action, so changing it becomes a quiet button.
+ */
+@Composable
+private fun SendButton(session: StudioSession, editing: Boolean, onSend: () -> Unit) {
+    val text =
+        stringResource(
+            when {
+                session.busy -> Res.string.studio_working
+                editing -> Res.string.studio_change_lab
+                // Say up front that the first lab needs an AI, rather than only after the press.
+                !session.settings.ready -> Res.string.studio_connect_to_create
+                else -> Res.string.studio_create
+            }
+        )
+    val enabled = !session.busy && session.request.isNotBlank() && session.fieldId.isNotEmpty()
+    if (editing) QuietButton(text, onSend, enabled = enabled)
+    else PushButton(text, onSend, enabled = enabled)
+}
+
+/** How tall the request box starts: roomier where there is room. */
+private const val WIDE_LINES = 5
+private const val PHONE_LINES = 3
+
 private val WORKING_PUFF = 40.dp
 
+/** Three ideas to start from in the workshop [fieldId]. */
 private fun ideas(fieldId: String): List<StringResource> =
     if (fieldId == HardwareField.ID)
         listOf(
@@ -168,8 +193,8 @@ private fun ideas(fieldId: String): List<StringResource> =
 /** The recorded example: what it is, and the button that plays it. */
 @Composable
 private fun ExampleOffer(onPlay: () -> Unit) {
-    val words: @Composable (Modifier) -> Unit = { m ->
-        Column(m, verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+    val words: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
             Txt(stringResource(Res.string.studio_example_title), Type.bodyStrong, Ink.ink)
             Txt(stringResource(Res.string.studio_example_body), Type.caption, Ink.ink2)
         }
@@ -203,24 +228,24 @@ private fun ExampleOffer(onPlay: () -> Unit) {
  * it for a tail to point at, and its colour says who wrote it.
  */
 @Composable
-private fun Bubble(m: StudioMessage) {
+private fun Bubble(message: StudioMessage) {
     Box(
         Modifier.fillMaxWidth(),
-        contentAlignment = if (m.fromPerson) Alignment.CenterEnd else Alignment.CenterStart,
+        contentAlignment = if (message.fromPerson) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         Box(
             Modifier.widthIn(max = BUBBLE_WIDTH)
                 .clip(RoundedCornerShape(Dim.radiusMd))
                 .background(
                     when {
-                        m.isError -> Ink.badLight
-                        m.fromPerson -> Ink.brandLight
+                        message.isError -> Ink.badLight
+                        message.fromPerson -> Ink.brandLight
                         else -> Ink.canvasWarm
                     }
                 )
                 .padding(Space.md)
         ) {
-            Txt(m.text.resolve(), Type.body, Ink.ink)
+            Txt(message.text.resolve(), Type.body, Ink.ink)
         }
     }
 }

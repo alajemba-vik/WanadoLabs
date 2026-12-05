@@ -75,9 +75,9 @@ fun StudioResult(
         if (lab == null) return@PaddedCard EmptyStage(session.fieldId)
         LabCardEditor(session)
         LabFacts(session, lab)
-        lab.spec.steps.forEachIndexed { i, step ->
+        lab.spec.steps.forEachIndexed { index, step ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                Txt("${i + 1}", Type.label, Ink.brandDark)
+                Txt("${index + 1}", Type.label, Ink.brandDark)
                 Txt(
                     step.label.ifBlank { step.kind } +
                         (if (step.say.isNotBlank()) ": " + step.say else ""),
@@ -87,7 +87,8 @@ fun StudioResult(
                 )
             }
         }
-        PushButton(
+        // Saving (or signing in to save) is the card's one primary action; trying it is secondary.
+        QuietButton(
             stringResource(Res.string.studio_try),
             { onOpenLab(userLabId(StudioSession.DRAFT_ID)) },
         )
@@ -105,8 +106,8 @@ fun StudioResult(
             )
         else if (AppConfig.accountsEnabled)
             PushButton(stringResource(Res.string.studio_sign_in_to_save), onOpenAccount)
-        session.saveMessage?.let {
-            Txt(it.resolve(), Type.caption, if (session.unsaved) Ink.bad else Ink.mintDark)
+        session.saveMessage?.let { message ->
+            Txt(message.resolve(), Type.caption, if (session.unsaved) Ink.bad else Ink.mintDark)
         }
         QuietButton(stringResource(Res.string.studio_start_over), { session.startOver() })
     }
@@ -157,9 +158,9 @@ private fun EmptyStage(fieldId: String) {
         inset = Space.md,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-        HOW_IT_WORKS.forEachIndexed { i, (title, detail) ->
+        HOW_IT_WORKS.forEachIndexed { index, (title, detail) ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                NumberBadge("${i + 1}", fill = Ink.goodLight, color = Ink.brand)
+                NumberBadge("${index + 1}", fill = Ink.goodLight, color = Ink.brand)
                 Txt(stringResource(title), Type.bodyStrong)
                 Txt(stringResource(detail), Type.caption, Ink.ink2)
             }
