@@ -253,7 +253,7 @@ private fun Celebration(puffPuff: Boolean, compact: Boolean) {
         )
         if (puffPuff)
             Mascot(
-                MascotPose.CHEER,
+                MascotPose.Cheer,
                 art * PUFF_SHARE,
                 Modifier.align(Alignment.BottomEnd),
                 celebrate = true,

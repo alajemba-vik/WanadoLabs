@@ -147,7 +147,7 @@ private fun EmptyStage(fieldId: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        Mascot(MascotPose.POINT, POINTING_PUFF)
+        Mascot(MascotPose.Point, POINTING_PUFF)
         Txt(stringResource(Res.string.studio_empty), Type.body, Ink.ink2, Modifier.weight(1f))
     }
     if (!LocalExpanded.current) return

@@ -118,7 +118,7 @@ private fun WorkingLine(session: StudioSession) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        Mascot(MascotPose.FOCUS, WORKING_PUFF)
+        Mascot(MascotPose.Focus, WORKING_PUFF)
         Txt(
             session.status?.resolve() ?: stringResource(Res.string.studio_working),
             Type.body,

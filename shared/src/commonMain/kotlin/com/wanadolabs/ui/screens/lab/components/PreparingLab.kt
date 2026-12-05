@@ -53,7 +53,7 @@ internal fun PreparingLab(
         verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Mascot(if (error.isEmpty()) MascotPose.FOCUS else MascotPose.BURNED, PUFF)
+        Mascot(if (error.isEmpty()) MascotPose.Focus else MascotPose.Burned, PUFF)
         val w = Modifier.widthIn(max = TEXT_WIDTH).fillMaxWidth()
         @Composable
         fun Line(

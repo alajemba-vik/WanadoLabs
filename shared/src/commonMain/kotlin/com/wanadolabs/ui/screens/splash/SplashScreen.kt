@@ -36,7 +36,7 @@ fun SplashScreen(phase: ContentPhase, onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (phase == ContentPhase.OFFLINE) {
-            Mascot(MascotPose.BURNED, PUFF)
+            Mascot(MascotPose.Burned, PUFF)
             Message(
                 stringResource(Res.string.splash_offline_title),
                 stringResource(Res.string.splash_offline_body),
@@ -47,7 +47,7 @@ fun SplashScreen(phase: ContentPhase, onRetry: () -> Unit) {
                 Modifier.widthIn(min = BUTTON_MIN_WIDTH, max = BUTTON_MAX_WIDTH),
             )
         } else {
-            Mascot(MascotPose.FOCUS, PUFF)
+            Mascot(MascotPose.Focus, PUFF)
             Message(stringResource(Res.string.splash_loading))
         }
     }

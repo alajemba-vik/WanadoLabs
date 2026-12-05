@@ -30,7 +30,7 @@ data class LabUi(
     val feedbackNote: UiText? = null,
     /** What kind of news the feedback is. Comes from the reaction, not its wording. */
     val feedbackKind: FeedbackKind? = null,
-    val pose: MascotPose = MascotPose.POINT,
+    val pose: MascotPose = MascotPose.Point,
     val recover: List<String> = emptyList(),
     val facts: Map<String, Any> = emptyMap(),
     val checks: List<String> = emptyList(),
@@ -62,12 +62,12 @@ internal fun LabRunner.toUi(
     val asking = step?.kind == StepKind.PREDICT
     val pose =
         when {
-            completed -> MascotPose.CHEER
-            reacting && kind == FeedbackKind.BAD -> MascotPose.ALARM
-            reacting && kind == FeedbackKind.GOOD -> MascotPose.CHEER
-            hintOpen -> MascotPose.THINKING
-            step?.kind == StepKind.SAY || asking -> MascotPose.CALM
-            else -> MascotPose.POINT
+            completed -> MascotPose.Cheer
+            reacting && kind == FeedbackKind.BAD -> MascotPose.Alarm
+            reacting && kind == FeedbackKind.GOOD -> MascotPose.Cheer
+            hintOpen -> MascotPose.Thinking
+            step?.kind == StepKind.SAY || asking -> MascotPose.Calm
+            else -> MascotPose.Point
         }
     return LabUi(
         step = stepIndex,

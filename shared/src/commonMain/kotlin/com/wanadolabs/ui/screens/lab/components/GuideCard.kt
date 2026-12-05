@@ -187,7 +187,7 @@ private fun GuideHeader(
                             session::toggleHint,
                             milestone = ui.step,
                         )
-                    else Mascot(if (current) ui.pose else MascotPose.FOCUS, PUFF_IN_CARD)
+                    else Mascot(if (current) ui.pose else MascotPose.Focus, PUFF_IN_CARD)
                 }
             Txt(
                 when {

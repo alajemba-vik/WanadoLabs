@@ -92,7 +92,7 @@ internal class CoachController(private val progress: ProgressRepository) {
                 CoachPrompt(
                     Res.string.coach_arrange_title,
                     Res.string.coach_arrange_text,
-                    MascotPose.CALM,
+                    MascotPose.Calm,
                     Res.string.coach_got_it,
                 )
             )
@@ -101,7 +101,7 @@ internal class CoachController(private val progress: ProgressRepository) {
                 CoachPrompt(
                     Res.string.coach_multimeter_title,
                     Res.string.coach_multimeter_text,
-                    MascotPose.FOCUS,
+                    MascotPose.Focus,
                     Res.string.coach_got_it,
                 )
             )
@@ -110,7 +110,7 @@ internal class CoachController(private val progress: ProgressRepository) {
                 CoachPrompt(
                     Res.string.coach_readout_title,
                     Res.string.coach_readout_text,
-                    MascotPose.FOCUS,
+                    MascotPose.Focus,
                     Res.string.coach_got_it,
                 )
             )

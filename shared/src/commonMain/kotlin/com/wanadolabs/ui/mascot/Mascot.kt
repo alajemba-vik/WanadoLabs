@@ -150,8 +150,8 @@ fun TappableMascot(
         val expression =
             when {
                 !reacting -> pose
-                celebratingStep -> MascotPose.CHEER
-                else -> MascotPose.THINKING
+                celebratingStep -> MascotPose.Cheer
+                else -> MascotPose.Thinking
             }
         Mascot(
             expression,

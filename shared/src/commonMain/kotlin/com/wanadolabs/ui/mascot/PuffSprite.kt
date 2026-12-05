@@ -35,13 +35,13 @@ internal enum class PuffPose {
  * has four.
  */
 enum class MascotPose(internal val face: PuffPose) {
-    CALM(PuffPose.Calm),
-    CHEER(PuffPose.Cheer),
-    THINKING(PuffPose.Focus),
-    FOCUS(PuffPose.Focus),
-    POINT(PuffPose.Focus),
-    ALARM(PuffPose.Concern),
-    BURNED(PuffPose.Concern),
+    Calm(PuffPose.Calm),
+    Cheer(PuffPose.Cheer),
+    Thinking(PuffPose.Focus),
+    Focus(PuffPose.Focus),
+    Point(PuffPose.Focus),
+    Alarm(PuffPose.Concern),
+    Burned(PuffPose.Concern),
 }
 
 /** Puff-Puff's calm face on its own, for an avatar or an icon tile. */
