@@ -17,6 +17,7 @@ import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.PartText
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.fields.electronics.ElectronicsFacts
+import com.wanadolabs.ui.bench.BOARD_SELECTION
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
 import com.wanadolabs.ui.components.UiText
@@ -248,7 +249,10 @@ class LabSession(
         refresh()
     }
 
-    /** Selects a part (or "breadboard") to have it explained, or clears the selection with null. */
+    /**
+     * Selects a part (or the board, [BOARD_SELECTION]) to explain it, or clears the selection with
+     * null.
+     */
     fun select(id: String?) {
         selected = if (id == selected) null else id
         if (selected == null) closeSpotlight()
