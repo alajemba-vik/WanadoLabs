@@ -42,6 +42,8 @@ enum class Glyph {
     // Camera
     Frame,
     Expand,
+    // A link that leaves the app
+    External,
     // A password field's show and hide
     Eye,
     EyeOff,
@@ -69,6 +71,9 @@ fun GlyphIcon(
         drawGlyph(glyph, color, hole = null)
     }
 }
+
+/** A glyph inside a line of small text: a pill's star, a link's arrow. */
+internal val INLINE_GLYPH = Dim.iconSm * .75f
 
 /**
  * Draws [glyph] in [color]. Its holes are painted [hole] when the background is known (a filled

@@ -53,6 +53,11 @@ internal fun GlyphPen.draw(glyph: Glyph) {
             polyline(.52f, .2f, .8f, .2f, .8f, .48f)
             polyline(.2f, .52f, .2f, .8f, .48f, .8f)
         }
+        Glyph.External -> {
+            // An arrow leaving up and to the right: opens outside the app.
+            line(.2f, .8f, .8f, .2f)
+            polyline(.4f, .2f, .8f, .2f, .8f, .6f)
+        }
         Glyph.Hammer -> hammer()
         Glyph.Star -> star()
         Glyph.Sparkle -> sparkle()
@@ -136,17 +141,17 @@ private fun GlyphPen.gear() {
 private fun GlyphPen.restart() {
     val radius = side * .34f
     val center = at(.5f, .5f)
-    val startDeg = -50f
+    val startAngle = -50f
     scope.drawArc(
         color,
-        startAngle = startDeg,
+        startAngle = startAngle,
         sweepAngle = 280f,
         useCenter = false,
         topLeft = Offset(center.x - radius, center.y - radius),
         size = size(.68f, .68f),
         style = stroke,
     )
-    val radians = startDeg * (PI.toFloat() / 180f)
+    val radians = startAngle * (PI.toFloat() / 180f)
     val tip = Offset(center.x + radius * cos(radians), center.y + radius * sin(radians))
     fill(
         Path().apply {
@@ -206,20 +211,29 @@ private fun GlyphPen.hammer() {
 }
 
 private fun GlyphPen.star() {
-    fill(
-        Path().apply {
-            val center = at(.5f, .54f)
-            for (point in 0 until 10) {
-                val radius = if (point % 2 == 0) side * .46f else side * .19f
-                val angle = (-PI / 2 + point * PI / 5).toFloat()
-                val x = center.x + radius * cos(angle)
-                val y = center.y + radius * sin(angle)
-                if (point == 0) moveTo(x, y) else lineTo(x, y)
-            }
-            close()
-        }
-    )
+    fill(starPath(at(.5f, .54f), outer = side * .46f, inner = side * .19f))
 }
+
+/**
+ * A five-pointed star around [center], its points [outer] from the centre and the notches between
+ * them [inner], turned by [tilt] radians from point-up. Shared by the star glyph and [StarRow].
+ */
+internal fun starPath(
+    center: Offset,
+    outer: Float,
+    inner: Float,
+    tilt: Double = 0.0,
+) =
+    Path().apply {
+        repeat(10) { corner ->
+            val angle = -PI / 2 + corner * PI / 5 + tilt
+            val reach = if (corner % 2 == 0) outer else inner
+            val x = center.x + cos(angle).toFloat() * reach
+            val y = center.y + sin(angle).toFloat() * reach
+            if (corner == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
 
 /** A four-pointed sparkle: something new. */
 private fun GlyphPen.sparkle() {

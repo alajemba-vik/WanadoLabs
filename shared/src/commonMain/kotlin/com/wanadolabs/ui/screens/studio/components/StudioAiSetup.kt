@@ -25,6 +25,7 @@ import com.wanadolabs.studio.AiPreset
 import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.Eyebrow
+import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.InputKind
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.NumberBadge
@@ -327,11 +328,12 @@ private fun Step(
 private fun DocLink(text: String, url: String) {
     val uri = LocalUriHandler.current
     LinkButton(
-        "$text ↗",
+        text,
         // A device with no browser to open it in throws; the link then does nothing, and the
         // provider's name in the text still says where to look.
         { runCatching { uri.openUri(url) } },
         color = Ink.electricDark,
         style = Type.caption,
+        trailing = Glyph.External,
     )
 }

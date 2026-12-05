@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.wanadolabs.ui.theme.Border
-import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -63,11 +62,9 @@ fun Pill(
         horizontalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         Txt(text, Type.label, tone.ink)
-        trailing?.let { GlyphIcon(it, PILL_GLYPH, Ink.glowDark) }
+        trailing?.let { GlyphIcon(it, INLINE_GLYPH, Ink.glowDark) }
     }
 }
-
-private val PILL_GLYPH = Dim.iconSm * .75f
 
 /** How strong a tinted tone's edge is against its fill. */
 private const val TONE_EDGE = .45f

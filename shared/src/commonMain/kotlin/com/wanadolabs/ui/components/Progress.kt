@@ -2,7 +2,6 @@ package com.wanadolabs.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,13 +28,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.lab.LabRunner
+import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import com.wanadolabs.ui.theme.tweenOver
 import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
@@ -43,7 +41,10 @@ import wanadolabs.shared.generated.resources.progress_labs_complete
 import wanadolabs.shared.generated.resources.progress_percent
 import wanadolabs.shared.generated.resources.progress_star_rating
 
-/** Inlaid track with a brass marker, styled after the lab's physical bench controls. */
+/**
+ * How far along something is, [fraction] from 0 to 1: a plum track filled from the start, with the
+ * brand's amber diamond marking the point reached. The marker glides to a new value.
+ */
 @Composable
 fun WorkshopProgress(fraction: Float, modifier: Modifier = Modifier) {
     val value = fraction.coerceIn(0f, 1f)
@@ -139,7 +140,7 @@ fun BenchProgress(
 @Composable
 fun StarRow(
     stars: Int,
-    size: Dp = 20.dp,
+    size: Dp = Dim.icon,
     modifier: Modifier = Modifier,
     reveal: Boolean = false,
 ) {
@@ -148,7 +149,7 @@ fun StarRow(
         if (reveal && !Motion.reduced) {
             remember(earned) { Animatable(0f) }
                 .also { motion ->
-                    LaunchedEffect(motion) { motion.animateTo(1f, tween(REVEAL_MILLIS)) }
+                    LaunchedEffect(motion) { motion.animateTo(1f, tweenOver(REVEAL)) }
                 }
         } else null
     val description = stringResource(Res.string.progress_star_rating, earned, LabRunner.MAX_STARS)
@@ -164,11 +165,11 @@ fun StarRow(
             // Each earned star grows in a little after the one before it.
             val grown =
                 if (index < earned)
-                    (((entrance?.value ?: 1f) - index * .18f) / .58f).coerceIn(0f, 1f)
+                    (((entrance?.value ?: 1f) - index * STAR_STAGGER) / STAR_GROWS).coerceIn(0f, 1f)
                 else 1f
             val radius = unit * (if (middle) .46f else .38f) * (.68f + .32f * grown)
             // The outer stars lean outwards.
-            val star = starPath(center, radius, tilt = (index - 1) * .15)
+            val star = starPath(center, radius, radius * STAR_NOTCH, tilt = (index - 1) * .15)
             drawPath(star, if (index < earned) Ink.glow.copy(alpha = grown) else Ink.canvasWarm)
             drawPath(
                 star,
@@ -179,24 +180,17 @@ fun StarRow(
     }
 }
 
-/** A five-pointed star around [center], turned by [tilt] radians. */
-private fun starPath(
-    center: Offset,
-    radius: Float,
-    tilt: Double,
-) =
-    Path().apply {
-        repeat(10) { point ->
-            val angle = -PI / 2 + point * PI / 5 + tilt
-            val reach = if (point % 2 == 0) radius else radius * .49f
-            val x = center.x + cos(angle).toFloat() * reach
-            val y = center.y + sin(angle).toFloat() * reach
-            if (point == 0) moveTo(x, y) else lineTo(x, y)
-        }
-        close()
-    }
+/**
+ * In a [StarRow]'s reveal, each star starts this share of the reveal after the one before, and
+ * grows over [STAR_GROWS] of it.
+ */
+private const val STAR_STAGGER = .18f
+private const val STAR_GROWS = .58f
 
-private const val REVEAL_MILLIS = 530
+/** How deep a [StarRow] star's notches cut, as a share of its points' reach. */
+private const val STAR_NOTCH = .49f
+
+private val REVEAL = 530.milliseconds
 
 // The row's size in star units: three stars side by side with a little air, and room for the
 // raised middle one.

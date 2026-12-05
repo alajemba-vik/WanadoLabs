@@ -202,7 +202,7 @@ fun CircleButton(
 /** How much of a [CircleButton] its glyph fills. */
 private const val GLYPH_SHARE = .46f
 
-/** The "×" in the corner of a card or panel. [label] says what it closes. */
+/** The close cross in the corner of a card or panel. [label] says what it closes. */
 @Composable
 fun CloseButton(
     label: String,
@@ -226,7 +226,8 @@ private val CLOSE_GLYPH = 18.dp
 /**
  * A text-only action: "Skip", "Cancel", "Forgot your password?". It keeps a full touch target and a
  * button role although it draws only its words. Use it for tertiary actions beside a card's
- * buttons, never for the main one.
+ * buttons, never for the main one. A [trailing] glyph follows the words, such as [Glyph.External]
+ * for a link that opens outside the app.
  */
 @Composable
 fun LinkButton(
@@ -235,17 +236,19 @@ fun LinkButton(
     modifier: Modifier = Modifier,
     color: Color = Ink.brand,
     style: TextStyle = Type.bodyStrong,
-    enabled: Boolean = true,
+    trailing: Glyph? = null,
 ) {
-    Box(
+    Row(
         modifier
             .heightIn(min = Dim.touch)
             .clip(RoundedCornerShape(Dim.radiusSm))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Space.xs),
-        contentAlignment = Alignment.CenterStart,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
-        Txt(text, style, if (enabled) color else Ink.muted)
+        Txt(text, style, color)
+        trailing?.let { GlyphIcon(it, INLINE_GLYPH, color) }
     }
 }
 
