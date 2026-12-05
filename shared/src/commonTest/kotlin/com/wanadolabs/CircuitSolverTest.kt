@@ -6,6 +6,7 @@ import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.string
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.fields.electronics.ElectronicsField
+import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import kotlin.math.abs
 import kotlin.test.Test
@@ -347,8 +348,8 @@ class CircuitSolverTest {
         val solved = facts(circuit)
         assertEquals("BURNED", solved["led1.status"])
         assertEquals("OPEN", solved["circuit.status"])
-        near(70.0, circuit.part("led1")!!.numbers["peakmA"])
-        near(3.5, circuit.part("led1")!!.numbers["peakTimes"])
+        near(70.0, circuit.part("led1")!!.numbers[PartKey.PEAK_MA])
+        near(3.5, circuit.part("led1")!!.numbers[PartKey.PEAK_TIMES])
     }
 
     @Test

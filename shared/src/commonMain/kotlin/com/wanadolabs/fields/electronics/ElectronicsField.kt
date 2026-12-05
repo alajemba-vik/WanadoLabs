@@ -12,6 +12,7 @@ import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import com.wanadolabs.core.sim.Simulator
+import com.wanadolabs.core.sim.numberFact
 import com.wanadolabs.fields.electronics.ElectronicsPart as Type
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.fields.electronics.sim.CircuitSolver
@@ -294,8 +295,7 @@ object ElectronicsField : Field {
     }
 
     /** A numeric fact the solver reported, or 0 if it reported none. */
-    private fun number(result: SimResult, key: String): Double =
-        (result.facts[key] as? Double) ?: 0.0
+    private fun number(result: SimResult, key: String): Double = result.facts.numberFact(key) ?: 0.0
 
     /** The snap connector's cap also goes on the battery, which is not a breadboard hole. */
     override fun extraSockets(part: Part, pin: String): List<String> =

@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.wanadolabs.utils.radians
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -151,8 +152,8 @@ private fun GlyphPen.restart() {
         size = size(.68f, .68f),
         style = stroke,
     )
-    val radians = startAngle * (PI.toFloat() / 180f)
-    val tip = Offset(center.x + radius * cos(radians), center.y + radius * sin(radians))
+    val angle = radians(startAngle)
+    val tip = Offset(center.x + radius * cos(angle), center.y + radius * sin(angle))
     fill(
         Path().apply {
             moveTo(tip.x - side * .02f, tip.y - side * .16f)

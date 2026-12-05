@@ -11,6 +11,7 @@ import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
 import com.wanadolabs.core.sim.Simulator
+import com.wanadolabs.core.sim.numberFact
 import com.wanadolabs.fields.hardware.PcPart as Type
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -148,7 +149,7 @@ object HardwareField : Field {
         elapsed: Duration,
     ): List<String> {
         val status = result.facts[PcFacts.STATUS]
-        val cpuTemp = (result.facts[PcFacts.CPU_TEMP] as? Number)?.toDouble()
+        val cpuTemp = result.facts.numberFact(PcFacts.CPU_TEMP)
         // A real board cuts power when a CPU reaches its protection limit. Keep the last observed
         // temperature on the CPU so the monitor does not misleadingly jump back to room
         // temperature the instant it switches off. Once cooling works, the latest measurement

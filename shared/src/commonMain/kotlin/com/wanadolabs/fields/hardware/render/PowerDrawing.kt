@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.wanadolabs.core.scene.Part
+import com.wanadolabs.core.sim.numberFact
 import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.fields.hardware.DEFAULT_PSU_WATTS
 import com.wanadolabs.fields.hardware.PcFacts
@@ -153,7 +154,7 @@ internal fun DrawScope.drawMonitor(
             rect(c + Offset(-8f * s, -3f * s), 14f * s, 9f * s, CREAM, 1f * s)
             rect(c + Offset(7f * s, 2f * s), 12f * s, 8f * s, Color(0xFF78C79B), 1f * s)
             rect(c + Offset(0f, 10.5f * s), 38f * s, 3f * s, Color(0xFF0B4E4B))
-            val fps = (ctx.facts[PcFacts.FPS] as? Double) ?: 0.0
+            val fps = ctx.facts.numberFact(PcFacts.FPS) ?: 0.0
             if (fps > 0)
                 benchText(
                     ctx,

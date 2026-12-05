@@ -10,13 +10,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import com.wanadolabs.core.scene.Part
+import com.wanadolabs.core.sim.numberFact
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
 import com.wanadolabs.ui.bench.METAL_DARK
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.tint
 import com.wanadolabs.ui.bench.tube
-import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
 
@@ -196,9 +196,5 @@ internal fun rgbLight(
 /** From this many pixels per millimetre, print on the board and parts is big enough to read. */
 internal const val READABLE_PRINT_SCALE = 3.2f
 
-/** [degrees] in radians, for the dials and the trimmer's rotor. */
-internal fun radians(degrees: Float): Float = degrees * PI.toFloat() / 180f
-
 /** A numeric fact as a float, or 0 if the solver did not report it. */
-internal fun fact(ctx: RenderCtx, key: String): Float =
-    ((ctx.facts[key] as? Number)?.toFloat()) ?: 0f
+internal fun fact(ctx: RenderCtx, key: String): Float = ctx.facts.numberFact(key)?.toFloat() ?: 0f

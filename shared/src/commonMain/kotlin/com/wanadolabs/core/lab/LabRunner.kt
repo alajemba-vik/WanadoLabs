@@ -311,9 +311,8 @@ class LabRunner(
         return done
     }
 
-    /** Whether part [id] carries a [DAMAGE] mark. */
-    private fun isDamaged(id: String): Boolean =
-        scene.part(id)?.numbers?.keys?.any { it.startsWith(DAMAGE) } == true
+    /** Whether part [id] is on the bench and broken, as the field judges it. */
+    private fun isDamaged(id: String): Boolean = scene.part(id)?.let(field::isDamaged) == true
 
     private fun advance() {
         stepIndex++
@@ -377,8 +376,6 @@ class LabRunner(
         const val MAX_STARS = 3
         /** Where a lab's words for a wrong pick name the part that was picked. */
         private const val PICKED = "{picked}"
-        /** A field marks a broken part with a value named so (an LED's "dead" after it burns). */
-        private const val DAMAGE = "dead"
         /** A safety cap on how many steps one update may finish. */
         private const val MAX_STEPS_PER_UPDATE = 8
     }

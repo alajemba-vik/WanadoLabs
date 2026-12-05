@@ -120,7 +120,16 @@ interface Field {
 
     /** A short name for a part as the learner would say it, e.g. "470 Ω resistor". */
     fun label(part: Part): String
+
+    /**
+     * Whether [part] is broken (an LED burned out), so a lab's repair is offered. By default a part
+     * is broken when it carries a value whose name starts with [DAMAGE_MARK].
+     */
+    fun isDamaged(part: Part): Boolean = part.numbers.keys.any { it.startsWith(DAMAGE_MARK) }
 }
+
+/** The start of the value a field sets on a broken part: "dead", or "dead.red" for one channel. */
+const val DAMAGE_MARK = "dead"
 
 /** Where a dial sits when a field does not say: in the middle. */
 private const val MIDDLE = 0.5

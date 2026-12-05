@@ -1,6 +1,7 @@
 package com.wanadolabs.ui.screens.lab.components
 
 import com.wanadolabs.core.lab.Instrument
+import com.wanadolabs.core.sim.numberFact
 import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.Pin
@@ -108,13 +109,11 @@ internal enum class Channel(val pin: String, val label: StringResource) {
 }
 
 /** The value the instrument watches, from the lab's facts. */
-internal fun Instrument.current(facts: Map<String, Any>): Double =
-    (facts[fact] as? Number)?.toDouble() ?: 0.0
+internal fun Instrument.current(facts: Map<String, Any>): Double = facts.numberFact(fact) ?: 0.0
 
 /** The current through one channel of an RGB LED, in mA. */
 internal fun Instrument.channel(facts: Map<String, Any>, channel: Channel): Double =
-    (facts[ElectronicsFacts.milliamps(ElectronicsFacts.channel(fact, channel.pin))] as? Number)
-        ?.toDouble() ?: 0.0
+    facts.numberFact(ElectronicsFacts.milliamps(ElectronicsFacts.channel(fact, channel.pin))) ?: 0.0
 
 /** True when the reading should show where the current sits among the safe bands. */
 internal fun Instrument.showsCurrentRange(facts: Map<String, Any>): Boolean =

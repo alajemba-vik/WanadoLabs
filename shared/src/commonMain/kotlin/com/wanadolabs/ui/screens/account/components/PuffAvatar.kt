@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Dp
 import com.wanadolabs.ui.mascot.PuffPortrait
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Ink
-import kotlin.math.PI
+import com.wanadolabs.utils.radians
 import kotlin.math.cos
 import kotlin.math.sin
 import org.jetbrains.compose.resources.stringResource
@@ -86,9 +86,9 @@ private fun puffColour(shift: Float): ColorMatrix =
  * luminance-preserving rotation).
  */
 private fun hueRotation(degrees: Float): ColorMatrix {
-    val radians = degrees * PI.toFloat() / 180f
-    val cosine = cos(radians)
-    val sine = sin(radians)
+    val angle = radians(degrees)
+    val cosine = cos(angle)
+    val sine = sin(angle)
     // How much red, green and blue each add to brightness (the standard luminance weights).
     val red = 0.213f
     val green = 0.715f

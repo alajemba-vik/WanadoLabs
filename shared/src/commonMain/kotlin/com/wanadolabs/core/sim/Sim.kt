@@ -8,6 +8,9 @@ import com.wanadolabs.core.scene.Scene
  */
 class SimResult(val facts: Map<String, Any>)
 
+/** The fact [name] as a number, or null when it is missing or not a number. */
+fun Map<String, Any>.numberFact(name: String): Double? = (this[name] as? Number)?.toDouble()
+
 fun interface Simulator {
     /** Must be a pure function of the scene. */
     fun solve(scene: Scene): SimResult
