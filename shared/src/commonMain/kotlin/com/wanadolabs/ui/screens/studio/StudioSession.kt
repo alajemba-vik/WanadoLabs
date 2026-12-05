@@ -29,7 +29,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_draw_failed
@@ -43,18 +42,6 @@ import wanadolabs.shared.generated.resources.studio_fixed_in_tries
 import wanadolabs.shared.generated.resources.studio_opened
 import wanadolabs.shared.generated.resources.studio_save_failed
 import wanadolabs.shared.generated.resources.studio_saved_message
-import wanadolabs.shared.generated.resources.studio_status_fixing
-import wanadolabs.shared.generated.resources.studio_status_reading
-import wanadolabs.shared.generated.resources.studio_status_testing
-import wanadolabs.shared.generated.resources.studio_status_writing
-import wanadolabs.shared.generated.resources.studio_summary_default
-import wanadolabs.shared.generated.resources.studio_too_large_lab
-import wanadolabs.shared.generated.resources.studio_too_large_picture
-import wanadolabs.shared.generated.resources.studio_too_long_blurb
-import wanadolabs.shared.generated.resources.studio_too_long_title
-
-/** One line of the Studio conversation. */
-class StudioMessage(val fromPerson: Boolean, val text: UiText, val isError: Boolean = false)
 
 /**
  * Lab Studio's state. It outlives the screen so a person can try a draft on the bench and come back
@@ -179,12 +166,12 @@ class StudioSession(
         busy = true
         say(UiText.Resource(Res.string.studio_example_request), fromPerson = true)
         try {
-            show(AuthorStep.Reading(author.workshopTitle(ElectronicsField.ID)))
+            status = AuthorStep.Reading(author.workshopTitle(ElectronicsField.ID)).words()
             delay(EXAMPLE_READING)
-            show(AuthorStep.Writing)
+            status = AuthorStep.Writing.words()
             delay(EXAMPLE_WRITING)
             val answer = bundledBytes(EXAMPLE_FILE).decodeToString()
-            show(AuthorStep.Testing)
+            status = AuthorStep.Testing.words()
             delay(EXAMPLE_TESTING)
             val field = FieldRegistry.get(ElectronicsField.ID)
             if (field == null) {
@@ -202,7 +189,7 @@ class StudioSession(
             title = result.spec.title
             blurb = result.spec.learned
             unsaved = true
-            say(UiText.Resource(Res.string.studio_example_done, summaryOf(result)))
+            say(UiText.Resource(Res.string.studio_example_done, result.summaryWords()))
             publishDraft()
         } catch (error: Exception) {
             if (error is CancellationException) throw error
@@ -222,13 +209,13 @@ class StudioSession(
         say(UiText.Plain(text), fromPerson = true)
         request = ""
         try {
-            val result = author.write(settings, fieldId, text, lab?.json, ::show)
+            val result = author.write(settings, fieldId, text, lab?.json) { status = it.words() }
             lab = result
             example = false
             if (!titleEdited) title = result.spec.title.take(TITLE_LENGTH)
             if (!blurbEdited) blurb = result.spec.learned.take(SavedLabPart.BLURB.maxLength)
             unsaved = true
-            val summary = summaryOf(result)
+            val summary = result.summaryWords()
             say(
                 if (result.attempts > 1)
                     UiText.Resource(Res.string.studio_fixed_in_tries, summary, result.attempts)
@@ -299,7 +286,7 @@ class StudioSession(
                 }
                 .onFailure { error ->
                     saveMessage =
-                        if (error is LabTooLargeException) tooLarge(error.part)
+                        if (error is LabTooLargeException) error.part.saveRefusal()
                         else UiText.of(error, Res.string.studio_save_failed)
                 }
         } finally {
@@ -321,41 +308,6 @@ class StudioSession(
     private fun sayProblem(text: UiText) {
         messages.add(StudioMessage(fromPerson = false, text, isError = true))
     }
-
-    /** Puts what the lab author is doing into words for the working line. */
-    private suspend fun show(step: AuthorStep) {
-        status =
-            when (step) {
-                is AuthorStep.Reading ->
-                    UiText.Resource(Res.string.studio_status_reading, step.workshopTitle)
-                AuthorStep.Writing -> UiText.Resource(Res.string.studio_status_writing)
-                // UiText has no plural form, so the count is put into words here.
-                is AuthorStep.Fixing ->
-                    UiText.Plain(
-                        getPluralString(
-                            Res.plurals.studio_status_fixing,
-                            step.problems,
-                            step.problems,
-                            step.attempt,
-                            LabAuthor.MAX_ATTEMPTS,
-                        )
-                    )
-                AuthorStep.Testing -> UiText.Resource(Res.string.studio_status_testing)
-            }
-    }
-
-    /** The AI's one-line description of [authored], or a plain one when it wrote none. */
-    private suspend fun summaryOf(authored: AuthoredLab): String =
-        authored.summary.ifBlank { getString(Res.string.studio_summary_default) }
-
-    /** Why a lab couldn't be saved, when one of its parts is longer than the database accepts. */
-    private fun tooLarge(part: SavedLabPart): UiText =
-        when (part) {
-            SavedLabPart.TITLE -> UiText.Resource(Res.string.studio_too_long_title, part.maxLength)
-            SavedLabPart.BLURB -> UiText.Resource(Res.string.studio_too_long_blurb, part.maxLength)
-            SavedLabPart.PICTURE -> UiText.Resource(Res.string.studio_too_large_picture)
-            SavedLabPart.LAB_FILE -> UiText.Resource(Res.string.studio_too_large_lab)
-        }
 
     /** The bench opens labs by id; the draft lets it open this lab before (or without) saving. */
     private fun publishDraft() {
@@ -403,11 +355,5 @@ class StudioSession(
         }
             // Every lab here passed the checker, so it reads; if not, keep the file as written.
             .getOrDefault(json)
-
-        /** What the AI is asked to draw for a lab called [name] about [about]. */
-        private fun picturePrompt(name: String, about: String): String =
-            "A warm, friendly illustration for a hands-on learning lab called \"$name\". $about " +
-                "Show the real objects involved, as tactile miniatures on a workbench, softly " +
-                "lit, with a plain warm background. No text, letters or numbers."
     }
 }

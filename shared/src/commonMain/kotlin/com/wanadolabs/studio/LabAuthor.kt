@@ -121,8 +121,8 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
             val parsed =
                 try {
                     parseJson(raw)
-                } catch (e: Exception) {
-                    return null to listOf("The JSON is not valid: ${e.message}")
+                } catch (error: Exception) {
+                    return null to listOf("The JSON is not valid: ${error.message}")
                 }
             if (parsed !is JsonObject) return null to listOf("The lab must be one JSON object.")
             val slug = parsed["id"].str().substringAfterLast('/').ifBlank { DRAFT_SLUG }
@@ -139,8 +139,8 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
             val spec =
                 try {
                     parseLab(json)
-                } catch (e: Exception) {
-                    return json to listOf("The lab could not be read: ${e.message}")
+                } catch (error: Exception) {
+                    return json to listOf("The lab could not be read: ${error.message}")
                 }
             val problems = ArrayList<String>()
             if (spec.title.isBlank()) problems.add("The lab needs a title.")
@@ -166,8 +166,10 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
                             problems.add(if (name != null) "Variant '$name': $problem" else problem)
                         }
                 }
-            } catch (e: Exception) {
-                problems.add("The lab crashed the checker: ${e.message ?: e::class.simpleName}")
+            } catch (error: Exception) {
+                problems.add(
+                    "The lab crashed the checker: ${error.message ?: error::class.simpleName}"
+                )
             }
             return json to problems
         }
