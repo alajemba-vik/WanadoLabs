@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.StarRow
 import com.wanadolabs.ui.components.QuietButton
@@ -63,7 +64,7 @@ import com.wanadolabs.ui.theme.floatingShadow
  * the way. On a phone held sideways it lays out in two columns so nothing needs scrolling.
  */
 @Composable
-internal fun ResultSheet(vm: LabSession, ui: LabUi, onNext: (() -> Unit)?, onBack: () -> Unit) {
+internal fun ResultSheet(vm: LabSession, ui: LabUi, onNext: (() -> Unit)?, onBack: () -> Unit, veilTop: Dp = 0.dp) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val still = Motion.reduced
@@ -72,7 +73,8 @@ internal fun ResultSheet(vm: LabSession, ui: LabUi, onNext: (() -> Unit)?, onBac
     // The finished build stays in view behind a light veil: the lit LED or the booted PC is the reward, so
     // the result sits at the side on a desktop and at the foot of the screen on a phone, not over the middle.
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (expanded) Alignment.CenterEnd else Alignment.BottomCenter) {
-        Box(Modifier.matchParentSize().background(Ink.ink.copy(alpha = if (expanded) .12f else .24f)).pointerInput(Unit) { detectTapGestures { } })
+        // The veil leaves the top bar uncovered, so the learner can still leave the lab or open its options.
+        Box(Modifier.matchParentSize().padding(top = veilTop).background(Ink.ink.copy(alpha = if (expanded) .12f else .24f)).pointerInput(Unit) { detectTapGestures { } })
         val sideways = maxWidth > maxHeight && maxHeight < 560.dp
         val sheet = Modifier.safeDrawingPadding().padding(Space.lg)
             .widthIn(max = when { sideways -> 760.dp; expanded -> PANEL_WIDTH_EXPANDED; else -> 470.dp }).fillMaxWidth()

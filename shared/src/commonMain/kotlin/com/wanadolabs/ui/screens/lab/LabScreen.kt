@@ -174,6 +174,8 @@ private fun LabBench(
     var guideBottomReserved by remember(model) { mutableStateOf(0.dp) }
     var sideGuideWidth by remember(model) { mutableStateOf(0.dp) }
     var toolbarHeight by remember(model) { mutableStateOf(0.dp) }
+    /** Where the top bar and its tools end on screen: the result's veil starts below, so back and ⋯ still work. */
+    var chromeBottom by remember(model) { mutableStateOf(0.dp) }
     val hasTools = instrument != null || ui.recover.isNotEmpty() || ui.completed && model.resultDismissed
 
     Box(Modifier.fillMaxSize()) {
@@ -206,6 +208,7 @@ private fun LabBench(
             }
             Column(Modifier.onGloballyPositioned { c ->
                 toolbarHeight = with(density) { c.size.height.toDp() }
+                chromeBottom = with(density) { (c.positionInRoot().y + c.size.height).toDp() }
                 topReserved = with(density) { (c.positionInRoot().y + c.size.height).toDp() } + readoutReserve
             }) {
                 if (!focusWorkshop) {
@@ -260,6 +263,17 @@ private fun LabBench(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (model.detailOpen) PartSpotlight(model, safe.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), loadImage)
         }
+        var celebrate by remember(ui.completed) { mutableStateOf(false) }
+        val still = Motion.reduced
+        LaunchedEffect(ui.completed, still) {
+            if (ui.completed) {
+                if (!still) kotlinx.coroutines.delay(360)
+                celebrate = true
+            }
+        }
+        if (ui.completed && !model.resultDismissed && celebrate) {
+            ResultSheet(model, ui, next?.let { { onOpenLab(it.id) } }, onBack, veilTop = chromeBottom)
+        }
         val sessionPrompt = prompt
         when {
             sessionPrompt != null -> LabConfirmation(sessionPrompt, cancel = { prompt = null }) {
@@ -275,17 +289,6 @@ private fun LabBench(
             controlsOpen -> LabOptions(model, focusWorkshop, { focusWorkshop = it }, close = { controlsOpen = false }) {
                 if (it == LabPrompt.Leave) requestLeave() else prompt = it
             }
-        }
-        var celebrate by remember(ui.completed) { mutableStateOf(false) }
-        val still = Motion.reduced
-        LaunchedEffect(ui.completed, still) {
-            if (ui.completed) {
-                if (!still) kotlinx.coroutines.delay(360)
-                celebrate = true
-            }
-        }
-        if (ui.completed && !model.resultDismissed && celebrate) {
-            ResultSheet(model, ui, next?.let { { onOpenLab(it.id) } }, onBack)
         }
         model.coach?.let { CoachOverlay(it, model.coachHasMore, model::advanceCoach, model::skipCoach) }
     }
