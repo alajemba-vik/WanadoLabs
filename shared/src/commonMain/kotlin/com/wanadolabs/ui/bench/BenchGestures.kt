@@ -14,7 +14,9 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import com.wanadolabs.core.field.ActionKind
+import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.METER_TYPE
 import com.wanadolabs.ui.screens.lab.Panel
 import kotlin.math.exp
 
@@ -45,7 +47,7 @@ private const val WHEEL_ZOOM = 0.12f
 internal fun Modifier.benchWheel(
     vm: LabSession,
     drag: DragState,
-    tray: (Size) -> Tray,
+    trayFor: (Size) -> Tray,
     dp: Float,
 ): Modifier =
     pointerInput(vm) {
@@ -58,7 +60,7 @@ internal fun Modifier.benchWheel(
                 val change = event.changes.firstOrNull() ?: continue
                 val dy = change.scrollDelta.y
                 val dx = change.scrollDelta.x
-                val storage = tray(Size(size.width.toFloat(), size.height.toFloat()))
+                val storage = trayFor(Size(size.width.toFloat(), size.height.toFloat()))
                 val count = homes(vm).size
                 if (storage.contains(change.position, count)) {
                     val delta = if (storage.side || dx == 0f) dy else dx
@@ -84,7 +86,7 @@ internal fun Modifier.benchWheel(
 internal fun Modifier.benchGestures(
     vm: LabSession,
     drag: DragState,
-    tray: (Size) -> Tray,
+    trayFor: (Size) -> Tray,
     dp: Float,
     haptics: HapticFeedback,
 ): Modifier =
@@ -92,14 +94,14 @@ internal fun Modifier.benchGestures(
         awaitEachGesture {
             val firstDown = awaitFirstDown(requireUnconsumed = false)
             val down = firstDown.position
-            val t = tray(Size(size.width.toFloat(), size.height.toFloat()))
-            drag.press(vm, t, down, firstDown.type == PointerType.Touch, dp)
+            val tray = trayFor(Size(size.width.toFloat(), size.height.toFloat()))
+            drag.press(vm, tray, down, firstDown.type == PointerType.Touch, dp)
             if (vm.arranging && drag.grab == null) {
                 // The experiment is set aside while arranging: a touch on the bench does nothing.
                 do {
-                    val e = awaitPointerEvent()
-                    e.changes.forEach { it.consume() }
-                } while (e.changes.any { it.pressed })
+                    val event = awaitPointerEvent()
+                    event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
                 return@awaitEachGesture
             }
             drag.trayScrollAtDown = drag.trayScroll
@@ -124,17 +126,17 @@ internal fun Modifier.benchGestures(
                     if (drag.moved) {
                         drag.pos = pos
                         // Scrolling the rack leaves the event unconsumed.
-                        if (drag.scrollTray(t, pos, down, homes(vm).size)) {
+                        if (drag.scrollTray(tray, pos, down, homes(vm).size)) {
                             last = pos
                             continue
                         }
-                        drag.moveTo(vm, t, pos, down, last, dp)
+                        drag.moveTo(vm, tray, pos, down, last, dp)
                     }
                     last = pos
                 }
                 event.changes.forEach { it.consume() }
             }
-            drag.release(vm, t, down, multi, lifted, dp, haptics)
+            drag.release(vm, tray, down, multi, lifted, dp, haptics)
         }
     }
 
@@ -153,7 +155,7 @@ private fun liftLead(vm: LabSession, grab: Grab?): LiftedLead? {
 }
 
 /** Starts a gesture: decides what the press at [at] took hold of. */
-private fun DragState.press(vm: LabSession, t: Tray, at: Offset, touch: Boolean, dp: Float) {
+private fun DragState.press(vm: LabSession, tray: Tray, at: Offset, touch: Boolean, dp: Float) {
     this.touch = touch
     pos = at
     moved = false
@@ -162,16 +164,16 @@ private fun DragState.press(vm: LabSession, t: Tray, at: Offset, touch: Boolean,
     trayScrolling = false
     val homes = homes(vm)
     val count = homes.size
-    val inStorage = t.contains(at, count)
-    val home = if (inStorage) homes.getOrNull(t.slotAt(at, count, trayScroll)) else null
+    val inStorage = tray.contains(at, count)
+    val home = if (inStorage) homes.getOrNull(tray.slotAt(at, count, trayScroll)) else null
     // Resizing belongs to Arrange workspace. Moving works in both modes: by the handle while
     // learning, and anywhere on the organiser while arranging, when its parts cannot be picked up.
     val arranging = vm.arranging
-    val resizing = arranging && t.onCorner(at, count)
+    val resizing = arranging && tray.onCorner(at, count)
     val carrying =
         !resizing &&
             homes.isNotEmpty() &&
-            (t.onGrip(at, count) || arranging && t.contains(at, count))
+            (tray.onGrip(at, count) || arranging && tray.contains(at, count))
     grab =
         when {
             resizing -> Grab.TrayResize
@@ -179,77 +181,79 @@ private fun DragState.press(vm: LabSession, t: Tray, at: Offset, touch: Boolean,
             arranging -> null
             else -> {
                 val touchable =
-                    buildViews(vm, t, dp, this).filter { v ->
+                    buildViews(vm, tray, dp, this).filter { view ->
                         if (inStorage)
-                            v.inTray && v.part === home && t.rackBounds(count).overlaps(v.bounds)
-                        else !v.inTray
+                            view.inTray &&
+                                view.part === home &&
+                                tray.rackBounds(count).overlaps(view.bounds)
+                        else !view.inTray
                     }
                 hit(vm, touchable, at, dp)
             }
         }
     if (carrying) {
-        trayAtDown = t.rackOrigin(count)
+        trayAtDown = tray.rackOrigin(count)
         vm.workspace.front = Panel.Tray
     }
     if (resizing) {
         scaleAtDown = vm.trayScale
         vm.workspace.front = Panel.Tray
     }
-    if (grab is Grab.Pan && t.contains(at, count)) grab = Grab.TrayPan
+    if (grab is Grab.Pan && tray.contains(at, count)) grab = Grab.TrayPan
 }
 
 /**
  * A drag along the rack that began on a part in it scrolls the rack instead of taking the part out.
  * Returns true while the rack is scrolling.
  */
-private fun DragState.scrollTray(t: Tray, pos: Offset, down: Offset, count: Int): Boolean {
+private fun DragState.scrollTray(tray: Tray, pos: Offset, down: Offset, count: Int): Boolean {
     val fromTray =
-        when (val g = grab) {
-            is Grab.Whole -> g.fromTray
-            is Grab.Pin -> g.fromTray
+        when (val grabbed = grab) {
+            is Grab.Whole -> grabbed.fromTray
+            is Grab.Pin -> grabbed.fromTray
             else -> false
         }
-    if (!fromTray || !(trayScrolling || t.isScroll(pos, down, count))) return false
+    if (!fromTray || !(trayScrolling || tray.isScroll(pos, down, count))) return false
     trayScrolling = true
-    trayScroll = t.scrolled(trayScrollAtDown, pos, down, count)
+    trayScroll = tray.scrolled(trayScrollAtDown, pos, down, count)
     return true
 }
 
 /** Follows a drag: carries a part or lead, turns a dial, pans the bench or moves the rack. */
 private fun DragState.moveTo(
     vm: LabSession,
-    t: Tray,
+    tray: Tray,
     pos: Offset,
     down: Offset,
     last: Offset,
     dp: Float,
 ) {
-    when (val g = grab) {
+    when (val grabbed = grab) {
         is Grab.Whole -> {
-            val near = nearestFit(vm, g.part, pos + g.anchorOffset, PART_REACH * dp)
+            val near = nearestFit(vm, grabbed.part, pos + grabbed.anchorOffset, PART_REACH * dp)
             candidate = near
-            candidatePins = near?.let { vm.runner.fit(g.part.id, it)?.values } ?: emptyList()
+            candidatePins = near?.let { vm.runner.fit(grabbed.part.id, it)?.values } ?: emptyList()
         }
         is Grab.Pin -> {
-            val near = nearestLeadSocket(vm, g, pos, LEAD_REACH * dp)
+            val near = nearestLeadSocket(vm, grabbed, pos, LEAD_REACH * dp)
             candidate = near
             candidatePins = listOfNotNull(near)
         }
         is Grab.Turn ->
             vm.act(
-                g.part.id,
+                grabbed.part.id,
                 ActionKind.TURN,
-                (g.start + (pos.x - down.x) / (TURN_SPAN * dp)).coerceIn(0.0, 1.0),
+                (grabbed.start + (pos.x - down.x) / (TURN_SPAN * dp)).coerceIn(0.0, 1.0),
             )
         is Grab.Pan,
         null -> vm.camera.panBy(pos - last)
-        Grab.TrayPan -> trayScroll = t.scrolled(trayScrollAtDown, pos, down, homes(vm).size)
+        Grab.TrayPan -> trayScroll = tray.scrolled(trayScrollAtDown, pos, down, homes(vm).size)
         Grab.TrayResize -> {
-            val base = t.thickness / vm.trayScale * scaleAtDown
-            vm.scaleTray(scaleAtDown * (base + t.grow(down, pos)) / base, save = false)
+            val base = tray.thickness / vm.trayScale * scaleAtDown
+            vm.scaleTray(scaleAtDown * (base + tray.grow(down, pos)) / base, save = false)
         }
         // The organiser follows the finger anywhere on the bench, kept whole and below the top bar.
-        Grab.TrayMove -> vm.trayAt = t.clamp(trayAtDown + (pos - down), homes(vm).size)
+        Grab.TrayMove -> vm.trayAt = tray.clamp(trayAtDown + (pos - down), homes(vm).size)
         else -> {}
     }
 }
@@ -257,31 +261,31 @@ private fun DragState.moveTo(
 /** Ends a gesture: a tap acts on what it hit, a drag puts down what it carried. */
 private fun DragState.release(
     vm: LabSession,
-    t: Tray,
+    tray: Tray,
     down: Offset,
     multi: Boolean,
     lifted: LiftedLead?,
     dp: Float,
     haptics: HapticFeedback,
 ) {
-    val g = grab
-    if (g === Grab.TrayResize) {
+    val grabbed = grab
+    if (grabbed === Grab.TrayResize) {
         vm.scaleTray(vm.trayScale)
         grab = null
         moved = false
         return
     }
-    if (g === Grab.TrayMove) {
+    if (grabbed === Grab.TrayMove) {
         if (moved) vm.panelMoved()
         grab = null
         moved = false
         return
     }
-    (g as? Grab.Press)?.let { vm.act(it.part.id, ActionKind.PRESS, 0.0) }
+    (grabbed as? Grab.Press)?.let { vm.act(it.part.id, ActionKind.PRESS, 0.0) }
     when {
         multi -> lifted?.putBack(vm)
-        !moved -> tapAt(vm, t, g, down, dp, haptics)
-        !trayScrolling -> drop(vm, t, g, lifted, haptics)
+        !moved -> tapAt(vm, tray, grabbed, down, dp, haptics)
+        !trayScrolling -> drop(vm, tray, grabbed, lifted, haptics)
     }
     grab = null
     candidate = null
@@ -296,23 +300,30 @@ private fun DragState.release(
  */
 private fun DragState.tapAt(
     vm: LabSession,
-    t: Tray,
-    g: Grab?,
+    tray: Tray,
+    grabbed: Grab?,
     at: Offset,
     dp: Float,
     haptics: HapticFeedback,
 ) {
     val armed = currentPlacement(vm)
-    val sameLead = armed is Grab.Pin && g is Grab.Pin && armed.part === g.part && armed.pin == g.pin
+    val sameLead =
+        armed is Grab.Pin &&
+            grabbed is Grab.Pin &&
+            armed.part === grabbed.part &&
+            armed.pin == grabbed.pin
     // A probe can land beside an existing lead, even when that lead's hit target is wider than the
     // hole.
     val probeTarget =
-        armed is Grab.Pin && armed.part.type == "meter" && g is Grab.Pin && g.part !== armed.part
+        armed is Grab.Pin &&
+            armed.part.type == METER_TYPE &&
+            grabbed is Grab.Pin &&
+            grabbed.part !== armed.part
     val socket =
         if (
             armed != null &&
-                !t.contains(at, homes(vm).size) &&
-                (g is Grab.Pan || g is Grab.Fixed || sameLead || probeTarget)
+                !tray.contains(at, homes(vm).size) &&
+                (grabbed is Grab.Pan || grabbed is Grab.Fixed || sameLead || probeTarget)
         )
             placementSocket(vm, armed, at, TAP_REACH * dp)
         else null
@@ -320,13 +331,14 @@ private fun DragState.tapAt(
         commit(vm, armed, socket, haptics)
         return
     }
-    val dialClicked = tap(vm, g, at, t, dp)
+    val dialClicked = tap(vm, grabbed, at, tray, dp)
     if (dialClicked && vm.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
     placement =
         when {
-            vm.runner.completed || vm.runner.currentStep?.kind in listOf("pick", "probe") -> null
-            g is Grab.Whole && g.fromTray && vm.selected == g.part.id -> g
-            g is Grab.Pin && vm.selected == g.part.id -> g
+            vm.runner.completed ||
+                vm.runner.currentStep?.kind in listOf(StepKind.PICK, StepKind.PROBE) -> null
+            grabbed is Grab.Whole && grabbed.fromTray && vm.selected == grabbed.part.id -> grabbed
+            grabbed is Grab.Pin && vm.selected == grabbed.part.id -> grabbed
             else -> null
         }
     placementStep = vm.runner.stepIndex
@@ -335,30 +347,30 @@ private fun DragState.tapAt(
 /** Lets go of a carried part or lead: into a socket, back in its drawer, or down on the bench. */
 private fun DragState.drop(
     vm: LabSession,
-    t: Tray,
-    g: Grab?,
+    tray: Tray,
+    grabbed: Grab?,
     lifted: LiftedLead?,
     haptics: HapticFeedback,
 ) {
     val near = candidate
     val count = homes(vm).size
-    val overRack = t.canDrop(pos, count)
-    when (g) {
+    val overRack = tray.canDrop(pos, count)
+    when (grabbed) {
         is Grab.Whole ->
             when {
-                overRack && !g.fromTray -> putAway(vm, g.part, t, this)
+                overRack && !grabbed.fromTray -> putAway(vm, grabbed.part, tray, this)
                 overRack -> {}
-                near != null -> commit(vm, g, near, haptics)
+                near != null -> commit(vm, grabbed, near, haptics)
                 // Nowhere to plug in: it is put down on the bench where it was let go.
-                else -> restWhole(vm, g, pos)
+                else -> restWhole(vm, grabbed, pos)
             }
         is Grab.Pin ->
             when {
-                overRack && !g.fromTray && g.part.type != "meter" ->
-                    if (!putAway(vm, g.part, t, this)) lifted?.putBack(vm)
-                overRack || t.contains(pos, count) -> lifted?.putBack(vm)
-                near != null -> commit(vm, g, near, haptics)
-                else -> restLead(vm, g, pos)
+                overRack && !grabbed.fromTray && grabbed.part.type != METER_TYPE ->
+                    if (!putAway(vm, grabbed.part, tray, this)) lifted?.putBack(vm)
+                overRack || tray.contains(pos, count) -> lifted?.putBack(vm)
+                near != null -> commit(vm, grabbed, near, haptics)
+                else -> restLead(vm, grabbed, pos)
             }
         else -> {}
     }

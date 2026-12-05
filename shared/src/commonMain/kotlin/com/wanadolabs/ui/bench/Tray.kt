@@ -1,24 +1,27 @@
 package com.wanadolabs.ui.bench
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
 /** Width of the parts rack when it runs down the right side of the bench. */
 internal val TRAY_SIDE_WIDTH = 116.dp
 
+/** Below this height a landscape screen is a phone held sideways. */
+private val SIDEWAYS_PHONE_HEIGHT = 480.dp
+
 /**
  * A phone held sideways is short and wide: there the parts rack runs down the right side so the
  * bench keeps its full height. Tablets in landscape have the height to keep it along the bottom.
  */
-internal fun trayOnSide(width: Dp, height: Dp): Boolean = width > height && height < 480.dp
+internal fun trayOnSide(width: Dp, height: Dp): Boolean =
+    width > height && height < SIDEWAYS_PHONE_HEIGHT
 
 /**
  * Which way the parts organiser runs: along (Bottom, scrolling sideways) or upright (End, scrolling
@@ -60,12 +63,15 @@ internal class Tray(
     val side
         get() = dock != TrayDock.Bottom
 
+    /** One drawer's length along the organiser; hardware parts are bigger and get more room. */
     val slot =
-        (if (hardware) {
-            if (side) 88 else 132
-        } else {
-            if (side) 74 else 94
-        }) * dp
+        when {
+            hardware && side -> 88
+            hardware -> 132
+            side -> 74
+            else -> 94
+        } * dp
+
     /** The most room the organiser can have along its length. */
     val length
         get() = (if (side) size.height - lead else size.width - inset).coerceAtLeast(0f)
@@ -80,9 +86,9 @@ internal class Tray(
             else Size(size.width, (size.height - thickness).coerceAtLeast(0f))
 
     /** Position along the organiser's length; only differences and [slotAt] use it. */
-    fun along(p: Offset) = if (side) p.y else p.x
+    fun along(point: Offset) = if (side) point.y else point.x
 
-    fun cross(p: Offset) = if (side) p.x else p.y
+    fun cross(point: Offset) = if (side) point.x else point.y
 
     fun rackLength(count: Int) =
         min((length - 12 * dp).coerceAtLeast(0f), max(1, count) * slot + 12 * dp)
@@ -96,18 +102,24 @@ internal class Tray(
 
     /** Home: centred along the bottom, or down the right below the top bar. */
     fun home(count: Int): Offset {
-        val d = rackDepth(count)
-        val l = rackLength(count)
-        return if (side) Offset(size.width - d - 4 * dp, lead + (length - l) / 2)
-        else Offset(inset + (length - l) / 2, size.height - d - 4 * dp)
+        val depth = rackDepth(count)
+        val rackLength = rackLength(count)
+        return if (side) Offset(size.width - depth - 4 * dp, lead + (length - rackLength) / 2)
+        else Offset(inset + (length - rackLength) / 2, size.height - depth - 4 * dp)
     }
 
     /** Keeps a top-left corner so the whole organiser stays on the bench and below the top bar. */
-    fun clamp(o: Offset, count: Int): Offset {
-        val r = rackSize(count)
+    fun clamp(corner: Offset, count: Int): Offset {
+        val rack = rackSize(count)
         return Offset(
-            o.x.coerceIn(inset + 4 * dp, max(inset + 4 * dp, size.width - r.width - 4 * dp)),
-            o.y.coerceIn(lead + 16 * dp, max(lead + 16 * dp, size.height - r.height - 4 * dp)),
+            corner.x.coerceIn(
+                inset + 4 * dp,
+                max(inset + 4 * dp, size.width - rack.width - 4 * dp),
+            ),
+            corner.y.coerceIn(
+                lead + 16 * dp,
+                max(lead + 16 * dp, size.height - rack.height - 4 * dp),
+            ),
         )
     }
 
@@ -115,10 +127,12 @@ internal class Tray(
 
     fun rackBounds(count: Int): Rect = Rect(rackOrigin(count), rackSize(count))
 
-    fun contains(p: Offset, count: Int) = count > 0 && rackBounds(count).contains(p)
+    fun contains(point: Offset, count: Int) = count > 0 && rackBounds(count).contains(point)
 
-    fun canDrop(p: Offset, count: Int) = rackBounds(count).inflate(4 * dp).contains(p)
+    /** Over the organiser, with a little slack, so a part let go at its edge still goes in. */
+    fun canDrop(point: Offset, count: Int) = rackBounds(count).inflate(4 * dp).contains(point)
 
+    /** A drag inside the organiser that runs more along it than across it. */
     fun isScroll(pos: Offset, down: Offset, count: Int) =
         maxScroll(count) > 0f &&
             contains(pos, count) &&
@@ -132,14 +146,16 @@ internal class Tray(
 
     /** The carrying handle, on the edge that faces the bench. */
     fun grip(count: Int): Offset {
-        val r = rackBounds(count)
-        return if (side) Offset(r.left - 4 * dp, r.center.y) else Offset(r.center.x, r.top - 4 * dp)
+        val rack = rackBounds(count)
+        return if (side) Offset(rack.left - 4 * dp, rack.center.y)
+        else Offset(rack.center.x, rack.top - 4 * dp)
     }
 
-    fun onGrip(p: Offset, count: Int): Boolean {
-        val g = grip(count)
-        val dx = abs(p.x - g.x)
-        val dy = abs(p.y - g.y)
+    /** A fingertip-sized area round the handle, longer along the edge than across it. */
+    fun onGrip(point: Offset, count: Int): Boolean {
+        val grip = grip(count)
+        val dx = abs(point.x - grip.x)
+        val dy = abs(point.y - grip.y)
         return if (side) dx <= 22 * dp && dy <= 32 * dp else dx <= 32 * dp && dy <= 22 * dp
     }
 
@@ -148,8 +164,8 @@ internal class Tray(
 
     fun cornerInward(): Offset = Offset(-1f, -1f)
 
-    fun onCorner(p: Offset, count: Int): Boolean =
-        count > 0 && (p - (corner(count) + cornerInward() * (6 * dp))).getDistance() <= 18 * dp
+    fun onCorner(point: Offset, count: Int): Boolean =
+        count > 0 && (point - (corner(count) + cornerInward() * (6 * dp))).getDistance() <= 18 * dp
 
     /**
      * How much a drag on the corner from [down] to [pos] grows the organiser: out and down grows
@@ -157,37 +173,38 @@ internal class Tray(
      */
     fun grow(down: Offset, pos: Offset): Float = ((pos.x - down.x) + (pos.y - down.y)) / 2f
 
+    /** Where the first drawer starts along the organiser, after scrolling. */
     private fun start(count: Int, scroll: Float): Float =
         6 * dp - scroll.coerceIn(0f, maxScroll(count))
 
-    fun slotAt(p: Offset, count: Int, scroll: Float): Int {
-        val r = rackBounds(count)
-        val a = if (side) p.y - r.top else p.x - r.left
-        return kotlin.math
-            .floor((a - start(count, scroll)) / slot)
-            .toInt()
-            .coerceIn(0, max(0, count - 1))
+    /** The drawer under [point]: the nearest one when the point is beyond either end. */
+    fun slotAt(point: Offset, count: Int, scroll: Float): Int {
+        val rack = rackBounds(count)
+        val along = if (side) point.y - rack.top else point.x - rack.left
+        return floor((along - start(count, scroll)) / slot).toInt().coerceIn(0, max(0, count - 1))
     }
 
-    fun slotCenter(i: Int, count: Int, scroll: Float): Offset {
-        val a = start(count, scroll) + slot * (i + .5f)
-        val r = rackBounds(count)
-        return if (side) Offset(r.center.x, r.top + a - 10 * dp)
-        else Offset(r.left + a, r.center.y - 10 * dp)
+    /** Where drawer [index]'s part sits: a little above the middle, clear of its printed name. */
+    fun slotCenter(index: Int, count: Int, scroll: Float): Offset {
+        val along = start(count, scroll) + slot * (index + .5f)
+        val rack = rackBounds(count)
+        return if (side) Offset(rack.center.x, rack.top + along - 10 * dp)
+        else Offset(rack.left + along, rack.center.y - 10 * dp)
     }
 
-    fun pocket(i: Int, count: Int, scroll: Float): Rect {
-        val c = slotCenter(i, count, scroll)
-        val r = rackBounds(count)
+    /** Drawer [index]'s well, inset from its neighbours and the organiser's rim. */
+    fun pocket(index: Int, count: Int, scroll: Float): Rect {
+        val center = slotCenter(index, count, scroll)
+        val rack = rackBounds(count)
         return if (side)
             Rect(
-                Offset(r.left + 5 * dp, c.y + 10 * dp - slot / 2 + 3 * dp),
-                Size((r.width - 10 * dp).coerceAtLeast(0f), slot - 6 * dp),
+                Offset(rack.left + 5 * dp, center.y + 10 * dp - slot / 2 + 3 * dp),
+                Size((rack.width - 10 * dp).coerceAtLeast(0f), slot - 6 * dp),
             )
         else
             Rect(
-                Offset(c.x - slot / 2 + 3 * dp, r.top + 5 * dp),
-                Size(slot - 6 * dp, (r.height - 10 * dp).coerceAtLeast(0f)),
+                Offset(center.x - slot / 2 + 3 * dp, rack.top + 5 * dp),
+                Size(slot - 6 * dp, (rack.height - 10 * dp).coerceAtLeast(0f)),
             )
     }
 }

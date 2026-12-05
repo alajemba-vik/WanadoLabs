@@ -5,13 +5,15 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
-import com.wanadolabs.core.json.get
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.core.scene.Scene
 import kotlinx.serialization.json.JsonElement
 
+/**
+ * What every drawing call needs this frame: the bench's facts, pictures, clock and text measurer.
+ */
 class RenderCtx(
     val facts: Map<String, Any>,
     val images: Map<String, ImageBitmap?>,
@@ -79,10 +81,13 @@ interface FieldRenderer {
     /** Where a free connector rests when it is not in a socket. */
     fun restPin(part: Part, pin: String, scene: Scene): PointMm
 
+    /** The part's outline on screen, for touches, the selection and name tags. */
     fun bounds(part: Part, pins: Map<String, Offset>, s: Float, cam: Camera?): Rect
 
+    /** Whether [at] is on a fixed part's dial or switch, which a tap then clicks. */
     fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false
 
+    /** The part's name on its tag and drawer, without its value when [hideValues]. */
     fun tagName(part: Part, hideValues: Boolean): String
 
     /**
@@ -96,6 +101,7 @@ interface FieldRenderer {
     fun eventPos(event: String, scene: Scene): PointMm? = null
 }
 
+/** The renderer for each field, registered by the field at start-up. */
 object RendererRegistry {
     private val renderers = HashMap<String, FieldRenderer>()
 

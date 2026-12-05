@@ -47,22 +47,29 @@ internal fun DrawScope.drawFlashes(vm: LabSession) {
 /** A dashed outline round the selected or highlighted part, or round the whole board. */
 internal fun DrawScope.drawSelection(vm: LabSession, views: List<PartView>, dp: Float) {
     val highlight = vm.pickHighlight
-    for (v in views) if (!v.inTray && (v.part.id == vm.selected || v.part.id == highlight))
-        outline(v.bounds, Ink.pop, 3 * dp, 8 * dp)
-    if (vm.selected == "breadboard")
+    for (view in views) if (
+        !view.inTray && (view.part.id == vm.selected || view.part.id == highlight)
+    )
+        outline(view.bounds, Ink.pop, 3 * dp, 8 * dp)
+    if (vm.selected == BOARD_SELECTION)
         outline(vm.camera.toPx(vm.renderer.workspaceBounds), Ink.pop, 3 * dp, 8 * dp)
 }
 
+/** Puffs of smoke rising from a burnt part, each growing and fading over its life. */
 internal fun DrawScope.drawSmoke(vm: LabSession) {
     val cam = vm.camera
-    for (p in vm.smoke) {
-        val at = cam.toPx(p.x.toDouble(), p.y.toDouble())
-        val r = (1.5f + p.life * 5f) * cam.scale
-        val a = 0.5f * (1f - p.life / p.max)
-        if (a > 0)
+    for (puff in vm.smoke) {
+        val at = cam.toPx(puff.x.toDouble(), puff.y.toDouble())
+        val radius = (1.5f + puff.life * 5f) * cam.scale
+        val alpha = 0.5f * (1f - puff.life / puff.max)
+        if (alpha > 0)
             drawCircle(
-                Brush.radialGradient(listOf(Smoke.copy(alpha = a), Smoke.copy(alpha = 0f)), at, r),
-                r,
+                Brush.radialGradient(
+                    listOf(Smoke.copy(alpha = alpha), Smoke.copy(alpha = 0f)),
+                    at,
+                    radius,
+                ),
+                radius,
                 at,
             )
     }
@@ -80,10 +87,10 @@ internal fun DrawScope.drawNameTags(
 ) {
     val occupied = mutableListOf<Rect>()
     val bodies = placed.map { it.bounds }
-    for (v in placed.sortedBy { it.bounds.width * it.bounds.height }) {
+    for (view in placed.sortedBy { it.bounds.width * it.bounds.height }) {
         tag(
-            vm.renderer.tagName(v.part, vm.lab.hideValues),
-            v.bounds,
+            vm.renderer.tagName(view.part, vm.lab.hideValues),
+            view.bounds,
             ctx,
             ctx.density,
             occupied,
@@ -128,11 +135,11 @@ internal fun DrawScope.drawMagnifier(
             it.ox = center.x
             it.oy = center.y
         }
-    fun DrawScope.throughLens(v: PartView) =
+    fun DrawScope.throughLens(view: PartView) =
         with(vm.renderer) {
             drawPart(
-                v.part,
-                v.pins.mapValues { lens.toPx(cam.toMm(it.value)) },
+                view.part,
+                view.pins.mapValues { lens.toPx(cam.toMm(it.value)) },
                 lens.scale,
                 lens,
                 ctx,
@@ -141,18 +148,19 @@ internal fun DrawScope.drawMagnifier(
     clipPath(Path().apply { addOval(Rect(center, radius)) }) {
         drawRect(BenchMat)
         drawBenchBase(vm, lens, ctx)
-        for (v in placed) throughLens(v)
+        for (view in placed) throughLens(view)
         throughLens(held)
         drawSocketGuidance(vm, lens, target, drag.candidatePins, pulse, dp)
     }
     drawCircle(Ink.surface, radius, center, style = Stroke(3 * dp))
 }
 
-internal fun DrawScope.outline(r: Rect, color: Color, width: Float, radius: Float) =
+/** A dashed rounded outline just outside [bounds]. */
+internal fun DrawScope.outline(bounds: Rect, color: Color, width: Float, radius: Float) =
     drawRoundRect(
         color,
-        r.topLeft - Offset(width, width),
-        Size(r.width + 2 * width, r.height + 2 * width),
+        bounds.topLeft - Offset(width, width),
+        Size(bounds.width + 2 * width, bounds.height + 2 * width),
         CornerRadius(radius),
         style =
             Stroke(
@@ -161,6 +169,10 @@ internal fun DrawScope.outline(r: Rect, color: Color, width: Float, radius: Floa
             ),
     )
 
+/**
+ * A part's name in a dark pill joined to it by a dashed line, placed where it covers no other name
+ * or part. [occupied] collects the names placed so far; [top] keeps names below the lab's top bar.
+ */
 internal fun DrawScope.tag(
     text: String,
     bounds: Rect,
@@ -171,7 +183,7 @@ internal fun DrawScope.tag(
     bodies: List<Rect> = emptyList(),
 ) {
     if (text.isEmpty() || bounds.isEmpty) return
-    val l =
+    val layout =
         ctx.measurer.measure(
             text,
             TextStyle(
@@ -181,14 +193,14 @@ internal fun DrawScope.tag(
                 fontFamily = Fonts.body,
             ),
         )
-    val w = l.size.width + 14 * dp
-    val h = l.size.height + 6 * dp
+    val w = layout.size.width + 14 * dp
+    val h = layout.size.height + 6 * dp
     val x = (bounds.center.x - w / 2).coerceIn(4 * dp, max(4 * dp, size.width - w - 4 * dp))
     // A spot is free when it touches no other name and no part except, at its edge, its own.
-    fun free(r: Rect) =
-        occupied.none { it.inflate(2 * dp).overlaps(r) } &&
-            !bounds.inflate(3 * dp).overlaps(r) &&
-            bodies.none { it.overlaps(r) }
+    fun free(spot: Rect) =
+        occupied.none { it.inflate(2 * dp).overlaps(spot) } &&
+            !bounds.inflate(3 * dp).overlaps(spot) &&
+            bodies.none { it.overlaps(spot) }
     // Tags stay below the lab's top bar and readout. Try above the part first, climbing past
     // anything in the way, then below it; a name with no free spot is left out rather than drawn
     // over something.
@@ -223,5 +235,5 @@ internal fun DrawScope.tag(
         pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * dp, 3 * dp)),
     )
     drawRoundRect(Ink.ink.copy(alpha = 0.85f), Offset(x, y), Size(w, h), CornerRadius(h / 2))
-    drawText(l, topLeft = Offset(x + 7 * dp, y + 3 * dp))
+    drawText(layout, topLeft = Offset(x + 7 * dp, y + 3 * dp))
 }

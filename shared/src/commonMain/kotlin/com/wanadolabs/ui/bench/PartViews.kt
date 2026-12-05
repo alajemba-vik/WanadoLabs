@@ -32,10 +32,10 @@ class PartView(
  * Works out where every part is on screen: in a socket, resting, in the tray, or following the
  * pointer.
  */
-internal fun buildViews(vm: LabSession, t: Tray, dp: Float, drag: DragState): List<PartView> {
+internal fun buildViews(vm: LabSession, tray: Tray, dp: Float, drag: DragState): List<PartView> {
     val inTray = homes(vm)
-    openAtFirstFullDrawer(drag, t, inTray)
-    drag.trayScroll = drag.trayScroll.coerceIn(0f, t.maxScroll(inTray.size))
+    openAtFirstFullDrawer(drag, tray, inTray)
+    drag.trayScroll = drag.trayScroll.coerceIn(0f, tray.maxScroll(inTray.size))
     // Loose lead ends move like real wire: they lag behind and settle rather than teleporting.
     val elapsed = if (drag.trailTime < 0f) 0f else (vm.time - drag.trailTime).coerceIn(0f, .1f)
     drag.trailTime = vm.time
@@ -48,7 +48,7 @@ internal fun buildViews(vm: LabSession, t: Tray, dp: Float, drag: DragState): Li
         val view =
             when {
                 heldWhole != null -> wholeInHand(vm, part, heldWhole, drag) ?: continue
-                part.inTray && heldLead == null -> inDrawer(vm, part, t, dp, drag, inTray)
+                part.inTray && heldLead == null -> inDrawer(vm, part, tray, dp, drag, inTray)
                 else -> onBench(vm, part, heldLead, drag, follow)
             }
         views.add(view)
@@ -57,11 +57,11 @@ internal fun buildViews(vm: LabSession, t: Tray, dp: Float, drag: DragState): Li
 }
 
 /** The first time the cabinet overflows, it opens at the first drawer that holds something. */
-private fun openAtFirstFullDrawer(drag: DragState, t: Tray, homes: List<Part>) {
+private fun openAtFirstFullDrawer(drag: DragState, tray: Tray, homes: List<Part>) {
     if (drag.trayPrimed || homes.isEmpty()) return
     drag.trayPrimed = true
     val first = homes.indexOfFirst { it.inTray }
-    if (first > 0) drag.trayScroll = (first * t.slot).coerceIn(0f, t.maxScroll(homes.size))
+    if (first > 0) drag.trayScroll = (first * tray.slot).coerceIn(0f, tray.maxScroll(homes.size))
 }
 
 /** A one-piece part carried by [held]: its shape hangs off the finger, slightly enlarged. */
@@ -90,15 +90,15 @@ private fun wholeInHand(
 private fun inDrawer(
     vm: LabSession,
     part: Part,
-    t: Tray,
+    tray: Tray,
     dp: Float,
     drag: DragState,
     homes: List<Part>,
 ): PartView {
     drag.trail.keys.removeAll { it.startsWith(part.id + ".") }
     // Wide and short along the bottom, narrower down the side.
-    val fitW = if (t.side) t.thickness - 24 * dp else t.slot - 16 * dp
-    val fitH = if (t.side) t.slot - 36 * dp else t.thickness - 38 * dp
+    val fitW = if (tray.side) tray.thickness - 24 * dp else tray.slot - 16 * dp
+    val fitH = if (tray.side) tray.slot - 36 * dp else tray.thickness - 38 * dp
     val unitPins =
         vm.renderer.naturalPins(part).mapValues { (_, mm) ->
             Offset(mm.x.toFloat(), mm.y.toFloat())
@@ -106,11 +106,11 @@ private fun inDrawer(
     val footprint = vm.renderer.bounds(part, unitPins, 1f, null)
     val scale =
         minOf(
-            TRAY_SCALE_CAP * t.dp,
+            TRAY_SCALE_CAP * tray.dp,
             fitW / footprint.width.coerceAtLeast(1f),
             fitH / footprint.height.coerceAtLeast(1f),
         )
-    val slotCenter = t.slotCenter(homes.indexOf(part), homes.size, drag.trayScroll)
+    val slotCenter = tray.slotCenter(homes.indexOf(part), homes.size, drag.trayScroll)
     val pins = LinkedHashMap<String, Offset>()
     for ((name, point) in unitPins) pins[name] = slotCenter + (point - footprint.center) * scale
     return PartView(part, pins, scale, true, vm.renderer.bounds(part, pins, scale, null))
