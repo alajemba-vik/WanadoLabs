@@ -102,7 +102,7 @@ lab("p1", 1, "Meet the parts", "identify", "A PC is a few big parts with clear j
     solution=[{"next": 1}, {"next": 1}, {"pick": "cpu"}, {"pick": "ram1"}, {"pick": "ssd"}, {"pick": "gpu"}, {"pick": "psu"}])
 
 lab("p1", 2, "Seat the CPU", "build", "A CPU only fits one way: match its gold triangle to the mark on the socket.",
-    preplaced=BENCH, tray=[{"id": "cpu", "type": "cpu", "rot": True}], instrument=TEMP,
+    preplaced=BENCH, tray=[{"id": "cpu", "type": "cpu", "rot": True}],  # no readout: nothing to measure until lab 3
     reactions={"pc.status=NO_RAM": "The CPU is in. The DRAM light means it is looking for memory next. That is the next lab."},
     steps=[
         say("intro", "Someone has wired the power for you. In project 2 you will do that part yourself."),
@@ -186,7 +186,7 @@ lab("p2", 6, "First power-on", "predict", "The case button is just a switch on a
     solution=[{"answer": 0}, PRESS, {"next": 1}, pin("fp", "b", "F_PANEL"), pin("fp", "a", "CASE_FP"), PRESS])
 
 lab("p2", 7, "Give it storage", "build", "A PC needs a drive with an operating system to start from. A fast M.2 SSD plugs straight into the board.",
-    preplaced=BENCH + COOLING + MEMORY, tray=[tray(SSD)], instrument=TEMP,
+    preplaced=BENCH + COOLING + MEMORY, tray=[tray(SSD)],
     steps=[
         say("intro", "It passes its checks, then stops: No boot drive found. There is nothing to start from."),
         do("ssd", "SSD", "Slide the SSD into the M.2 slot just below the CPU.", {"placed": "ssd"}, F_BOARD_TOP, "M2_1"),
@@ -198,7 +198,7 @@ lab("p2", 7, "Give it storage", "build", "A PC needs a drive with an operating s
 def remove_to_tray(*parts):
     return {"remove": [p["id"] for p in parts], "parts": [dict(tray(p), tray=True) for p in parts]}
 lab("p2", 8, "Read the debug lights", "fix", "When a PC will not start, the debug lights show which check failed: CPU, DRAM, VGA or BOOT.",
-    preplaced=FULL_NO_GPU, tray=[], instrument=TEMP,
+    preplaced=FULL_NO_GPU, tray=[],
     variants=[dict(name="no-memory", **remove_to_tray(RAM1, RAM2)),
               dict(name="no-cpu-power", **remove_to_tray(C8)),
               dict(name="no-drive", **remove_to_tray(SSD)),

@@ -68,11 +68,6 @@
    "rot": true
   }
  ],
- "instrument": {
-  "type": "pcmon",
-  "fact": "cpu.temp",
-  "label": "Simulated CPU temperature"
- },
  "reactions": {
   "pc.status=NO_RAM": "The CPU is in. The DRAM light means it is looking for memory next. That is the next lab."
  },

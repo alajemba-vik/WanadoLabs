@@ -101,11 +101,6 @@
   }
  ],
  "tray": [],
- "instrument": {
-  "type": "pcmon",
-  "fact": "cpu.temp",
-  "label": "Simulated CPU temperature"
- },
  "variants": [
   {
    "name": "no-memory",

@@ -101,11 +101,6 @@
    "type": "ssd"
   }
  ],
- "instrument": {
-  "type": "pcmon",
-  "fact": "cpu.temp",
-  "label": "Simulated CPU temperature"
- },
  "steps": [
   {
    "id": "intro",
