@@ -114,4 +114,23 @@
     <string name="account_reset_need_email">Type your email above first.</string>
     <string name="account_reset_sent">We sent a reset link to %1$s.</string>
     <string name="account_reset_failed">Could not send the email.</string>
+
+    <!-- Home -->
+    <string name="home_complete_title">Workshop complete</string>
+    <string name="home_complete_body">You can replay any lab from its bench.</string>
+    <string name="home_no_labs">No labs are available yet.</string>
+    <string name="home_workshops">Workshops</string>
+    <string name="home_next_lab">Next lab · %1$s  /  %2$s</string>
+    <string name="home_start_lab">Start lab</string>
+    <string name="home_up_next">Up next · Lab %1$s</string>
+    <string name="home_chapter">Chapter %1$d  ·  %2$s</string>
+    <plurals name="home_chapter_count">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <string name="home_workshop_size">%1$s · %2$s</string>
+    <string name="home_explore">Explore labs</string>
+    <string name="home_invite_title">Your ideas, ready to experiment.</string>
+    <string name="home_invite_body">Create a lab in Studio. Sign in to save it across devices.</string>
+    <string name="home_open_studio">Open Lab Studio</string>
 </resources>

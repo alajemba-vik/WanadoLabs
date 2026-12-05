@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.model.FieldInfo
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.LabProgress
+import com.wanadolabs.data.model.ProjectInfo
 import com.wanadolabs.data.model.USER_LAB_PREFIX
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.repository.AuthRepository
@@ -32,16 +33,47 @@ data class HomeUiState(
     val myLabsError: String = "",
 ) {
     /**
-     * The first unfinished lab across the workshops, and its workshop: Home's one primary
+     * The first unfinished lab across the workshops, with where it sits: Home's one primary
      * destination.
      */
-    val next: Pair<FieldInfo, LabInfo>?
+    val next: NextLab?
         get() = fields.firstNotNullOfOrNull { field ->
-            field.labs
-                .sortedBy { it.order }
+            val labs = field.labs.sortedBy { it.order }
+            labs
                 .firstOrNull { !progress.completed(it.id) }
-                ?.let { field to it }
+                ?.let { lab -> NextLab(field, lab, labs, progress) }
         }
+
+    /** True when there are labs and every one of them is done. */
+    val allDone: Boolean
+        get() = next == null && fields.any { it.labs.isNotEmpty() }
+}
+
+/**
+ * The lab Home leads with, its workshop, the rest of its chapter, and the unfinished lab after it.
+ * [workshopLabs] are the workshop's labs in path order.
+ */
+class NextLab(
+    val field: FieldInfo,
+    val lab: LabInfo,
+    workshopLabs: List<LabInfo>,
+    progress: LabProgress,
+) {
+    private val chapterIndex = field.projects.indexOfFirst { c -> c.labs.any { it.id == lab.id } }
+
+    /** The chapter holding the lab, if the catalogue places it in one. */
+    val chapter: ProjectInfo? = field.projects.getOrNull(chapterIndex)
+
+    /** The chapter's place in its workshop, from 1. */
+    val chapterNumber: Int = chapterIndex + 1
+
+    /** The chapter's labs in path order. */
+    val chapterLabs: List<LabInfo> = chapter?.labs.orEmpty().sortedBy { it.order }
+
+    /** The unfinished lab after this one in the same workshop: a quiet preview below the hero. */
+    val upAfter: LabInfo? = workshopLabs.firstOrNull {
+        it.order > lab.order && !progress.completed(it.id)
+    }
 }
 
 /**
