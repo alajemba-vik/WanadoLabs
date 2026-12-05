@@ -27,7 +27,6 @@ class RenderCtx(
  * for every field.
  */
 interface FieldRenderer {
-    val workspaceName: String
     val workspaceBounds: RectMm
     /** Where a lab's reference card and target chip lie on the bench. */
     val cardRect: RectMm
@@ -37,12 +36,12 @@ interface FieldRenderer {
      * Pictures to load before the bench is shown, as "packId/path". Missing ones fall back to drawn
      * shapes.
      */
-    fun imageKeys(scene: Scene): List<String>
+    fun imageKeys(scene: Scene): List<String> = emptyList()
 
     fun DrawScope.drawWorkspace(cam: Camera, scene: Scene, ctx: RenderCtx)
 
     /** Highlights the sockets that are joined together (used when a lab asks to reveal them). */
-    fun DrawScope.drawConnections(cam: Camera, scene: Scene, ctx: RenderCtx)
+    fun DrawScope.drawConnections(cam: Camera, scene: Scene, ctx: RenderCtx) {}
 
     /**
      * Controls physical depth on the bench. Connection paths belong below components regardless of
@@ -64,13 +63,15 @@ interface FieldRenderer {
     )
 
     /** Physical effects such as LED light drawn over the parts. */
-    fun DrawScope.drawEffects(part: Part, pins: Map<String, Offset>, s: Float, ctx: RenderCtx)
+    fun DrawScope.drawEffects(part: Part, pins: Map<String, Offset>, s: Float, ctx: RenderCtx) {}
 
-    fun DrawScope.drawCard(card: JsonElement, rect: Rect, highlight: String, ctx: RenderCtx)
+    /** The reference card beside the bench (colour code, circuit symbols). None by default. */
+    fun DrawScope.drawCard(card: JsonElement, rect: Rect, highlight: String, ctx: RenderCtx) {}
 
-    fun cardTargets(card: JsonElement, rect: Rect): List<Pair<String, Rect>>
+    /** The tappable symbols on the card, for "which part is this?" steps. */
+    fun cardTargets(card: JsonElement, rect: Rect): List<Pair<String, Rect>> = emptyList()
 
-    fun DrawScope.drawChip(spec: String, center: Offset, radius: Float, ctx: RenderCtx)
+    fun DrawScope.drawChip(spec: String, center: Offset, radius: Float, ctx: RenderCtx) {}
 
     /** Connector positions around the part's centre, for drawing it in the tray. */
     fun naturalPins(part: Part): Map<String, PointMm>
@@ -92,7 +93,7 @@ interface FieldRenderer {
     fun keepInView(scene: Scene): RectMm? = null
 
     /** Where an effect such as smoke should appear for an event like "led1.burned", or null. */
-    fun eventPos(event: String, scene: Scene): PointMm?
+    fun eventPos(event: String, scene: Scene): PointMm? = null
 }
 
 object RendererRegistry {

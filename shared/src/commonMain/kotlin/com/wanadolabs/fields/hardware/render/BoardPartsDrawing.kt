@@ -1,0 +1,121 @@
+package com.wanadolabs.fields.hardware.render
+
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.wanadolabs.core.json.get
+import com.wanadolabs.core.scene.Part
+import com.wanadolabs.fields.hardware.PcSim
+import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.bench.metalBrush
+
+/*
+ * Parts that plug into the motherboard: memory, the graphics card and the SSD.
+ */
+
+/** A memory stick seen from above: its aluminium heat spreader and the light bar along the top. */
+internal fun DrawScope.drawRam(c: Offset, s: Float, lit: Boolean, ctx: RenderCtx) {
+    block(c, 3.4f * s, 44 * s, Color(0xFF2E3338), 0.7f * s, s, depth = .6f, height = 6f)
+    drawRoundRect(
+        metalBrush(
+            c - Offset(1.4f * s, 21f * s),
+            c + Offset(1.4f * s, 21f * s),
+            Color(0xFF8A9199),
+        ),
+        c - Offset(1.4f * s, 21.4f * s),
+        Size(.9f * s, 42.8f * s),
+        CornerRadius(.4f * s),
+    )
+    val bar = Color(0xFFE9ECEF)
+    val col =
+        if (lit) {
+            val h = (ctx.timeSec * 0.25f) % 1f
+            listOf(AQUA, Color(0xFF78C79B), GOLD, Color(0xFFF47D9C))[(h * 4).toInt().coerceIn(0, 3)]
+        } else bar
+    drawRoundRect(
+        col.copy(alpha = if (lit) 1f else .55f),
+        c + Offset(.1f * s, -21f * s),
+        Size(1.1f * s, 42 * s),
+        CornerRadius(.5f * s),
+    )
+    if (lit)
+        drawRoundRect(
+            col.copy(alpha = 0.25f),
+            c + Offset(-3.4f * s, -22.5f * s),
+            Size(5.2f * s, 45 * s),
+            CornerRadius(2 * s),
+        )
+}
+
+internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, ctx: RenderCtx) {
+    val w = 84 * s
+    val h = 18 * s
+    // Bracket and its display port on the left, where it meets the back of the case.
+    drawRoundRect(
+        metalBrush(c + Offset(-43.3f * s, -11f * s), c + Offset(-40.7f * s, 11f * s)),
+        c + Offset(-43.3f * s, -11f * s),
+        Size(2.6f * s, 22 * s),
+        CornerRadius(0.6f * s),
+    )
+    rect(c + Offset(-42f * s, 3f * s), 2.2f * s, 3f * s, PLUG, 0.4f * s)
+    block(c, w, h, SHROUD, 2.5f * s, s, depth = 2f, height = 9f)
+    // Brushed accent panels on the shroud and a soft white light bar along the top edge.
+    drawRoundRect(
+        metalBrush(
+            c + Offset(-38f * s, -7.6f * s),
+            c + Offset(38f * s, -6.4f * s),
+            Color(0xFF9AA1A8),
+        ),
+        c + Offset(-39f * s, -8.2f * s),
+        Size(78f * s, 1.0f * s),
+        CornerRadius(.5f * s),
+    )
+    drawRoundRect(
+        if (spin) Color.White.copy(alpha = .9f) else Color.White.copy(alpha = .25f),
+        c + Offset(-30f * s, 7.4f * s),
+        Size(60f * s, .6f * s),
+        CornerRadius(.3f * s),
+    )
+    val big = (part.num["watts"] ?: PcSim.DEFAULT_GPU_WATTS) >= TRIPLE_FAN_WATTS
+    val fans = if (big) listOf(-24f, 0f, 24f) else listOf(-14f, 14f)
+    for (fx in fans) {
+        drawCircle(Color.Black.copy(alpha = .45f), 7.9f * s, c + Offset(fx * s, 1f * s))
+        fan(c + Offset(fx * s, 1f * s), 7.4f * s, spin, ctx)
+    }
+    // Its own power socket on the top edge, near the end.
+    rect(c + Offset(36f * s, -8f * s), 5f * s, 2.6f * s, PLUG, 0.4f * s)
+    text(ctx, part.str["name"] ?: "", c + Offset(36f * s, 4.5f * s), 2.0f * s, SILK)
+}
+
+/**
+ * An M.2 2280 SSD: a black board with gold edge fingers, memory chips under a printed label, and
+ * its screw notch.
+ */
+internal fun DrawScope.drawSsd(c: Offset, s: Float, ctx: RenderCtx) {
+    block(c, 22 * s, 6 * s, Color(0xFF202427), 0.6f * s, s, depth = .3f, height = 1f)
+    for (i in 0 until 6) drawRect(
+        GOLD,
+        c + Offset(-10.9f * s, (-2.5f + i * .9f) * s),
+        Size(1.2f * s, .55f * s),
+    )
+    drawRoundRect(
+        Color(0xFF111315),
+        c + Offset(-7.6f * s, -2.3f * s),
+        Size(4.4f * s, 4.6f * s),
+        CornerRadius(.3f * s),
+    )
+    drawRoundRect(
+        Brush.linearGradient(listOf(CREAM, Color(0xFFEDE6CC)), c, c + Offset(10f * s, 4f * s)),
+        c + Offset(-2.6f * s, -2.4f * s),
+        Size(12.2f * s, 4.8f * s),
+        CornerRadius(.5f * s),
+    )
+    text(ctx, "SSD", c + Offset(3.5f * s, 0f), 2.4f * s, SHROUD)
+    drawCircle(Color.Black.copy(alpha = .6f), .8f * s, c + Offset(11f * s, 0f))
+}
+
+/** A graphics card drawing this many watts or more gets three fans. */
+private const val TRIPLE_FAN_WATTS = 300.0
