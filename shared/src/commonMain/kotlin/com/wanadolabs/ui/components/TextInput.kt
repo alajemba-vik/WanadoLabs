@@ -1,6 +1,5 @@
 package com.wanadolabs.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,12 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -127,7 +121,7 @@ fun TextInput(
                                 .semantics { contentDescription = revealLabel },
                             contentAlignment = Alignment.Center,
                         ) {
-                            EyeIcon(open = !reveal, color = Ink.muted)
+                            GlyphIcon(if (reveal) Glyph.EyeOff else Glyph.Eye, EYE, Ink.muted)
                         }
                 }
             },
@@ -140,42 +134,3 @@ private val FIELD_HEIGHT = Dim.touch + Space.xs
 private val REVEAL_BUTTON = 40.dp
 private val EYE = 22.dp
 private val PLACEHOLDER = Ink.muted.copy(alpha = .7f)
-
-/**
- * An eye; crossed out when the password is visible (tap to hide), plain when hidden (tap to show).
- */
-@Composable
-private fun EyeIcon(open: Boolean, color: Color) {
-    Canvas(Modifier.size(EYE)) {
-        val w = size.width
-        val h = size.height
-        val stroke = Stroke(width = w * 0.09f, cap = StrokeCap.Round)
-        drawArc(
-            color,
-            200f,
-            140f,
-            false,
-            Offset(w * 0.04f, h * 0.2f),
-            Size(w * 0.92f, h * 0.9f),
-            style = stroke,
-        )
-        drawArc(
-            color,
-            20f,
-            140f,
-            false,
-            Offset(w * 0.04f, h * -0.1f),
-            Size(w * 0.92f, h * 0.9f),
-            style = stroke,
-        )
-        drawCircle(color, w * 0.14f, Offset(w / 2, h / 2))
-        if (!open)
-            drawLine(
-                color,
-                Offset(w * 0.15f, h * 0.15f),
-                Offset(w * 0.85f, h * 0.85f),
-                w * 0.09f,
-                StrokeCap.Round,
-            )
-    }
-}
