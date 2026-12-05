@@ -44,10 +44,18 @@ object Case {
     const val F_PANEL = "F_PANEL"
 
     /** What can plug into a socket. Whole parts use their type; cables use their kind. */
-    class Socket(val name: String, val kind: String, val pos: PointMm)
+    class Socket(
+        val name: String,
+        val kind: String,
+        val pos: PointMm,
+    )
 
-    private fun socket(name: String, kind: String, x: Double, y: Double) =
-        Socket(name, kind, PointMm(x, y))
+    private fun socket(
+        name: String,
+        kind: String,
+        x: Double,
+        y: Double,
+    ) = Socket(name, kind, PointMm(x, y))
 
     val SOCKETS: Map<String, Socket> =
         listOf(
@@ -80,11 +88,47 @@ object Case {
             )
             .associateBy { it.name }
 
-    /** The memory slots in board order, by their printed names. */
-    val DIMMS = listOf("A1" to DIMM_A1, "A2" to DIMM_A2, "B1" to DIMM_B1, "B2" to DIMM_B2)
+    /**
+     * A memory slot: its socket and the name printed beside it. The name's letter is its channel,
+     * and [fillFirst] marks the two slots to fill first for dual channel, which the board colours.
+     */
+    class Dimm(
+        val socket: String,
+        val label: String,
+        val fillFirst: Boolean,
+    ) {
+        val channel: Char
+            get() = label.first()
+    }
 
-    /** The two memory slots to fill first for dual channel; the board colours them. */
-    val FILL_FIRST = setOf("A2", "B2")
+    /** The memory slots in board order. */
+    val DIMMS =
+        listOf(
+            Dimm(DIMM_A1, "A1", fillFirst = false),
+            Dimm(DIMM_A2, "A2", fillFirst = true),
+            Dimm(DIMM_B1, "B1", fillFirst = false),
+            Dimm(DIMM_B2, "B2", fillFirst = true),
+        )
+
+    /**
+     * An expansion slot: its socket, the PCIe lanes it gives a graphics card, and the card's own
+     * power and display sockets when it sits there.
+     */
+    class ExpansionSlot(
+        val socket: String,
+        val lanes: Int,
+        val power: String,
+        val display: String,
+    )
+
+    /** Every slot takes a full-size card, but only the first is wired for all 16 lanes. */
+    const val FULL_LANES = 16
+
+    val EXPANSION_SLOTS =
+        listOf(
+            ExpansionSlot(PCIE1, FULL_LANES, GPU1_PWR, GPU1_HDMI),
+            ExpansionSlot(PCIE2, 4, GPU2_PWR, GPU2_HDMI),
+        )
 
     /** Fixed things that are not in a socket. */
     val POWER_BUTTON = PointMm(-27.0, 62.0)
@@ -96,16 +140,8 @@ object Case {
     /** Where [socket] is. The drawing places slots, headers and plugs from these positions. */
     fun at(socket: String): PointMm = SOCKETS.getValue(socket).pos
 
-    /** Which expansion slot (1 or 2) a graphics card sits in, or 0 for none. */
-    fun gpuSlot(socket: String?): Int =
-        when (socket) {
-            PCIE1 -> 1
-            PCIE2 -> 2
-            else -> 0
-        }
-
-    /** The graphics card's power and display sockets for expansion slot [slot]. */
-    fun gpuPower(slot: Int) = "GPU${slot}_PWR"
-
-    fun gpuHdmi(slot: Int) = "GPU${slot}_HDMI"
+    /** The expansion slot at [socket], or null if it is not one. */
+    fun expansionSlot(socket: String?): ExpansionSlot? = EXPANSION_SLOTS.firstOrNull {
+        it.socket == socket
+    }
 }

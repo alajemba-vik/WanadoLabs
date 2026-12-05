@@ -21,14 +21,16 @@ object HardwareField : Field {
     /** The workshop's catalogue id, as lab files and Lab Studio name it. */
     const val ID = "hardware"
 
-    private const val DEFAULT_GPU_NAME = "RX-320"
-    private const val DEFAULT_SSD_GB = 1000.0
-
     override val id = ID
-    override val simulator: Simulator = Simulator { scene -> PcSim.solve(scene) }
+    override val simulator: Simulator = PcSim
 
-    /** A part reported working is good news; the build's other statuses are steps, not mistakes. */
-    override val statusScale = StatusScale(listOf(PcFacts.GOOD), emptySet(), setOf(PcFacts.GOOD))
+    /**
+     * A part reported working is good news; the build's other statuses are steps, not mistakes.
+     * Every part's working status is named GOOD.
+     */
+    private val GOOD = GpuStatus.GOOD.name
+
+    override val statusScale = StatusScale(listOf(GOOD), emptySet(), setOf(GOOD))
 
     override val partTypes: Map<String, PartType> =
         listOf(
@@ -64,13 +66,21 @@ object HardwareField : Field {
      */
     fun anchorPin(type: String): String? = partTypes[type]?.pins?.singleOrNull()
 
-    override fun pinsFor(part: Part, anchor: String, workspace: String): Map<String, String>? {
+    override fun pinsFor(
+        part: Part,
+        anchor: String,
+        workspace: String,
+    ): Map<String, String>? {
         val pin = anchorPin(part.type) ?: return null
         return if (Case.kindOf(anchor) == part.type) mapOf(pin to anchor) else null
     }
 
     /** The graphics card's power socket takes either the 8-pin PCIe or the 16-pin cable. */
-    override fun pinAllowed(part: Part, pin: String, socket: String): Boolean =
+    override fun pinAllowed(
+        part: Part,
+        pin: String,
+        socket: String,
+    ): Boolean =
         part.type == Type.CABLE &&
             Case.kindOf(socket) ==
                 when (val kind = part.texts[PcKey.KIND]) {
@@ -78,23 +88,27 @@ object HardwareField : Field {
                     else -> kind
                 }
 
-    override fun newPart(id: String, type: String, spec: JsonElement): Part =
+    override fun newPart(
+        id: String,
+        type: String,
+        spec: JsonElement,
+    ): Part =
         buildPart(id, type, spec, Case.TYPE) {
             when (type) {
                 Type.CPU -> {
                     numbers[PcKey.ROTATED] = 0.0
-                    numbers[PcKey.WATTS] = PcSim.DEFAULT_CPU_WATTS
+                    numbers[PcKey.WATTS] = DEFAULT_CPU_WATTS
                 }
                 Type.PSU -> {
                     numbers[PcKey.ON] = 0.0
-                    numbers[PcKey.WATTS] = PcSim.DEFAULT_PSU_WATTS
+                    numbers[PcKey.WATTS] = DEFAULT_PSU_WATTS
                 }
                 Type.GPU -> {
-                    numbers[PcKey.WATTS] = PcSim.DEFAULT_GPU_WATTS
-                    numbers[PcKey.FPS] = PcSim.DEFAULT_GPU_FPS
+                    numbers[PcKey.WATTS] = DEFAULT_GPU_WATTS
+                    numbers[PcKey.FPS] = DEFAULT_GPU_FPS
                     texts[PcKey.NAME] = DEFAULT_GPU_NAME
                 }
-                Type.RAM -> numbers[PcKey.GB] = PcSim.DEFAULT_RAM_GB
+                Type.RAM -> numbers[PcKey.GB] = DEFAULT_RAM_GB
                 Type.SSD -> numbers[PcKey.GB] = DEFAULT_SSD_GB
                 Type.CABLE -> texts[PcKey.KIND] = CableKind.ATX24
                 Type.POWER -> {
@@ -105,7 +119,11 @@ object HardwareField : Field {
             }
         }
 
-    override fun act(part: Part, action: ActionKind, value: Double): Boolean {
+    override fun act(
+        part: Part,
+        action: ActionKind,
+        value: Double,
+    ): Boolean {
         when (part.type to action) {
             Type.CPU to FLIP -> part.toggle(PcKey.ROTATED)
             Type.PSU to TOGGLE -> part.toggle(PcKey.ON)
@@ -124,7 +142,11 @@ object HardwareField : Field {
      * or the PC has shut itself down, the PC is simply off again, so the learner has to press once
      * more after fixing it.
      */
-    override fun tick(scene: Scene, result: SimResult, elapsed: Duration): List<String> {
+    override fun tick(
+        scene: Scene,
+        result: SimResult,
+        elapsed: Duration,
+    ): List<String> {
         val status = result.facts[PcFacts.STATUS]
         val cpuTemp = (result.facts[PcFacts.CPU_TEMP] as? Number)?.toDouble()
         // A real board cuts power when a CPU reaches its protection limit. Keep the last observed
@@ -140,7 +162,7 @@ object HardwareField : Field {
         if (lastTemp != null)
             scene.parts.firstOrNull { it.type == Type.CPU }?.numbers?.set(PcKey.LAST_TEMP, lastTemp)
 
-        val standby = result.facts[PcFacts.BOARD_POWER] == PcFacts.GOOD
+        val standby = result.facts[PcFacts.BOARD_POWER] == BoardPower.GOOD.name
         val frontPanel = result.facts[PcFacts.FRONT_PANEL] == true
         val shutdown = status == PcStatus.SHUTDOWN.name || status == PcStatus.OVERHEAT.name
         if (!standby || !frontPanel || shutdown) {
@@ -150,11 +172,11 @@ object HardwareField : Field {
         return emptyList()
     }
 
-    override fun joined(scene: Scene, from: String, to: String): Boolean =
-        from == to ||
-            scene.parts.any {
-                it.type == Type.CABLE && it.pins.values.filterNotNull().toSet() == setOf(from, to)
-            }
+    override fun joined(
+        scene: Scene,
+        from: String,
+        to: String,
+    ): Boolean = from == to || scene.parts.any { joins(it, from, to) }
 
     /** No socket in a PC case is live to the touch. */
     override fun isLive(scene: Scene, socket: String): Boolean = false
@@ -164,12 +186,11 @@ object HardwareField : Field {
             Type.CPU -> "CPU"
             Type.PASTE -> "thermal paste"
             Type.COOLER -> "CPU cooler"
-            Type.RAM ->
-                "${(part.numbers[PcKey.GB] ?: PcSim.DEFAULT_RAM_GB).roundToInt()} GB RAM stick"
+            Type.RAM -> "${(part.numbers[PcKey.GB] ?: DEFAULT_RAM_GB).roundToInt()} GB RAM stick"
             Type.GPU -> "${part.texts[PcKey.NAME] ?: "graphics"} graphics card"
             Type.SSD -> "M.2 SSD"
             Type.PSU ->
-                "${(part.numbers[PcKey.WATTS] ?: PcSim.DEFAULT_PSU_WATTS).roundToInt()} W power supply"
+                "${(part.numbers[PcKey.WATTS] ?: DEFAULT_PSU_WATTS).roundToInt()} W power supply"
             Type.MONITOR -> "monitor"
             Type.POWER -> "power button"
             Type.CABLE ->

@@ -25,60 +25,77 @@ import com.wanadolabs.ui.bench.tint
  */
 
 /**
- * Draws on the bench in millimetres: [p] turns a position into pixels, [sz] a size, and [box] and
- * [boxBrush] fill a rounded rectangle given its corners. [s] is pixels per millimetre.
+ * Draws on the bench in millimetres: [at] turns a position into pixels, [span] a size, and [box]
+ * and [boxBrush] fill a rectangle given its corners, rounded by [corner] millimetres. [s] is pixels
+ * per millimetre.
  */
 internal class Mm(private val scope: DrawScope, private val cam: Camera) {
     val s: Float
         get() = cam.scale
 
-    fun p(x: Double, y: Double): Offset = cam.toPx(x, y)
+    fun at(x: Double, y: Double): Offset = cam.toPx(x, y)
 
-    fun sz(w: Double, h: Double) = Size((w * s).toFloat(), (h * s).toFloat())
+    fun span(w: Double, h: Double) = Size((w * s).toFloat(), (h * s).toFloat())
 
-    fun box(x0: Double, y0: Double, x1: Double, y1: Double, color: Color, r: Float = 0f) =
-        scope.drawRoundRect(color, p(x0, y0), sz(x1 - x0, y1 - y0), CornerRadius(r * s))
+    fun box(
+        x0: Double,
+        y0: Double,
+        x1: Double,
+        y1: Double,
+        color: Color,
+        corner: Float,
+    ) = scope.drawRoundRect(color, at(x0, y0), span(x1 - x0, y1 - y0), CornerRadius(corner * s))
 
-    fun boxBrush(x0: Double, y0: Double, x1: Double, y1: Double, brush: Brush, r: Float = 0f) =
-        scope.drawRoundRect(brush, p(x0, y0), sz(x1 - x0, y1 - y0), CornerRadius(r * s))
+    fun boxBrush(
+        x0: Double,
+        y0: Double,
+        x1: Double,
+        y1: Double,
+        brush: Brush,
+        corner: Float,
+    ) = scope.drawRoundRect(brush, at(x0, y0), span(x1 - x0, y1 - y0), CornerRadius(corner * s))
 }
 
 /**
  * Where [socket] sits relative to [origin], in pixels at [s] per millimetre. Parts draw their own
  * plugs and sockets with this, so they line up with the cable ends in [Case].
  */
-internal fun socketOffset(socket: String, origin: PointMm, s: Float): Offset {
+internal fun socketOffset(
+    socket: String,
+    origin: PointMm,
+    s: Float,
+): Offset {
     val at = Case.at(socket)
     return Offset(((at.x - origin.x) * s).toFloat(), ((at.y - origin.y) * s).toFloat())
 }
 
-/** A rounded rectangle centred on [c]. */
-internal fun DrawScope.rect(c: Offset, w: Float, h: Float, color: Color, r: Float = 0f) =
-    drawRoundRect(color, Offset(c.x - w / 2, c.y - h / 2), Size(w, h), CornerRadius(r))
+/** A rectangle centred on [c], its corners rounded by [corner] pixels. */
+internal fun DrawScope.rect(
+    c: Offset,
+    w: Float,
+    h: Float,
+    color: Color,
+    corner: Float = 0f,
+) = drawRoundRect(color, Offset(c.x - w / 2, c.y - h / 2), Size(w, h), CornerRadius(corner))
 
 /**
- * A solid block lit from the upper left: a darker side face showing its [depth] below, and a top
- * face with a gentle diagonal falloff and a thin lit edge.
+ * A solid block lit from the upper left, standing [height] mm above the mat: a darker side face
+ * showing [depth] mm below the top, and a top face with a gentle diagonal falloff and a thin lit
+ * edge. [corner] is in pixels.
  */
 internal fun DrawScope.block(
     c: Offset,
     w: Float,
     h: Float,
     color: Color,
-    r: Float,
+    corner: Float,
     s: Float,
-    depth: Float = 1f,
-    height: Float = 3f,
+    depth: Float,
+    height: Float,
 ) {
     val tl = Offset(c.x - w / 2, c.y - h / 2)
-    softShadow(tl, Size(w, h), r, height, s)
-    if (depth > 0)
-        drawRoundRect(
-            color.shade(.42f),
-            tl + Offset(0f, depth * s),
-            Size(w, h),
-            CornerRadius(r),
-        )
+    softShadow(tl, Size(w, h), corner, height, s)
+    drawRoundRect(color.shade(.42f), tl + Offset(0f, depth * s), Size(w, h), CornerRadius(corner))
     drawRoundRect(
         Brush.linearGradient(
             listOf(color.tint(.14f), color, color.shade(.12f)),
@@ -87,25 +104,33 @@ internal fun DrawScope.block(
         ),
         tl,
         Size(w, h),
-        CornerRadius(r),
+        CornerRadius(corner),
     )
     drawRoundRect(
         Color.White.copy(alpha = .10f),
         tl + Offset(.2f * s, .2f * s),
         Size(w - .4f * s, h - .4f * s),
-        CornerRadius(r),
+        CornerRadius(corner),
         style = Stroke(.25f * s),
     )
 }
 
-/** Whether the PC is running, so fans spin and lights glow. */
+/** Whether the PC is running, so the case's fans spin and its lights glow. */
 internal fun running(ctx: RenderCtx) = ctx.facts[PcFacts.RUNNING] == true
+
+/** Whether [part] is in place in a running PC, so its own fans spin and lights glow. */
+internal fun runningInPlace(part: Part, ctx: RenderCtx) =
+    running(ctx) && !part.inTray && !part.isLying()
 
 /**
  * How a one-piece part sits on the board: its size in millimetres as drawn (for the tray and for
  * hit-testing), and where its body centre is relative to its connector.
  */
-private class Footprint(val w: Double, val h: Double, val bodyOffset: PointMm = PointMm(0.0, 0.0))
+private class Footprint(
+    val w: Double,
+    val h: Double,
+    val bodyOffset: PointMm = PointMm(0.0, 0.0),
+)
 
 private val FOOTPRINTS =
     mapOf(
@@ -154,5 +179,8 @@ internal fun centerOf(
 }
 
 /** A rounded control lit from above: light on top, shade underneath. */
-internal fun roundBrush(base: Color, top: Float, bottom: Float) =
-    Brush.verticalGradient(listOf(base.tint(.35f), base, base.shade(.30f)), top, bottom)
+internal fun roundBrush(
+    base: Color,
+    top: Float,
+    bottom: Float,
+) = Brush.verticalGradient(listOf(base.tint(.35f), base, base.shade(.30f)), top, bottom)

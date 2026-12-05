@@ -21,14 +21,14 @@ import com.wanadolabs.ui.bench.tint
  */
 internal fun DrawScope.drawCase(mm: Mm, ctx: RenderCtx) {
     with(mm) {
-        softShadow(p(-36.0, -6.0), sz(141.0, 163.0), 5f * s, 14f, s)
+        softShadow(at(-36.0, -6.0), span(141.0, 163.0), 5f * s, 14f, s)
         box(-36.0, -6.0 + 2.5, 105.0, 157.0 + 2.5, CASE_EDGE.shade(.45f), 5f)
         boxBrush(
             -36.0,
             -6.0,
             105.0,
             157.0,
-            metalBrush(p(-36.0, -6.0), p(105.0, 157.0), CASE_EDGE),
+            metalBrush(at(-36.0, -6.0), at(105.0, 157.0), CASE_EDGE),
             5f,
         )
         boxBrush(
@@ -38,15 +38,15 @@ internal fun DrawScope.drawCase(mm: Mm, ctx: RenderCtx) {
             155.0,
             Brush.linearGradient(
                 listOf(CASE.tint(.08f), CASE, CASE.shade(.12f)),
-                p(-2.0, -4.0),
-                p(103.0, 155.0),
+                at(-2.0, -4.0),
+                at(103.0, 155.0),
             ),
             3f,
         )
         drawRoundRect(
             Color.Black.copy(alpha = .35f),
-            p(-2.0, -4.0),
-            sz(105.0, 159.0),
+            at(-2.0, -4.0),
+            span(105.0, 159.0),
             CornerRadius(3 * s),
             style = Stroke(.5f * s),
         )
@@ -57,14 +57,14 @@ internal fun DrawScope.drawCase(mm: Mm, ctx: RenderCtx) {
             155.0,
             Brush.horizontalGradient(
                 listOf(CASE.tint(.12f), CASE.tint(.04f), CASE.shade(.10f)),
-                p(-34.0, 0.0).x,
-                p(-20.0, 0.0).x,
+                at(-34.0, 0.0).x,
+                at(-20.0, 0.0).x,
             ),
             3f,
         )
         val frontPanel = Case.at(Case.CASE_FP)
-        benchText(ctx, "FRONT", p(frontPanel.x, 80.0), 2.4f * s, SILK.copy(alpha = 0.5f))
-        drawCircle(PLUG, 1.4f * s, p(frontPanel.x, frontPanel.y))
+        benchText(ctx, "FRONT", at(frontPanel.x, 80.0), 2.4f * s, SILK.copy(alpha = 0.5f))
+        drawCircle(PLUG, 1.4f * s, at(frontPanel.x, frontPanel.y))
         // Rubber grommets where cables pass behind the motherboard tray.
         for (y in listOf(30.0, 70.0, 110.0)) {
             box(100.6, y - 5.0, 102.6, y + 5.0, Color(0xFF15171A), 1f)
@@ -75,8 +75,8 @@ internal fun DrawScope.drawCase(mm: Mm, ctx: RenderCtx) {
         val (psuW, psuH) = sizeOf(PcPart.PSU)
         drawRoundRect(
             Color.White.copy(alpha = .14f),
-            p(bay.x - psuW / 2, bay.y - psuH / 2),
-            sz(psuW, psuH),
+            at(bay.x - psuW / 2, bay.y - psuH / 2),
+            span(psuW, psuH),
             CornerRadius(2 * s),
             style =
                 Stroke(
@@ -84,6 +84,6 @@ internal fun DrawScope.drawCase(mm: Mm, ctx: RenderCtx) {
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * s, 1.5f * s)),
                 ),
         )
-        benchText(ctx, "PSU BAY", p(bay.x, bay.y + 6.0), 2.4f * s, SILK.copy(alpha = 0.35f))
+        benchText(ctx, "PSU BAY", at(bay.x, bay.y + 6.0), 2.4f * s, SILK.copy(alpha = 0.35f))
     }
 }

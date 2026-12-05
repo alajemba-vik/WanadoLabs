@@ -9,9 +9,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.fields.hardware.Case
+import com.wanadolabs.fields.hardware.DEFAULT_GPU_WATTS
 import com.wanadolabs.fields.hardware.PcKey
 import com.wanadolabs.fields.hardware.PcPart
-import com.wanadolabs.fields.hardware.PcSim
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.metalBrush
@@ -21,7 +21,12 @@ import com.wanadolabs.ui.bench.metalBrush
  */
 
 /** A memory stick seen from above: its aluminium heat spreader and the light bar along the top. */
-internal fun DrawScope.drawRam(c: Offset, s: Float, lit: Boolean, ctx: RenderCtx) {
+internal fun DrawScope.drawRam(
+    c: Offset,
+    s: Float,
+    lit: Boolean,
+    ctx: RenderCtx,
+) {
     block(c, 3.4f * s, 44 * s, Color(0xFF2E3338), 0.7f * s, s, depth = .6f, height = 6f)
     drawRoundRect(
         metalBrush(
@@ -33,21 +38,22 @@ internal fun DrawScope.drawRam(c: Offset, s: Float, lit: Boolean, ctx: RenderCtx
         Size(.9f * s, 42.8f * s),
         CornerRadius(.4f * s),
     )
-    val bar = Color(0xFFE9ECEF)
-    val col =
+    // Lit, the bar steps through four colours, a quarter of the cycle each.
+    val rainbow = listOf(AQUA, Color(0xFF78C79B), GOLD, Color(0xFFF47D9C))
+    val light =
         if (lit) {
-            val h = (ctx.timeSec * 0.25f) % 1f
-            listOf(AQUA, Color(0xFF78C79B), GOLD, Color(0xFFF47D9C))[(h * 4).toInt().coerceIn(0, 3)]
-        } else bar
+            val phase = (ctx.timeSec * 0.25f) % 1f
+            rainbow[(phase * rainbow.size).toInt().coerceIn(0, rainbow.lastIndex)]
+        } else Color(0xFFE9ECEF) // the frosted bar, unlit
     drawRoundRect(
-        col.copy(alpha = if (lit) 1f else .55f),
+        light.copy(alpha = if (lit) 1f else .55f),
         c + Offset(.1f * s, -21f * s),
         Size(1.1f * s, 42 * s),
         CornerRadius(.5f * s),
     )
     if (lit)
         drawRoundRect(
-            col.copy(alpha = 0.25f),
+            light.copy(alpha = 0.25f),
             c + Offset(-3.4f * s, -22.5f * s),
             Size(5.2f * s, 45 * s),
             CornerRadius(2 * s),
@@ -58,7 +64,13 @@ internal fun DrawScope.drawRam(c: Offset, s: Float, lit: Boolean, ctx: RenderCtx
  * A graphics card seen from above: the slot bracket with its display port, the fan shroud and its
  * power socket. Drawn as if in the first slot; both slots place their plugs the same way.
  */
-internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, ctx: RenderCtx) {
+internal fun DrawScope.drawGpu(
+    part: Part,
+    c: Offset,
+    s: Float,
+    spin: Boolean,
+    ctx: RenderCtx,
+) {
     val w = 84 * s
     val h = 18 * s
     val body =
@@ -91,11 +103,12 @@ internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, c
         Size(60f * s, .6f * s),
         CornerRadius(.3f * s),
     )
-    val big = (part.numbers[PcKey.WATTS] ?: PcSim.DEFAULT_GPU_WATTS) >= TRIPLE_FAN_WATTS
+    val big = (part.numbers[PcKey.WATTS] ?: DEFAULT_GPU_WATTS) >= TRIPLE_FAN_WATTS
     val fans = if (big) listOf(-24f, 0f, 24f) else listOf(-14f, 14f)
-    for (fx in fans) {
-        drawCircle(Color.Black.copy(alpha = .45f), 7.9f * s, c + Offset(fx * s, 1f * s))
-        fan(c + Offset(fx * s, 1f * s), 7.4f * s, spin, ctx)
+    for (fanX in fans) {
+        val hub = c + Offset(fanX * s, 1f * s)
+        drawCircle(Color.Black.copy(alpha = .45f), 7.9f * s, hub)
+        fan(hub, 7.4f * s, spin, ctx)
     }
     // Its own power socket on the top edge, near the end.
     rect(c + socketOffset(Case.GPU1_PWR, body, s), 5f * s, 2.6f * s, PLUG, 0.4f * s)
@@ -106,7 +119,11 @@ internal fun DrawScope.drawGpu(part: Part, c: Offset, s: Float, spin: Boolean, c
  * An M.2 2280 SSD: a black board with gold edge fingers, memory chips under a printed label, and
  * its screw notch.
  */
-internal fun DrawScope.drawSsd(c: Offset, s: Float, ctx: RenderCtx) {
+internal fun DrawScope.drawSsd(
+    c: Offset,
+    s: Float,
+    ctx: RenderCtx,
+) {
     block(c, 22 * s, 6 * s, Color(0xFF202427), 0.6f * s, s, depth = .3f, height = 1f)
     for (i in 0 until 6) drawRect(
         GOLD,

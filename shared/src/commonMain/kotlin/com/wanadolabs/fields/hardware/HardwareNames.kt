@@ -82,6 +82,56 @@ enum class PcStatus(val debugLight: DebugLight? = null) {
     BOOTS,
 }
 
+/*
+ * The statuses the simulation reports for each part, by name. A part that works as intended is
+ * always GOOD, which is what labs wait for.
+ */
+
+/** Whether the CPU is in its socket, and the right way round. */
+enum class CpuStatus {
+    NONE,
+    ROTATED,
+    SEATED,
+}
+
+/** How well the CPU is cooled: no cooler, one missing its paste or fan, or a working one. */
+enum class CoolingStatus {
+    NONE,
+    POOR,
+    GOOD,
+}
+
+/** How the memory is laid out: none, one channel, two, or two in the recommended slots. */
+enum class RamStatus {
+    NONE,
+    SINGLE,
+    DUAL_OK,
+    GOOD,
+}
+
+/** The graphics card: missing, short of power, in a slow slot, or working. */
+enum class GpuStatus {
+    NONE,
+    NO_POWER,
+    SLOW,
+    GOOD,
+}
+
+/** The power supply against what the parts draw. */
+enum class PsuStatus {
+    NONE,
+    OVERLOAD,
+    TIGHT,
+    OVERSIZED,
+    GOOD,
+}
+
+/** Whether the power supply feeds the board standby power. */
+enum class BoardPower {
+    NONE,
+    GOOD,
+}
+
 /** Fact names the simulation reports and labs, the monitor and the HUD read. */
 object PcFacts {
     const val STATUS = "pc.status"
@@ -107,10 +157,4 @@ object PcFacts {
     const val PSU_LOAD = "psu.load"
     const val DISPLAY_OK = "display.ok"
     const val SSD_PRESENT = "ssd.present"
-
-    /**
-     * The status of a part that works as intended ([CPU_COOLING], [RAM_STATUS], [GPU_STATUS],
-     * [PSU_STATUS]), and the value of [BOARD_POWER] once the PSU feeds the board standby power.
-     */
-    const val GOOD = "GOOD"
 }

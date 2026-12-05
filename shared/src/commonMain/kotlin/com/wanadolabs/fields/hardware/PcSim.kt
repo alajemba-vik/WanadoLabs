@@ -3,6 +3,7 @@ package com.wanadolabs.fields.hardware
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.core.sim.SimResult
+import com.wanadolabs.core.sim.Simulator
 import com.wanadolabs.fields.hardware.PcPart as Type
 import kotlin.math.roundToInt
 
@@ -11,9 +12,10 @@ import kotlin.math.roundToInt
  * motherboard checks things in at power-on (the "POST"), and stops at the first problem, lighting
  * the matching debug light: CPU, DRAM, VGA or BOOT.
  */
-object PcSim {
-    const val BASE_WATTS = 50.0
-    const val SLOT_WATTS = 75.0
+object PcSim : Simulator {
+    /** What the board itself draws, and what an expansion slot feeds a card without a cable. */
+    private const val BASE_WATTS = 50.0
+    private const val SLOT_WATTS = 75.0
     private const val PCIE_8_PIN_WATTS = 150.0
     private const val GPU_16_PIN_WATTS = 450.0
 
@@ -29,25 +31,26 @@ object PcSim {
     private const val X4_SLOT_FPS = 0.7
     private const val SINGLE_CHANNEL_FPS = 0.85
 
-    // What a part is when its lab file doesn't say: shared by the field and the simulation.
-    const val DEFAULT_CPU_WATTS = 125.0
-    const val DEFAULT_PSU_WATTS = 650.0
-    const val DEFAULT_GPU_WATTS = 320.0
-    const val DEFAULT_GPU_FPS = 160.0
-    const val DEFAULT_RAM_GB = 8.0
+    /**
+     * The power supply's load as a share of its rating: over [FULL_LOAD] it cuts out, over
+     * [TIGHT_LOAD] it is cutting it fine, and under [LIGHT_LOAD] it is far bigger than needed.
+     */
+    private const val FULL_LOAD = 1.0
+    private const val TIGHT_LOAD = 0.85
+    private const val LIGHT_LOAD = 0.6
 
     /** The monitor's text once the PC boots to its desktop. */
     const val DESKTOP_READY = "Desktop ready"
 
-    fun solve(scene: Scene): SimResult {
+    override fun solve(scene: Scene): SimResult {
         val pc = Build(scene)
         val psu = pc.placedAt(Type.PSU, Case.PSU_BAY)
         val atx = psu != null && pc.cable(CableKind.ATX24, Case.PSU_24, Case.MB_24)
         val eps = psu != null && pc.cable(CableKind.EPS8, Case.PSU_EPS, Case.MB_EPS)
-        val fp = pc.cable(CableKind.FRONT_PANEL, Case.CASE_FP, Case.F_PANEL)
+        val frontPanel = pc.cable(CableKind.FRONT_PANEL, Case.CASE_FP, Case.F_PANEL)
         val button = scene.parts.firstOrNull { it.type == Type.POWER }
         val standby = psu?.flag(PcKey.ON) == true && atx
-        val running = standby && fp && button?.flag(PcKey.ON) == true
+        val running = standby && frontPanel && button?.flag(PcKey.ON) == true
 
         val cpu = pc.placedAt(Type.CPU, Case.CPU)
         val cpuSeated = cpu != null && !cpu.flag(PcKey.ROTATED)
@@ -85,7 +88,7 @@ object PcSim {
                 !cpuSeated -> PcStatus.NO_CPU
                 ram.sticks.isEmpty() -> PcStatus.NO_RAM
                 !cooler -> PcStatus.OVERHEAT
-                load > 1.0 -> PcStatus.SHUTDOWN
+                load > FULL_LOAD -> PcStatus.SHUTDOWN
                 !display -> PcStatus.NO_DISPLAY
                 !fan -> PcStatus.FAN_ERROR
                 !ssd -> PcStatus.NO_BOOT
@@ -97,30 +100,30 @@ object PcSim {
         facts[PcFacts.SCREEN] = screenFor(status, running)
         facts[PcFacts.FPS] = fps(status, gpu, display && hdmiTo != Case.MB_HDMI, ram)
         facts[PcFacts.RUNNING] = running
-        facts[PcFacts.BOARD_POWER] = if (standby) PcFacts.GOOD else "NONE"
+        facts[PcFacts.BOARD_POWER] = (if (standby) BoardPower.GOOD else BoardPower.NONE).name
         facts[PcFacts.BOARD_LED] = status.debugLight?.name ?: ""
-        facts[PcFacts.FRONT_PANEL] = fp
+        facts[PcFacts.FRONT_PANEL] = frontPanel
         facts[PcFacts.CPU_STATUS] =
             when {
-                cpu == null -> "NONE"
-                cpu.flag(PcKey.ROTATED) -> "ROTATED"
-                else -> "SEATED"
-            }
+                cpu == null -> CpuStatus.NONE
+                cpu.flag(PcKey.ROTATED) -> CpuStatus.ROTATED
+                else -> CpuStatus.SEATED
+            }.name
         facts[PcFacts.CPU_TEMP] = temp
         facts[PcFacts.CPU_LAST_TEMP] = lastTemp ?: 0.0
         facts[PcFacts.CPU_COOLING] =
             when {
-                !cooler -> "NONE"
-                !paste || !fan -> "POOR"
-                else -> PcFacts.GOOD
-            }
+                !cooler -> CoolingStatus.NONE
+                !paste || !fan -> CoolingStatus.POOR
+                else -> CoolingStatus.GOOD
+            }.name
         facts[PcFacts.RAM_STATUS] = ram.status.name
         facts[PcFacts.RAM_SLOTS] = ram.slots.joinToString("+")
         facts[PcFacts.RAM_GB] = ram.sticks.sumOf { it.numbers[PcKey.GB] ?: DEFAULT_RAM_GB }
-        facts[PcFacts.GPU_STATUS] = gpu.status
+        facts[PcFacts.GPU_STATUS] = gpu.status.name
         facts[PcFacts.GPU_LANES] = gpu.lanes.toDouble()
         facts[PcFacts.GPU_POWERED] = gpu.powered
-        facts[PcFacts.PSU_STATUS] = psuStatus(psu != null, load)
+        facts[PcFacts.PSU_STATUS] = psuStatus(psu != null, load).name
         facts[PcFacts.PSU_DRAW] = draw
         facts[PcFacts.PSU_WATTS] = psuWatts
         facts[PcFacts.PSU_LOAD] = load
@@ -137,13 +140,12 @@ object PcSim {
             }
 
         /** Whether a [kind] cable joins [from] and [to], either way round. */
-        fun cable(kind: String, from: String, to: String): Boolean =
-            scene.parts.any {
-                it.type == Type.CABLE &&
-                    it.texts[PcKey.KIND] == kind &&
-                    !it.inTray &&
-                    it.pins.values.filterNotNull().toSet() == setOf(from, to)
-            }
+        fun cable(
+            kind: String,
+            from: String,
+            to: String,
+        ): Boolean =
+            scene.parts.any { it.texts[PcKey.KIND] == kind && !it.inTray && joins(it, from, to) }
 
         /** The socket at the other end of the monitor's display cable, if there is one. */
         fun hdmiTarget(): String? =
@@ -160,54 +162,54 @@ object PcSim {
                 ?.firstOrNull { it != Case.MON_HDMI }
     }
 
-    /** How the memory is laid out: none, one channel, two, or two in the recommended slots. */
-    private enum class RamStatus {
-        NONE,
-        SINGLE,
-        DUAL_OK,
-        GOOD,
-    }
-
-    private class Memory(val sticks: List<Part>, val slots: List<String>, val status: RamStatus)
+    /** The memory sticks in place, the printed names of their slots in order, and the layout. */
+    private class Memory(
+        val sticks: List<Part>,
+        val slots: List<String>,
+        val status: RamStatus,
+    )
 
     /**
-     * Which slots hold memory. Real boards run two channels best from [Case.FILL_FIRST], or all
+     * Which slots hold memory. Real boards run two channels best from the colour-coded pair, or all
      * four.
      */
     private fun memory(scene: Scene): Memory {
         val sticks =
             scene.parts.filter { it.type == Type.RAM && !it.inTray && it.pins[PcPin.SLOT] != null }
-        val slots =
+        val dimms =
             sticks
                 .mapNotNull { stick ->
-                    Case.DIMMS.firstOrNull { it.second == stick.pins[PcPin.SLOT] }?.first
+                    Case.DIMMS.firstOrNull { it.socket == stick.pins[PcPin.SLOT] }
                 }
-                .sorted()
-        val channels = slots.map { it.first() }.toSet()
+                .sortedBy { it.label }
         val status =
             when {
-                slots.isEmpty() -> RamStatus.NONE
-                channels.size < 2 -> RamStatus.SINGLE
-                slots.toSet() == Case.FILL_FIRST || slots.size == 4 -> RamStatus.GOOD
+                dimms.isEmpty() -> RamStatus.NONE
+                dimms.map { it.channel }.toSet().size < 2 -> RamStatus.SINGLE
+                dimms.toSet() == Case.DIMMS.filter { it.fillFirst }.toSet() ||
+                    dimms.size == Case.DIMMS.size -> RamStatus.GOOD
                 else -> RamStatus.DUAL_OK
             }
-        return Memory(sticks, slots, status)
+        return Memory(sticks, dimms.map { it.label }, status)
     }
 
+    /** The graphics card, the slot it sits in, what it draws, and whether it gets enough power. */
     private class Graphics(
         val card: Part?,
-        val slot: Int,
+        val slot: Case.ExpansionSlot?,
         val watts: Double,
         val powered: Boolean,
-        val lanes: Int,
     ) {
-        val status: String
+        val lanes: Int
+            get() = slot?.lanes ?: 0
+
+        val status: GpuStatus
             get() =
                 when {
-                    card == null -> "NONE"
-                    !powered -> "NO_POWER"
-                    lanes < 16 -> "SLOW"
-                    else -> PcFacts.GOOD
+                    card == null -> GpuStatus.NONE
+                    !powered -> GpuStatus.NO_POWER
+                    lanes < Case.FULL_LANES -> GpuStatus.SLOW
+                    else -> GpuStatus.GOOD
                 }
     }
 
@@ -217,22 +219,16 @@ object PcSim {
             pc.scene.parts.firstOrNull {
                 it.type == Type.GPU && !it.inTray && it.pins[PcPin.SLOT] != null
             }
-        val slot = Case.gpuSlot(card?.pins?.get(PcPin.SLOT))
+        val slot = Case.expansionSlot(card?.pins?.get(PcPin.SLOT))
         val watts = card?.numbers?.get(PcKey.WATTS) ?: 0.0
         val cableBudget =
             when {
-                !hasPsu -> 0.0
-                pc.cable(CableKind.GPU16, Case.PSU_PCIE, Case.gpuPower(slot)) -> GPU_16_PIN_WATTS
-                pc.cable(CableKind.PCIE8, Case.PSU_PCIE, Case.gpuPower(slot)) -> PCIE_8_PIN_WATTS
+                !hasPsu || slot == null -> 0.0
+                pc.cable(CableKind.GPU16, Case.PSU_PCIE, slot.power) -> GPU_16_PIN_WATTS
+                pc.cable(CableKind.PCIE8, Case.PSU_PCIE, slot.power) -> PCIE_8_PIN_WATTS
                 else -> 0.0
             }
-        val lanes =
-            when (slot) {
-                1 -> 16
-                2 -> 4
-                else -> 0
-            }
-        return Graphics(card, slot, watts, card != null && watts <= SLOT_WATTS + cableBudget, lanes)
+        return Graphics(card, slot, watts, card != null && watts <= SLOT_WATTS + cableBudget)
     }
 
     /** This lab motherboard's firmware gives the discrete card display priority. */
@@ -240,17 +236,17 @@ object PcSim {
         when {
             hdmiTo == null -> false
             hdmiTo == Case.MB_HDMI -> gpu.card == null
-            hdmiTo == Case.gpuHdmi(gpu.slot) -> gpu.powered
+            hdmiTo == gpu.slot?.display -> gpu.powered
             else -> false
         }
 
-    private fun psuStatus(present: Boolean, load: Double): String =
+    private fun psuStatus(present: Boolean, load: Double): PsuStatus =
         when {
-            !present -> "NONE"
-            load > 1.0 -> "OVERLOAD"
-            load > 0.85 -> "TIGHT"
-            load < 0.6 -> "OVERSIZED"
-            else -> PcFacts.GOOD
+            !present -> PsuStatus.NONE
+            load > FULL_LOAD -> PsuStatus.OVERLOAD
+            load > TIGHT_LOAD -> PsuStatus.TIGHT
+            load < LIGHT_LOAD -> PsuStatus.OVERSIZED
+            else -> PsuStatus.GOOD
         }
 
     /** What the monitor shows. These are the PC's own messages, not app text. */
@@ -263,16 +259,29 @@ object PcSim {
         }
 
     /** Frames per second once booted, on the card if the monitor is plugged into it. */
-    private fun fps(status: PcStatus, gpu: Graphics, onCard: Boolean, ram: Memory): Double {
+    private fun fps(
+        status: PcStatus,
+        gpu: Graphics,
+        onCard: Boolean,
+        ram: Memory,
+    ): Double {
         if (status != PcStatus.BOOTS) return 0.0
         val card = gpu.card
         val base =
             if (card != null && onCard)
                 (card.numbers[PcKey.FPS] ?: DEFAULT_GPU_FPS) *
-                    (if (gpu.lanes == 16) 1.0 else X4_SLOT_FPS)
+                    (if (gpu.lanes == Case.FULL_LANES) 1.0 else X4_SLOT_FPS)
             else ONBOARD_FPS
         return (base * (if (ram.status == RamStatus.SINGLE) SINGLE_CHANNEL_FPS else 1.0))
             .roundToInt()
             .toDouble()
     }
 }
+
+/** Whether [cable] runs between [from] and [to], either way round. */
+internal fun joins(
+    cable: Part,
+    from: String,
+    to: String,
+): Boolean =
+    cable.type == Type.CABLE && cable.pins.values.filterNotNull().toSet() == setOf(from, to)

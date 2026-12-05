@@ -26,37 +26,43 @@ import com.wanadolabs.ui.bench.tint
  * A desktop CPU: green carrier board, nickel-plated heat spreader, and the gold triangle that marks
  * pin 1.
  */
-internal fun DrawScope.drawCpu(c: Offset, s: Float, rot: Boolean, ctx: RenderCtx) {
+internal fun DrawScope.drawCpu(
+    c: Offset,
+    s: Float,
+    rotated: Boolean,
+    ctx: RenderCtx,
+) {
     block(c, 18 * s, 18 * s, SUBSTRATE, 1.0f * s, s, depth = .5f, height = 1.5f)
     for (i in 0 until 6) drawRect(
         GOLD.copy(alpha = .7f),
         c + Offset((-7f + i * 2.6f) * s, 7.6f * s),
         Size(.9f * s, .6f * s),
     )
-    val ihs = 13.6f * s
-    val tl = c - Offset(ihs / 2, ihs / 2)
-    softShadow(tl, Size(ihs, ihs), 1.4f * s, 1f, s)
+    val spreader = 13.6f * s // the integrated heat spreader's side
+    val tl = c - Offset(spreader / 2, spreader / 2)
+    softShadow(tl, Size(spreader, spreader), 1.4f * s, 1f, s)
     drawRoundRect(
-        metalBrush(tl, tl + Offset(ihs, ihs), Color(0xFFCFD3D8)),
+        metalBrush(tl, tl + Offset(spreader, spreader), Color(0xFFCFD3D8)),
         tl,
-        Size(ihs, ihs),
+        Size(spreader, spreader),
         CornerRadius(1.4f * s),
     )
     drawRoundRect(
         Color.White.copy(alpha = .35f),
         tl + Offset(.3f * s, .3f * s),
-        Size(ihs - .6f * s, ihs - .6f * s),
+        Size(spreader - .6f * s, spreader - .6f * s),
         CornerRadius(1.2f * s),
         style = Stroke(.25f * s),
     )
     benchText(ctx, "CPU", c, 3.0f * s, METAL_DARK.shade(.25f))
-    val corner = if (rot) c + Offset(8.6f * s, 8.6f * s) else c + Offset(-8.6f * s, -8.6f * s)
-    val d = if (rot) -1f else 1f
+    // Pin 1's triangle sits top left; turned round, it ends up bottom right, pointing back.
+    val corner = if (rotated) c + Offset(8.6f * s, 8.6f * s) else c + Offset(-8.6f * s, -8.6f * s)
+    val inward = if (rotated) -1f else 1f
     drawPath(
         Path().apply {
             moveTo(corner.x, corner.y)
-            lineTo(corner.x + d * 3.4f * s, corner.y)
-            lineTo(corner.x, corner.y + d * 3.4f * s)
+            lineTo(corner.x + inward * 3.4f * s, corner.y)
+            lineTo(corner.x, corner.y + inward * 3.4f * s)
             close()
         },
         GOLD,
@@ -102,6 +108,12 @@ internal fun DrawScope.drawPasteTube(c: Offset, s: Float) {
         Size(1.2f * s, 2.6f * s),
         CornerRadius(.4f * s),
     )
+}
+
+/** A dot of thermal paste on the CPU, before the cooler spreads it. */
+internal fun DrawScope.drawPasteDot(c: Offset, s: Float) {
+    drawCircle(METAL_DARK, 2.4f * s, c)
+    drawCircle(METAL, 1.6f * s, c + Offset(-0.4f * s, -0.4f * s))
 }
 
 /**
@@ -178,7 +190,12 @@ internal fun DrawScope.fan(
 }
 
 /** A tower cooler seen from above: its square shroud, four mounting screws and the fan. */
-internal fun DrawScope.drawCooler(c: Offset, s: Float, spin: Boolean, ctx: RenderCtx) {
+internal fun DrawScope.drawCooler(
+    c: Offset,
+    s: Float,
+    spin: Boolean,
+    ctx: RenderCtx,
+) {
     block(c, 32 * s, 32 * s, SHROUD, 4 * s, s, depth = 1.5f, height = 7f)
     drawCircle(Color.Black.copy(alpha = .5f), 14.6f * s, c)
     for (corner in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)) {

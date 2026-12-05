@@ -18,7 +18,7 @@ internal val SILK = Color(0xFFD9DDE1) // white silkscreen
 
 internal val SLOT = Color(0xFF141618)
 
-internal val SLOT_ALT = Color(0xFF8C9298) // the colour-coded memory slots to fill first
+internal val SLOT_LIGHT = Color(0xFF8C9298) // the memory slots to fill first, the PCIe latch
 
 internal val METAL = Color(0xFFC9CED6)
 

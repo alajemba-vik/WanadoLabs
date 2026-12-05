@@ -15,7 +15,6 @@ import com.wanadolabs.fields.hardware.PcPart
 import com.wanadolabs.fields.hardware.PcPin
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
-import com.wanadolabs.ui.bench.METAL_DARK
 import com.wanadolabs.ui.bench.RackStyle
 import com.wanadolabs.ui.bench.RenderCtx
 import kotlin.math.max
@@ -43,7 +42,11 @@ object HardwareRenderer : FieldRenderer {
 
     // ---------------------------------------------------------------- workspace
 
-    override fun DrawScope.drawWorkspace(cam: Camera, scene: Scene, ctx: RenderCtx) {
+    override fun DrawScope.drawWorkspace(
+        cam: Camera,
+        scene: Scene,
+        ctx: RenderCtx,
+    ) {
         val mm = Mm(this, cam)
         drawCase(mm, ctx)
         drawMotherboard(mm, ctx)
@@ -71,23 +74,15 @@ object HardwareRenderer : FieldRenderer {
         val c = centerOf(part, pins, s, cam, inTray) ?: return
         when (part.type) {
             PcPart.CPU -> drawCpu(c, s, part.flag(PcKey.ROTATED), ctx)
-            PcPart.PASTE ->
-                if (part.inTray) drawPasteTube(c, s)
-                else {
-                    drawCircle(METAL_DARK, 2.4f * s, c)
-                    drawCircle(METAL, 1.6f * s, c + Offset(-0.4f * s, -0.4f * s))
-                }
+            PcPart.PASTE -> if (part.inTray) drawPasteTube(c, s) else drawPasteDot(c, s)
             PcPart.COOLER -> drawCooler(c, s, running(ctx), ctx)
-            PcPart.RAM -> drawRam(c, s, running(ctx) && !part.inTray && !part.isLying(), ctx)
+            PcPart.RAM -> drawRam(c, s, runningInPlace(part, ctx), ctx)
             PcPart.GPU ->
                 drawGpu(
                     part,
                     c,
                     s,
-                    running(ctx) &&
-                        !part.inTray &&
-                        !part.isLying() &&
-                        ctx.facts[PcFacts.GPU_POWERED] == true,
+                    runningInPlace(part, ctx) && ctx.facts[PcFacts.GPU_POWERED] == true,
                     ctx,
                 )
             PcPart.SSD -> drawSsd(c, s, ctx)
@@ -123,7 +118,11 @@ object HardwareRenderer : FieldRenderer {
     }
 
     /** A loose cable end rests just beside its other end, or below the case if both are loose. */
-    override fun restPin(part: Part, pin: String, scene: Scene): PointMm {
+    override fun restPin(
+        part: Part,
+        pin: String,
+        scene: Scene,
+    ): PointMm {
         val otherEnd = if (pin == PcPin.END_A) PcPin.END_B else PcPin.END_A
         val other = part.pins[otherEnd]?.let { Case.SOCKETS[it]?.pos }
         return if (other != null) PointMm(other.x + 9.0, other.y + 9.0) else PointMm(50.0, 150.0)

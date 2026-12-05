@@ -22,7 +22,12 @@ import kotlin.math.min
  */
 
 /** How a cable kind looks: its jacket colour, its thickness and its plug's size, in mm. */
-private class CableLook(val color: Color, val width: Float, val plugW: Float, val plugH: Float)
+private class CableLook(
+    val color: Color,
+    val width: Float,
+    val plugW: Float,
+    val plugH: Float,
+)
 
 private val POWER_JACKET = Color(0xFF1B1D1F)
 
@@ -39,7 +44,11 @@ private fun cableLook(kind: String?): CableLook =
     }
 
 /** A cable lying between its two ends, with a plug on each. */
-internal fun DrawScope.drawCable(part: Part, pins: Map<String, Offset>, s: Float) {
+internal fun DrawScope.drawCable(
+    part: Part,
+    pins: Map<String, Offset>,
+    s: Float,
+) {
     val endA = pins[PcPin.END_A] ?: return
     val endB = pins[PcPin.END_B] ?: return
     val kind = part.texts[PcKey.KIND]
@@ -73,7 +82,11 @@ internal fun DrawScope.drawCable(part: Part, pins: Map<String, Offset>, s: Float
     for (end in listOf(endA, endB)) drawPlug(end, look.plugW * s, look.plugH * s, s, kind)
 }
 
-private fun rightEdgeRoute(top: Offset, bottom: Offset, s: Float): Path {
+private fun rightEdgeRoute(
+    top: Offset,
+    bottom: Offset,
+    s: Float,
+): Path {
     val edge = top.x + 5.5f * s
     return Path().apply {
         moveTo(top.x, top.y)
@@ -83,7 +96,11 @@ private fun rightEdgeRoute(top: Offset, bottom: Offset, s: Float): Path {
     }
 }
 
-private fun leftEdgeRoute(top: Offset, bottom: Offset, s: Float): Path {
+private fun leftEdgeRoute(
+    top: Offset,
+    bottom: Offset,
+    s: Float,
+): Path {
     val edge = top.x - 13f * s
     return Path().apply {
         moveTo(top.x, top.y)
@@ -94,7 +111,11 @@ private fun leftEdgeRoute(top: Offset, bottom: Offset, s: Float): Path {
 }
 
 /** A loose cable hangs in a shallow curve between its ends. */
-private fun sagRoute(from: Offset, to: Offset, s: Float): Path {
+private fun sagRoute(
+    from: Offset,
+    to: Offset,
+    s: Float,
+): Path {
     val span = to - from
     val sag = min(max(1f, span.getDistance()) * 0.18f, 14f * s)
     return Path().apply {
@@ -111,7 +132,13 @@ private fun sagRoute(from: Offset, to: Offset, s: Float): Path {
 }
 
 /** A plug: a raised block with its contacts and the latch clip that snaps over the socket. */
-private fun DrawScope.drawPlug(end: Offset, w: Float, h: Float, s: Float, kind: String?) {
+private fun DrawScope.drawPlug(
+    end: Offset,
+    w: Float,
+    h: Float,
+    s: Float,
+    kind: String?,
+) {
     block(end, w, h, PLUG, 0.6f * s, s, depth = .5f, height = 1.5f)
     rect(end, w - 0.8f * s, h - 0.8f * s, Color(0xFF2E3237), 0.4f * s)
     drawRoundRect(
