@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Copies of Ink.paper and Ink.ink in the shared theme (ui/theme/Theme.kt). Android draws
+         these before Compose starts, so they can't come from the shared code. -->
+    <color name="paper">#FAF8F4</color>
+    <color name="ink">#30254B</color>
+</resources>

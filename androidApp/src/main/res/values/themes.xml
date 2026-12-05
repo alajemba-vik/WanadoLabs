@@ -3,14 +3,14 @@
     <!-- Matches the paper background the Compose UI itself draws (Ink.paper), so there's no flash
          between the system splash screen and the first composed frame. -->
     <style name="Theme.WanaDoLabs" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FAF8F4</item>
-        <item name="android:statusBarColor">#FAF8F4</item>
-        <item name="android:navigationBarColor">#FAF8F4</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
     </style>
 
     <style name="Theme.WanaDoLabs.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#FAF8F4</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_v2</item>
+        <item name="windowSplashScreenBackground">@color/paper</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="postSplashScreenTheme">@style/Theme.WanaDoLabs</item>
     </style>
 </resources>
