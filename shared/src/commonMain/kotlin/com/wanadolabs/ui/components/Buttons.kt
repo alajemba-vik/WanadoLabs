@@ -42,8 +42,8 @@ import com.wanadolabs.ui.theme.Type
 
 /**
  * The primary button: a tactile face over a darker lower edge that shrinks when pressed. Use it for
- * the one main action on a screen or dialog, and with `fill = Ink.brandDark` for a destructive one.
- * Everything else is a [QuietButton].
+ * the one main action on a screen or dialog; a destructive one is a [DestructiveButton]. Everything
+ * else is a [QuietButton].
  *
  * On a phone held upright ([LocalCompact]) buttons fill the width of their card. Two side by side
  * share it with `Modifier.weight(1f)`. Pass `fillOnCompact = false` only where full width would
