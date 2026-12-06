@@ -51,6 +51,7 @@ import wanadolabs.shared.generated.resources.activity_challenge_declined
 import wanadolabs.shared.generated.resources.activity_challenge_invitation
 import wanadolabs.shared.generated.resources.activity_league_invitation
 import wanadolabs.shared.generated.resources.activity_league_member_joined
+import wanadolabs.shared.generated.resources.activity_league_ownership
 import wanadolabs.shared.generated.resources.activity_league_round_completed
 import wanadolabs.shared.generated.resources.activity_league_round_started
 import wanadolabs.shared.generated.resources.activity_publication_approved
@@ -177,6 +178,8 @@ private fun ActivityEntry.words(actor: String): String =
             stringResource(Res.string.activity_league_round_started, actor)
         ActivityCategory.LEAGUE_ROUND_COMPLETED ->
             stringResource(Res.string.activity_league_round_completed)
+        ActivityCategory.LEAGUE_OWNERSHIP ->
+            stringResource(Res.string.activity_league_ownership, actor)
         ActivityCategory.PUBLICATION_APPROVED ->
             stringResource(Res.string.activity_publication_approved)
         ActivityCategory.PUBLICATION_REJECTED ->

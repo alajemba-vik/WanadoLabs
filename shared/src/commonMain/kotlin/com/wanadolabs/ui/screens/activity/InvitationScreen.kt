@@ -26,6 +26,7 @@ import com.wanadolabs.ui.screens.ParticipationStep
 import com.wanadolabs.ui.screens.leagues.LeagueEmblemMark
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
@@ -33,6 +34,7 @@ import wanadolabs.shared.generated.resources.social_invitation
 import wanadolabs.shared.generated.resources.social_invited_by
 import wanadolabs.shared.generated.resources.social_join
 import wanadolabs.shared.generated.resources.social_league_invitation_note
+import wanadolabs.shared.generated.resources.social_members
 import wanadolabs.shared.generated.resources.social_players_joined
 import wanadolabs.shared.generated.resources.social_you_blocked_inviter
 
@@ -75,6 +77,15 @@ fun InvitationScreen(
                 is InvitationPreview.League -> {
                     LeagueEmblemMark(preview.invite.emblem, INVITATION_ART)
                     Txt(preview.invite.leagueName, Type.displayLg)
+                    preview.invite.memberCount?.let { count ->
+                        Txt(
+                            pluralStringResource(Res.plurals.social_members, count, count),
+                            Type.caption,
+                            Ink.ink2,
+                        )
+                    }
+                    if (preview.invite.description.isNotBlank())
+                        Txt(preview.invite.description, Type.body)
                     Txt(stringResource(Res.string.social_league_invitation_note), Type.body)
                 }
             }

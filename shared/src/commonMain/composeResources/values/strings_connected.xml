@@ -100,6 +100,10 @@
     <string name="social_play">Play challenge</string>
     <string name="social_play_round">Play round</string>
     <string name="social_players">Players</string>
+    <string name="social_challenge_kind">Kind</string>
+    <string name="social_ranked">Ranked</string>
+    <string name="social_friendly_short">Friendly</string>
+    <string name="social_ranked_note">Places count, and finishing every lab earns XP.</string>
     <string name="social_popular">Popular</string>
     <string name="social_position">%1$d of %2$d</string>
     <string name="social_preferences">Community and invitations</string>
@@ -126,6 +130,9 @@
     <string name="social_rank_science_legend">Science Legend</string>
     <string name="social_rank_up">New scientific rank!</string>
     <string name="social_rank_xp">%1$d XP</string>
+    <string name="social_your_xp">You have %1$d XP</string>
+    <string name="social_next_rank_in">%1$d XP more to reach %2$s.</string>
+    <string name="social_top_rank">You’ve reached the top rank.</string>
     <string name="social_rematch">Rematch</string>
     <string name="social_rematch_invites">Allow rematch invitations</string>
     <string name="social_rematch_invites_detail">Let previous opponents challenge you again.</string>
@@ -239,6 +246,8 @@
     <!-- An invitation's page and card -->
     <string name="social_invited_by">%1$s invited you.</string>
     <string name="social_players_joined">%1$d of %2$d players have joined.</string>
+    <string name="social_blocked_author">You blocked %1$s. Their labs are hidden.</string>
+    <string name="social_undo">Undo</string>
     <string name="social_you_blocked_inviter">You blocked %1$s. Unblock them in Settings to join.</string>
     <string name="social_no_challenges_title">No challenges yet</string>
     <string name="social_filter_empty">No labs here yet. Make one in Lab Studio and share it.</string>

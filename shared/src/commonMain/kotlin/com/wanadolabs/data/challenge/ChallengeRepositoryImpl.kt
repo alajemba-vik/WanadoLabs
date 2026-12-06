@@ -40,9 +40,10 @@ class ChallengeRepositoryImpl(
         difficulty: Int,
         length: Int,
         maxParticipants: Int,
+        kind: ChallengeKind,
     ): Result<Challenge> = networkResult {
         val uid = signedInUid()
-        open(uid, ChallengeKind.RANKED, draw(scope, difficulty, length), maxParticipants)
+        open(uid, kind, draw(scope, difficulty, length), maxParticipants)
     }
 
     override suspend fun createCustom(
@@ -115,9 +116,8 @@ class ChallengeRepositoryImpl(
             AttemptState.WITHDRAWN -> return@networkResult attempt.toAttempt(challengeId)
             else -> Unit
         }
-        firestore.requireChallenge(challengeId).closedProblem(clock.now())?.let {
-            throw ChallengeException(it)
-        }
+        // Leaving stays possible after the challenge was cancelled or its time ran out, so no
+        // attempt is left in play.
         firestore.commit(ChallengeWrites.withdraw(challengeId, uid))
         firestore.requireAttempt(challengeId, uid).toAttempt(challengeId)
     }

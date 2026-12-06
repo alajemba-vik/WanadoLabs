@@ -138,7 +138,7 @@ val socialModule = module {
     // area B: end
     // area C (leagues): begin
     // Their last parameter, the clock, has a default the app uses; tests pass their own.
-    single<LeagueRepository> { LeagueRepositoryImpl(get(), get()) }
+    single<LeagueRepository> { LeagueRepositoryImpl(get(), get(), get()) }
     single<LeagueInvitationRepository> { LeagueInvitationRepositoryImpl(get(), get(), get()) }
     single<LeagueRoundRepository> { LeagueRoundRepositoryImpl(get(), get(), get(), get()) }
     // area C: end

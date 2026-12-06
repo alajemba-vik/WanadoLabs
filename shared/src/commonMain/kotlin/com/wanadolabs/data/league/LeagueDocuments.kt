@@ -111,8 +111,18 @@ internal data class PointsDocument(
     val createdAt: Instant? = null,
 )
 
-/** What an invitation shows of its league before the person holding it is a member. */
-@Serializable internal data class InvitationPreview(val name: String, val emblemId: LeagueEmblem)
+/**
+ * What an invitation shows of its league before the person holding it is a member: copied from the
+ * league when the invitation is made (the rules check the copy), so [memberCount] is the count
+ * then. Older invitations carry only the name and emblem.
+ */
+@Serializable
+internal data class InvitationPreview(
+    val name: String,
+    val emblemId: LeagueEmblem,
+    val description: String = "",
+    val memberCount: Int? = null,
+)
 
 /**
  * leagueInvitations/{invitationId}. A direct invitation names [recipientId] and the challenge
@@ -205,5 +215,7 @@ internal fun FirestoreDocument<InvitationDocument>.toInvitation() =
         uses = data.uses,
         leagueName = data.preview.name,
         emblem = data.preview.emblemId,
+        description = data.preview.description,
+        memberCount = data.preview.memberCount,
         createdAt = serverTime(data.createdAt),
     )

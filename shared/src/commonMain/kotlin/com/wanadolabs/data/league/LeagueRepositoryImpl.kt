@@ -1,5 +1,6 @@
 package com.wanadolabs.data.league
 
+import com.wanadolabs.data.activity.ActivityNotice
 import com.wanadolabs.data.remote.firestore.Direction
 import com.wanadolabs.data.remote.firestore.DocumentIds
 import com.wanadolabs.data.remote.firestore.DocumentWrite
@@ -16,6 +17,7 @@ import com.wanadolabs.data.remote.firestore.Precondition
 import com.wanadolabs.data.remote.firestore.QueryScope
 import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.repository.AuthRepository
+import com.wanadolabs.data.social.FollowUps
 import kotlin.time.Clock
 
 /**
@@ -26,6 +28,7 @@ import kotlin.time.Clock
 class LeagueRepositoryImpl(
     private val auth: AuthRepository,
     private val firestore: FirestoreClient,
+    private val followUps: FollowUps,
     private val clock: Clock = Clock.System,
 ) : LeagueRepository {
     override suspend fun create(details: LeagueDetails, memberLimit: Int): Result<League> =
@@ -123,8 +126,9 @@ class LeagueRepositoryImpl(
         val departure = DocumentWrite.delete(LeaguePaths.member(leagueId, uid), EXISTS)
         val changes = mutableMapOf(LeagueDocument::memberChangeId.name to uid)
         val writes = mutableListOf(departure)
+        var heir: String? = null
         if (league.data.ownerId == uid) {
-            val heir = heirOf(leagueId, uid)
+            heir = heirOf(leagueId, uid)
             if (heir == null) {
                 changes[LeagueDocument::status.name] = LeagueStatus.CLOSED.storedName()
             } else {
@@ -134,6 +138,8 @@ class LeagueRepositoryImpl(
         }
         writes += countDown(league, changes)
         firestore.commitUnlessApplied(writes) { firestore.membershipOf(leagueId, uid) == null }
+        // The new owner hears it from the one who left (the rules check the handover happened).
+        heir?.let { followUps.notify(listOf(ActivityNotice.leagueOwnership(it, leagueId))) }
     }
 
     override suspend fun remove(leagueId: String, uid: String): Result<Unit> = networkResult {

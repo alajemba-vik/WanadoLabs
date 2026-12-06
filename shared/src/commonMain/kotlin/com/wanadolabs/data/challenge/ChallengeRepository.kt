@@ -21,15 +21,17 @@ enum class RematchMode {
  */
 interface ChallengeRepository {
     /**
-     * Journey: "Challenge friends". A ranked challenge of [length] labs (3 or 5) drawn from
-     * [scope]'s workshops at [difficulty] (1 to 4), for up to [maxParticipants] learners; the
-     * creator joins it at once. [ChallengeProblem.NOT_ENOUGH_LABS] when the catalog can't fill it.
+     * Journey: "Challenge friends". A challenge of [length] labs (3 or 5) drawn from [scope]'s
+     * workshops at [difficulty] (1 to 4), for up to [maxParticipants] learners; the creator joins
+     * it at once. [kind] says whether it is ranked (places and XP) or friendly (neither).
+     * [ChallengeProblem.NOT_ENOUGH_LABS] when the catalog can't fill it.
      */
     suspend fun create(
         scope: ChallengeScope,
         difficulty: Int,
         length: Int,
         maxParticipants: Int,
+        kind: ChallengeKind = ChallengeKind.RANKED,
     ): Result<Challenge>
 
     /**

@@ -18,12 +18,14 @@ import com.wanadolabs.data.progression.Rank
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.HairlineDivider
+import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.RankArt
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.components.WorkshopProgress
 import com.wanadolabs.ui.components.label
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -32,8 +34,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.social_current_rank
+import wanadolabs.shared.generated.resources.social_next_rank_in
 import wanadolabs.shared.generated.resources.social_rank_list
 import wanadolabs.shared.generated.resources.social_rank_xp
+import wanadolabs.shared.generated.resources.social_top_rank
+import wanadolabs.shared.generated.resources.social_your_xp
 
 /** Every rank, its insignia and the XP it starts at, with the learner's own marked. */
 @Composable
@@ -43,11 +48,48 @@ fun RanksScreen(onBack: () -> Unit, model: IdentityViewModel = koinViewModel()) 
     val xp = state.progression?.xp ?: state.profile?.xp
     WorkshopPage(header = { WorkshopHeader(stringResource(Res.string.social_rank_list), onBack) }) {
         SocialProblem(state.problem, state.busy, model::refresh)
+        if (xp != null) YourRank(xp)
         WorkshopCard(Modifier.fillMaxWidth()) {
             Rank.entries.forEachIndexed { index, rank ->
                 if (index > 0) HairlineDivider()
                 RankRow(rank, xp)
             }
+        }
+    }
+}
+
+/** The learner's XP, their rank, and how far the next rank is, with a bar for the way there. */
+@Composable
+private fun YourRank(xp: Int) {
+    val rank = Rank.of(xp)
+    val next = rank.next
+    PaddedCard {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RankArt(rank, Modifier.size(RANK_SIZE))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Txt(stringResource(Res.string.social_your_xp, xp), Type.number)
+                Txt(stringResource(rank.label()), Type.title)
+            }
+        }
+        if (next == null) {
+            Txt(stringResource(Res.string.social_top_rank), Type.caption, Ink.ink2)
+        } else {
+            WorkshopProgress(
+                (xp - rank.minXp).toFloat() / (next.minXp - rank.minXp),
+                Modifier.fillMaxWidth(),
+            )
+            Txt(
+                stringResource(
+                    Res.string.social_next_rank_in,
+                    next.minXp - xp,
+                    stringResource(next.label()),
+                ),
+                Type.caption,
+                Ink.ink2,
+            )
         }
     }
 }

@@ -121,7 +121,13 @@ class ChallengesViewModel(
     fun create(choice: ChallengeChoice, open: (String) -> Unit) = actions.run {
         val result =
             challenges
-                .create(choice.scope, choice.difficulty, choice.length, choice.players)
+                .create(
+                    choice.scope,
+                    choice.difficulty,
+                    choice.length,
+                    choice.players,
+                    choice.kind,
+                )
                 .getOrThrow()
         open(result.id)
     }

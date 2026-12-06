@@ -162,6 +162,7 @@ private val ActivityGroups: List<Pair<StringResource, Set<ActivityCategory>>> =
                 ActivityCategory.LEAGUE_MEMBER_JOINED,
                 ActivityCategory.LEAGUE_ROUND_STARTED,
                 ActivityCategory.LEAGUE_ROUND_COMPLETED,
+                ActivityCategory.LEAGUE_OWNERSHIP,
             ),
         Res.string.social_publication_updates to
             setOf(

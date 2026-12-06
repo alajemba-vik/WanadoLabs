@@ -184,6 +184,7 @@ class ChallengeRulesOfPlayTest {
             difficulty: Int,
             length: Int,
             maxParticipants: Int,
+            kind: ChallengeKind,
         ) = error("unused")
 
         override suspend fun createCustom(

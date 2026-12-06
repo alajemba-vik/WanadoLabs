@@ -27,6 +27,8 @@ import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.ParticipationStep
 import com.wanadolabs.ui.screens.SocialActions
 import com.wanadolabs.ui.screens.challenges.ChallengeChoice
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -100,6 +102,25 @@ class LeagueViewModel(
 
     /** Reads league [id], its current round and both standings. */
     fun open(id: String) = actions.run { read(id) }
+
+    /**
+     * While league [id] is on screen: reads its card every [LEAGUE_WATCH] and, when someone joined
+     * or left or the round moved on, the whole page again, quietly. Firestore's REST API has no
+     * listeners, so the owner sees a new member this way. Cancelled with the caller.
+     */
+    suspend fun watch(id: String) {
+        while (true) {
+            delay(LEAGUE_WATCH)
+            val shown = _state.value.league ?: continue
+            if (_state.value.loading) continue
+            val now = leagues.league(id).getOrNull() ?: continue
+            val changed =
+                now.memberCount != shown.memberCount ||
+                    now.activeRoundId != shown.activeRoundId ||
+                    now.ownerId != shown.ownerId
+            if (changed) runCatching { read(id) }
+        }
+    }
 
     private suspend fun read(id: String) {
         val league = leagues.league(id).getOrThrow()
@@ -212,6 +233,7 @@ class LeagueViewModel(
                     choice.difficulty,
                     choice.length,
                     ChallengePolicy.MIN_PARTICIPANTS,
+                    choice.kind,
                 )
                 .getOrThrow()
         challengeInvites.inviteLeagueMember(challenge.id, leagueId, memberId).getOrThrow()
@@ -227,3 +249,6 @@ class LeagueViewModel(
     /** Closes the share link dialog. */
     fun clearLink() = _state.update { it.copy(link = null) }
 }
+
+/** How often an open league page checks for new members. */
+private val LEAGUE_WATCH = 20.seconds

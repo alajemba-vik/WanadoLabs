@@ -449,7 +449,7 @@ progress is rewarded once.
 | Field | Type | Rule |
 |---|---|---|
 | `creatorId` | string | `me()` |
-| `kind` | `'ranked' \| 'friendly'` | ranked: generated from official labs (scope ≠ custom, 3 or 5 labs); friendly: `custom`, 1 community lab |
+| `kind` | `'ranked' \| 'friendly'` | ranked: generated from official labs (scope ≠ custom, 3 or 5 labs); friendly: generated the same way (no places, no XP), `custom` with 1 community lab, or a rematch replay |
 | `sequence` | map | the `ChallengeSequence`; immutable |
 | `theme` | string | from the list above |
 | `maxParticipants` | int | 2–8 |
@@ -540,8 +540,10 @@ in area B of `firestore.rules`. Where it differs from the text above, and why:
   check that the labs come from the right chapters, their order or the pack version
   (client-reported, like results). `friendly`: one community lab (scope `custom`, theme `custom`;
   the lab `unlisted` or `public`, not withdrawn or restricted, version ≤ `version` when unlisted or
-  ≤ `approvedVersion` when public, `difficulty` equal to the author's or 0 when none), or a replay
-  whose `sequence` equals its `rematchOf`'s exactly. A rematch needs the creator's attempt in the
+  ≤ `approvedVersion` when public, `difficulty` equal to the author's or 0 when none), a replay
+  whose `sequence` equals its `rematchOf`'s exactly, or a fresh draw of official labs checked like
+  a ranked one (the creator picks Ranked or Friendly in the challenge form; league rounds are always
+  ranked). Only `ranked` pays XP (`progressIsChallengeReward`). A rematch needs the creator's attempt in the
   earlier challenge.
 - **No challenge listing.** "My challenges" is the collection-group query on `attempts`
   (`uid == me()`). Its rule (`match /{path=**}/attempts/{uid}`, list own only) sits in area B and
@@ -571,11 +573,15 @@ in area B of `firestore.rules`. Where it differs from the text above, and why:
   `finishedAt` (the last result). Their difference breaks ties on labs and stars; it is the whole
   attempt, pauses included.
 - **Blocks.** Nobody joins a challenge across a block between them and its creator, either way
-  (`challengeBlockedBetween` on the attempt create). The app says "You blocked {name}" on the
+  (`blockedEitherWay` on the attempt create; the same check guards league joins and every direct
+  challenge or league invitation). The app says "You blocked {name}" on the
   invitation when it can see its own block, and "You can't join this one" (`UNAVAILABLE`) when
   the rules refuse for the other learner's block.
-- **After expiry** nothing changes, withdrawing included (account deletion skips expired
-  attempts).
+- **After expiry or cancelling** nothing changes except withdrawing, which stays allowed so no
+  attempt is left in play.
+- **Previous-opponent invitations** (a rematch, a league invitation via a challenge) follow one
+  rule, `takesRematchInvites`: welcome unless `allowRematchInvites` is `false`; a missing
+  preferences document or field means on.
 - **Rule-call counts**: create ≤ 9, join by invitation ≤ 12, a result or withdrawal ≤ 8, a link 7,
   a direct invitation 7.
 
@@ -672,8 +678,13 @@ Deviations from the text above, and why:
   A declined invitation is final; a withdrawn, expired, former-owner or accepted-then-left one may be
   sent again (same id, replaced with a precondition and counted in the rate limit). Rate limit:
   `leagueInvite`, 30 a day; leagues: `league`, 3 a day.
-- **Invitation preview** is `{name, emblemId}` as the league was when invited (the rules compare it
-  with the league).
+- **Invitation preview** is `{name, emblemId, description?, memberCount?}` as the league was when
+  invited (the rules compare each with the league; the last two are optional so older invitations
+  stay valid). The invitee reads them from the invitation, since they can't read the league.
+- **Blocks** (`blockedEitherWay`): a link join is refused when the owner and the joiner have blocked
+  each other either way, and so is a direct invitation (challenge or league) between inviter and
+  recipient.
+- **Round labs are distinct**: 3 or 5 different lab ids (`toSet().size()`).
 - **Rounds have no `theme` field.** For a generated sequence the theme follows from
   `sequence.scope`; storing it twice would let them disagree. Only official scopes (`electronics`,
   `hardware`, `mixed`) and 3 or 5 official labs are accepted, so every round is an official one.
@@ -917,6 +928,7 @@ recipient must not have blocked the actor, `!exists(users/{recipient}/blocks/{ac
 | `challenge_completed` | finisher | finisher's attempt finished; recipient has an attempt |
 | `league_invitation` | inviter | direct league invitation exists |
 | `league_member_joined` | joiner | joiner's member document created; recipient is the owner |
+| `league_ownership` | former owner | recipient owns the league, `memberChangeId` is the writer and the writer's member document is gone (the owner left and handed it on) |
 | `league_round_started` | owner | round created; recipient in `eligible` |
 | `league_round_completed` | last finisher | round `finishedCount == eligible.size()` after the commit |
 | `publication_approved`, `publication_rejected` | admin | `isAdmin()` |
@@ -1100,7 +1112,8 @@ interface the repositories take):
   from Koin).
 - **Activity** (`notify`): `challenge_invitation`, `challenge_accepted` (links and direct
   invitations), `challenge_declined`, `challenge_completed` (to the other participants, after the
-  finishing result), `league_invitation`, `league_member_joined` (to the owner), `league_round_started`
+  finishing result), `league_invitation`, `league_member_joined` (to the owner), `league_ownership` (to the member an
+  owner's leave handed the league to), `league_round_started`
   (to each eligible member but the owner), `league_round_completed` (sent by the last finisher, to the
   others), `publication_approved` and `publication_rejected` (from the moderator).
 - **Contribution reward**: the one cross-area write inside an event's commit, because its rule

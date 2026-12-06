@@ -29,6 +29,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.wanadolabs.ui.components.Illustration
+import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.SocialProblem
@@ -38,6 +39,7 @@ import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopFixedPage
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.label
+import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -47,6 +49,7 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.library_title
 import wanadolabs.shared.generated.resources.social_about
 import wanadolabs.shared.generated.resources.social_all
+import wanadolabs.shared.generated.resources.social_blocked_author
 import wanadolabs.shared.generated.resources.social_community_empty
 import wanadolabs.shared.generated.resources.social_electronics
 import wanadolabs.shared.generated.resources.social_filter_empty
@@ -58,6 +61,7 @@ import wanadolabs.shared.generated.resources.social_popular
 import wanadolabs.shared.generated.resources.social_position
 import wanadolabs.shared.generated.resources.social_previous
 import wanadolabs.shared.generated.resources.social_search
+import wanadolabs.shared.generated.resources.social_undo
 
 /**
  * The Library's Explore tab (the community): labs other learners shared, with search and filters,
@@ -267,7 +271,22 @@ private fun DetailPane(
 ) {
     val detail = state.detail
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        if (detail != null)
+        val blocked = state.blocked
+        if (blocked != null && detail == null)
+            PaddedCard {
+                Txt(
+                    stringResource(Res.string.social_blocked_author, blocked.second),
+                    Type.body,
+                    Ink.ink2,
+                )
+                QuietButton(
+                    stringResource(Res.string.social_undo),
+                    model::undoBlock,
+                    Modifier.fillMaxWidth(),
+                )
+                state.notice?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
+            }
+        else if (detail != null)
             key(detail.card.id) {
                 CommunityDetail(detail, state.authors[detail.card.authorId], state, model, actions)
             }
