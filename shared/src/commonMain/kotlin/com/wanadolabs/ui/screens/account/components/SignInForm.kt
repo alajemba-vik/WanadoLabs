@@ -1,9 +1,16 @@
 package com.wanadolabs.ui.screens.account.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,22 +28,24 @@ import androidx.compose.ui.semantics.Role
 import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.InputKind
 import com.wanadolabs.ui.components.LinkButton
-import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.account.AccountUiState
 import com.wanadolabs.ui.screens.account.MIN_PASSWORD_LENGTH
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
+import com.wanadolabs.ui.theme.Motion
+import com.wanadolabs.ui.theme.PageSlide
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import com.wanadolabs.ui.theme.tweenOver
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.account_busy
-import wanadolabs.shared.generated.resources.account_cancel
 import wanadolabs.shared.generated.resources.account_create
 import wanadolabs.shared.generated.resources.account_email
 import wanadolabs.shared.generated.resources.account_email_hint
@@ -53,9 +62,11 @@ import wanadolabs.shared.generated.resources.account_sign_up_lead
 import wanadolabs.shared.generated.resources.account_welcome_back
 
 /**
- * Creating an account or signing in. What is typed stays here; the result comes back in [state].
- * [onClose] leaves the form when the person cancels; once they are signed in the profile page
- * replaces it by itself.
+ * Creating an account or signing in. The mode switch heads the card and stays put; switching turns
+ * only what is beneath it, the way navigation turns a page, towards the side of the tab that was
+ * chosen. The card keeps its frame and eases to the new form's height. What is typed stays in the
+ * form on screen (the other form starts empty); the result comes back in [state]. Once the person
+ * is signed in the profile page replaces the card by itself.
  */
 @Composable
 fun SignInForm(
@@ -65,7 +76,42 @@ fun SignInForm(
     onForgotPassword: (email: String) -> Unit,
     onClearMessage: () -> Unit,
     onSwitch: (ProfileMode) -> Unit,
-    onClose: () -> Unit,
+) {
+    // A bare card, so the turning form is clipped at the card's own edge, not at its padding.
+    WorkshopCard(Modifier.fillMaxWidth()) {
+        AccountModeSwitch(
+            form,
+            Modifier.fillMaxWidth().padding(start = Space.card, top = Space.card, end = Space.card),
+        ) {
+            onSwitch(it)
+            onClearMessage()
+        }
+        AnimatedContent(
+            targetState = form,
+            transitionSpec = {
+                if (Motion.reduced)
+                    (EnterTransition.None togetherWith ExitTransition.None).using(
+                        SizeTransform { _, _ -> snap() }
+                    )
+                else
+                    PageSlide.transform(forward = targetState.isRightOf(initialState))
+                        .using(SizeTransform { _, _ -> tweenOver(PageSlide.DURATION) })
+            },
+            label = "account-form",
+        ) { shown ->
+            FormFields(shown, state, onSubmit, onForgotPassword, onClearMessage)
+        }
+    }
+}
+
+/** One form beneath the mode switch: its title, lead, fields, message and submit button. */
+@Composable
+private fun FormFields(
+    form: ProfileMode,
+    state: AccountUiState,
+    onSubmit: (form: ProfileMode, name: String, email: String, password: String) -> Unit,
+    onForgotPassword: (email: String) -> Unit,
+    onClearMessage: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -74,26 +120,16 @@ fun SignInForm(
     val busy = state.formBusy
     val good = state.formMessage?.isGood == true
 
-    PaddedCard {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        ) {
-            Txt(
-                stringResource(
-                    if (signUp) Res.string.account_create else Res.string.account_welcome_back
-                ),
-                Type.displayLg,
-                modifier = Modifier.weight(1f),
-            )
-            LinkButton(
-                stringResource(Res.string.account_cancel),
-                onClose,
-                color = Ink.ink2,
-                style = Type.caption,
-            )
-        }
+    Column(
+        Modifier.fillMaxWidth().padding(Space.card),
+        verticalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        Txt(
+            stringResource(
+                if (signUp) Res.string.account_create else Res.string.account_welcome_back
+            ),
+            Type.displayLg,
+        )
         Txt(
             stringResource(
                 if (signUp) Res.string.account_sign_up_lead else Res.string.account_sign_in_lead
@@ -101,10 +137,6 @@ fun SignInForm(
             Type.caption,
             Ink.ink2,
         )
-        AccountModeSwitch(form, Modifier.fillMaxWidth()) {
-            onSwitch(it)
-            onClearMessage()
-        }
         if (signUp)
             TextInput(
                 stringResource(Res.string.account_name),
@@ -216,7 +248,7 @@ private val FORM_TABS =
  * Whether this form's tab sits to the right of [other]'s in the mode switch, so a change of form
  * can move the same way the switch did. Both must be forms: the overview has no tab.
  */
-internal fun ProfileMode.isRightOf(other: ProfileMode): Boolean = tabIndex(this) > tabIndex(other)
+private fun ProfileMode.isRightOf(other: ProfileMode): Boolean = tabIndex(this) > tabIndex(other)
 
 private fun tabIndex(form: ProfileMode): Int =
     FORM_TABS.indexOfFirst { (mode, _) -> mode == form }

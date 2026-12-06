@@ -95,7 +95,6 @@
     <string name="account_hide_progress">Hide workshop progress</string>
     <string name="account_stars_of">%1$d of %2$d</string>
     <string name="account_welcome_back">Welcome back</string>
-    <string name="account_cancel">Cancel</string>
     <string name="account_sign_up_lead">Save and revisit your own experiments.</string>
     <string name="account_sign_in_lead">Sign in to find your saved labs.</string>
     <string name="account_name">Your name (optional)</string>

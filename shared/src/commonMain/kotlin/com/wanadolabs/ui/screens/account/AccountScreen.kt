@@ -1,11 +1,5 @@
 package com.wanadolabs.ui.screens.account
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.model.Account
 import com.wanadolabs.navigation.ProfileMode
@@ -41,13 +38,9 @@ import com.wanadolabs.ui.screens.account.components.PuffAvatar
 import com.wanadolabs.ui.screens.account.components.SignInForm
 import com.wanadolabs.ui.screens.account.components.WarmTextInput
 import com.wanadolabs.ui.screens.account.components.WorkshopsProgress
-import com.wanadolabs.ui.screens.account.components.isRightOf
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Motion
-import com.wanadolabs.ui.theme.PageSlide
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
-import com.wanadolabs.ui.theme.tweenOver
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
@@ -85,6 +78,15 @@ fun AccountScreen(
     val wide = LocalExpanded.current
     // The overview (who you are and your progress) shows unless a form has the page.
     val overview = account != null || form == ProfileMode.OVERVIEW
+    // A form is a step inside this page, even when the page was opened on it (Home's Sign in).
+    // Every back (the header's button, the system's back and swipe, Escape on the web) returns to
+    // the overview first, and only the next one leaves the page.
+    val closeForm = { form = ProfileMode.OVERVIEW }
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = !overview,
+        onBackCompleted = closeForm,
+    )
     // Desktop and a phone held sideways: progress sits in the rail. On the desktop Settings is in
     // the sidebar.
     val rail = wide || LocalSideways.current
@@ -95,7 +97,7 @@ fun AccountScreen(
                 stringResource(
                     if (overview) Res.string.account_title_profile else Res.string.account_title
                 ),
-                onBack,
+                if (overview) onBack else closeForm,
             ) {
                 if (!wide && overview)
                     CircleButton(
@@ -133,8 +135,7 @@ fun AccountScreen(
 /**
  * Signed out: the offer of an account, or one of its two forms. Choosing a form swaps the whole
  * page at once: the overview above leaves in that same frame, so animating the card as well only
- * showed the old offer jumping to the top before the form arrived. Switching between the two forms
- * turns the page the way navigation does, towards the side of the mode switch that was chosen.
+ * showed the old offer jumping to the top before the form arrived.
  */
 @Composable
 private fun AccountForms(
@@ -145,29 +146,14 @@ private fun AccountForms(
 ) {
     if (form == ProfileMode.OVERVIEW) AccountOffer(onForm)
     else
-        AnimatedContent(
-            targetState = form,
-            transitionSpec = {
-                if (Motion.reduced)
-                    (EnterTransition.None togetherWith ExitTransition.None).using(
-                        SizeTransform { _, _ -> snap() }
-                    )
-                else
-                    PageSlide.transform(forward = targetState.isRightOf(initialState))
-                        .using(SizeTransform { _, _ -> tweenOver(PageSlide.DURATION) })
-            },
-            label = "account-form",
-        ) { shown ->
-            SignInForm(
-                shown,
-                state,
-                onSubmit = viewModel::submit,
-                onForgotPassword = viewModel::sendPasswordReset,
-                onClearMessage = viewModel::clearFormMessage,
-                onSwitch = onForm,
-                onClose = { onForm(ProfileMode.OVERVIEW) },
-            )
-        }
+        SignInForm(
+            form,
+            state,
+            onSubmit = viewModel::submit,
+            onForgotPassword = viewModel::sendPasswordReset,
+            onClearMessage = viewModel::clearFormMessage,
+            onSwitch = onForm,
+        )
 }
 
 /** Profile is narrower than a form page: one card wide. */
