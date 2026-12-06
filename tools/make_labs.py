@@ -6,12 +6,9 @@ Edit the lab definitions here, then rebuild every pack:
 Each lab carries a "solution" block; the test suite replays it to prove the lab can be completed.
 """
 
-from pathlib import Path
-
 from labkit import (
     CORE_DIR,
     NEXT,
-    REPO_DIR,
     LabBook,
     all_of,
     answer,
@@ -1280,54 +1277,74 @@ PROJECTS = [
     ("p4", "Mix colours", "Read circuit diagrams and mix any colour with an RGB LED."),
 ]
 
-LABS_MD = REPO_DIR / "LABS.md"
-"""The design notes. Part explanations are written once there, under "## Part explanations"."""
-PART_IDS = {
-    "9 V battery": "battery",
-    "Snap connector": "connector",
-    "Breadboard": "breadboard",
-    "Jumper wire": "jumper",
-    "Resistor": "resistor",
-    "LED": "led",
-    "Slide switch": "switch",
-    "Push button": "button",
-    "Potentiometer": "pot",
-    "Multimeter": "meter",
-    "RGB LED": "rgb",
+PARTS = {
+    "battery": (
+        "9 V battery",
+        "The energy source. It pushes current out of its + terminal, around the circuit and back in at −.",
+        "A battery stores energy as chemicals and releases it as electricity when there is a complete path between its two terminals. The 9 on the label is its voltage: how hard it pushes. Current leaves the + terminal, travels through everything in the circuit, and returns to the − terminal. If the path is broken anywhere, nothing flows. On a 9 V battery the small round terminal is + and the larger six-sided one is −. Never join the two terminals directly with a wire. With nothing to limit it, a large current flows, the battery heats up, and it can be damaged.",
+    ),
+    "connector": (
+        "Snap connector",
+        "Clips onto the battery so its power can reach the board through two leads.",
+        "A 9 V battery has two studs on top that are awkward to wire to. The snap connector presses onto both at once and brings them out as two flexible leads: red for + and black for −. It only fits one way, because one stud is round and the other is six-sided. Unclipping it is the quickest way to switch everything off, which is what you should do before changing a circuit you are unsure about.",
+    ),
+    "breadboard": (
+        "Breadboard",
+        "A board for building circuits without solder. Holes are joined underneath in rows and columns.",
+        "A breadboard lets you build and change a circuit by pushing parts into holes. Under the plastic are metal strips that grip whatever you insert and join certain holes together. Along the top and bottom, each long rail is one strip running the length of the board; these usually carry + (red line) and − (blue line) so power is available everywhere. In the middle, each short column of five holes is one strip. The groove down the centre separates the upper five from the lower five, so they are not joined. Two legs pushed into the same strip are connected, exactly as if you had twisted them together.",
+    ),
+    "jumper": (
+        "Jumper wire",
+        "Joins two holes so current can pass between them.",
+        "A jumper is a short wire with a stiff metal pin at each end. It carries current from one strip of the breadboard to another. The plastic coating is insulation: it stops the wire touching anything by accident. Its colour makes no electrical difference. People use red for + and black for − by habit, because it makes mistakes easier to spot when a circuit grows. A jumper has almost no resistance, so it does nothing to limit current. That is why joining + straight to − with one is a short circuit.",
+    ),
+    "resistor": (
+        "Resistor",
+        "Limits current. More ohms means less current. The colour bands show its value.",
+        "A resistor makes it harder for current to flow, a bit like a narrow section in a pipe. Its resistance is measured in ohms, written Ω. With the same battery, doubling the resistance halves the current. That relationship is Ohm's law: current equals voltage divided by resistance. Resistors are too small to print numbers on, so the value is shown by coloured bands. The first two bands are digits, the third says how many zeros to add, and the last, usually gold, is the tolerance. Yellow, violet, brown means 4, 7 and one zero: 470 Ω. A resistor works the same either way round.",
+    ),
+    "led": (
+        "LED",
+        "Lights when current passes through it one way only. The longer leg is +.",
+        "LED stands for light-emitting diode. Inside the clear case is a tiny chip that glows when current passes through it. A diode lets current through in one direction only, so an LED has a + leg and a − leg. The longer leg is +. Put in backwards, it simply stays dark. Once it is on, an LED does almost nothing to limit current itself, so it will take as much as the circuit allows. This red one is made for about 20 mA. Much more than that overheats the chip and destroys it in a fraction of a second, which is why it always needs a resistor in the same loop.",
+    ),
+    "switch": (
+        "Slide switch",
+        "Opens or closes the path. Open means a gap, so no current flows.",
+        "A switch is a gap you can close on purpose. Inside, a small metal contact slides between positions. In one position it bridges the middle pin and one outer pin, completing the path. In the other it bridges the middle pin and the opposite outer pin. If your circuit uses the middle pin and only one outer pin, the switch is on in one position and off in the other. Because a circuit is a single loop, opening it anywhere stops the current everywhere at once. That is why one switch can turn off a whole circuit.",
+    ),
+    "button": (
+        "Push button",
+        "Closes the path only while you hold it down.",
+        "A push button is a switch with a spring. Pressing it pushes a metal dome onto two contacts and joins them; letting go lets the spring open the gap again. This small square type has four legs, but they are really two pairs: the legs within each pair are always joined inside the case. Pressing the button joins one pair to the other. On a breadboard it sits across the centre groove so that each leg lands on its own strip. Doorbells, keyboards and game controllers all use buttons like this.",
+    ),
+    "pot": (
+        "Potentiometer",
+        "A resistor you can change by turning its dial.",
+        "Inside a potentiometer is a curved track of resistive material with a pin at each end, and a sliding contact, the wiper, joined to the middle pin. Turning the dial moves the wiper along the track. The resistance between the middle pin and one end rises as the wiper moves away from that end, and the resistance to the other end falls by the same amount. Use the middle pin and one end, and you have a resistor you can adjust from almost nothing up to its full value, 5 kΩ for this one. Volume knobs and light dimmers work this way.",
+    ),
+    "meter": (
+        "Multimeter",
+        "Measures voltage, current and whether two points are connected.",
+        "A multimeter is several measuring tools in one, and the dial picks which. On V it measures volts: touch the probes to two points to see how hard the electricity is pushing between them. On mA it measures how much electricity flows, but the flow has to pass through the meter, so you open the loop and put the meter in the gap. Never put it on mA straight across a battery: that's a short circuit and it blows the meter's fuse. On the beep setting it beeps when two points are connected, with the power off. The black lead always goes in the socket marked COM.",
+    ),
+    "rgb": (
+        "RGB LED",
+        "Three LEDs in one case: red, green and blue, sharing one leg.",
+        "An RGB LED holds three tiny chips, one red, one green and one blue, close together under a single lens. Because they are so close, your eye blends their light into one colour. This kind is called common cathode: the three chips share one − leg, the longest of the four, and each has its own + leg. Each colour needs its own resistor, because each chip is a separate LED that can burn out. Light the red and green together and you see yellow. Add blue and you get white. Every pixel on a phone screen is three tiny lights like these.",
+    ),
 }
-"""Each part's heading in LABS.md and its part type."""
+"""Each Electronics part's name, short explanation and long explanation, by part type."""
 CUTAWAYS = {
-    "C-01": "cutaways/breadboard.png",
-    "C-02": "cutaways/resistor.png",
-    "C-03": "cutaways/led.png",
-    "C-04": "cutaways/switch.png",
-    "C-05": "cutaways/button.png",
-    "C-06": "cutaways/potentiometer.png",
-    "C-07": "cutaways/rgb_led.png",
+    "breadboard": "cutaways/breadboard.png",
+    "resistor": "cutaways/resistor.png",
+    "led": "cutaways/led.png",
+    "switch": "cutaways/switch.png",
+    "button": "cutaways/button.png",
+    "pot": "cutaways/potentiometer.png",
+    "rgb": "cutaways/rgb_led.png",
 }
-"""Cutaway codes used in LABS.md and the picture each one names."""
-PART_TEXT_FIELDS = {"- Short:": "short", "- Long:": "long", "- Cutaway:": "cutaway"}
-
-
-def read_part_texts(path: Path) -> dict:
-    """Parses LABS.md's part explanations: a **Name** line, then "- Short:", "- Long:", "- Cutaway:" lines."""
-    section = path.read_text(encoding="utf-8").split("## Part explanations", 1)[1]
-    parts, current = {}, None
-    for line in section.splitlines():
-        line = line.strip()
-        name = line.strip("*")
-        if line.startswith("**") and line.endswith("**") and name in PART_IDS:
-            current = {"name": name, "short": "", "long": "", "cutaway": ""}
-            parts[PART_IDS[name]] = current
-        elif current:
-            for prefix, key in PART_TEXT_FIELDS.items():
-                if line.startswith(prefix):
-                    value = line[len(prefix) :].strip()
-                    current[key] = CUTAWAYS[value] if key == "cutaway" else value
-                    break
-    missing = sorted(set(PART_IDS.values()) - set(parts))
-    assert not missing, f"LABS.md has no explanation for {missing}"
-    return parts
+"""The cutaway picture of each part that has one, shown with its long explanation."""
 
 
 def main() -> None:
@@ -1340,13 +1357,17 @@ def main() -> None:
     )
     write_json(CORE_DIR / "catalog.json", {"fields": [catalog_entry]})
 
-    # LABS.md is a local design note, not checked in; without it the committed part texts stay.
-    if not LABS_MD.exists():
-        print("LABS.md not found: kept the existing Electronics part texts")
-        return
-    parts = read_part_texts(LABS_MD)
-    write_json(ELECTRONICS.parts_dir() / "parts.json", parts)
-    print(f"wrote catalog and {len(parts)} part texts")
+    part_texts = {
+        part_type: {
+            "name": name,
+            "short": short,
+            "long": long_text,
+            "cutaway": CUTAWAYS.get(part_type, ""),
+        }
+        for part_type, (name, short, long_text) in PARTS.items()
+    }
+    write_json(ELECTRONICS.parts_dir() / "parts.json", part_texts)
+    print(f"wrote catalog and {len(part_texts)} part texts")
 
 
 if __name__ == "__main__":
