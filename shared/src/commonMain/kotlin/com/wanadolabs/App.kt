@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,12 +25,15 @@ import com.wanadolabs.ui.screens.splash.SplashViewModel
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The whole app. Each platform's entry point starts Koin, then shows this. */
 @Composable
 fun App() {
     InstallBundledFonts()
+    FollowSystemMotion()
     val splash = koinViewModel<SplashViewModel>()
     val state by splash.uiState.collectAsStateWithLifecycle()
 
@@ -59,3 +63,19 @@ fun App() {
 }
 
 private val SPLASH_FADE = 320.milliseconds
+
+/**
+ * Keeps [Motion] in step with the device's reduce-motion setting, which can change while the app is
+ * open (from the quick settings, or another window on the web).
+ */
+@Composable
+private fun FollowSystemMotion() {
+    LaunchedEffect(Unit) {
+        while (true) {
+            Motion.followSystem()
+            delay(SYSTEM_MOTION_CHECK)
+        }
+    }
+}
+
+private val SYSTEM_MOTION_CHECK = 1.seconds

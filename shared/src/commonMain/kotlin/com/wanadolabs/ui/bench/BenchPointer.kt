@@ -81,15 +81,21 @@ internal class BenchPointer(
         if (!drag.moved && (pos - down).getDistance() > DRAG_SLOP * dp) {
             drag.moved = true
             val held = drag.grab
+            // A dial turns from here: the few dp it took to tell a turn from a tap don't jump it.
+            if (held is Grab.Turn) {
+                down = pos
+                last = pos
+            }
             lifted = liftLead(held)
-            // A lead end the bench would not let go of (the circuit is live) stays where it is.
+            // A lead end the bench would not let go of (the circuit is live) stays where it is, and
+            // the drag that tried it moves nothing else: not the bench under it either.
             if (
                 held is Grab.Pin &&
                     !held.fromTray &&
                     held.part.pins[held.pin] != null &&
                     lifted == null
             )
-                drag.grab = null
+                drag.grab = Grab.Fixed(held.part)
         }
         if (!drag.moved) return
         drag.pos = pos

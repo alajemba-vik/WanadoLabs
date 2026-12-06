@@ -93,8 +93,9 @@ private fun probeHeld(session: LabSession, view: PartView, at: Offset): String? 
 private const val PROBE_GRIP_MM = 3f
 
 /**
- * A part taken out of its drawer. A lead comes by its first end; a one-piece part is held by its
- * middle, so it lands centred where it is let go, not with its first leg at the pointer.
+ * A part taken out of its drawer. A lead comes by its first end; a one-piece part is held with its
+ * legs centred on the pointer, so they go into the holes where it is let go, whatever its body
+ * looks like above them (an LED's dome, a resistor's bands).
  */
 private fun fromDrawer(session: LabSession, view: PartView): Grab {
     val part = view.part
@@ -107,9 +108,11 @@ private fun fromDrawer(session: LabSession, view: PartView): Grab {
     }
     val natural = session.renderer.naturalPins(part)
     val unit = natural.mapValues { (_, mm) -> Offset(mm.x.toFloat(), mm.y.toFloat()) }
-    val middle = session.renderer.bounds(part, unit, 1f, session.camera, true).center
-    val anchor = unit[first] ?: middle
-    return Grab.Whole(part, first, (anchor - middle) * session.camera.scale, true)
+    val legs =
+        if (unit.isEmpty()) session.renderer.bounds(part, unit, 1f, session.camera, true).center
+        else unit.values.reduce { sum, at -> sum + at } / unit.size.toFloat()
+    val anchor = unit[first] ?: legs
+    return Grab.Whole(part, first, (anchor - legs) * session.camera.scale, true)
 }
 
 /** True when [pin] is [part]'s fixed end and sits in its source: it is not picked up alone. */

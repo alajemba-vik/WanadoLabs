@@ -13,18 +13,33 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 /**
- * The "Reduce motion" setting, readable from any composable and applied the moment it changes:
- * screens switch without sliding, and Puff-Puff uses still poses.
+ * Reduced motion, readable from any composable and applied the moment it changes: screens switch
+ * without sliding, and Puff-Puff uses still poses. It is on when the learner turns on "Reduce
+ * motion" in Settings ([chosen]) or the device asks for less motion ([followSystem]).
  */
 object Motion : KoinComponent {
     private const val PREF_KEY = "settings.reduce-motion"
     private val prefs: PreferencesManager by inject()
-    var reduced by mutableStateOf(prefs.getFlag(PREF_KEY) == true)
+
+    /** The app's own "Reduce motion" setting. */
+    var chosen by mutableStateOf(prefs.getFlag(PREF_KEY) == true)
         private set
 
+    /** The device's own setting, as last read. */
+    private var system by mutableStateOf(systemReducesMotion())
+
+    val reduced: Boolean
+        get() = chosen || system
+
     fun reduce(on: Boolean) {
-        reduced = on
+        chosen = on
         prefs.putFlag(PREF_KEY, on)
+    }
+
+    /** Reads the device's setting again, which the learner may have changed meanwhile. */
+    fun followSystem() {
+        val now = systemReducesMotion()
+        if (now != system) system = now
     }
 
     /** A tween that becomes instant when motion is reduced: every animation's still version. */

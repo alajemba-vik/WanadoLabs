@@ -56,7 +56,7 @@ class SettingsViewModel(
 
     fun toggleNames() = change { progress.namesOn = !progress.namesOn }
 
-    fun toggleReduceMotion() = change { Motion.reduce(!Motion.reduced) }
+    fun toggleReduceMotion() = change { Motion.reduce(!Motion.chosen) }
 
     /** Applies one preference change, then publishes every preference from where it is stored. */
     private fun change(apply: () -> Unit) {
@@ -70,7 +70,7 @@ class SettingsViewModel(
             walkthroughsOn = progress.walkthroughsOn,
             hapticsOn = progress.hapticsOn,
             namesOn = progress.namesOn,
-            reduceMotion = Motion.reduced,
+            reduceMotion = Motion.chosen,
         )
 
     fun askToReset() = _uiState.update { it.copy(confirmingReset = true, resetFailed = false) }

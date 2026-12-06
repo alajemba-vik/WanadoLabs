@@ -136,6 +136,47 @@ internal class BenchHand(
         settle()
     }
 
+    /**
+     * Takes [partId] out of its drawer and lets go at [at], wherever that is; [beforeDrag] runs
+     * once the part is in the hand, as something else (the camera) might move then.
+     */
+    fun dropFromTray(partId: String, at: () -> Offset, beforeDrag: () -> Unit = {}) {
+        val target = part(partId)
+        val start = checkNotNull(trayPoint(target)) { "can't see $partId in the tray" }
+        val pointer = press(start)
+        session.bench.gestureHeld = true
+        beforeDrag()
+        val goal = at()
+        for (i in 1..MOVES) {
+            pointer.move(start + (goal - start) * (i.toFloat() / MOVES), tray)
+            session.tick(16.milliseconds)
+        }
+        pointer.release(tray)
+        session.bench.gestureHeld = false
+        settle()
+    }
+
+    /**
+     * Takes [partId] out of its drawer, carries it to [at] and, before letting go, returns how it
+     * is drawn in the hand there.
+     */
+    fun heldFromTray(partId: String, at: Offset): PartView {
+        val target = part(partId)
+        val start = checkNotNull(trayPoint(target)) { "can't see $partId in the tray" }
+        val pointer = press(start)
+        for (i in 1..MOVES) pointer.move(start + (at - start) * (i.toFloat() / MOVES), tray)
+        val held = buildViews(session, tray, dp, drag).first { it.part === target }
+        pointer.release(tray)
+        settle()
+        return held
+    }
+
+    /** Where [socket] is drawn on screen now. */
+    fun socketOnScreen(socket: String): Offset =
+        session.camera.toPx(
+            checkNotNull(session.field.socketPos(session.runner.scene.workspace, socket))
+        )
+
     /** Somewhere on the bench with nothing on it. */
     fun emptySpot(): Offset = freeSpot()
 
@@ -254,7 +295,7 @@ internal class BenchHand(
         return session.camera.toPx(mm)
     }
 
-    private fun inSight(at: Offset): Boolean =
+    fun inSight(at: Offset): Boolean =
         at.x in 0f..screen.width &&
             at.y in topBar..screen.height &&
             !tray.contains(at, homes(session).size)
@@ -356,10 +397,13 @@ internal class BenchHand(
                 ?: return "can't take hold of ${target.id}'s dial"
         val pointer = press(start)
         val from = (drag.grab as Grab.Turn).start
-        val end = start + Offset(((to - from) * TURN_SPAN * dp).toFloat(), 0f)
-        // A small turn starts with a bigger sweep, or the bench takes it for a tap.
         val sweep = Offset(if (to < from) -SWEEP * dp else SWEEP * dp, 0f)
-        carry(pointer, start, end + sweep, end)
+        // The dial turns from where the press became a drag, as a learner watching it sees.
+        val begun = start + sweep / 2f
+        pointer.move(begun, tray)
+        val end = begun + Offset(((to - from) * TURN_SPAN * dp).toFloat(), 0f)
+        // A small turn goes past and comes back, as a hand does.
+        carry(pointer, begun, end + sweep, end)
         val now = session.field.dialPosition(target)
         return if (abs(now - to) < DIAL_SLACK) null else "${target.id} turned to $now, not $to"
     }
@@ -505,7 +549,7 @@ internal class BenchHand(
     }
 
     /** Lets the camera come to rest, as the learner waits for it before the next move. */
-    private fun settle() {
+    fun settle() {
         repeat(SETTLE_FRAMES) { session.tick(16.milliseconds) }
     }
 
