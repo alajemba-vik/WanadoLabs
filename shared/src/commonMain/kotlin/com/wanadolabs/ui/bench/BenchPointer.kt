@@ -115,6 +115,13 @@ internal class BenchPointer(
             drag.endGesture()
             return
         }
+        if (grabbed is Grab.TrayPage) {
+            val count = homes(session).size
+            val step = tray.page(count) * if (grabbed.forward) 1 else -1
+            drag.trayScroll = (drag.trayScroll + step).coerceIn(0f, tray.maxScroll(count))
+            drag.endGesture()
+            return
+        }
         if (grabbed === Grab.TrayMove) {
             if (drag.moved) session.panelMoved()
             drag.endGesture()
@@ -316,6 +323,7 @@ private fun DragState.press(
     // Resizing belongs to Arrange workspace. Moving works in both modes: by the handle while
     // learning, and anywhere on the organiser while arranging, when its parts cannot be picked up.
     val arranging = session.arranging
+    val page = if (arranging) null else tray.pagerAt(at, count, trayScroll)
     val resizing = arranging && tray.onCorner(at, count)
     val carrying =
         !resizing &&
@@ -323,6 +331,7 @@ private fun DragState.press(
             (tray.onGrip(at, count) || arranging && tray.contains(at, count))
     grab =
         when {
+            page != null -> Grab.TrayPage(page)
             resizing -> Grab.TrayResize
             carrying -> Grab.TrayMove
             arranging -> null
