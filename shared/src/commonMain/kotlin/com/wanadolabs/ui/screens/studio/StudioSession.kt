@@ -16,6 +16,7 @@ import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.data.shrinkPicture
+import com.wanadolabs.data.warnBeforeClosing
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.studio.AiClient
 import com.wanadolabs.studio.AuthorStep
@@ -29,6 +30,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.jetbrains.compose.resources.getString
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_draw_failed
 import wanadolabs.shared.generated.resources.studio_error_generic
@@ -83,8 +85,15 @@ class StudioSession(
     var savedId by mutableStateOf("")
         private set
 
-    var unsaved by mutableStateOf(false)
-        private set
+    private var changed by mutableStateOf(false)
+
+    /** Whether the lab has changes not yet saved; on the web, closing the page then asks first. */
+    var unsaved: Boolean
+        get() = changed
+        private set(value) {
+            changed = value
+            warnBeforeClosing(value)
+        }
 
     /**
      * What the last save did, until the lab changes. A failed save leaves the lab [unsaved], so
@@ -182,9 +191,22 @@ class StudioSession(
     }
 
     /**
-     * Shows Lab Studio working without an AI: replays a recorded request and answer, at the pace of
-     * a real run. The answer still goes through the real checker and a full simulated run before it
-     * is shown, so what appears is exactly what Studio would have accepted from an AI.
+     * Types [text] into the request box a few letters at a time, as a person would, then clears it.
+     */
+    private suspend fun typeRequest(text: String) {
+        text.chunked(TYPING_CHUNK).forEach {
+            request += it
+            delay(TYPING_PAUSE)
+        }
+        delay(EXAMPLE_SEND_PAUSE)
+        request = ""
+    }
+
+    /**
+     * Shows Lab Studio working without an AI: types a recorded request into the box, sends it, and
+     * replays the recorded answer at the pace of a real run. The answer still goes through the real
+     * checker and a full simulated run before it is shown, so what appears is exactly what Studio
+     * would have accepted from an AI.
      */
     suspend fun playExample() {
         if (!idle) return
@@ -192,8 +214,9 @@ class StudioSession(
         example = true
         fieldId = ElectronicsField.ID
         busy = true
-        say(UiText.Resource(Res.string.studio_example_request), fromPerson = true)
         try {
+            typeRequest(getString(Res.string.studio_example_request))
+            say(UiText.Resource(Res.string.studio_example_request), fromPerson = true)
             status = AuthorStep.Reading(author.workshopTitle(ElectronicsField.ID)).words()
             delay(EXAMPLE_READING)
             status = AuthorStep.Writing.words()
@@ -385,6 +408,9 @@ class StudioSession(
 
         // The recorded example moves at the pace of a real run.
         private val EXAMPLE_READING = 900.milliseconds
+        private const val TYPING_CHUNK = 3
+        private val TYPING_PAUSE = 35.milliseconds
+        private val EXAMPLE_SEND_PAUSE = 400.milliseconds
         private val EXAMPLE_WRITING = 1.8.seconds
         private val EXAMPLE_TESTING = 900.milliseconds
 

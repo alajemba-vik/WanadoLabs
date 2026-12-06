@@ -17,7 +17,6 @@
     <string name="social_challenge_unavailable">This challenge isn’t available.</string>
     <string name="social_challenges">Challenges</string>
     <string name="social_choose_workshop">Workshop</string>
-    <string name="social_community">Community</string>
     <string name="social_community_empty">There are no public labs yet. Check back for labs from other learners.</string>
     <string name="social_competition_updates">Challenge and league results</string>
     <string name="social_completed">%1$d of %2$d labs completed</string>
@@ -27,8 +26,6 @@
     <string name="social_copy_link">Copy link</string>
     <string name="social_create">Create challenge</string>
     <string name="social_create_challenge">Challenge friends</string>
-    <string name="social_created">Created by me</string>
-    <string name="social_created_note">Labs you made in Lab Studio</string>
     <string name="social_creator_achievement">You unlocked a new creator achievement.</string>
     <string name="social_creator_labs">Published</string>
     <string name="social_creator_learners">Learners</string>
@@ -42,7 +39,6 @@
     <string name="social_delete_account_note">Permanently remove your account, own labs and personal data. Past shared results may remain without your name.</string>
     <string name="social_delete_password">Confirm your password</string>
     <string name="social_deletion_incomplete">Account deletion didn’t finish. Continue to remove the remaining data.</string>
-    <string name="social_description">Description</string>
     <string name="social_difficulty">Difficulty</string>
     <string name="social_display_name">Display name</string>
     <string name="social_done">Done</string>
@@ -57,7 +53,6 @@
     <string name="social_emblem_magnet">Magnet</string>
     <string name="social_emblem_prism">Prism</string>
     <string name="social_emblem_rocket">Rocket</string>
-    <string name="social_empty_library">No labs here yet.</string>
     <string name="social_error">Something went wrong. Try again.</string>
     <string name="social_former">Former learner</string>
     <string name="social_friendly">Friendly challenge</string>
@@ -78,12 +73,13 @@
     <string name="social_leave">Leave</string>
     <string name="social_length">Number of labs</string>
     <string name="social_level">Level %1$d</string>
-    <string name="social_library">My library</string>
+    <string name="social_library">My labs</string>
     <string name="social_like">Like lab</string>
     <string name="social_loading">Loading…</string>
     <string name="social_mark_all">Mark all as read</string>
     <string name="social_mixed">Mixed</string>
     <string name="social_more">Load more</string>
+    <string name="social_more_actions">Report or block</string>
     <string name="social_my_challenges">My challenges</string>
     <string name="social_my_leagues">My leagues</string>
     <string name="social_nav_studio">Studio</string>
@@ -98,7 +94,6 @@
     <string name="social_no_results">No results yet</string>
     <string name="social_no_round">No round yet</string>
     <string name="social_objectives">What you’ll learn</string>
-    <string name="social_open_lab">Open lab</string>
     <string name="social_open_round">Start a league challenge</string>
     <string name="social_owner">Owner</string>
     <string name="social_pending">Waiting to send your result</string>
@@ -110,11 +105,9 @@
     <string name="social_preferences">Community and invitations</string>
     <string name="social_previous">Previous</string>
     <string name="social_publication_updates">Publication updates</string>
-    <string name="social_publications">Published labs</string>
     <string name="social_publish">Publish lab</string>
     <string name="social_publish_approved">Published</string>
     <string name="social_publish_confirm_withdraw">Take this lab out of the community? Your private lab stays.</string>
-    <string name="social_publish_draft">Not published</string>
     <string name="social_publish_note">Public labs appear after review.</string>
     <string name="social_publish_pending">Waiting for review</string>
     <string name="social_publish_public">Submit to community</string>
@@ -123,8 +116,6 @@
     <string name="social_publish_stop">Stop sharing</string>
     <string name="social_publish_withdraw">Withdraw publication</string>
     <string name="social_publish_withdrawn">Withdrawn</string>
-    <string name="social_published_link">Shared by link</string>
-    <string name="social_published_note">Labs you’ve shared</string>
     <string name="social_rank_apprentice">Apprentice</string>
     <string name="social_rank_curious_explorer">Curious Explorer</string>
     <string name="social_rank_experimenter">Experimenter</string>
@@ -152,8 +143,6 @@
     <string name="social_save">Add to my library</string>
     <string name="social_save_first">Save your lab before sharing it.</string>
     <string name="social_saved">Saved to library</string>
-    <string name="social_saved_labs">Saved from community</string>
-    <string name="social_saved_note">Labs you saved from Community</string>
     <string name="social_search">Search labs</string>
     <string name="social_send_report">Send report</string>
     <string name="social_share">Share link</string>
@@ -252,4 +241,18 @@
     <string name="social_players_joined">%1$d of %2$d players have joined.</string>
     <string name="social_you_blocked_inviter">You blocked %1$s. Unblock them in Settings to join.</string>
     <string name="social_no_challenges_title">No challenges yet</string>
+    <string name="social_filter_empty">No labs here yet. Make one in Lab Studio and share it.</string>
+    <string name="library_title">Library</string>
+    <string name="library_explore">Explore</string>
+    <string name="library_mine">Mine</string>
+    <string name="library_saved">Saved</string>
+    <string name="library_mine_note">Every lab you made in Lab Studio. Sharing a lab doesn’t copy it: the same lab opens to others.</string>
+    <string name="library_saved_note">Labs you saved from Explore.</string>
+    <string name="library_mine_empty">Labs you make in Lab Studio appear here.</string>
+    <string name="library_saved_empty">Labs you save in Explore appear here.</string>
+    <string name="library_sign_in_note">Sign in to keep the labs you make and save.</string>
+    <string name="library_status_draft">Draft</string>
+    <string name="library_status_link_only">Link only</string>
+    <string name="library_older_version">Older version shared</string>
+    <string name="library_lab_page">Lab page</string>
 </resources>

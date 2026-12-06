@@ -696,6 +696,14 @@ Kotlin: `data/community/` (models, documents, `Keywords`, `LibraryQueries`, `Pub
 `LearnerRecord`, three repositories), `ui/screens/studio/StudioPublishing.kt` (Lab Studio's side),
 `ui/components/CommunityProblemWords.kt`. Rules: area D of `firestore.rules`.
 
+In the app all of this is one destination, the **Library** (`ui/screens/library/`), with three
+tabs: Explore (the community library: search and filters, `ui/screens/community/`), Mine (each
+private lab once, with its publication's status as a chip: Draft, Link only, In review, Published,
+Not approved, Withdrawn, Unavailable, plus "Older version shared" when the saved lab changed since;
+`MineList.kt`) and Saved (the learner's saves). A published lab is the same lab with public
+access, never a second entry. Share links (`/lab/{id}`, `#community-lab/{id}`) open Explore on
+that lab.
+
 ### `users/{uid}/labs/{labId}`: private labs
 
 Lab Studio's own labs, owner only, unchanged except one optional field: `communityLabId`, the

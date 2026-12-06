@@ -40,10 +40,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.library_title
 import wanadolabs.shared.generated.resources.sidebar_home
 import wanadolabs.shared.generated.resources.sidebar_profile
 import wanadolabs.shared.generated.resources.social_challenges
-import wanadolabs.shared.generated.resources.social_community
 import wanadolabs.shared.generated.resources.social_nav_studio
 
 private data class Destination(
@@ -55,7 +55,7 @@ private data class Destination(
 private val destinations =
     listOf(
         Destination(NavDestinations.Home, Res.string.sidebar_home, Glyph.Home),
-        Destination(NavDestinations.Community, Res.string.social_community, Glyph.Community),
+        Destination(NavDestinations.Library, Res.string.library_title, Glyph.Community),
         Destination(NavDestinations.Studio, Res.string.social_nav_studio, Glyph.Flask),
         Destination(NavDestinations.Challenges, Res.string.social_challenges, Glyph.Trophy),
         Destination(NavDestinations.Profile(), Res.string.sidebar_profile, Glyph.Profile),
@@ -67,7 +67,7 @@ internal fun isPrimaryDestination(route: NavDestinations): Boolean = destination
 }
 
 /**
- * The phone's navigation: a floating capsule under the main pages (Home, Community, Lab Studio,
+ * The phone's navigation: a floating capsule under the main pages (Home, Library, Lab Studio,
  * Challenges, Profile) when accounts are on, its highlight sliding to the open one. It takes its
  * own space below the page, so it never covers a page's last item. Hidden on a phone held sideways,
  * on desktops (the sidebar does this) and on every other page.

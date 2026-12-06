@@ -10,6 +10,9 @@
     <string name="studio_discard_body">Your unsaved lab or prompt will be lost if you continue.</string>
     <string name="studio_discard">Discard</string>
     <string name="studio_keep_working">Keep working</string>
+    <string name="studio_leave_title">Your lab isn’t saved</string>
+    <string name="studio_leave_body">It waits here in Lab Studio while WanadoLabs is open, but closing or reloading the page loses it. Save it to keep it.</string>
+    <string name="studio_leave">Leave anyway</string>
 
     <!-- AI setup -->
     <string name="ai_claude">Claude</string>
@@ -77,8 +80,7 @@
     <string name="studio_idea_electronics_1">Make an LED fade with a knob</string>
     <string name="studio_idea_electronics_2">Spot the burned-out part</string>
     <string name="studio_idea_electronics_3">Why does a resistor matter?</string>
-    <string name="studio_example_title">See how it works</string>
-    <string name="studio_example_body">Watch a recorded experiment come together. No setup needed.</string>
+    <string name="studio_example_lead">New here?</string>
     <string name="studio_example_button">See an example</string>
 
     <!-- Messages and progress -->

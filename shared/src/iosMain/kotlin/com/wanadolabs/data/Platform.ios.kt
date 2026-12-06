@@ -59,6 +59,8 @@ actual val packCacheIsPersistent: Boolean = true
 
 actual val isWeb: Boolean = false
 
+actual fun warnBeforeClosing(enabled: Boolean) = Unit
+
 @OptIn(ExperimentalForeignApi::class)
 actual fun secureRandomBytes(size: Int): ByteArray {
     val bytes = ByteArray(size)
