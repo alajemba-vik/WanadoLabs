@@ -18,16 +18,27 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.wanadolabs.data.repository.ProgressRepository
+import com.wanadolabs.ui.mascot.LocalPuffMomentPage
+import com.wanadolabs.ui.mascot.PuffMomentPage
+import com.wanadolabs.ui.mascot.observePuffActivity
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.action_back
 
@@ -89,78 +100,97 @@ fun WorkshopPage(
     header: (@Composable () -> Unit)? = null,
     aside: (@Composable ColumnScope.() -> Unit)? = null,
     asideFirstWhenStacked: Boolean = false,
+    puffMoments: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Inside BoxWithConstraints `maxWidth` means the space available, so keep the page's cap under
     // its own name.
     val cap = maxWidth
     val scroll = rememberScrollState()
-    Box(Modifier.fillMaxSize().background(Ink.paper)) {
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            val wide = LocalExpanded.current
-            val sideways = LocalSideways.current
-            val side = aside != null && (this.maxWidth >= RAIL_BESIDE_WIDTH || sideways)
-            val asideWidth = if (sideways) SIDEWAYS_ASIDE_WIDTH else ASIDE_WIDTH
-            // On a wide screen the page breathes: bigger margins, and the content column caps at a
-            // readable width.
-            val margin = if (wide) Space.xxxl else Space.screen
-            Column(
-                Modifier.fillMaxSize()
-                    .verticalScroll(scroll)
-                    .padding(
-                        horizontal = margin,
-                        vertical = if (wide) Space.xxl else Space.screenTop,
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Every desktop page sits on the same grid: one page width, content starting at the
-                // same left edge. A page with a narrower cap (a settings form) keeps that edge
-                // instead of floating in the middle of the window.
-                val pageWidth =
-                    when {
-                        wide -> DEFAULT_PAGE_WIDTH + ASIDE_WIDTH
-                        side -> cap + asideWidth
-                        else -> cap
-                    }
-                val mainCap = if (side) Dp.Unspecified else cap
-                // The header spans the page above both columns, so a title never ends up below the
-                // rail.
-                if (header != null)
-                    Box(
-                        Modifier.widthIn(max = pageWidth)
-                            .fillMaxWidth()
-                            .padding(bottom = Space.section)
-                    ) {
-                        header()
-                    }
-                if (side) {
-                    Row(
-                        Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.xl),
-                        horizontalArrangement =
-                            Arrangement.spacedBy(if (sideways) Space.xl else Space.xxxl),
-                    ) {
-                        Column(
-                            Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(Space.section),
-                            content = content,
-                        )
-                        Column(
-                            Modifier.width(asideWidth),
-                            verticalArrangement = Arrangement.spacedBy(Space.lg),
-                            content = aside,
-                        )
-                    }
-                } else {
-                    Box(Modifier.widthIn(max = pageWidth).fillMaxWidth()) {
-                        Column(
-                            Modifier.widthIn(max = mainCap)
+    val preferences = if (puffMoments) koinInject<ProgressRepository>() else null
+    val momentPage =
+        if (preferences != null) remember(preferences) { PuffMomentPage(preferences.puffPuffOn) }
+        else null
+    if (momentPage != null && preferences != null) {
+        val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+        val scrolling = scroll.isScrollInProgress
+        SideEffect {
+            momentPage.enabled = preferences.puffPuffOn
+            momentPage.foreground = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+            if (momentPage.scrolling != scrolling) momentPage.markActivity()
+            momentPage.scrolling = scrolling
+        }
+    }
+    val activityModifier =
+        if (momentPage != null) Modifier.observePuffActivity(momentPage) else Modifier
+    CompositionLocalProvider(LocalPuffMomentPage provides momentPage) {
+        Box(Modifier.fillMaxSize().background(Ink.paper).then(activityModifier)) {
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                val wide = LocalExpanded.current
+                val sideways = LocalSideways.current
+                val side = aside != null && (this.maxWidth >= RAIL_BESIDE_WIDTH || sideways)
+                val asideWidth = if (sideways) SIDEWAYS_ASIDE_WIDTH else ASIDE_WIDTH
+                // On a wide screen the page breathes: bigger margins, and the content column caps at a
+                // readable width.
+                val margin = if (wide) Space.xxxl else Space.screen
+                Column(
+                    Modifier.fillMaxSize()
+                        .verticalScroll(scroll)
+                        .padding(
+                            horizontal = margin,
+                            vertical = if (wide) Space.xxl else Space.screenTop,
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // Every desktop page sits on the same grid: one page width, content starting at the
+                    // same left edge. A page with a narrower cap (a settings form) keeps that edge
+                    // instead of floating in the middle of the window.
+                    val pageWidth =
+                        when {
+                            wide -> DEFAULT_PAGE_WIDTH + ASIDE_WIDTH
+                            side -> cap + asideWidth
+                            else -> cap
+                        }
+                    val mainCap = if (side) Dp.Unspecified else cap
+                    // The header spans the page above both columns, so a title never ends up below the
+                    // rail.
+                    if (header != null)
+                        Box(
+                            Modifier.widthIn(max = pageWidth)
                                 .fillMaxWidth()
-                                .padding(bottom = Space.xl),
-                            verticalArrangement = Arrangement.spacedBy(Space.section),
+                                .padding(bottom = Space.section)
                         ) {
-                            if (aside != null && asideFirstWhenStacked) aside()
-                            content()
-                            if (aside != null && !asideFirstWhenStacked) aside()
+                            header()
+                        }
+                    if (side) {
+                        Row(
+                            Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.xl),
+                            horizontalArrangement =
+                                Arrangement.spacedBy(if (sideways) Space.xl else Space.xxxl),
+                        ) {
+                            Column(
+                                Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(Space.section),
+                                content = content,
+                            )
+                            Column(
+                                Modifier.width(asideWidth),
+                                verticalArrangement = Arrangement.spacedBy(Space.lg),
+                                content = aside,
+                            )
+                        }
+                    } else {
+                        Box(Modifier.widthIn(max = pageWidth).fillMaxWidth()) {
+                            Column(
+                                Modifier.widthIn(max = mainCap)
+                                    .fillMaxWidth()
+                                    .padding(bottom = Space.xl),
+                                verticalArrangement = Arrangement.spacedBy(Space.section),
+                            ) {
+                                if (aside != null && asideFirstWhenStacked) aside()
+                                content()
+                                if (aside != null && !asideFirstWhenStacked) aside()
+                            }
                         }
                     }
                 }

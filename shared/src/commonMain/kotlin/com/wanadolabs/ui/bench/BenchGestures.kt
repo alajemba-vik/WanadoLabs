@@ -92,51 +92,62 @@ internal fun Modifier.benchGestures(
 ): Modifier =
     pointerInput(session) {
         awaitEachGesture {
-            val firstDown = awaitFirstDown(requireUnconsumed = false)
-            val down = firstDown.position
-            val tray = trayFor(Size(size.width.toFloat(), size.height.toFloat()))
-            drag.press(session, tray, down, firstDown.type == PointerType.Touch, dp)
-            if (session.arranging && drag.grab == null) {
-                // The experiment is set aside while arranging: a touch on the bench does nothing.
-                do {
-                    val event = awaitPointerEvent()
-                    event.changes.forEach { it.consume() }
-                } while (event.changes.any { it.pressed })
-                return@awaitEachGesture
-            }
-            drag.trayScrollAtDown = drag.trayScroll
-            (drag.grab as? Grab.Press)?.let { session.act(it.part.id, ActionKind.PRESS, 1.0) }
-            var multi = false
-            var last = down
-            var lifted: LiftedLead? = null
-            while (true) {
-                val event = awaitPointerEvent()
-                val pressed = event.changes.filter { it.pressed }
-                if (pressed.isEmpty()) break
-                if (pressed.size >= 2) {
-                    multi = true
-                    session.camera.zoomBy(event.calculateZoom(), event.calculateCentroid())
-                    session.camera.panBy(event.calculatePan())
-                } else if (!multi) {
-                    val pos = pressed.first().position
-                    if (!drag.moved && (pos - down).getDistance() > DRAG_SLOP * dp) {
-                        drag.moved = true
-                        lifted = liftLead(session, drag.grab)
-                    }
-                    if (drag.moved) {
-                        drag.pos = pos
-                        // Scrolling the rack leaves the event unconsumed.
-                        if (drag.scrollTray(tray, pos, down, homes(session).size)) {
-                            last = pos
-                            continue
-                        }
-                        drag.moveTo(session, tray, pos, down, last, dp)
-                    }
-                    last = pos
+            try {
+                val firstDown = awaitFirstDown(requireUnconsumed = false)
+                val down = firstDown.position
+                val tray = trayFor(Size(size.width.toFloat(), size.height.toFloat()))
+                drag.press(session, tray, down, firstDown.type == PointerType.Touch, dp)
+                if (session.arranging && drag.grab == null) {
+                    // The experiment is set aside while arranging: a touch on the bench does nothing.
+                    do {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { it.consume() }
+                    } while (event.changes.any { it.pressed })
+                    return@awaitEachGesture
                 }
-                event.changes.forEach { it.consume() }
+                drag.trayScrollAtDown = drag.trayScroll
+                (drag.grab as? Grab.Press)?.let { session.act(it.part.id, ActionKind.PRESS, 1.0) }
+                var multi = false
+                var last = down
+                var lifted: LiftedLead? = null
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val pressed = event.changes.filter { it.pressed }
+                    if (pressed.isEmpty()) break
+                    if (pressed.size >= 2) {
+                        session.puffTarget = null
+                        multi = true
+                        session.camera.zoomBy(event.calculateZoom(), event.calculateCentroid())
+                        session.camera.panBy(event.calculatePan())
+                    } else if (!multi) {
+                        val pos = pressed.first().position
+                        if (!drag.moved && (pos - down).getDistance() > DRAG_SLOP * dp) {
+                            drag.moved = true
+                            lifted = liftLead(session, drag.grab)
+                        }
+                        if (drag.moved) {
+                            drag.pos = pos
+                            // Scrolling the rack leaves the event unconsumed.
+                            if (drag.scrollTray(tray, pos, down, homes(session).size)) {
+                                session.puffTarget = null
+                                last = pos
+                                continue
+                            }
+                            session.puffTarget =
+                                if (!session.arranging && (drag.grab.partForPlacement() != null ||
+                                        drag.grab is Grab.Turn || drag.grab is Grab.Press))
+                                    session.puffBenchOrigin + pos
+                                else null
+                            drag.moveTo(session, tray, pos, down, last, dp)
+                        }
+                        last = pos
+                    }
+                    event.changes.forEach { it.consume() }
+                }
+                drag.release(session, tray, down, multi, lifted, dp, haptics)
+            } finally {
+                session.puffTarget = null
             }
-            drag.release(session, tray, down, multi, lifted, dp, haptics)
         }
     }
 

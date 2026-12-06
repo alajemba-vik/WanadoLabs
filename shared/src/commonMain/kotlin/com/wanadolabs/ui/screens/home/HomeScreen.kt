@@ -76,6 +76,7 @@ fun HomeScreen(
         )
     }
     WorkshopPage(
+        puffMoments = true,
         aside =
             if (wide)
                 ({

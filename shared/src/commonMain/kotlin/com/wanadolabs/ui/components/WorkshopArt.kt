@@ -5,9 +5,13 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -21,9 +25,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.mascot.PuffPose
+import com.wanadolabs.ui.mascot.PuffSprite
+import com.wanadolabs.ui.mascot.rememberPuffMoment
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.tweenOver
@@ -134,6 +143,7 @@ fun PoweredWorkshopArt(
     modifier: Modifier = Modifier,
     description: String? = null,
     idle: IdleMotion? = null,
+    puffMomentKey: String? = null,
 ) {
     val image = rememberIllustration(art.illustration.file)
     val playback = rememberPlayback()
@@ -150,7 +160,14 @@ fun PoweredWorkshopArt(
         }
         idle?.run(art.effect.idleAnimations)
     }
-    Box(modifier.then(playback.tracker)) {
+    val atlas = if (puffMomentKey != null) rememberIllustration("puff-poses.png") else null
+    val moment =
+        if (puffMomentKey != null) rememberPuffMoment(
+            anchorKey = "peek:$puffMomentKey",
+            durationMillis = 3800,
+            eligible = atlas != null && image != null && playback.canPlay && power.value >= 1f,
+        ) else null
+    Box(modifier.then(playback.tracker).then(moment?.tracker ?: Modifier)) {
         val bitmap = image ?: return@Box
         Image(bitmap, description, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
         if (Motion.reduced) return@Box
@@ -162,6 +179,35 @@ fun PoweredWorkshopArt(
                 is PowerOn.FanSpin -> drawComputer(bitmap, area, effect, power.value, frame)
             }
         }
+        if (moment?.canPlay == true && moment.phase.value >= 0f) {
+            ArtworkPeek(bitmap, moment.phase.value, Modifier.matchParentSize())
+        }
+    }
+}
+
+@Composable
+private fun ArtworkPeek(bitmap: ImageBitmap, phase: Float, modifier: Modifier) {
+    BoxWithConstraints(modifier) {
+        val fit = minOf(maxWidth.value / bitmap.width, maxHeight.value / bitmap.height)
+        val frameW = (bitmap.width * fit).dp
+        val frameH = (bitmap.height * fit).dp
+        val sprite = (frameW * .16f).coerceIn(24.dp, 52.dp)
+        val enter = smoothstep(phase / .25f)
+        val leave = smoothstep((phase - .73f) / .27f)
+        val left = ((maxWidth + frameW) / 2 - sprite - frameW * .05f)
+            .coerceIn(0.dp, (maxWidth - sprite).coerceAtLeast(0.dp))
+        val top = ((maxHeight - frameH) / 2 + frameH * .77f -
+            sprite * .72f * enter * (1f - leave))
+            .coerceIn(0.dp, (maxHeight - sprite).coerceAtLeast(0.dp))
+        PuffSprite(
+            if (phase > .45f) PuffPose.Cheer else PuffPose.Calm,
+            Modifier.align(Alignment.TopStart).offset {
+                IntOffset(left.roundToPx(), top.roundToPx())
+            }.size(sprite).graphicsLayer {
+                alpha = smoothstep(phase / .15f) * (1f - smoothstep((phase - .86f) / .14f))
+                rotationZ = 11f * enter * (1f - leave)
+            },
+        )
     }
 }
 

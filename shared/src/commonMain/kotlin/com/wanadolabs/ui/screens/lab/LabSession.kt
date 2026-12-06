@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.lab
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import com.wanadolabs.core.field.ActionKind
@@ -120,6 +121,9 @@ class LabSession(
      */
     var selectedScreenRect: Rect? = null
 
+    internal var puffTarget by mutableStateOf<Offset?>(null)
+    internal var puffBenchOrigin = Offset.Zero
+
     private val reactions = GuideReactions(runner)
     private val tidy = TidyCheck(runner)
     /** The step whose start was last handled (its names and hints); null before the first. */
@@ -134,6 +138,7 @@ class LabSession(
 
     fun restart() {
         runner.start()
+        puffTarget = null
         selected = null
         detailOpen = false
         showNets = false

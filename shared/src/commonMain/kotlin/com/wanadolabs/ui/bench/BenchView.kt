@@ -17,7 +17,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -150,6 +152,7 @@ fun BenchView(
             .fillMaxSize()
             .clipToBounds()
             .onSizeChanged { canvasSize = it }
+            .onGloballyPositioned { session.puffBenchOrigin = it.positionInRoot() }
             .benchWheel(session, drag, { trayFor(it) }, dp)
             .benchGestures(session, drag, { trayFor(it) }, dp, haptics)
     ) {

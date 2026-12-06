@@ -47,7 +47,7 @@ enum class MascotPose(internal val face: PuffPose) {
 /** Puff-Puff's calm face on its own, for an avatar or an icon tile. */
 @Composable
 fun PuffPortrait(modifier: Modifier, tint: ColorFilter? = null) {
-    PuffSprite(PuffPose.Calm, modifier, tint)
+    PuffSprite(PuffPose.Calm, modifier, tint, animated = false)
 }
 
 /**
@@ -59,16 +59,24 @@ internal fun PuffSprite(
     pose: PuffPose,
     modifier: Modifier,
     tint: ColorFilter? = null,
+    animated: Boolean = true,
 ) {
     val atlas = rememberIllustration(SPRITE_SHEET) ?: return
+    val still = !animated || Motion.reduced
+    val rig =
+        if (still || atlas.width != 768 || atlas.height != 768) null
+        else rememberIllustration(PUFF_RIG_FILE)?.takeIf { it.validPuffRig() }
+    val blink = rememberPuffBlink(rig != null && !still)
     val squash = remember { Animatable(1f) }
     var lastPose by remember { mutableStateOf(pose) }
-    LaunchedEffect(pose) {
-        if (pose != lastPose && !Motion.reduced) {
-            lastPose = pose
-            squash.snapTo(.9f)
-            squash.animateTo(1f, spring(dampingRatio = .45f, stiffness = 420f))
+    LaunchedEffect(pose, still) {
+        if (pose != lastPose && !still) {
+            squash.snapTo(.96f)
+            squash.animateTo(1f, spring(dampingRatio = .72f, stiffness = 420f))
+        } else {
+            squash.snapTo(1f)
         }
+        lastPose = pose
     }
     Crossfade(
         pose,
@@ -77,25 +85,29 @@ internal fun PuffSprite(
             scaleY = squash.value
             transformOrigin = TransformOrigin(.5f, .85f)
         },
-        animationSpec = Motion.tween(FACE_FADE),
+        animationSpec = Motion.tween(if (still) 0.milliseconds else FACE_FADE),
         label = "Puff face",
     ) { shown ->
-        val painter =
-            remember(atlas, shown) {
-                val cell = IntSize(atlas.width / SHEET_SIDE, atlas.height / SHEET_SIDE)
-                val slot = shown.ordinal
-                BitmapPainter(
-                    atlas,
-                    IntOffset(cell.width * (slot % SHEET_SIDE), cell.height * (slot / SHEET_SIDE)),
-                    cell,
-                )
-            }
-        Image(
-            painter,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            colorFilter = tint,
-        )
+        if (rig != null && !still && shown != PuffPose.Cheer) {
+            RiggedPuff(shown, atlas, rig, Modifier.fillMaxSize(), tint, blink)
+        } else {
+            val painter =
+                remember(atlas, shown) {
+                    val cell = IntSize(atlas.width / SHEET_SIDE, atlas.height / SHEET_SIDE)
+                    val slot = shown.ordinal
+                    BitmapPainter(
+                        atlas,
+                        IntOffset(cell.width * (slot % SHEET_SIDE), cell.height * (slot / SHEET_SIDE)),
+                        cell,
+                    )
+                }
+            Image(
+                painter,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                colorFilter = tint,
+            )
+        }
     }
 }
 

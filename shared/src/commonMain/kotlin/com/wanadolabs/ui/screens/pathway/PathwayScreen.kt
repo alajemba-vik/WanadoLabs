@@ -64,6 +64,7 @@ fun PathwayScreen(
     val look = WorkshopLook.forField(fieldId)
     // The workshop card is beside the chapters when there is room, above them on a phone.
     WorkshopPage(
+        puffMoments = true,
         header = { WorkshopHeader(look.title(workshop?.title.orEmpty()), onBack) },
         aside =
             if (workshop != null && state.labs.isNotEmpty())
@@ -135,7 +136,7 @@ private fun WorkshopOverview(
         }
         // The page title already names the workshop, so the card leads with what you do in it.
         Txt(workshop.blurb, Type.body, Ink.ink2)
-        LabCompletion(done, workshop.labs.size, Modifier.fillMaxWidth())
+        LabCompletion(done, workshop.labs.size, Modifier.fillMaxWidth(), puffMomentKey = workshop.id)
         // The next lab sits in the same card below a hairline, not in a second card nested inside.
         if (next != null) {
             HairlineDivider(start = 0.dp)
