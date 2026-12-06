@@ -229,7 +229,7 @@ lab(
     steps=[
         say(
             "intro",
-            "Someone has wired the power for you. In project 2 you will do that part yourself.",
+            "Someone has wired the power for you. You will do that part yourself in the next chapter, Power and first boot.",
         ),
         predict(
             "guess",

@@ -265,7 +265,7 @@
    "requires": [
     "core"
    ],
-   "bytes": 16194,
+   "bytes": 16223,
    "files": [
     {
      "path": "labs/01.json",
@@ -274,8 +274,8 @@
     },
     {
      "path": "labs/02.json",
-     "bytes": 3045,
-     "sha256": "d561f2a48f968e37b8add1092d69154026b553da6dbff0dac35fe581e4106356"
+     "bytes": 3074,
+     "sha256": "ccb4e1e6ecfa4775f0887b26747f7294fc0e6e5399e22a95fd742aca98f084d5"
     },
     {
      "path": "labs/03.json",
