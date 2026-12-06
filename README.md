@@ -61,14 +61,14 @@ Leave either Firebase value blank and the app hides accounts and "My labs". None
 
 ## Judge's walkthrough
 
-1. **Meet Puff-Puff.** On first launch the welcome flow introduces Puff-Puff, your lab guide. Finish it or tap Skip.
+1. **Start safely.** The app opens on Home. Its first card suggests *Start with safety*, a 2-minute bench check with Puff-Puff, your lab guide, or lets you jump straight into Lab 1.
 2. **Build a circuit.** On Home, open the *Electronics* workshop and start its first lab. Drag parts from the parts rack onto the breadboard and follow Puff-Puff's steps. Tap the hint when you are stuck.
 3. **Break something on purpose.** In a lab with an LED, leave out the resistor: the simulator burns the LED and Puff-Puff explains why.
 4. **Measure it.** In a multimeter lab, turn the dial and touch the probes to the circuit. The reading is what the simulator computes.
 5. **Build a PC.** Open *PC Hardware*, seat the CPU and memory, wire the power supply and read the debug lights when it will not boot.
 6. **Turn the phone sideways.** The parts rack moves down the right side; portrait stays fully usable.
 7. **Make a lab (web).** Open https://wanadolabs.web.app on a desktop browser, go to Lab Studio and choose *See an example*. It plays a recorded session, so no AI key is needed, then shows the lab preview. Choose *Try it* to play the new lab on the bench.
-8. **Start over.** Settings → *Reset WanadoLabs* clears your progress and returns to the welcome flow. Labs you made are kept.
+8. **Start over.** Profile → Settings → *Reset learning progress* clears the progress kept on this device and returns to Home. Labs you made are kept.
 
 ## How it is built
 
@@ -98,7 +98,7 @@ shared/src/commonMain/kotlin/com/wanadolabs/
     theme/  components/  mascot/
     bench/        the bench canvas: BenchView, Tray, PartsRack, PartViews, BenchInteraction, Camera
     screens/      one folder per feature: Screen + ViewModel + UiState
-                  splash, onboarding, home, pathway, lab (+ components/), studio, account, settings
+                  splash, home, pathway, lab (+ components/), studio, account, settings
 shared/src/androidMain/  iosMain/  wasmJsMain/   platform pieces: settings store, pack files, picture
                                                  picker, sound, system bars, browser history
 shared/src/skiaMain/                             code shared by iOS and the web, which both draw

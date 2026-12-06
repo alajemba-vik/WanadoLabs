@@ -844,8 +844,8 @@ feed in their own commit afterwards (see Integration).
 Reports are area E's (`reports/{reporter}~lab~{labId}`); restricting a reported lab is
 `ModerationRepository.restrict`.
 
-In the app, an admin (an `admins/{uid}` document, set in the console) sees a Moderation page: in
-Settings on a phone, in the sidebar on a desktop. It lists `queue()`, opens the version waiting
+In the app, an admin (an `admins/{uid}` document, set in the console) sees a Moderation page: on
+Profile, and in the account menu at the top right on a desktop. It lists `queue()`, opens the version waiting
 (`versionToReview`), which can be played on the bench without recording anything, and approves,
 rejects or restricts with one of the reason codes above.
 
@@ -1041,7 +1041,8 @@ Deviations from the text above, and why:
   release builds will open links in the browser.
 - **Opening a link** is left to navigation: Android's `MainActivity` (intent data, `onNewIntent`),
   iOS `onOpenURL`, and the web app's address at start each pass the URL to `ShareLink.parse`, keep
-  it with `PendingLinkStore.keep` while signed out or onboarding, open it, then `clear()`.
+  it with `PendingLinkStore.keep`, open it at once, and `clear()` it once it has opened for a
+  signed-in learner (an invitation opened signed out opens again after sign-in).
 
 Rules other areas must allow for deletion (status `deleting`, so `isActiveLearner()` is false):
 B: withdrawing one's own attempt and cancelling one's own open challenge; C: transferring
