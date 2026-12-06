@@ -8,6 +8,7 @@ import com.wanadolabs.fields.electronics.Pin
 import com.wanadolabs.fields.electronics.sim.CircuitSolver
 import com.wanadolabs.fields.hardware.PcFacts
 import com.wanadolabs.fields.hardware.PcStatus
+import com.wanadolabs.fields.hardware.PsuStatus
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.utils.fixed
 import kotlin.math.sqrt
@@ -26,6 +27,7 @@ import wanadolabs.shared.generated.resources.readout_no_current
 import wanadolabs.shared.generated.resources.readout_overload
 import wanadolabs.shared.generated.resources.readout_pc_not_running
 import wanadolabs.shared.generated.resources.readout_pc_off
+import wanadolabs.shared.generated.resources.readout_psu_tight
 import wanadolabs.shared.generated.resources.readout_rgb_status
 import wanadolabs.shared.generated.resources.readout_short
 import wanadolabs.shared.generated.resources.readout_thermal_shutdown
@@ -151,8 +153,11 @@ private fun pcReading(
     val unit = gauge?.unit.orEmpty()
     val status = facts[PcFacts.STATUS]
     val screen = (facts[PcFacts.SCREEN] as? String).orEmpty()
+    // A supply close to its limit is said on the line, so a learner sees it while chasing FPS.
+    val tight = status == PcStatus.BOOTS.name && facts[PcFacts.PSU_STATUS] == PsuStatus.TIGHT.name
     val signal =
         when {
+            tight && !completed -> Signal.Warning
             status == PcStatus.BOOTS.name || completed -> Signal.Ready
             status == PcStatus.OFF.name || screen.isEmpty() -> Signal.Idle
             else -> Signal.Warning
@@ -165,6 +170,11 @@ private fun pcReading(
                 status(Res.string.readout_thermal_shutdown)
             temperature && running == false -> status(Res.string.readout_pc_not_running)
             screen.isBlank() -> status(Res.string.readout_pc_off)
+            tight ->
+                UiText.Resource(
+                    Res.string.readout_psu_tight,
+                    "${fixed((facts.numberFact(PcFacts.PSU_LOAD) ?: 0.0) * PERCENT, 0)}%",
+                )
             else -> UiText.Plain(screen)
         }
     return Readout(number, unit, line, signal)
@@ -294,3 +304,6 @@ private const val SIMULATED = "Simulated"
 private const val ESTIMATED = "Estimated"
 /** A PC shuts itself down at this temperature. */
 private const val SHUTDOWN_C = 95
+
+/** A share (0 to 1) shown as a percentage. */
+private const val PERCENT = 100.0

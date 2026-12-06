@@ -101,6 +101,7 @@
     <string name="readout_thermal_shutdown">Last reading: thermal shutdown — add cooling before powering on again</string>
     <string name="readout_pc_not_running">PC not running</string>
     <string name="readout_pc_off">PC is off</string>
+    <string name="readout_psu_tight">Desktop ready, but the power supply is at %1$s of its limit</string>
     <string name="readout_rgb_status">Red, green, and blue</string>
     <string name="readout_short">Short circuit</string>
     <string name="readout_total_supply">Total supply current</string>
