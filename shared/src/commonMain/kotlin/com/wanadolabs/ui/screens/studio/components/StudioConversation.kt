@@ -138,7 +138,8 @@ private fun RequestInput(session: StudioSession, placeholder: StringResource) {
 
 /**
  * Creating the first lab is the card's primary action. Once there is a lab, saving it is the page's
- * primary action, so changing it becomes a quiet button.
+ * primary action, so changing it becomes a quiet button. While the AI setup panel is open, its "Use
+ * this AI" is the one primary action, so creating is quiet then too.
  */
 @Composable
 private fun SendButton(session: StudioSession, refining: Boolean, onSend: () -> Unit) {
@@ -153,7 +154,7 @@ private fun SendButton(session: StudioSession, refining: Boolean, onSend: () -> 
             }
         )
     val enabled = !session.busy && session.request.isNotBlank() && session.fieldId.isNotEmpty()
-    if (refining) QuietButton(text, onSend, enabled = enabled)
+    if (refining || session.connection.panelOpen) QuietButton(text, onSend, enabled = enabled)
     else PushButton(text, onSend, enabled = enabled)
 }
 
