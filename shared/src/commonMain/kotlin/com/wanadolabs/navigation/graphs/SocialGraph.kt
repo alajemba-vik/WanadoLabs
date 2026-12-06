@@ -15,6 +15,7 @@ import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.navigation.ShellActions
 import com.wanadolabs.navigation.goHome
 import com.wanadolabs.navigation.goToTopLevel
+import com.wanadolabs.navigation.replaceInvitation
 import com.wanadolabs.ui.components.WithSidebar
 import com.wanadolabs.ui.screens.account.RanksScreen
 import com.wanadolabs.ui.screens.activity.ActivityScreen
@@ -41,22 +42,23 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
 
     val back: () -> Unit = { if (!nav.popBackStack()) nav.goHome() }
     val account: () -> Unit = { nav.navigate(NavDestinations.Profile(ProfileMode.SIGN_IN)) }
-    val profile: () -> Unit = { nav.navigate(NavDestinations.Profile()) }
     // Taking part needs a profile: this opens the page with its form open when one is missing.
-    val setUp: () -> Unit = { nav.navigate(NavDestinations.Profile(ProfileMode.SET_UP)) }
+    val setUp: () -> Unit = {
+        nav.navigate(NavDestinations.Profile(ProfileMode.SET_UP)) { launchSingleTop = true }
+    }
     val challenge: (String) -> Unit = { nav.navigate(NavDestinations.Challenge(it)) }
     val league: (String) -> Unit = { nav.navigate(NavDestinations.League(it)) }
     val community: (String) -> Unit = { nav.navigate(NavDestinations.CommunityLab(it)) }
     val playCommunity: (String) -> Unit = { nav.navigate(NavDestinations.CommunityBench(it)) }
     val playOwn: (String) -> Unit = { nav.navigate(NavDestinations.Lab(it)) }
-    val openResource: (ActivityResource) -> Unit = { resource ->
-        when (resource.kind) {
-            ResourceKind.CHALLENGE -> challenge(resource.id)
-            ResourceKind.LEAGUE -> league(resource.id)
-            ResourceKind.COMMUNITY_LAB -> community(resource.id)
-            ResourceKind.PROFILE -> profile()
+    fun ActivityResource.destination(): NavDestinations =
+        when (kind) {
+            ResourceKind.CHALLENGE -> NavDestinations.Challenge(id)
+            ResourceKind.LEAGUE -> NavDestinations.League(id)
+            ResourceKind.COMMUNITY_LAB -> NavDestinations.CommunityLab(id)
+            ResourceKind.PROFILE -> NavDestinations.Profile()
         }
-    }
+    val openResource: (ActivityResource) -> Unit = { nav.navigate(it.destination()) }
 
     val library =
         LibraryActions(
@@ -150,13 +152,27 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     composable<NavDestinations.JoinChallenge> { entry ->
         val route = entry.toRoute<NavDestinations.JoinChallenge>()
         Page(route) {
-            InvitationScreen(ShareLink.Challenge(route.token), back, setUp, openResource)
+            InvitationScreen(
+                ShareLink.Challenge(route.token),
+                back,
+                setUp,
+                navigate = {
+                    nav.replaceInvitation<NavDestinations.JoinChallenge>(it.destination())
+                },
+            )
         }
     }
     composable<NavDestinations.JoinLeague> { entry ->
         val route = entry.toRoute<NavDestinations.JoinLeague>()
         Page(route) {
-            InvitationScreen(ShareLink.League(route.token), back, setUp, openResource)
+            InvitationScreen(
+                ShareLink.League(route.token),
+                back,
+                setUp,
+                navigate = {
+                    nav.replaceInvitation<NavDestinations.JoinLeague>(it.destination())
+                },
+            )
         }
     }
 }

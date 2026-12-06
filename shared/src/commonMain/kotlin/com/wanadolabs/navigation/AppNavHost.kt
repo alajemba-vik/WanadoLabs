@@ -25,10 +25,12 @@ import org.koin.compose.viewmodel.koinViewModel
 fun AppNavHost(workshops: List<WorkshopInfo>, links: LinkViewModel = koinViewModel()) {
     val navController = rememberNavController()
     val link by links.link.collectAsStateWithLifecycle()
-    // A share link opens over whatever page is showing.
+    // A share link opens over whatever page is showing, or goes back to its page when that is
+    // already open beneath: an invitation opening again after sign-in replaces the sign-in form
+    // instead of stacking a second invitation on it.
     LaunchedEffect(link) {
         val opening = link ?: return@LaunchedEffect
-        navController.navigate(opening.destination()) { launchSingleTop = true }
+        navController.openOnce(opening.destination())
         links.opened()
     }
     LaunchedEffect(navController) { navController.bindToPlatformNavigation() }

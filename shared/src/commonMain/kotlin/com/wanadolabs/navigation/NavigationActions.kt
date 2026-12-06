@@ -39,6 +39,25 @@ fun NavController.goToWorkshop(fieldId: String) {
 }
 
 /**
+ * Opens [destination], or goes back to it, dropping every page above, when it is already open
+ * beneath.
+ */
+fun NavController.openOnce(destination: NavDestinations) {
+    if (popBackStack(destination, inclusive = false)) return
+    navigate(destination) { launchSingleTop = true }
+}
+
+/**
+ * Leaves an invitation for what joining opened, [destination]: the invitation and the sign-in and
+ * profile steps taken from it give way, so back goes to where the learner was before the link.
+ */
+inline fun <reified T : NavDestinations> NavController.replaceInvitation(
+    destination: NavDestinations
+) {
+    navigate(destination) { popUpTo<T> { inclusive = true } }
+}
+
+/**
  * Opens [labId] in place of the lab on screen, so "Next lab" doesn't stack labs on the back stack.
  */
 fun NavController.replaceLab(labId: String) {
