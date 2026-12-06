@@ -689,14 +689,16 @@ No emails, uids or other ids in links beyond the resource's own random id or tok
 - Hosting: rewrites `/c/**`, `/l/**`, `/lab/**` → `/index.html`; the web app reads the path at
   start and navigates.
 - Android App Links: `firebase/public/.well-known/assetlinks.json` with package
-  `com.alajemba.wanadolabs` and the SHA-256 fingerprints of the signing certificates (release
-  and debug: **unresolved**, see section 13); an `intent-filter android:autoVerify="true"` for
-  `https://wanadolabs.web.app` with those path prefixes.
+  `com.alajemba.wanadolabs` and the SHA-256 fingerprints of the signing certificates (the debug
+  key today; the Play app-signing key is added when the app is published, see section 13); an
+  `intent-filter android:autoVerify="true"` for `https://wanadolabs.web.app` with those path
+  prefixes.
 - iOS Universal Links: `firebase/public/.well-known/apple-app-site-association` (served as
   `application/json`, no redirect) with `applinks.details[].appIDs = ["{TEAM_ID}.{bundle id}"]`
   and the three paths; the Associated Domains entitlement `applinks:wanadolabs.web.app`. The
-  bundle id is `com.alajemba.wanadolabs.WanaDoLabs{TEAM_ID}` and `TEAM_ID` is empty in
-  `Config.xcconfig` (**unresolved**).
+  bundle id is `com.alajemba.wanadolabs` (the App ID registered on team `V55B2X66T7`, with
+  Associated Domains on), set with `TEAM_ID=V55B2X66T7` in `Config.xcconfig`, so the app id is
+  `V55B2X66T7.com.alajemba.wanadolabs`.
 - `firebase.json` currently ignores `**/.*`, which would drop `.well-known`; E narrows the ignore
   list and adds the JSON content-type header. `tools/deploy_site.sh` must copy `.well-known` into
   `firebase/build/site`.
@@ -704,6 +706,78 @@ No emails, uids or other ids in links beyond the resource's own random id or tok
   `League(token)`, `Lab(id)`) is kept in PreferencesManager under one key until it is used; after
   sign-in and the optional identity setup the app opens it. Signed-out learners can already read
   the invitation preview and an unlisted lab's card.
+
+### As built (area E)
+
+Kotlin: `data/activity` (`ActivityRepository`, `ActivityNotice`, `ActivityCategory`), `data/safety`
+(`SafetyRepository`, `AccountDeletion`, `SafetyPolicy`), `data/link` (`ShareLink`,
+`PendingLinkStore`). Rules: area E's section of `firestore.rules`; `reportsPerDay()` and
+`reportNoteMax()` are mirrored (RulesMirrorTest), and `ActivityRulesListsTest` checks the rules'
+category and reason lists against the Kotlin enums. No new indexes: every query uses one listed in
+section 11 or a single-field index.
+
+Deviations from the text above, and why:
+- **Entry id** is `{category}~{resourceId}~{detail or -}~{actorId or self}`. `detail` (optional,
+  `^[A-Za-z0-9_~-]{1,64}$`) narrows the event: the invitation id for `challenge_accepted`, the round
+  id for `league_round_*`, the version for `publication_*`, the rank for `rank_promotion`, the
+  achievement id for `creator_achievement`. Without it a second round, version or rank would land on
+  the first one's entry.
+- **Delivery after the event, one commit per recipient.** Other areas call
+  `ActivityRepository.deliver(notices)` after their own commit succeeds, instead of adding the entry
+  to that commit. A round fans out to up to 29 members, and each entry's checks read the recipient's
+  account, blocks and preferences: in one commit that passes the 20-call budget. So proofs are about
+  state, not about the commit (an invitation by me exists and is pending; my attempt is finished; I
+  am in the round's `eligible`), and each entry is created with `exists: false`. A delivery that
+  finds the entry already there, or that the recipient's rules refuse (blocked, category turned off,
+  account not active), is skipped on purpose; any other failure is returned.
+- **Every entry also needs** the recipient's `accounts/{uid}` to be `active`, and the category not
+  turned off in their preferences (`activityWanted`, enforced for every writer). Moderator entries
+  carry no `actorId`, so moderators stay anonymous; the rules check the lab's `authorId` is the
+  recipient. Self entries (`rank_promotion`, `creator_achievement`) need `resourceId == uid`.
+- **Answering an invitation from the feed**: invitation entries start with `action: 'pending'`;
+  after B or C accepts or declines, `ActivityRepository.recordAnswer(entryId, action)` sets it.
+  `ActivityEntry.invitationId` is the direct invitation's id, `{resourceId}~{reader}`.
+- **Blocks** may be written again (`create, update`); blocking again only moves its time.
+- **Preferences** store only muted categories (`activity: {code: false}`); absent means on, and an
+  absent document means rematch invitations allowed.
+- **Reports**: closing adds `closedAt`; outcomes are `no_action` and `action_taken`; a learner can't be
+  reported for the lab-only reasons `misleading_science` and `broken`; the reporter may `get` a report
+  by its id (to tell "already reported" before writing). A lab report is `SafetyRepository.reportLab`;
+  D's library screens call it rather than keeping a second report path.
+- **Account deletion** (`AccountDeletion.delete(password)`): the password is checked by signing in
+  before anything changes and again just before `accounts:delete`, so Firebase always sees a recent
+  sign-in. Attempts (challenge and league round) are withdrawn before leaving leagues, so a round's
+  attempt is withdrawn while its learner is still a member. A withdrawal the rules refuse because
+  the challenge or round has closed is left as it is (it can't change and holds only the uid).
+  A learner who never set up an identity (no `accounts/{uid}`) has only `users/{uid}` collections,
+  which are removed without status changes. Kept: `limits/{uid}/actions/*` (owners may only `get`
+  them, so the app can't list them; they hold a count and a time), reports the learner filed (the
+  moderation record), and activity they caused in others' feeds (a uid, shown as "Former learner").
+  On the device, signing out removes the saved account and its email.
+- **Hosting**: the web app's `index.html` has `<base href="/">`, so the page served for
+  `/c/{token}` still loads `webApp.js`, its WebAssembly and resources from the root; the routes are
+  served `no-cache` like the page itself. `ShareLink.parse` accepts any host (the platform hands the
+  app only its own domain's links, and the web app passes its own address, which may be a test host).
+- **iOS**: `iosApp/iosApp/iosApp.entitlements` holds `applinks:wanadolabs.web.app` and is the
+  target's `CODE_SIGN_ENTITLEMENTS` (set in `Config.xcconfig` with `TEAM_ID=V55B2X66T7`); the App
+  ID `com.alajemba.wanadolabs` has the Associated Domains capability on that team. The
+  entitlements file is excluded from the synchronized group's resources. The bundle id no longer
+  ends in the Team ID: it is the registered App ID, the same as the Android package.
+- **Android**: the `autoVerify` intent filter is in the manifest; `assetlinks.json` lists the
+  debug key's fingerprint, the only signing key so far. When the app is published on Google Play,
+  add the Play app-signing SHA-256 (Play Console, App integrity) to `sha256_cert_fingerprints`, or
+  release builds will open links in the browser.
+- **Opening a link** is left to navigation: Android's `MainActivity` (intent data, `onNewIntent`),
+  iOS `onOpenURL`, and the web app's address at start each pass the URL to `ShareLink.parse`, keep
+  it with `PendingLinkStore.keep` while signed out or onboarding, open it, then `clear()`.
+
+Rules other areas must allow for deletion (status `deleting`, so `isActiveLearner()` is false):
+B: withdrawing one's own attempt and cancelling one's own open challenge; C: transferring
+ownership, leaving (member delete + `memberCount − 1`), and deleting a league with its owner's
+member document when the owner is alone; D: withdrawing one's own lab (`status 'withdrawn'`,
+`visibility 'private'`, `updatedAt`), and deleting one's own like or saved entry with its counter
+whatever the lab's state; A: deleting `progress/{uid}` with `labs`, `rewards`, `days`, the profile and
+the username. Collection-group `list` on `attempts`, `members` and `likes` where `uid == me()`.
 
 ## 9. Aggregates
 
@@ -849,13 +923,13 @@ Dependencies between areas, kept to interfaces named here so areas can be built 
 
 ## 13. Unresolved infrastructure
 
-- **Android App Links**: SHA-256 fingerprints of the release and debug signing certificates for
-  `assetlinks.json` (`keytool -list -v -keystore …`). Until set, links open the website.
-- **iOS Universal Links**: the Apple Team ID (empty `TEAM_ID` in
-  `iosApp/Configuration/Config.xcconfig`), which also completes the bundle id; the Associated
-  Domains capability on that team.
-- **Moderators**: at least one `admins/{uid}` document, created by hand in the Firebase console.
-  Until then public publishing stays pending (reviewed-only); private and unlisted sharing work.
+- **Android App Links**: `assetlinks.json` lists the debug key only. When the app is published on
+  Google Play, add the Play app-signing SHA-256 (Play Console, App integrity); until then release
+  builds open links in the website.
+- **iOS Universal Links**: resolved: team `V55B2X66T7`, App ID `com.alajemba.wanadolabs` with
+  Associated Domains on.
+- **Moderators**: one `admins/{uid}` document exists (created in the Firebase console), so
+  moderation is live. More moderators are added the same way.
 - **Deploying rules and indexes**: `cd firebase && firebase deploy --only firestore`. Composite
   indexes take minutes to build; queries fail with `MISSING_INDEX` until they are ready.
 - **Push notifications**: none (no messaging set up); activity is in-app only.

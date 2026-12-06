@@ -1,0 +1,22 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "V55B2X66T7.com.alajemba.wanadolabs"
+        ],
+        "components": [
+          {
+            "/": "/c/*"
+          },
+          {
+            "/": "/l/*"
+          },
+          {
+            "/": "/lab/*"
+          }
+        ]
+      }
+    ]
+  }
+}

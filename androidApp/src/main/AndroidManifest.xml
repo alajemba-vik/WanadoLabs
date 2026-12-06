@@ -20,6 +20,21 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share links (ShareLink.kt): challenge and league invitations and community labs.
+                 Android verifies them against firebase/public/.well-known/assetlinks.json, which
+                 must list the fingerprint of every key that signs the installed app. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="https" />
+                <data android:host="wanadolabs.web.app" />
+                <data android:pathPrefix="/c/" />
+                <data android:pathPrefix="/l/" />
+                <data android:pathPrefix="/lab/" />
+            </intent-filter>
         </activity>
     </application>
 

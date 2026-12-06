@@ -4,6 +4,7 @@ import com.wanadolabs.BuildKonfig
 import com.wanadolabs.core.field.FieldRegistry
 import com.wanadolabs.data.activity.ActivityRepository
 import com.wanadolabs.data.activity.ActivityRepositoryImpl
+import com.wanadolabs.data.link.PendingLinkStore
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.remote.BundledPackSource
 import com.wanadolabs.data.remote.RemotePackSource
@@ -79,6 +80,7 @@ val socialModule = module {
     // Its third parameter, the clock, has a default the app uses; tests pass their own.
     single<SafetyRepository> { SafetyRepositoryImpl(get(), get()) }
     singleOf(::AccountDeletion)
+    singleOf(::PendingLinkStore)
     // area E: end
 }
 
