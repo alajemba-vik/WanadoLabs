@@ -18,6 +18,7 @@ import com.wanadolabs.data.safety.ReportReason
 import com.wanadolabs.data.safety.SafetyRepository
 import com.wanadolabs.data.safety.blockedIds
 import com.wanadolabs.ui.components.UiText
+import com.wanadolabs.ui.components.worthRetrying
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -55,6 +56,8 @@ data class CommunityUiState(
     val changing: Boolean = false,
     val listProblem: UiText? = null,
     val detailProblem: UiText? = null,
+    /** Whether trying [detailProblem] again could help: false for a lab that is gone. */
+    val detailRetry: Boolean = false,
     val notice: UiText? = null,
     val likeMoment: Int = 0,
     /** The learner just blocked from a lab's page (uid and name), until they undo it or move on. */
@@ -187,6 +190,7 @@ class CommunityViewModel(
                 detail = null,
                 detailLoading = true,
                 detailProblem = null,
+                detailRetry = false,
                 notice = null,
             )
         }
@@ -198,7 +202,11 @@ class CommunityViewModel(
                         if (signedIn)
                             safety.blockedIds().getOrElse { error ->
                                 _state.update {
-                                    it.copy(detailLoading = false, detailProblem = error.words())
+                                    it.copy(
+                                        detailLoading = false,
+                                        detailProblem = error.words(),
+                                        detailRetry = error.worthRetrying(),
+                                    )
                                 }
                                 return@onSuccess
                             }
@@ -215,7 +223,11 @@ class CommunityViewModel(
                     val authors =
                         profiles.learners(listOf(detail.card.authorId)).getOrElse { error ->
                             _state.update {
-                                it.copy(detailLoading = false, detailProblem = error.words())
+                                it.copy(
+                                    detailLoading = false,
+                                    detailProblem = error.words(),
+                                    detailRetry = error.worthRetrying(),
+                                )
                             }
                             return@onSuccess
                         }
@@ -238,7 +250,11 @@ class CommunityViewModel(
                 .onFailure { error ->
                     _state.update {
                         if (it.selectedId == id)
-                            it.copy(detailLoading = false, detailProblem = error.words())
+                            it.copy(
+                                detailLoading = false,
+                                detailProblem = error.words(),
+                                detailRetry = error.worthRetrying(),
+                            )
                         else it
                     }
                 }

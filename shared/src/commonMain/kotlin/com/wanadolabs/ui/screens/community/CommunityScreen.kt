@@ -276,8 +276,13 @@ private fun DetailPane(
         ) {
             // The empty list already says why; leave this pane quiet.
         } else
-            SocialProblem(state.detailProblem, state.detailLoading) {
-                state.selectedId?.let { model.select(it, force = true) }
-            }
+            SocialProblem(
+                state.detailProblem,
+                state.detailLoading,
+                retry =
+                    if (state.detailRetry)
+                        ({ state.selectedId?.let { model.select(it, force = true) } })
+                    else null,
+            )
     }
 }

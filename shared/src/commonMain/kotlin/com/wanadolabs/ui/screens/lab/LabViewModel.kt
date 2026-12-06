@@ -11,6 +11,7 @@ import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.data.challenge.ChallengeException
 import com.wanadolabs.data.challenge.ChallengeProblem
 import com.wanadolabs.data.challenge.ChallengeRepository
+import com.wanadolabs.data.community.CommunityException
 import com.wanadolabs.data.community.CommunityRepository
 import com.wanadolabs.data.community.ModerationRepository
 import com.wanadolabs.data.league.LeagueRoundRepository
@@ -175,6 +176,10 @@ class LabViewModel(
                     else LabUiState.Failed(UiText.of(problem, Res.string.labload_failed))
                 } catch (problem: LabOpenException) {
                     LabUiState.Unavailable(UiText.Resource(problem.reason, problem.detail))
+                } catch (gone: CommunityException) {
+                    // A community lab that was deleted, withdrawn or restricted: trying again
+                    // can't bring it back.
+                    LabUiState.Unavailable(UiText.of(gone, Res.string.labload_failed))
                 } catch (error: Exception) {
                     // A failure from the data layer, worded the way every screen words it.
                     LabUiState.Failed(UiText.of(error, Res.string.labload_failed))

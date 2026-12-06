@@ -111,12 +111,15 @@ fun LearnerName(
     }
 }
 
-/** What a social page says while it reads, or its failure with a way to try again. */
+/**
+ * What a social page says while it reads, or its failure with a way to try again; with no [retry]
+ * (a failure trying again can't change) only the words.
+ */
 @Composable
 fun SocialProblem(
     problem: UiText?,
     loading: Boolean,
-    retry: () -> Unit,
+    retry: (() -> Unit)?,
 ) {
     when {
         loading -> Txt(stringResource(Res.string.social_loading), Type.body, Ink.ink2)
@@ -127,7 +130,7 @@ fun SocialProblem(
                 verticalArrangement = Arrangement.spacedBy(Space.md),
             ) {
                 Txt(problem.resolve(), Type.body, Ink.bad, align = TextAlign.Center)
-                QuietButton(stringResource(Res.string.social_retry), retry)
+                if (retry != null) QuietButton(stringResource(Res.string.social_retry), retry)
             }
     }
 }

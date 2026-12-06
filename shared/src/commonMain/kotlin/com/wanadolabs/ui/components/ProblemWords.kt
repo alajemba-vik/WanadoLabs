@@ -82,6 +82,20 @@ internal fun dataProblemWords(error: Throwable): UiText? =
         else -> null
     }
 
+/**
+ * Whether trying again could help: the connection or the server failed on the way. A lab, an
+ * invitation or a page that is gone, refused or damaged stays so, and then there is no retry.
+ */
+internal fun Throwable.worthRetrying(): Boolean =
+    when (this) {
+        is NetworkException -> true
+        is FirestoreException ->
+            problem == FirestoreProblem.UNAVAILABLE ||
+                problem == FirestoreProblem.RATE_LIMITED ||
+                problem == FirestoreProblem.UNEXPECTED
+        else -> false
+    }
+
 private fun AccountException.words(): UiText =
     when (problem) {
         AccountProblem.SIGN_IN_FOR_LABS -> UiText.Resource(Res.string.problem_sign_in_for_labs)
