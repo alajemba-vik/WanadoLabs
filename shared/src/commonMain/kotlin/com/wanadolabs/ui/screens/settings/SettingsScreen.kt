@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.isWeb
 import com.wanadolabs.ui.components.ActionRow
+import com.wanadolabs.ui.components.DialogActions
 import com.wanadolabs.ui.components.FORM_PAGE_WIDTH
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.HairlineDivider
@@ -25,6 +26,7 @@ import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.SwitchRow
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
+import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.mascot.PuffPortrait
@@ -43,6 +45,7 @@ import wanadolabs.shared.generated.resources.settings_group_accessibility
 import wanadolabs.shared.generated.resources.settings_group_account
 import wanadolabs.shared.generated.resources.settings_group_bench
 import wanadolabs.shared.generated.resources.settings_group_guidance
+import wanadolabs.shared.generated.resources.settings_group_start_over
 import wanadolabs.shared.generated.resources.settings_haptics
 import wanadolabs.shared.generated.resources.settings_haptics_detail
 import wanadolabs.shared.generated.resources.settings_label_components_detail
@@ -50,6 +53,14 @@ import wanadolabs.shared.generated.resources.settings_puff
 import wanadolabs.shared.generated.resources.settings_puff_detail
 import wanadolabs.shared.generated.resources.settings_reduce_motion
 import wanadolabs.shared.generated.resources.settings_reduce_motion_detail
+import wanadolabs.shared.generated.resources.settings_reset
+import wanadolabs.shared.generated.resources.settings_reset_body
+import wanadolabs.shared.generated.resources.settings_reset_cancel
+import wanadolabs.shared.generated.resources.settings_reset_confirm
+import wanadolabs.shared.generated.resources.settings_reset_detail
+import wanadolabs.shared.generated.resources.settings_reset_failed
+import wanadolabs.shared.generated.resources.settings_reset_keeps
+import wanadolabs.shared.generated.resources.settings_reset_title
 import wanadolabs.shared.generated.resources.settings_sign_out
 import wanadolabs.shared.generated.resources.settings_signed_in
 import wanadolabs.shared.generated.resources.settings_title
@@ -58,10 +69,14 @@ import wanadolabs.shared.generated.resources.settings_walkthroughs_detail
 
 /**
  * Settings: the learner shapes Puff-Puff's coaching, the bench and motion here, rather than in lab
- * chrome, and signs out.
+ * chrome, signs out, and can reset WanadoLabs, after which [onReset] starts them afresh.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onReset: () -> Unit,
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The about card is the rail on a desktop and on a phone held sideways, so the switches keep
     // the main column.
@@ -123,7 +138,11 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewMo
         // Signing out changes where a learner's saved labs live, so it belongs with account
         // preferences rather than beside the profile summary.
         state.signedInAs?.let { email -> AccountGroup(email, viewModel::signOut) }
+        StartOverGroup(viewModel::askToReset)
         if (!aboutInRail) AboutCard()
+    }
+    if (state.confirmingReset) {
+        ResetDialog(state.resetFailed, viewModel::cancelReset) { viewModel.reset(onReset) }
     }
 }
 
@@ -145,6 +164,44 @@ private fun AccountGroup(email: String, signOut: () -> Unit) {
             signOut,
             color = Ink.brandDark,
             leading = { IconTile(Glyph.SignOut, Ink.brandDark) },
+        )
+    }
+}
+
+/** Resetting is an action, like signing out: no chevron, in the destructive colour. */
+@Composable
+private fun StartOverGroup(askToReset: () -> Unit) {
+    ListGroup(stringResource(Res.string.settings_group_start_over)) {
+        ActionRow(
+            stringResource(Res.string.settings_reset),
+            askToReset,
+            detail = stringResource(Res.string.settings_reset_detail),
+            color = Ink.brandDark,
+            leading = { IconTile(Glyph.Restart, Ink.brandDark) },
+        )
+    }
+}
+
+/**
+ * Says what a reset clears and what it keeps before anything is lost. A failed reset is said in the
+ * dialog, which stays open.
+ */
+@Composable
+private fun ResetDialog(
+    failed: Boolean,
+    cancel: () -> Unit,
+    reset: () -> Unit,
+) {
+    WorkshopDialog(stringResource(Res.string.settings_reset_title), onClose = cancel) {
+        Txt(stringResource(Res.string.settings_reset_body), Type.body, Ink.ink2)
+        Txt(stringResource(Res.string.settings_reset_keeps), Type.body, Ink.ink2)
+        if (failed) Txt(stringResource(Res.string.settings_reset_failed), Type.caption, Ink.bad)
+        DialogActions(
+            primary = stringResource(Res.string.settings_reset_confirm),
+            onPrimary = reset,
+            secondary = stringResource(Res.string.settings_reset_cancel),
+            onSecondary = cancel,
+            destructive = true,
         )
     }
 }

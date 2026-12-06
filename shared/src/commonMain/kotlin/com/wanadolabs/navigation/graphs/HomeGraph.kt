@@ -10,6 +10,7 @@ import com.wanadolabs.navigation.NavDestinations
 import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.navigation.ProfileModeNavType
 import com.wanadolabs.navigation.goToTopLevel
+import com.wanadolabs.navigation.startAfresh
 import com.wanadolabs.ui.components.WithSidebar
 import com.wanadolabs.ui.screens.account.AccountScreen
 import com.wanadolabs.ui.screens.home.HomeScreen
@@ -66,6 +67,8 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
         }
     }
     composable<NavDestinations.Settings> {
-        Page(NavDestinations.Settings) { SettingsScreen(onBack = back) }
+        Page(NavDestinations.Settings) {
+            SettingsScreen(onBack = back, onReset = navController::startAfresh)
+        }
     }
 }

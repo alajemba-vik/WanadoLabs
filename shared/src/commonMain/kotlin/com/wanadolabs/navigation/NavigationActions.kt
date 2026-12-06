@@ -33,3 +33,11 @@ fun NavController.replaceLab(labId: String) {
         popUpTo<NavDestinations.Lab> { inclusive = true }
     }
 }
+
+/**
+ * Opens the welcome flow with nothing beneath it, as on a first launch: after a reset there is no
+ * way back to the pages that showed the old progress.
+ */
+fun NavController.startAfresh() {
+    navigate(NavDestinations.Onboarding) { popUpTo(graph.id) { inclusive = true } }
+}

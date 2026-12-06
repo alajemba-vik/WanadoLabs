@@ -150,6 +150,15 @@
     <string name="settings_group_account">Account</string>
     <string name="settings_signed_in">Signed in</string>
     <string name="settings_sign_out">Sign out</string>
+    <string name="settings_group_start_over">Start over</string>
+    <string name="settings_reset">Reset WanadoLabs</string>
+    <string name="settings_reset_detail">Clear your progress and see the welcome again. Your own labs stay.</string>
+    <string name="settings_reset_title">Reset WanadoLabs?</string>
+    <string name="settings_reset_body">This clears your stars in every lab, including the labs you made, your daily streak, the tips Puff-Puff has already shown you and where you moved the bench’s panels. You’ll start again from the welcome, like a new learner.</string>
+    <string name="settings_reset_keeps">Your own labs, your account and your settings stay. This can’t be undone.</string>
+    <string name="settings_reset_confirm">Reset</string>
+    <string name="settings_reset_cancel">Keep my progress</string>
+    <string name="settings_reset_failed">WanadoLabs couldn’t clear your progress. Try again.</string>
     <string name="settings_about_title">About WanadoLabs</string>
     <string name="settings_about_body">A pocket workshop for learning electronics and PC building by doing: real parts, real mistakes, nothing to buy or break.</string>
     <string name="settings_built_with">Built once with Kotlin Multiplatform and Compose Multiplatform. The same app runs on Android, iOS and the web.</string>

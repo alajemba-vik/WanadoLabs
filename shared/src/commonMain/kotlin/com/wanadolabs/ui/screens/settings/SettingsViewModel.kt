@@ -21,9 +21,16 @@ data class SettingsUiState(
     val reduceMotion: Boolean = false,
     /** The signed-in account's email, or null when nobody is signed in. */
     val signedInAs: String? = null,
+    /** The dialog asking to reset WanadoLabs is open. */
+    val confirmingReset: Boolean = false,
+    /** The last reset failed; the dialog stays open and says so. */
+    val resetFailed: Boolean = false,
 )
 
-/** The learner's preferences for coaching, the bench and motion, and their account. */
+/**
+ * The learner's preferences for coaching, the bench and motion, their account, and starting again
+ * from scratch.
+ */
 class SettingsViewModel(
     private val progress: ProgressRepository,
     private val auth: AuthRepository,
@@ -63,6 +70,24 @@ class SettingsViewModel(
             namesOn = progress.namesOn,
             reduceMotion = Motion.reduced,
         )
+
+    fun askToReset() = _uiState.update { it.copy(confirmingReset = true, resetFailed = false) }
+
+    fun cancelReset() = _uiState.update { it.copy(confirmingReset = false) }
+
+    /**
+     * Clears the learner's progress (their settings, account and own labs stay), then calls
+     * [onReset] to start them afresh. A failure keeps the dialog open and says so.
+     */
+    fun reset(onReset: () -> Unit) {
+        progress
+            .reset()
+            .onSuccess {
+                _uiState.update { it.copy(confirmingReset = false) }
+                onReset()
+            }
+            .onFailure { _uiState.update { it.copy(resetFailed = true) } }
+    }
 
     /** Signs out and forgets the device copy of the person's labs. */
     fun signOut() {
