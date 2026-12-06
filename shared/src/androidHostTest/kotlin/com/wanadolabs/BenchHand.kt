@@ -397,10 +397,13 @@ internal class BenchHand(
                 ?: return "can't take hold of ${target.id}'s dial"
         val pointer = press(start)
         val from = (drag.grab as Grab.Turn).start
-        val end = start + Offset(((to - from) * TURN_SPAN * dp).toFloat(), 0f)
-        // A small turn starts with a bigger sweep, or the bench takes it for a tap.
         val sweep = Offset(if (to < from) -SWEEP * dp else SWEEP * dp, 0f)
-        carry(pointer, start, end + sweep, end)
+        // The dial turns from where the press became a drag, as a learner watching it sees.
+        val begun = start + sweep / 2f
+        pointer.move(begun, tray)
+        val end = begun + Offset(((to - from) * TURN_SPAN * dp).toFloat(), 0f)
+        // A small turn goes past and comes back, as a hand does.
+        carry(pointer, begun, end + sweep, end)
         val now = session.field.dialPosition(target)
         return if (abs(now - to) < DIAL_SLACK) null else "${target.id} turned to $now, not $to"
     }

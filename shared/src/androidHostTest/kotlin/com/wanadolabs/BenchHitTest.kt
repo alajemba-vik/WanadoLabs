@@ -127,6 +127,33 @@ class BenchHitTest {
     }
 
     /**
+     * T028: in "Dimmer" the yellow jumper's end lies just above the dial. A press on the dial's
+     * rotor turns the dial, and a drag turns it smoothly from where it is, not by a jump.
+     */
+    @Test
+    fun theDimmersDialIsTurnedWhereItShows() {
+        val (hand, solution) = electronics("electronics-p2", "labs/09.json")
+        @Suppress("UNCHECKED_CAST")
+        val steps = solution as List<kotlinx.serialization.json.JsonElement>
+        assertNull(hand.play(steps, steps.indexOfFirst { it.toString().contains("turn") }))
+        val pot = hand.views().single { it.part.type == ElectronicsPart.POT }
+        val wiper = pot.pins.getValue(Pin.P2)
+        val rotor = wiper - Offset(0f, BenchCalibration.POT_LIFT.toFloat() * pot.pxPerMm)
+        for (dy in listOf(-2f, -1f, 0f, 1f)) for (dx in listOf(-2f, 0f, 2f)) {
+            val grab = hand.grabAt(rotor + Offset(dx * pot.pxPerMm, dy * pot.pxPerMm))
+            assertTrue(
+                grab is Grab.Turn && grab.part === pot.part,
+                "a press on the rotor took $grab",
+            )
+        }
+        val before = ElectronicsField.dialPosition(pot.part)
+        // Just past what tells a drag from a tap: the dial barely moves.
+        hand.dragBetween(rotor, rotor + Offset(12f * 2f, 0f))
+        val after = ElectronicsField.dialPosition(pot.part)
+        assertTrue(after - before in 0.0..0.02, "a small drag turned the dial $before -> $after")
+    }
+
+    /**
      * T065: in "Build it yourself" the 16-pin cable went on the card first; carrying its free end
      * to the PSU pulled the card end off. The end in the hand is the only one that moves.
      */
