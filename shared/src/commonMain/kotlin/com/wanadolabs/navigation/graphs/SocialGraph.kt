@@ -1,6 +1,7 @@
 package com.wanadolabs.navigation.graphs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -24,6 +25,7 @@ import com.wanadolabs.ui.screens.leagues.LeagueScreen
 import com.wanadolabs.ui.screens.leagues.LeaguesScreen
 import com.wanadolabs.ui.screens.library.LibraryScreen
 import com.wanadolabs.ui.screens.moderation.ModerationScreen
+import com.wanadolabs.ui.screens.studio.StudioLeaveGuard
 import com.wanadolabs.ui.screens.studio.StudioScreen
 
 /**
@@ -125,13 +127,15 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     }
     composable<NavDestinations.StudioEdit> { entry ->
         val route = entry.toRoute<NavDestinations.StudioEdit>()
-        Page(route) {
+        val guard = remember { StudioLeaveGuard() }
+        WithSidebar(route, workshops, { to -> guard.leave { nav.goToTopLevel(to) } }) {
             StudioScreen(
                 back,
                 playOwn,
                 account,
                 initialSavedId = route.id,
                 onOpenCommunity = community,
+                leaveGuard = guard,
             )
         }
     }

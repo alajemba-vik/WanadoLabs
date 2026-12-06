@@ -23,3 +23,13 @@ private fun secureRandomHex(size: Int): String =
 
 actual fun secureRandomBytes(size: Int): ByteArray =
     secureRandomHex(size).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+
+actual fun warnBeforeClosing(enabled: Boolean) = setBeforeUnload(enabled)
+
+/** Sets or clears the page's `beforeunload` handler, which makes the browser ask before leaving. */
+private fun setBeforeUnload(enabled: Boolean): Unit =
+    js(
+        """{ window.onbeforeunload = enabled
+            ? (e) => { e.preventDefault(); e.returnValue = ''; return ''; }
+            : null; }"""
+    )

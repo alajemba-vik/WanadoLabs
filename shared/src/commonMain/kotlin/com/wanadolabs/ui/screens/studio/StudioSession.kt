@@ -16,6 +16,7 @@ import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.data.shrinkPicture
+import com.wanadolabs.data.warnBeforeClosing
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.studio.AiClient
 import com.wanadolabs.studio.AuthorStep
@@ -83,8 +84,15 @@ class StudioSession(
     var savedId by mutableStateOf("")
         private set
 
-    var unsaved by mutableStateOf(false)
-        private set
+    private var changed by mutableStateOf(false)
+
+    /** Whether the lab has changes not yet saved; on the web, closing the page then asks first. */
+    var unsaved: Boolean
+        get() = changed
+        private set(value) {
+            changed = value
+            warnBeforeClosing(value)
+        }
 
     /**
      * What the last save did, until the lab changes. A failed save leaves the lab [unsaved], so

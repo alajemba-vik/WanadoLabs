@@ -10,6 +10,9 @@
     <string name="studio_discard_body">Your unsaved lab or prompt will be lost if you continue.</string>
     <string name="studio_discard">Discard</string>
     <string name="studio_keep_working">Keep working</string>
+    <string name="studio_leave_title">Your lab isn’t saved</string>
+    <string name="studio_leave_body">It waits here in Lab Studio while WanadoLabs is open, but closing or reloading the page loses it. Save it to keep it.</string>
+    <string name="studio_leave">Leave anyway</string>
 
     <!-- AI setup -->
     <string name="ai_claude">Claude</string>
