@@ -26,6 +26,7 @@ import com.wanadolabs.ui.components.SwitchRow
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.canUndo
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space

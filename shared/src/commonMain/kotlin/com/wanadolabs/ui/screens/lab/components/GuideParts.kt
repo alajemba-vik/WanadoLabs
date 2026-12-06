@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.fields.electronics.sim.Breadboard
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
@@ -37,8 +39,6 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.guide_answer_correct
-import wanadolabs.shared.generated.resources.guide_answer_yours
 import wanadolabs.shared.generated.resources.guide_bench_tidy
 import wanadolabs.shared.generated.resources.guide_check_no_power
 import wanadolabs.shared.generated.resources.guide_check_not_yet
@@ -106,8 +106,8 @@ internal fun AnswerChoices(
 
 /**
  * One answer. Before an answer is chosen it is a button. Afterwards every option stays visible but
- * locked: the right answer is marked good, a wrong pick is marked as not right, and the rest fade
- * back.
+ * locked: the right answer is green with a tick, a wrong pick is in the error colour with a cross,
+ * so the result never relies on colour alone, and the rest fade back.
  */
 @Composable
 private fun AnswerChoice(
@@ -136,12 +136,6 @@ private fun AnswerChoice(
             wrongPick -> stringResource(Res.string.guide_state_yours_wrong)
             else -> ""
         }
-    val ink =
-        when {
-            wrongPick -> Ink.brandDark
-            right -> Ink.brand
-            else -> Ink.ink
-        }
     Row(
         modifier
             .heightIn(min = Dim.touch)
@@ -163,12 +157,22 @@ private fun AnswerChoice(
         ) {
             Txt(('A' + index).toString(), Type.label, Ink.brand)
         }
-        Txt(label, Type.caption, ink, Modifier.weight(1f), maxLines = 2)
+        Txt(label, Type.caption, Ink.ink, Modifier.weight(1f), maxLines = 2)
         when {
-            index == chosen && (right || wrongPick) ->
-                Txt(stringResource(Res.string.guide_answer_yours), Type.label, ink)
-            right -> Txt(stringResource(Res.string.guide_answer_correct), Type.label, ink)
+            right -> ResultMark(Glyph.Check, Ink.mintDark)
+            wrongPick -> ResultMark(Glyph.Close, Ink.bad)
         }
+    }
+}
+
+/** A small white tick or cross on a solid disc of [color]; the row's state says it in words. */
+@Composable
+private fun ResultMark(glyph: Glyph, color: Color) {
+    Box(
+        Modifier.size(RESULT_MARK).clip(CircleShape).background(color),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlyphIcon(glyph, RESULT_GLYPH, Ink.surface)
     }
 }
 
@@ -270,3 +274,7 @@ private const val FADED = .5f
 
 /** The lettered key at the start of an answer. */
 private val ANSWER_KEY = 22.dp
+
+/** The tick or cross at the end of an answered choice, and the glyph inside it. */
+private val RESULT_MARK = 18.dp
+private val RESULT_GLYPH = 12.dp

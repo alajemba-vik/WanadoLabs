@@ -43,7 +43,10 @@ enum class AiPreset(
     val keyUrl: String,
     val modelsUrl: String,
     val needsKey: Boolean = true,
-    /** Model names offered as one-tap choices (only where we can name them reliably). */
+    /**
+     * Model names offered as one-tap choices, the strongest first, then a cheaper one. OpenAI's and
+     * Gemini's were checked against their models pages on 6 Dec 2026.
+     */
     val models: List<String> = emptyList(),
     /** Where to find a model name, shown when there are no one-tap choices. */
     val modelHint: StringResource? = null,
@@ -80,6 +83,7 @@ enum class AiPreset(
         "https://api.openai.com/v1",
         keyUrl = "https://platform.openai.com/api-keys",
         modelsUrl = "https://developers.openai.com/api/docs/models",
+        models = listOf("gpt-6.2-astra", "gpt-6-luna"),
         modelHint = Res.string.ai_openai_model_hint,
         canDraw = true,
         pictureModel = "gpt-image-2.5-flare",
@@ -90,6 +94,7 @@ enum class AiPreset(
         "https://generativelanguage.googleapis.com/v1beta/openai",
         keyUrl = "https://aistudio.google.com/apikey",
         modelsUrl = "https://aistudio.google.com/docs/models",
+        models = listOf("gemini-3.8-flash", "gemini-3.5-flash-lite"),
         modelHint = Res.string.ai_gemini_model_hint,
         canDraw = true,
         pictureModel = "gemini-2.5-flash-image",
@@ -128,10 +133,11 @@ enum class AiPreset(
 
     companion object {
         /**
-         * The services Lab Studio offers. OpenRouter and Ollama are hidden until they have been
-         * tested end to end; their presets stay so they can come back by editing this list.
+         * The services Lab Studio offers. OpenRouter, Ollama and Other (any OpenAI-style address)
+         * are hidden until they have been tested end to end; their presets stay so they can come
+         * back by editing this list.
          */
-        val offered: List<AiPreset> = entries - setOf(OPENROUTER, OLLAMA)
+        val offered: List<AiPreset> = entries - setOf(OPENROUTER, OLLAMA, CUSTOM)
     }
 }
 

@@ -126,6 +126,21 @@ interface Field {
     fun label(part: Part): String
 
     /**
+     * Called after [part] went into its sockets, for a field whose parts remember how they were
+     * fitted (thermal paste spread on a cooler instead of the CPU). Nothing by default.
+     */
+    fun onPlaced(scene: Scene, part: Part) {}
+
+    /** A socket as the bench prints it for the learner; "C:12" is hole C12. */
+    fun holeName(socket: String): String = socket.replace(":", "")
+
+    /**
+     * Whether [socket] mirrors [other] across a divide that nothing crosses on its own, such as a
+     * breadboard's centre gap. Never, by default.
+     */
+    fun acrossGap(socket: String, other: String): Boolean = false
+
+    /**
      * Whether [part] is broken (an LED burned out), so a lab's repair is offered. By default a part
      * is broken when it carries a value whose name starts with [DAMAGE_MARK].
      */

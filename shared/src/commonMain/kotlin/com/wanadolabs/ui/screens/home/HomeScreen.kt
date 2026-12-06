@@ -18,6 +18,7 @@ import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.LocalShellActions
 import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.MyLabsSection
 import com.wanadolabs.ui.components.PaddedCard
@@ -27,7 +28,6 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
-import com.wanadolabs.ui.screens.activity.ActivityButton
 import com.wanadolabs.ui.screens.home.components.HomeHero
 import com.wanadolabs.ui.screens.home.components.HomeWorkshops
 import com.wanadolabs.ui.screens.studio.components.MyLabsSyncError
@@ -46,10 +46,10 @@ import wanadolabs.shared.generated.resources.home_invite_title
 import wanadolabs.shared.generated.resources.home_no_labs
 import wanadolabs.shared.generated.resources.home_open_studio
 import wanadolabs.shared.generated.resources.home_workshops
+import wanadolabs.shared.generated.resources.library_title
 import wanadolabs.shared.generated.resources.settings_title
 import wanadolabs.shared.generated.resources.sidebar_profile
 import wanadolabs.shared.generated.resources.social_challenges
-import wanadolabs.shared.generated.resources.social_community
 
 /**
  * Home: the next lab, the road ahead in its chapter (on a wide screen), the workshops, progress,
@@ -63,7 +63,6 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenProfile: (ProfileMode) -> Unit,
     onOpenStudio: () -> Unit,
-    onOpenActivity: () -> Unit,
     onOpenCommunity: () -> Unit,
     onOpenChallenges: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
@@ -98,9 +97,14 @@ fun HomeScreen(
             else null,
     ) {
         if (!wide)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
                 BrandLockup(Modifier.weight(1f))
-                if (AppConfig.accountsEnabled) ActivityButton(onOpenActivity)
+                // The Activity bell, as on every main page.
+                LocalShellActions.current?.invoke(this)
                 CircleButton(
                     stringResource(Res.string.sidebar_profile),
                     Glyph.Profile,
@@ -145,7 +149,7 @@ fun HomeScreen(
         if (AppConfig.accountsEnabled && LocalSideways.current) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 QuietButton(
-                    stringResource(Res.string.social_community),
+                    stringResource(Res.string.library_title),
                     onOpenCommunity,
                     Modifier.weight(1f),
                     fillOnCompact = false,

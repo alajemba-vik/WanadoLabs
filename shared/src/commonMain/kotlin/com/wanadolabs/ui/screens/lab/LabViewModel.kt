@@ -41,7 +41,6 @@ import wanadolabs.shared.generated.resources.labload_no_renderer
 import wanadolabs.shared.generated.resources.labload_not_in_catalog
 import wanadolabs.shared.generated.resources.labload_not_on_device
 import wanadolabs.shared.generated.resources.labload_problem
-import wanadolabs.shared.generated.resources.safety_intro_missing
 
 sealed interface LabUiState {
     /**
@@ -50,8 +49,14 @@ sealed interface LabUiState {
      */
     data class Loading(val done: Long = 0, val total: Long = 0) : LabUiState
 
-    /** The lab could not be opened, and [message] says why. */
+    /** The lab could not be opened, and [message] says why; trying again may help (a download). */
     data class Failed(val message: UiText) : LabUiState
+
+    /**
+     * The lab can't be opened here, and [message] says why: it isn't in the catalogue, isn't on the
+     * device, or its file is broken. Trying again can't help, so the screen offers only a way back.
+     */
+    data class Unavailable(val message: UiText) : LabUiState
 
     /**
      * The lab or challenge was made for an older version and can't be played in this one; [message]
@@ -86,8 +91,11 @@ sealed interface LabFinish {
     /** A challenge's or league round's next lab, on a fresh bench. */
     data object NextInSequence : LabFinish
 
-    /** The requested experiment resumes after a first-time safety induction. */
-    data object ContinueRequested : LabFinish
+    /**
+     * A safety lab taken from inside another lab (the bench refused an unsafe change) goes back to
+     * that lab, which is still where it was left.
+     */
+    data object BackToLab : LabFinish
 }
 
 /** Opens one lab: fetches and checks its files, then runs it in a [LabSession]. */
@@ -103,15 +111,39 @@ class LabViewModel(
     moderation: ModerationRepository,
 ) : ViewModel() {
     private val socialLoader = SocialRunLoader(content, community, challenges, rounds, moderation)
-    private val labId = (request as? LabRequest.Ordinary)?.id.orEmpty()
+    private val ordinary = request as? LabRequest.Ordinary
+    private val labId = ordinary?.id.orEmpty()
     private val _uiState = MutableStateFlow<LabUiState>(LabUiState.Loading())
     val uiState: StateFlow<LabUiState> = _uiState.asStateFlow()
+    private val _safetyOffer = MutableStateFlow<LabInfo?>(null)
+
+    /**
+     * The workshop's safety lab, offered when the bench refuses an unsafe change, while the learner
+     * hasn't done it. Null when there is nothing to offer: it is done, this is the safety lab, the
+     * lab is played for others (a challenge's clock keeps running), or the catalog has none.
+     */
+    val safetyOffer: StateFlow<LabInfo?> = _safetyOffer.asStateFlow()
     private var loading: Job? = null
-    private var preparedSocial: SocialRun? = null
+    /** Whether this workshop's safety lab was already done when the lab opened. */
+    private var safetyDoneBefore = false
 
     init {
         load()
     }
+
+    /** Checks the safety offer again, e.g. when the learner comes back from the safety lab. */
+    fun checkSafetyOffer() {
+        val session = (_uiState.value as? LabUiState.Ready)?.session ?: return
+        _safetyOffer.value = safetyLabFor(session.info, session.lab.field)
+    }
+
+    private fun safetyLabFor(info: LabInfo, fieldId: String): LabInfo? =
+        safetyLabToOffer(
+            request,
+            info,
+            content.catalog?.field(fieldId),
+            progress.safetyCompleted(fieldId),
+        )
 
     /**
      * Tries again after a failed download. Files already saved are kept, so it resumes where it
@@ -131,6 +163,7 @@ class LabViewModel(
                     val session = open { done, total ->
                         _uiState.value = LabUiState.Loading(done, total)
                     }
+                    _safetyOffer.value = safetyLabFor(session.info, session.lab.field)
                     LabUiState.Ready(session, finishOf(session))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -141,7 +174,7 @@ class LabViewModel(
                         LabUiState.Outdated(UiText.Resource(Res.string.lab_outdated_challenge))
                     else LabUiState.Failed(UiText.of(problem, Res.string.labload_failed))
                 } catch (problem: LabOpenException) {
-                    LabUiState.Failed(UiText.Resource(problem.reason, problem.detail))
+                    LabUiState.Unavailable(UiText.Resource(problem.reason, problem.detail))
                 } catch (error: Exception) {
                     // A failure from the data layer, worded the way every screen words it.
                     LabUiState.Failed(UiText.of(error, Res.string.labload_failed))
@@ -157,6 +190,12 @@ class LabViewModel(
         session.finishOverride?.let {
             return it
         }
+        if (session.info.induction)
+            return safetyLabFinish(
+                ordinary?.origin ?: LabOrigin.PATH,
+                safetyDoneBefore,
+                content.catalog?.field(session.lab.field),
+            )
         val savedId = savedLabIdOf(labId)
         return when {
             savedId == null ->
@@ -171,33 +210,22 @@ class LabViewModel(
         }
     }
 
-    /** Fetches everything the lab needs and checks the lab file before it is opened. */
+    /**
+     * Fetches everything the lab needs and checks the lab file before it is opened. A lab never
+     * waits for the safety lab: the bench's interlocks refuse unsafe changes in every lab, and the
+     * first refusal offers the safety lab ([safetyOffer]).
+     */
     private suspend fun open(onDownload: (done: Long, total: Long) -> Unit): LabSession {
         val savedId = savedLabIdOf(labId)
         val social =
             if (request is LabRequest.Ordinary) null
-            else preparedSocial ?: socialLoader.open(request, onDownload, ::downloadFieldPacks)
+            else socialLoader.open(request, onDownload, ::downloadFieldPacks)
         val (info, spec) =
             if (social != null) social.info to social.spec
             else if (savedId != null) openSavedLab(savedId, onDownload)
             else openCatalogLab(onDownload)
-        val field =
-            FieldRegistry.get(spec.field)
-                ?: throw LabOpenException(Res.string.labload_missing_field, spec.field)
-        if (!info.induction && field.safety != null && !progress.safetyCompleted(spec.field)) {
-            val induction =
-                content.catalog?.field(spec.field)?.safety?.labs?.singleOrNull()
-                    ?: throw LabOpenException(Res.string.safety_intro_missing)
-            preparedSocial = social
-            content.ensure(induction.pack, onDownload)
-            return makeSession(
-                induction,
-                content.lab(induction),
-                null,
-                LabFinish.ContinueRequested,
-            )
-        }
-        return makeSession(info, spec, social, social?.finish).also { preparedSocial = null }
+        safetyDoneBefore = progress.safetyCompleted(spec.field)
+        return makeSession(info, spec, social, social?.finish)
     }
 
     private suspend fun makeSession(

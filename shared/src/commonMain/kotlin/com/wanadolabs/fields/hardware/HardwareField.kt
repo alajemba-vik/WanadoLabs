@@ -28,12 +28,20 @@ object HardwareField : Field {
     override val safety: BenchSafety = HardwareSafety
 
     /**
-     * A part reported working is good news; the build's other statuses are steps, not mistakes.
-     * Every part's working status is named GOOD.
+     * A part reported working is good news. Two statuses are wrong placements, and cost like a
+     * hint: a CPU seated the wrong way round, and a graphics card put in the slow 4-lane slot. They
+     * count only when the learner's move makes them (a lab that starts that way doesn't), and a
+     * removal never does. The build's other statuses are steps the labs teach (no RAM yet, an
+     * overheat to watch), not mistakes. Every part's working status is named GOOD.
      */
     private val GOOD = GpuStatus.GOOD.name
 
-    override val statusScale = StatusScale(listOf(GOOD), emptySet(), setOf(GOOD))
+    override val statusScale =
+        StatusScale(
+            bySeverity = listOf(CpuStatus.ROTATED.name, GpuStatus.SLOW.name, GOOD),
+            mistakes = setOf(CpuStatus.ROTATED.name, GpuStatus.SLOW.name),
+            good = setOf(GOOD),
+        )
 
     override val partTypes: Map<String, PartType> =
         listOf(
@@ -165,6 +173,14 @@ object HardwareField : Field {
         if (lastTemp != null)
             scene.parts.firstOrNull { it.type == Type.CPU }?.numbers?.set(PcKey.LAST_TEMP, lastTemp)
 
+        // Paste spread on a cooler comes away with it when the cooler is lifted off.
+        if (result.facts[PcFacts.COOLER_STATUS] == CoolerStatus.NONE.name)
+            for (part in scene.parts) if (part.flag(PcKey.ON_COOLER) && !part.inTray) {
+                part.unplug()
+                part.restingAt.clear()
+                part.inTray = true
+            }
+
         val standby = result.facts[PcFacts.BOARD_POWER] == BoardPower.GOOD.name
         val frontPanel = result.facts[PcFacts.FRONT_PANEL] == true
         val shutdown = status == PcStatus.SHUTDOWN.name || status == PcStatus.OVERHEAT.name
@@ -173,6 +189,19 @@ object HardwareField : Field {
                 part.numbers[PcKey.ON] = 0.0
         }
         return emptyList()
+    }
+
+    /**
+     * Paste dropped while a cooler is fitted lands on the cooler, not the CPU; it stays marked so
+     * until it is put on again.
+     */
+    override fun onPlaced(scene: Scene, part: Part) {
+        if (part.type != Type.PASTE) return
+        val cooled =
+            scene.parts.any {
+                it.type == Type.COOLER && !it.inTray && Case.COOLER in it.pins.values
+            }
+        if (cooled) part.numbers[PcKey.ON_COOLER] = 1.0 else part.numbers.remove(PcKey.ON_COOLER)
     }
 
     override fun joined(

@@ -40,9 +40,10 @@ class ChallengeRepositoryImpl(
         difficulty: Int,
         length: Int,
         maxParticipants: Int,
+        kind: ChallengeKind,
     ): Result<Challenge> = networkResult {
         val uid = signedInUid()
-        open(uid, ChallengeKind.RANKED, draw(scope, difficulty, length), maxParticipants)
+        open(uid, kind, draw(scope, difficulty, length), maxParticipants)
     }
 
     override suspend fun createCustom(
@@ -115,9 +116,8 @@ class ChallengeRepositoryImpl(
             AttemptState.WITHDRAWN -> return@networkResult attempt.toAttempt(challengeId)
             else -> Unit
         }
-        firestore.requireChallenge(challengeId).closedProblem(clock.now())?.let {
-            throw ChallengeException(it)
-        }
+        // Leaving stays possible after the challenge was cancelled or its time ran out, so no
+        // attempt is left in play.
         firestore.commit(ChallengeWrites.withdraw(challengeId, uid))
         firestore.requireAttempt(challengeId, uid).toAttempt(challengeId)
     }
@@ -136,9 +136,13 @@ class ChallengeRepositoryImpl(
                         Order(ChallengeFields.COMPLETED_LABS, Direction.DESCENDING),
                         Order(ChallengeFields.TOTAL_STARS, Direction.DESCENDING),
                     ),
+                // Every attempt on one page: the time that breaks a tie on stars is worked out
+                // from two timestamps, which no query can sort by, so the app sorts the page.
+                limit = ChallengePolicy.MAX_PARTICIPANTS,
             )
         val page = firestore.query<AttemptDocument>(query, after?.page)
-        val attempts = page.items.map { it.toAttempt(challengeId) }
+        val attempts =
+            page.items.map { it.toAttempt(challengeId) }.sortedByDescending(Attempt::score)
         val places = placesAfter(after, attempts.map(Attempt::score))
         val standings = attempts.zip(places) { attempt, place -> Standing(place, attempt) }
         val next =

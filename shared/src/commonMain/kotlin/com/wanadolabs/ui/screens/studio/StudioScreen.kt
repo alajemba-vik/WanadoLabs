@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.model.userLabId
 import com.wanadolabs.ui.components.DialogActions
@@ -54,7 +58,8 @@ import wanadolabs.shared.generated.resources.tile_my_labs
  * Two views, the conversation and the lab preview: on a phone held upright one at a time, chosen by
  * tabs; anywhere wider side by side, each scrolling on its own (see [StudioFit]). Each new lab
  * shows itself in the preview. My labs opens in a drawer from the header. Starting a new lab or
- * opening a saved one asks first when it would throw away unsaved work.
+ * opening a saved one asks first when it would throw away unsaved work, and leaving Studio (its
+ * back button, or the sidebar through [leaveGuard]) asks first while the lab is unsaved.
  */
 @Composable
 fun StudioScreen(
@@ -63,6 +68,7 @@ fun StudioScreen(
     onOpenAccount: () -> Unit,
     initialSavedId: String? = null,
     onOpenCommunity: (String) -> Unit = {},
+    leaveGuard: StudioLeaveGuard? = null,
     viewModel: StudioViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -71,6 +77,17 @@ fun StudioScreen(
     val focus = LocalFocusManager.current
     val fit = studioFit()
     val locked = !session.idle || state.deleting || viewModel.publishing.busy
+    DisposableEffect(leaveGuard, screen) {
+        leaveGuard?.ask = screen::leave
+        onDispose { leaveGuard?.ask = null }
+    }
+    val leave = { screen.leave(onBack) }
+    // The system Back (a phone's gesture or button) asks the same way while the lab is unsaved.
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = session.unsaved,
+        onBackCompleted = leave,
+    )
     var offeredInitial by rememberSaveable(initialSavedId) { mutableStateOf(false) }
     LaunchedEffect(initialSavedId, state.myLabs.labs, locked) {
         if (!offeredInitial && initialSavedId != null && !locked) {
@@ -93,7 +110,7 @@ fun StudioScreen(
     val canStartOver = !locked && (session.lab != null || session.messages.isNotEmpty())
     WorkshopFixedPage(
         header = {
-            WorkshopHeader(stringResource(Res.string.sidebar_studio), onBack) {
+            WorkshopHeader(stringResource(Res.string.sidebar_studio), leave) {
                 if (canStartOver && fit.newLabInHeader)
                     LinkButton(
                         stringResource(Res.string.studio_new_lab),
@@ -160,6 +177,8 @@ fun StudioScreen(
     StudioAiSetup(session.connection, onCreate = { viewModel.send() })
     if (screen.afterDiscard != null)
         DiscardDialog(onKeep = screen::keepWorking, onDiscard = { screen.discard(locked) })
+    if (screen.afterLeave != null)
+        LeaveDialog(onStay = screen::stay, onLeave = screen::confirmLeave)
 }
 
 /**
@@ -205,6 +224,8 @@ private fun MyLabsDrawer(
     onOpenLab: (String) -> Unit,
     onOpenAccount: () -> Unit,
 ) {
+    // Each opening reads the statuses again, so a lab just shared or reviewed shows it.
+    LaunchedEffect(Unit) { viewModel.loadStatuses() }
     StudioDrawer(stringResource(Res.string.tile_my_labs), { screen.drawerOpen = false }) {
         PushButton(
             stringResource(Res.string.studio_new_lab),
@@ -215,6 +236,7 @@ private fun MyLabsDrawer(
         StudioMyLabs(
             viewModel.session,
             state.myLabs,
+            state.statuses,
             state.workshops,
             state.myLabsProblem,
             locked,

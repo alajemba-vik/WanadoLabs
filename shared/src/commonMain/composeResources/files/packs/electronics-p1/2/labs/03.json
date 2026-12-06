@@ -93,8 +93,19 @@
    "label": "LED",
    "say": "Put the LED in holes C12 and C13. Tap it in the parts tray first if you need to turn it round. Inspect the wiring and polarity, then clip the battery back on to test.",
    "doneWhen": {
-    "fact": "led1.status",
-    "is": "GOOD"
+    "all": [
+     {
+      "placed": "led1",
+      "at": [
+       "C:12",
+       "C:13"
+      ]
+     },
+     {
+      "fact": "led1.status",
+      "is": "GOOD"
+     }
+    ]
    },
    "focus": {
     "x": 22,

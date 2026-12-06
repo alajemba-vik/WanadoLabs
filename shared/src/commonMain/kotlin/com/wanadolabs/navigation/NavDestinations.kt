@@ -10,8 +10,6 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface NavDestinations {
-    @Serializable @SerialName("welcome") data object Onboarding : NavDestinations
-
     @Serializable @SerialName("home") data object Home : NavDestinations
 
     /** One workshop's path of chapters and labs. */
@@ -34,6 +32,14 @@ sealed interface NavDestinations {
         }
     }
 
+    /**
+     * Safety lab [labId], taken as a detour from the lab beneath it, which finishing it goes back
+     * to.
+     */
+    @Serializable
+    @SerialName("safety-lab")
+    data class SafetyLab(val labId: String) : NavDestinations
+
     @Serializable @SerialName("studio") data object Studio : NavDestinations
 
     @Serializable @SerialName("studio-edit") data class StudioEdit(val id: String) : NavDestinations
@@ -45,10 +51,22 @@ sealed interface NavDestinations {
 
     @Serializable @SerialName("settings") data object Settings : NavDestinations
 
-    /** Community: labs other learners shared. */
-    @Serializable @SerialName("community") data object Community : NavDestinations
+    /** The open-source projects the app is built on, from Settings › About. */
+    @Serializable @SerialName("licences") data object Licences : NavDestinations
 
-    /** Community, opened on lab [id] (a shared lab link). */
+    /**
+     * The Library, on its Explore tab: labs other learners shared. Its other tabs, Mine and Saved,
+     * open from the page itself or straight from [LibraryMine] and [LibrarySaved].
+     */
+    @Serializable @SerialName("library") data object Library : NavDestinations
+
+    /** The Library on Mine: every lab the learner made, with where each stands. */
+    @Serializable @SerialName("library-mine") data object LibraryMine : NavDestinations
+
+    /** The Library on Saved: labs the learner saved from Explore. */
+    @Serializable @SerialName("library-saved") data object LibrarySaved : NavDestinations
+
+    /** The Library's Explore tab, opened on community lab [id] (a shared lab link). */
     @Serializable
     @SerialName("community-lab")
     data class CommunityLab(val id: String) : NavDestinations
@@ -67,9 +85,6 @@ sealed interface NavDestinations {
 
     /** What happened in the learner's challenges, leagues and labs. */
     @Serializable @SerialName("activity") data object Activity : NavDestinations
-
-    /** My library: made, saved and shared labs. */
-    @Serializable @SerialName("library") data object Library : NavDestinations
 
     /** Every rank and the XP it starts at. */
     @Serializable @SerialName("ranks") data object Ranks : NavDestinations

@@ -113,8 +113,14 @@ class ChallengeInvitationRepositoryImpl(
             )
         } catch (refused: FirestoreException) {
             // Joined meanwhile, from another device or an earlier try whose reply was lost.
-            return@networkResult firestore.get<AttemptDocument>(attemptPath)?.toAttempt(challengeId)
-                ?: throw refused
+            firestore.get<AttemptDocument>(attemptPath)?.let {
+                return@networkResult it.toAttempt(challengeId)
+            }
+            // Everything the app can see was checked above; what is left is a block between the
+            // two learners (either way), which is never named.
+            throw if (refused.problem == FirestoreProblem.PERMISSION_DENIED)
+                InvitationException(InvitationProblem.UNAVAILABLE)
+            else refused
         }
         val inviterId = invitation.data.inviterId
         followUps.notify(listOf(ActivityNotice.challengeAccepted(inviterId, challengeId, id)))

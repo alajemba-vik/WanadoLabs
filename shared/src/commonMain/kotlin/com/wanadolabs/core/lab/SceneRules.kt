@@ -56,6 +56,7 @@ internal fun Field.place(scene: Scene, partId: String, anchor: String): Boolean 
     for ((pin, socket) in pins) part.pins[pin] = socket
     part.inTray = false
     part.restingAt.clear()
+    onPlaced(scene, part)
     return true
 }
 

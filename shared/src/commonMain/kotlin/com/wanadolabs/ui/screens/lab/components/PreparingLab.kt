@@ -41,7 +41,8 @@ import wanadolabs.shared.generated.resources.preparing_try_again
 /**
  * What a lab shows before it opens. Usually a moment; when its pack is not on the device yet, a
  * download with its size and progress, which can be cancelled, and retried (resuming) if it fails.
- * [error] says why the lab could not be opened, or is null while it is still opening.
+ * [error] says why the lab could not be opened, or is null while it is still opening. Without
+ * [onRetry] (a lab that isn't there, where trying again can't help) the only way is back.
  */
 @Composable
 internal fun PreparingLab(
@@ -49,7 +50,7 @@ internal fun PreparingLab(
     done: Long,
     total: Long,
     onCancel: () -> Unit,
-    onRetry: () -> Unit,
+    onRetry: (() -> Unit)?,
 ) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(Space.xxl),
@@ -69,16 +70,24 @@ internal fun PreparingLab(
                 Line(stringResource(Res.string.preparing_failed), Type.title, Ink.paper)
                 Line(error, Type.body, BENCH_TEXT_SOFT)
                 Column(textColumn, verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                    PushButton(
-                        stringResource(Res.string.preparing_try_again),
-                        onRetry,
-                        Modifier.fillMaxWidth(),
-                    )
-                    QuietButton(
-                        stringResource(Res.string.action_back),
-                        onCancel,
-                        Modifier.fillMaxWidth(),
-                    )
+                    if (onRetry == null)
+                        PushButton(
+                            stringResource(Res.string.action_back),
+                            onCancel,
+                            Modifier.fillMaxWidth(),
+                        )
+                    else {
+                        PushButton(
+                            stringResource(Res.string.preparing_try_again),
+                            onRetry,
+                            Modifier.fillMaxWidth(),
+                        )
+                        QuietButton(
+                            stringResource(Res.string.action_back),
+                            onCancel,
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
             total > 0 -> {

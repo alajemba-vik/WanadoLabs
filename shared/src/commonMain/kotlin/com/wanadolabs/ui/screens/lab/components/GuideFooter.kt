@@ -19,6 +19,7 @@ import wanadolabs.shared.generated.resources.camera_current_step
 import wanadolabs.shared.generated.resources.guide_another_hint
 import wanadolabs.shared.generated.resources.guide_continue
 import wanadolabs.shared.generated.resources.guide_hint
+import wanadolabs.shared.generated.resources.guide_hint_costs
 import wanadolabs.shared.generated.resources.guide_next
 import wanadolabs.shared.generated.resources.guide_previous
 
@@ -48,7 +49,10 @@ internal fun guideActions(
     val previous = stringResource(Res.string.guide_previous)
     val next = stringResource(Res.string.guide_next)
     val backToCurrent = stringResource(Res.string.camera_current_step)
-    val hint = stringResource(Res.string.guide_hint)
+    val hint =
+        stringResource(
+            if (session.hints.costNoticeDue) Res.string.guide_hint_costs else Res.string.guide_hint
+        )
     val anotherHint = stringResource(Res.string.guide_another_hint)
     val quiet = buildList {
         if (viewed > 0 && !(current && ui.completed))
@@ -76,9 +80,10 @@ internal fun GuideFooter(actions: GuideActions, onContinue: () -> Unit) {
     val leading = if (actions.continues) actions.quiet else actions.quiet.dropLast(1)
     val trailing = if (actions.continues) null else actions.quiet.last()
     Row(
-        // The end padding keeps every action clear of the resize grip in the corner.
-        Modifier.fillMaxWidth()
-            .padding(start = Space.sm, end = GRIP_TOUCH, top = Space.xxs, bottom = Space.xxs),
+        // The card's content padding on both sides, so the first and last actions line up with
+        // the edges of the hint, the feedback and the divider above them. The resize grip only
+        // shows while the learner arranges the workspace, when no one is pressing Continue.
+        Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.xxs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {

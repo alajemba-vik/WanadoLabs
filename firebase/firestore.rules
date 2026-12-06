@@ -599,7 +599,7 @@ service cloud.firestore {
     // Owns: challenges with attempts, challengeInvitations.
     //
     // Rule-call budget (at most 10 per write, 20 per commit; isActiveLearner() is 2 and
-    // withinRateLimit() 4): create 9 in all, join by invitation 12 in all, a result or withdrawal
+    // withinRateLimit() 4): create 9 in all, join by invitation 14 in all (2 for blocks), a result or withdrawal
     // 8 in all, a link 7, a direct invitation 7.
 
     // Policy numbers. Each equals its Kotlin twin in data/challenge/ChallengePolicy.kt or
@@ -680,7 +680,8 @@ service cloud.firestore {
     }
 
     // What a challenge plays. Ranked: official labs drawn for its scope and difficulty. Friendly:
-    // one community lab, or a replay of the exact sequence of the challenge it is a rematch of.
+    // one community lab, a replay of the exact sequence of the challenge it is a rematch of, or
+    // official labs drawn like a ranked one (no places, no XP).
     function challengeHasValidLabs(challenge) {
       let sequence = challenge.sequence;
       return sequence is map
@@ -695,12 +696,13 @@ service cloud.firestore {
             && challengeIsPlayableCommunityLab(sequence.labs[0], sequence.difficulty)
           : sequence.scope in ['electronics', 'hardware', 'mixed']
             && challenge.theme == challengeThemeOf(sequence.scope)
-            && (challenge.kind == 'ranked'
-              ? isIntBetween(sequence.difficulty, 1, challengeMaxDifficulty())
-                && challengeHasOfficialLabs(sequence.labs, sequence.scope)
-              : challenge.kind == 'friendly'
-                && 'rematchOf' in challenge
-                && sequence == get(challengePath(challenge.rematchOf)).data.sequence));
+            && challenge.kind in ['ranked', 'friendly']
+            // A friendly replay of an earlier challenge keeps its labs exactly; anything else
+            // (ranked, or friendly from scratch) is a fresh draw of official labs.
+            && (challenge.kind == 'friendly' && 'rematchOf' in challenge
+              ? sequence == get(challengePath(challenge.rematchOf)).data.sequence
+              : isIntBetween(sequence.difficulty, 1, challengeMaxDifficulty())
+                && challengeHasOfficialLabs(sequence.labs, sequence.scope)));
     }
 
     // A new challenge: open, counted with its creator's attempt made in the same commit, within
@@ -746,6 +748,13 @@ service cloud.firestore {
       return get(mine).data.state in fromStates && getAfter(mine).data.state == toState;
     }
 
+    // Either learner blocked the other (area E's documents). Used wherever two learners meet: a
+    // challenge join, a league join and every direct invitation.
+    function blockedEitherWay(a, b) {
+      return exists(docPath('users/' + a + '/blocks/' + b))
+        || exists(docPath('users/' + b + '/blocks/' + a));
+    }
+
     match /challenges/{cid} {
       // Ids are random and reach only participants and invitees. No listing: a learner's
       // challenges are found through their attempts.
@@ -779,7 +788,8 @@ service cloud.firestore {
         allow get: if isOwner(uid) || (signedIn() && exists(challengeAttemptPath(cid, me())));
         allow list: if signedIn() && exists(challengeAttemptPath(cid, me()));
         // The creator joins with the challenge; anyone else with an invitation used in the same
-        // commit. The challenge's counter rule checks room, time and account.
+        // commit, and never across a block between them and the creator (either way). The
+        // challenge's counter rule checks room, time and account.
         allow create: if isOwner(uid)
           && isAttemptJoin(request.resource.data, uid)
           && (exists(challengePath(cid))
@@ -787,12 +797,16 @@ service cloud.firestore {
               && challengeInvitationIsUsedFor(cid, request.resource.data.invitation)
               && getAfter(challengePath(cid)).data.participantCount
                 == get(challengePath(cid)).data.participantCount + 1
+              && !blockedEitherWay(get(challengePath(cid)).data.creatorId, me())
             : !('invitation' in request.resource.data)
               && getAfter(challengePath(cid)).data.creatorId == me());
         // Start, the next lab's result (the last one finishing it), or withdraw; only while the
-        // challenge is live, and finishing or withdrawing counted on the challenge.
+        // challenge is live, except withdrawing, which stays possible once it was cancelled or
+        // its time ran out so no attempt is left 'playing'. Finishing or withdrawing is counted
+        // on the challenge.
         allow update: if isOwner(uid)
-          && challengeIsLive(get(challengePath(cid)).data)
+          && (challengeIsLive(get(challengePath(cid)).data)
+            || request.resource.data.state == 'withdrawn')
           && isAttemptStep(resource.data, request.resource.data,
               get(challengePath(cid)).data.sequence.labs.size())
           && (request.resource.data.state == resource.data.state
@@ -862,7 +876,7 @@ service cloud.firestore {
 
     // A direct invitation, only to someone the creator may invite: a co-member of the league it
     // names, or an opponent from the challenge this one is a rematch of who hasn't turned rematch
-    // invitations off. Never to someone who blocked the creator (area E's documents).
+    // invitations off. Never across a block, either way (area E's documents).
     function challengeIsNewDirect(id, invitation, challenge) {
       let recipient = invitation.recipientId;
       return recipient is string
@@ -870,18 +884,20 @@ service cloud.firestore {
         && id == invitation.challengeId + '~' + recipient
         && invitation.state == 'pending'
         && invitation.maxUses == 1
-        && !exists(docPath('users/' + recipient + '/blocks/' + me()))
+        && !blockedEitherWay(recipient, me())
         && ('leagueId' in invitation
           ? isDocumentId(invitation.leagueId)
             && exists(docPath('leagues/' + invitation.leagueId + '/members/' + me()))
             && exists(docPath('leagues/' + invitation.leagueId + '/members/' + recipient))
           : 'rematchOf' in challenge
             && exists(challengeAttemptPath(challenge.rematchOf, recipient))
-            && challengeTakesRematches(recipient));
+            && takesRematchInvites(recipient));
     }
 
-    // Rematch invitations are welcome unless the learner turned them off (area E's preferences).
-    function challengeTakesRematches(uid) {
+    // Invitations from previous opponents (a rematch, or a league invitation via a challenge) are
+    // welcome unless the learner turned them off: on when the preferences document or the field
+    // is missing, as SocialPreferences defaults it (area E). Challenges and leagues both use it.
+    function takesRematchInvites(uid) {
       let preferences = docPath('users/' + uid + '/settings/preferences');
       return !exists(preferences)
         || get(preferences).data.get('allowRematchInvites', true) != false;
@@ -1139,7 +1155,8 @@ service cloud.firestore {
     }
 
     // Joining with an invitation from the league's current owner, used in the same commit, while
-    // the league counts one more member (never more than its limit: leagueIsValid).
+    // the league counts one more member (never more than its limit: leagueIsValid), and never
+    // across a block between the joiner and the owner, either way.
     function leagueIsInvitedJoin(lid) {
       let member = request.resource.data;
       let invitation = get(leagueInvitationPath(member.invitation)).data;
@@ -1154,7 +1171,8 @@ service cloud.firestore {
           : used.uses == invitation.uses + 1)
         && league.status == 'active'
         && league.memberChangeId == me()
-        && league.memberCount == get(leaguePath(lid)).data.memberCount + 1;
+        && league.memberCount == get(leaguePath(lid)).data.memberCount + 1
+        && !blockedEitherWay(league.ownerId, me());
     }
 
     // A member collects a round's points: the points record is created in this commit and the
@@ -1237,7 +1255,9 @@ service cloud.firestore {
         && leagueIsOfficialLab(labs[1], scope)
         && leagueIsOfficialLab(labs[2], scope)
         && (labs.size() == leagueShortRound()
-          || (leagueIsOfficialLab(labs[3], scope) && leagueIsOfficialLab(labs[4], scope)));
+          ? [labs[0].id, labs[1].id, labs[2].id].toSet().size() == 3
+          : leagueIsOfficialLab(labs[3], scope) && leagueIsOfficialLab(labs[4], scope)
+            && [labs[0].id, labs[1].id, labs[2].id, labs[3].id, labs[4].id].toSet().size() == 5);
     }
 
     // A new round, opened by the owner with the league's activeRoundId and roundCount in the same
@@ -1354,12 +1374,11 @@ service cloud.firestore {
     // ---- Invitations ----------------------------------------------------------------------------
 
     // A direct invitation goes only to someone the owner played a challenge with (both have an
-    // attempt in viaChallengeId), who isn't a member, hasn't blocked the owner and takes
-    // invitations from previous opponents.
+    // attempt in viaChallengeId), who isn't a member, with no block between them either way, and
+    // who takes invitations from previous opponents.
     function leagueIsDirectInvitation(invitationId, invitation) {
       let recipient = invitation.recipientId;
       let via = invitation.viaChallengeId;
-      let preferences = docPath('users/' + recipient + '/settings/preferences');
       return invitationId == invitation.leagueId + '~' + recipient
         && recipient != me()
         && invitation.state == 'pending'
@@ -1367,8 +1386,8 @@ service cloud.firestore {
         && exists(docPath('challenges/' + via + '/attempts/' + me()))
         && exists(docPath('challenges/' + via + '/attempts/' + recipient))
         && !exists(leagueMemberPath(invitation.leagueId, recipient))
-        && !exists(docPath('users/' + recipient + '/blocks/' + me()))
-        && (!exists(preferences) || get(preferences).data.get('allowRematchInvites', true) == true);
+        && !blockedEitherWay(recipient, me())
+        && takesRematchInvites(recipient);
     }
 
     // A link's id is its token; it lets in up to maxUses people, fewer than the member limit.
@@ -1378,6 +1397,18 @@ service cloud.firestore {
         && !('recipientId' in invitation)
         && !('viaChallengeId' in invitation)
         && isIntBetween(invitation.maxUses, 1, league.memberLimit - 1);
+    }
+
+    // What an invitation shows of the league, copied from it now: its name and emblem, and (from
+    // this version on) its description and member count. Invitees can't read the league itself.
+    function leagueIsInvitationPreview(preview, league) {
+      return preview is map
+        && hasOnlyKeys(preview, ['name', 'emblemId', 'description', 'memberCount'])
+        && preview.name == league.name
+        && preview.emblemId == league.emblemId
+        && preview.get('description', league.get('description', ''))
+          == league.get('description', '')
+        && preview.get('memberCount', league.memberCount) == league.memberCount;
     }
 
     // Only the owner of an active league that has room invites, showing the league as it is now.
@@ -1391,7 +1422,7 @@ service cloud.firestore {
         && league.memberCount < league.memberLimit
         && invitation.uses == 0
         && isNow(invitation.createdAt)
-        && invitation.preview == {'name': league.name, 'emblemId': league.emblemId}
+        && leagueIsInvitationPreview(invitation.preview, league)
         && (leagueIsLinkInvitation(invitationId, invitation, league)
           || leagueIsDirectInvitation(invitationId, invitation));
     }
@@ -1882,7 +1913,7 @@ service cloud.firestore {
     function activityPeerCategories() {
       return ['challenge_invitation', 'challenge_accepted', 'challenge_declined',
         'challenge_completed', 'league_invitation', 'league_member_joined',
-        'league_round_started', 'league_round_completed'];
+        'league_round_started', 'league_round_completed', 'league_ownership'];
     }
 
     function activityModeratorCategories() {
@@ -1982,7 +2013,8 @@ service cloud.firestore {
         || (category == 'challenge_completed' && activityChallengeCompleted(uid, id))
         || (category == 'league_member_joined' && activityJoinedLeague(uid, id))
         || (category == 'league_round_started' && activityRoundStarted(uid, entry))
-        || (category == 'league_round_completed' && activityRoundCompleted(uid, entry));
+        || (category == 'league_round_completed' && activityRoundCompleted(uid, entry))
+        || (category == 'league_ownership' && activityLeftOwnership(uid, id));
     }
 
     // A direct invitation from me to the recipient, still waiting for an answer.
@@ -2017,6 +2049,15 @@ service cloud.firestore {
     function activityJoinedLeague(uid, leagueId) {
       return exists(docPath('leagues/' + leagueId + '/members/' + me()))
         && get(docPath('leagues/' + leagueId)).data.ownerId == uid;
+    }
+
+    // I left the league (the last membership change, and no membership of mine) and it is the
+    // recipient's now: the handover when its owner leaves.
+    function activityLeftOwnership(uid, leagueId) {
+      let league = get(docPath('leagues/' + leagueId)).data;
+      return league.ownerId == uid
+        && league.memberChangeId == me()
+        && !exists(docPath('leagues/' + leagueId + '/members/' + me()));
     }
 
     // I own the league and opened the round (detail) the recipient may play.

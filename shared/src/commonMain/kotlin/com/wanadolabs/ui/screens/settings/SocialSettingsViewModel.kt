@@ -3,7 +3,6 @@ package com.wanadolabs.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.activity.ActivityCategory
-import com.wanadolabs.data.community.ModerationRepository
 import com.wanadolabs.data.identity.LearnerSummary
 import com.wanadolabs.data.identity.ProfileRepository
 import com.wanadolabs.data.remote.firestore.PageCursor
@@ -18,13 +17,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** The account's social settings: preferences, blocked learners, and whether they moderate. */
+/** The account's social settings: preferences and blocked learners. */
 data class SocialSettingsState(
     val preferences: SocialPreferences? = null,
     val blocked: List<BlockedLearner> = emptyList(),
     val names: Map<String, LearnerSummary?> = emptyMap(),
     val next: PageCursor? = null,
-    val moderator: Boolean = false,
     val busy: Boolean = false,
     val problem: UiText? = null,
 )
@@ -36,7 +34,6 @@ data class SocialSettingsState(
 class SocialSettingsViewModel(
     private val safety: SafetyRepository,
     private val profiles: ProfileRepository,
-    private val moderation: ModerationRepository,
     private val auth: AuthRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SocialSettingsState())
@@ -48,7 +45,7 @@ class SocialSettingsViewModel(
             { problem -> _state.update { it.copy(problem = problem) } },
         )
 
-    /** Reads the preferences, the first page of blocked learners and the moderator role. */
+    /** Reads the preferences and the first page of blocked learners. */
     fun refresh() {
         if (!auth.signedIn) {
             _state.value = SocialSettingsState()
@@ -56,8 +53,7 @@ class SocialSettingsViewModel(
         }
         actions.run {
             val preferences = safety.preferences().getOrThrow()
-            val moderator = moderation.isModerator().getOrThrow()
-            _state.update { it.copy(preferences = preferences, moderator = moderator) }
+            _state.update { it.copy(preferences = preferences) }
             readBlocked(append = false)
         }
     }

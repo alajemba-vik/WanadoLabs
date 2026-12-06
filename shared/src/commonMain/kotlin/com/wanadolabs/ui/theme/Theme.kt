@@ -1,6 +1,9 @@
 package com.wanadolabs.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -26,6 +29,7 @@ import androidx.compose.ui.unit.sp
  *   saved lab: `brandLight`.
  * - `goodLight` says "done", including Lab Studio's note that a new lab is ready to preview.
  * - Error text: `bad`, except My labs' sync error, which is `brandDark` on Home and in Lab Studio.
+ * - A destructive button (one that can't be undone): `badDark`.
  * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for PC Hardware, `surfaceMuted` for a
  *   workshop this app version doesn't know.
  */
@@ -62,6 +66,8 @@ object Ink {
     val goodLight = Color(0xFFDAEEE4)
     val bad = Color(0xFFC65D68)
     val badLight = Color(0xFFF9CCD1)
+    // The face of a destructive button (Reset, Delete): the error red, deep enough for white text.
+    val badDark = Color(0xFF9A3A44)
 
     // Semantic tints, so the same idea always has the same strength.
     /** The hairline around a card. */
@@ -81,13 +87,15 @@ object Ink {
 
 /**
  * Typefaces. They start as system fonts and are replaced by InstallBundledFonts once the font files
- * are added.
+ * are added. They are snapshot state: on the web a bundled font arrives a moment after the first
+ * frame, and every text drawn before then has to redraw with it. As plain fields, the first visit
+ * showed shapes without words until something else happened to redraw the page.
  */
 object Fonts {
-    var display: FontFamily = FontFamily.Default
-    var body: FontFamily = FontFamily.Default
-    var readout: FontFamily = FontFamily.Monospace
-    var mono: FontFamily = FontFamily.Monospace
+    var display: FontFamily by mutableStateOf(FontFamily.Default)
+    var body: FontFamily by mutableStateOf(FontFamily.Default)
+    var readout: FontFamily by mutableStateOf(FontFamily.Monospace)
+    var mono: FontFamily by mutableStateOf(FontFamily.Monospace)
 }
 
 object Type {

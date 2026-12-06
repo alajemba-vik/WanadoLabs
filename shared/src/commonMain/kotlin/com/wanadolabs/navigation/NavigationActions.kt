@@ -26,6 +26,19 @@ fun NavController.goHome() {
 }
 
 /**
+ * Goes to workshop [fieldId]'s page by name: back to it when it is beneath, else opened over Home.
+ * "Back to workshop" must reach that workshop, not whatever page the lab was opened from.
+ */
+fun NavController.goToWorkshop(fieldId: String) {
+    val workshop = NavDestinations.Workshop(fieldId)
+    if (popBackStack(workshop, inclusive = false)) return
+    navigate(workshop) {
+        popUpTo(NavDestinations.Home)
+        launchSingleTop = true
+    }
+}
+
+/**
  * Opens [labId] in place of the lab on screen, so "Next lab" doesn't stack labs on the back stack.
  */
 fun NavController.replaceLab(labId: String) {
@@ -35,9 +48,9 @@ fun NavController.replaceLab(labId: String) {
 }
 
 /**
- * Opens the welcome flow with nothing beneath it, as on a first launch: after a reset there is no
- * way back to the pages that showed the old progress.
+ * Opens Home with nothing beneath it, as on a first launch: after a reset there is no way back to
+ * the pages that showed the old progress.
  */
 fun NavController.startAfresh() {
-    navigate(NavDestinations.Onboarding) { popUpTo(graph.id) { inclusive = true } }
+    navigate(NavDestinations.Home) { popUpTo(graph.id) { inclusive = true } }
 }

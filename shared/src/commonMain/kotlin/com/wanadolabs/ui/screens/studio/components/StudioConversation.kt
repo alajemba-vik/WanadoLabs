@@ -17,9 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.ui.components.Chip
+import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PaddedCard
-import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.resolve
@@ -38,9 +38,8 @@ import wanadolabs.shared.generated.resources.studio_ai_on
 import wanadolabs.shared.generated.resources.studio_ai_setup
 import wanadolabs.shared.generated.resources.studio_build_lead
 import wanadolabs.shared.generated.resources.studio_conversation
-import wanadolabs.shared.generated.resources.studio_example_body
 import wanadolabs.shared.generated.resources.studio_example_button
-import wanadolabs.shared.generated.resources.studio_example_title
+import wanadolabs.shared.generated.resources.studio_example_lead
 import wanadolabs.shared.generated.resources.studio_lab_ready
 import wanadolabs.shared.generated.resources.studio_new_lab
 import wanadolabs.shared.generated.resources.studio_preview
@@ -74,8 +73,10 @@ fun StudioConversation(
     }
     PaddedCard(modifier, padding = if (fit.short) Space.md else Space.card, spacing = Space.sm) {
         ConversationHeader(session, fit, locked, newLabHere, onNew)
+        // Before the first message the request box sits right under the ideas, not at the bottom.
+        val fresh = session.lab == null && session.messages.isEmpty()
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+            Modifier.weight(1f, fill = !fresh).fillMaxWidth().verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(Space.md),
         ) {
             Messages(session, workshops, fit, locked, onExample, onPreview)
@@ -144,7 +145,7 @@ private fun Messages(
 ) {
     val refining = session.lab != null
     val fresh = !refining && session.messages.isEmpty()
-    if (fresh && !locked) ExampleOffer(fit.short, onExample)
+    if (fresh && !locked) ExampleOffer(onExample)
     if (!refining) {
         Txt(stringResource(Res.string.studio_build_lead), Type.caption, Ink.ink2)
         FlowRow(
@@ -233,37 +234,23 @@ private fun WorkingLine(session: StudioSession) {
 private val WORKING_PUFF = 40.dp
 
 /**
- * The recorded example: what it is, and the button that plays it. On a [short] screen the button
- * comes first and the title goes, so the offer stays small.
+ * The recorded example, offered in one quiet line above the workshops ("New here? See an example"),
+ * so it never outweighs the real task: typing your own idea.
  */
 @Composable
-private fun ExampleOffer(short: Boolean, onPlay: () -> Unit) {
-    val button =
-        @Composable {
-            QuietButton(
-                stringResource(Res.string.studio_example_button),
-                onPlay,
-                Modifier.fillMaxWidth(),
-            )
-        }
-    val body =
-        @Composable {
-            Txt(stringResource(Res.string.studio_example_body), Type.caption, Ink.ink2)
-        }
-    Column(
-        Modifier.fillMaxWidth().studioPanel(Ink.canvasWarm),
-        verticalArrangement = Arrangement.spacedBy(Space.sm),
+private fun ExampleOffer(onPlay: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
-        if (short) {
-            button()
-            body()
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                Txt(stringResource(Res.string.studio_example_title), Type.bodyStrong, Ink.ink)
-                body()
-            }
-            button()
-        }
+        Txt(stringResource(Res.string.studio_example_lead), Type.caption, Ink.ink2)
+        LinkButton(
+            stringResource(Res.string.studio_example_button),
+            onPlay,
+            style = Type.captionStrong,
+            trailing = Glyph.ChevronRight,
+        )
     }
 }
 

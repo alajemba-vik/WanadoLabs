@@ -9,14 +9,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.labId
-import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -58,7 +56,7 @@ fun SavedLabTile(
             horizontalArrangement = Arrangement.spacedBy(Space.md),
         ) {
             // The person's own picture when they gave the lab one; otherwise the workshop's object.
-            val picture = remember(lab.picture) { pictureFrom(lab.picture) }
+            val picture = rememberLabPicture(lab.picture)
             ArtThumb(look, Modifier.size(ART_THUMB), picture)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 Txt(title, Type.bodyStrong, maxLines = 2)

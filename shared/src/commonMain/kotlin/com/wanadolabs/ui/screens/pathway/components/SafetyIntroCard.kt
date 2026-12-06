@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.data.model.ChapterInfo
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.Glyph
@@ -30,15 +31,14 @@ import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.safety_intro_chapter
 import wanadolabs.shared.generated.resources.safety_intro_complete
-import wanadolabs.shared.generated.resources.safety_intro_description
 import wanadolabs.shared.generated.resources.safety_intro_revisit
 import wanadolabs.shared.generated.resources.safety_intro_start
-import wanadolabs.shared.generated.resources.safety_intro_title
 
 /** An actual practice lab, kept outside scored workshop completion and competitions. */
 @Composable
 internal fun SafetyIntroCard(
     fieldId: String,
+    chapter: ChapterInfo,
     lab: LabInfo,
     state: PathwayUiState,
     onOpenLab: (String) -> Unit,
@@ -63,8 +63,8 @@ internal fun SafetyIntroCard(
                 verticalArrangement = Arrangement.spacedBy(Space.xs),
             ) {
                 Eyebrow(stringResource(Res.string.safety_intro_chapter))
-                Txt(stringResource(Res.string.safety_intro_title), Type.title)
-                Txt(stringResource(Res.string.safety_intro_description), Type.caption, Ink.ink2)
+                Txt(chapter.title, Type.title)
+                Txt(chapter.blurb, Type.caption, Ink.ink2)
                 if (state.safetyComplete)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

@@ -5,7 +5,11 @@ package com.wanadolabs.core.lab
  * the stars they leave. [LabRunner] records into it and reports from it.
  */
 internal class LabScore {
-    /** Every slip: a wrong answer or pick, a status that is a mistake, a part broken. */
+    /**
+     * Every mistake the runner sees: a wrong prediction, a wrong pick, a bench status the field
+     * calls a mistake (a short, a burning or reversed LED) and a part broken. Each costs like a
+     * hint ([stars]).
+     */
     var mistakes = 0
         private set
 
@@ -57,11 +61,23 @@ internal class LabScore {
     fun hintsAt(step: Int): Int = hintsByStep[step] ?: 0
 
     /**
-     * One star for finishing, one for breaking nothing, one for needing no hint or second guess:
-     * [LabRunner.MAX_STARS] in all. None before the lab is [completed].
+     * The stars a finished run earns: [LabRunner.MAX_STARS] with no hint and no mistake, 2 with one
+     * or two of them together, 1 with more. None before the lab is [completed].
      */
-    fun stars(completed: Boolean): Int =
-        if (!completed) 0
-        else
-            1 + (if (destroyed == 0) 1 else 0) + (if (hintsUsed == 0 && predictWrong == 0) 1 else 0)
+    fun stars(completed: Boolean): Int = if (!completed) 0 else starsFor(hintsUsed, mistakes)
+
+    companion object {
+        /** Hints and mistakes together that still leave 2 stars. */
+        const val TWO_STAR_SLIPS = 2
+
+        /** The stars for a finished run with [hints] taken and [mistakes] made. */
+        fun starsFor(hints: Int, mistakes: Int): Int {
+            val slips = hints + mistakes
+            return when {
+                slips == 0 -> LabRunner.MAX_STARS
+                slips <= TWO_STAR_SLIPS -> 2
+                else -> 1
+            }
+        }
+    }
 }

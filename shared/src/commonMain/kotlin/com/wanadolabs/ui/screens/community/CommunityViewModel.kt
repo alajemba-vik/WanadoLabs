@@ -57,6 +57,8 @@ data class CommunityUiState(
     val detailProblem: UiText? = null,
     val notice: UiText? = null,
     val likeMoment: Int = 0,
+    /** The learner just blocked from a lab's page (uid and name), until they undo it or move on. */
+    val blocked: Pair<String, String>? = null,
 )
 
 /** Community: discovering labs, opening one, liking, saving, reporting and challenging with it. */
@@ -148,12 +150,39 @@ class CommunityViewModel(
         }
     }
 
+    /**
+     * After blocking the author ([uid], [name]) of the lab open: their labs leave the list and the
+     * page says so, with a way to undo.
+     */
+    fun authorBlocked(uid: String, name: String) {
+        detailJob?.cancel()
+        _state.update {
+            it.copy(selectedId = null, detail = null, detailProblem = null, blocked = uid to name)
+        }
+        refresh()
+    }
+
+    /** Undoes the block [authorBlocked] reported, and shows their labs again. */
+    fun undoBlock() {
+        val (uid, _) = _state.value.blocked ?: return
+        viewModelScope.launch {
+            safety
+                .unblock(uid)
+                .onSuccess {
+                    _state.update { it.copy(blocked = null) }
+                    refresh()
+                }
+                .onFailure { error -> _state.update { it.copy(notice = error.words()) } }
+        }
+    }
+
     /** Loads the full description only when a learner chooses or opens a lab. */
     fun select(id: String, force: Boolean = false) {
         if (!force && _state.value.selectedId == id && _state.value.detail != null) return
         detailJob?.cancel()
         _state.update {
             it.copy(
+                blocked = null,
                 selectedId = id,
                 detail = null,
                 detailLoading = true,

@@ -145,6 +145,8 @@ class LeagueInvitationRepositoryTest {
         val preview = buildJsonObject {
             put("name", "Spark Club")
             put("emblemId", "league-bolt")
+            put("description", "Friday circuits")
+            put("memberCount", 2)
         }
         assertEquals(preview, link.field("preview"))
         assertEquals(RateLimits.path(ME, "leagueInvite"), counted.path)

@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.community.ModerationReason
 import com.wanadolabs.data.community.Publication
-import com.wanadolabs.ui.components.DestructiveButton
 import com.wanadolabs.ui.components.DialogActions
 import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.LearnerName
@@ -123,7 +122,8 @@ private fun ReviewCard(
     model: ModerationViewModel,
     onPlay: (String) -> Unit,
 ) {
-    var reason by remember(lab.id) { mutableStateOf(ModerationReason.INAPPROPRIATE) }
+    // No reason is picked for the moderator: turning a lab down starts with choosing why.
+    var reason by remember(lab.id) { mutableStateOf<ModerationReason?>(null) }
     var restricting by remember(lab.id) { mutableStateOf(false) }
     PaddedCard {
         Txt(lab.listing.title, Type.title)
@@ -152,18 +152,27 @@ private fun ReviewCard(
         )
         HairlineDivider(start = 0.dp)
         Txt(stringResource(Res.string.moderation_reason), Type.bodyStrong)
-        ReasonChooser(ModerationReason.entries, reason, { it.label() }) { reason = it }
+        ReasonChooser<ModerationReason?>(
+            ModerationReason.entries,
+            reason,
+            { requireNotNull(it).label() },
+        ) {
+            reason = it
+        }
+        val chosen = reason
+        // Approving is the main action; rejecting and the rarer restricting are quiet, and both
+        // wait for a reason. Restricting still asks before it takes the lab down.
         QuietButton(
             stringResource(Res.string.moderation_reject),
-            { model.reject(reason) },
+            { chosen?.let(model::reject) },
             Modifier.fillMaxWidth(),
-            enabled = !state.busy,
+            enabled = !state.busy && chosen != null,
         )
-        DestructiveButton(
+        QuietButton(
             stringResource(Res.string.moderation_restrict),
             { restricting = true },
             Modifier.fillMaxWidth(),
-            enabled = !state.busy,
+            enabled = !state.busy && chosen != null,
         )
     }
     if (restricting)
@@ -176,7 +185,7 @@ private fun ReviewCard(
                 stringResource(Res.string.moderation_restrict),
                 {
                     restricting = false
-                    model.restrict(reason)
+                    reason?.let(model::restrict)
                 },
                 stringResource(Res.string.social_cancel),
                 { restricting = false },

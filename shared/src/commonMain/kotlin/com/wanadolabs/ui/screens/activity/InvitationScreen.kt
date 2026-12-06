@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.activity.ActivityResource
 import com.wanadolabs.data.link.ShareLink
 import com.wanadolabs.ui.components.Illustration
+import com.wanadolabs.ui.components.LearnerName
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.SocialProblem
@@ -22,14 +23,20 @@ import com.wanadolabs.ui.components.challengeWords
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.components.words
 import com.wanadolabs.ui.screens.ParticipationStep
+import com.wanadolabs.ui.screens.leagues.LeagueEmblemMark
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.social_invitation
+import wanadolabs.shared.generated.resources.social_invited_by
 import wanadolabs.shared.generated.resources.social_join
 import wanadolabs.shared.generated.resources.social_league_invitation_note
+import wanadolabs.shared.generated.resources.social_members
+import wanadolabs.shared.generated.resources.social_players_joined
+import wanadolabs.shared.generated.resources.social_you_blocked_inviter
 
 /**
  * An invitation link's page: what the challenge or league is, and one button for the reader's next
@@ -65,13 +72,47 @@ fun InvitationScreen(
                     WorkshopArt(Illustration.Challenge, Modifier.size(INVITATION_ART))
                     Txt(words.title.resolve(), Type.displayLg)
                     Txt(words.description.resolve(), Type.body, Ink.ink2)
+                    Txt(words.kindNote.resolve(), Type.captionStrong, Ink.brandDark)
                 }
                 is InvitationPreview.League -> {
-                    WorkshopArt(Illustration.League, Modifier.size(INVITATION_ART))
+                    LeagueEmblemMark(preview.invite.emblem, INVITATION_ART)
                     Txt(preview.invite.leagueName, Type.displayLg)
+                    preview.invite.memberCount?.let { count ->
+                        Txt(
+                            pluralStringResource(Res.plurals.social_members, count, count),
+                            Type.caption,
+                            Ink.ink2,
+                        )
+                    }
+                    if (preview.invite.description.isNotBlank())
+                        Txt(preview.invite.description, Type.body)
                     Txt(stringResource(Res.string.social_league_invitation_note), Type.body)
                 }
             }
+            state.inviter?.let { inviter ->
+                LearnerName(inviter)
+                Txt(
+                    stringResource(Res.string.social_invited_by, inviter.displayName),
+                    Type.caption,
+                    Ink.ink2,
+                )
+            }
+            state.players?.let { (joined, places) ->
+                Txt(
+                    stringResource(Res.string.social_players_joined, joined, places),
+                    Type.caption,
+                    Ink.ink2,
+                )
+            }
+            if (state.blockedInviter)
+                Txt(
+                    stringResource(
+                        Res.string.social_you_blocked_inviter,
+                        state.inviter?.displayName.orEmpty(),
+                    ),
+                    Type.body,
+                    Ink.bad,
+                )
             PushButton(
                 stringResource(state.step.action ?: Res.string.social_join),
                 {
@@ -79,7 +120,7 @@ fun InvitationScreen(
                     else onAccount()
                 },
                 Modifier.fillMaxWidth(),
-                enabled = !state.loading,
+                enabled = !state.loading && !state.blockedInviter,
             )
         }
     }

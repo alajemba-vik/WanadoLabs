@@ -10,7 +10,8 @@ import json
 import shutil
 from pathlib import Path
 
-from labkit import PACKS_DIR, REPO_DIR
+from labkit import PACKS_DIR, REPO_DIR, read_json
+from layout_check import check as check_layout
 
 BUNDLED_DIR = REPO_DIR / "shared" / "src" / "commonMain" / "composeResources" / "files" / "packs"
 MANIFEST = "manifest.json"
@@ -80,8 +81,21 @@ def bundle(packs: list[dict]) -> None:
         shutil.copytree(PACKS_DIR / pack["id"] / version, BUNDLED_DIR / pack["id"] / version)
 
 
+def check_layouts(packs: list[dict]) -> None:
+    """Refuses to build when a lab plugs a part into a hole hidden under another part's body."""
+    problems = []
+    for pack in packs:
+        version_dir = PACKS_DIR / pack["id"] / str(pack["version"])
+        for lab_file in sorted(version_dir.glob("labs/*.json")):
+            lab = read_json(lab_file)
+            problems += [f"{lab['id']}: {problem}" for problem in check_layout(lab)]
+    if problems:
+        raise SystemExit("Parts under another part's body:\n" + "\n".join(problems))
+
+
 def main() -> None:
     packs = describe_packs()
+    check_layouts(packs)
     manifest = {"schema": MANIFEST_SCHEMA, "packs": packs}
     (PACKS_DIR / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     bundle(packs)

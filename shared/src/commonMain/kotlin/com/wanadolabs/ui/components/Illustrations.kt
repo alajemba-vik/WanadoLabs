@@ -34,7 +34,6 @@ enum class Illustration(val file: String) {
     ElectronicsWorkshop("electronics-workshop.webp"),
     LibraryCreated("library-created.png"),
     LibrarySaved("library-saved.png"),
-    LibraryPublished("library-published.png"),
     Challenge("challenge-trophy.png"),
     League("league-banner.png"),
     Community("community-globe.png");

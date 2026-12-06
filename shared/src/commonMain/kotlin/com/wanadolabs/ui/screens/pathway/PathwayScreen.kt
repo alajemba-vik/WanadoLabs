@@ -81,8 +81,10 @@ fun PathwayScreen(
             else null,
         asideFirstWhenStacked = true,
     ) {
-        workshop?.safety?.labs?.singleOrNull()?.let { lab ->
-            SafetyIntroCard(fieldId, lab, state, onOpenLab)
+        workshop?.safety?.let { chapter ->
+            chapter.labs.singleOrNull()?.let { lab ->
+                SafetyIntroCard(fieldId, chapter, lab, state, onOpenLab)
+            }
         }
         when {
             workshop == null || state.labs.isEmpty() ->

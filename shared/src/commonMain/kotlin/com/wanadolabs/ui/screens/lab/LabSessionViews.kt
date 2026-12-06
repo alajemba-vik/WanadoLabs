@@ -62,3 +62,7 @@ val LabSession.puffPuffOn: Boolean
 
 val LabSession.hapticsOn: Boolean
     get() = progress.hapticsOn
+
+/** True when there is a move on the bench that Undo can take back. */
+val LabSession.canUndo: Boolean
+    get() = history.canUndo

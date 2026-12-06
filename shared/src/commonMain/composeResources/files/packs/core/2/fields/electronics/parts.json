@@ -48,9 +48,9 @@
   "cutaway": "cutaways/button.png"
  },
  "pot": {
-  "name": "Potentiometer",
-  "short": "A resistor you can change by turning its dial.",
-  "long": "Inside a potentiometer is a curved track of resistive material with a pin at each end, and a sliding contact, the wiper, joined to the middle pin. Turning the dial moves the wiper along the track. The resistance between the middle pin and one end rises as the wiper moves away from that end, and the resistance to the other end falls by the same amount. Use the middle pin and one end, and you have a resistor you can adjust from almost nothing up to its full value, 5 kΩ for this one. Volume knobs and light dimmers work this way.",
+  "name": "Trimmer potentiometer",
+  "short": "A resistor you can change by turning its rotor.",
+  "long": "Inside a potentiometer is a curved track of resistive material with a pin at each end, and a sliding contact, the wiper, joined to the middle pin. Turning the rotor moves the wiper along the track. The resistance between the middle pin and one end rises as the wiper moves away from that end, and the resistance to the other end falls by the same amount. Use the middle pin and one end, and you have a resistor you can adjust from almost nothing up to its full value, 5 kΩ for this one. This kind is a trimmer: a small square one for circuit boards, set with a fingertip or a small screwdriver in its slot. You will also meet rotary potentiometers, with a round shaft that takes a knob, used for volume controls, and slide potentiometers, with a straight track and a sliding knob, as on a mixing desk. All three work the same way inside.",
   "cutaway": "cutaways/potentiometer.png"
  },
  "meter": {

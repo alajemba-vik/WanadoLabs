@@ -126,6 +126,8 @@ class LabSpec(
     val recover: List<Recover>,
     val variants: List<Variant>,
     val hints: List<String>,
+    /** For each of [hints], when its advice is already followed on the bench; null for never. */
+    val hintsDone: List<Condition?>,
     val whatIf: String,
     val card: JsonElement?,
     val hideValues: Boolean,
@@ -197,6 +199,10 @@ fun parseLab(text: String): LabSpec {
                 )
             },
         hints = json[LabFileKey.HINTS].strings(),
+        hintsDone =
+            json[LabFileKey.HINTS_DONE].items.map {
+                if (it is JsonNull) null else conditions.parse(it)
+            },
         whatIf = json[LabFileKey.WHAT_IF].str(""),
         card = json[LabFileKey.CARD],
         hideValues = json[LabFileKey.HIDE_VALUES].bool(false),

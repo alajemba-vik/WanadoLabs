@@ -22,13 +22,18 @@
     <string name="coach_pick_right_named">Yes. That is the %1$s.</string>
     <string name="coach_pick_wrong">That is the %1$s. Try again.</string>
     <string name="coach_stay_in_column">Stay in column %1$s for now.</string>
-    <string name="coach_goal_not_met">Almost there: the bench isn’t showing “%1$s” yet. Check where your last part went against the step, then adjust it.</string>
+    <string name="coach_goal">Last of all, make the bench show “%1$s”.</string>
+    <string name="coach_goal_not_met">The bench still isn’t showing “%1$s”. Compare each part with the steps, hole by hole, then adjust the one that is off.</string>
+    <string name="coach_wrong_spot">The %1$s went in at %2$s, but this step wants it at %3$s. Move it there.</string>
+    <string name="coach_other_half">That’s the other half of the board: the %1$s is in %2$s, but the gap in the middle splits the board, so nothing joins across it. Put it in %3$s.</string>
+    <string name="coach_wrong_removal">That was the %1$s, which this step needs in place. Put it back where it was, then take out the %2$s.</string>
+    <string name="coach_same_fault">The new %1$s went into the same circuit that broke the last one, so it broke too. Fix the cause first (check the resistor), then fit another.</string>
 
     <!-- The guide card -->
     <string name="guide_step">Step %1$d</string>
     <string name="guide_review_step">Review step %1$d</string>
     <string name="guide_lab_complete">Lab complete</string>
-    <string name="guide_almost_there">Almost there</string>
+    <string name="guide_goal">Goal: %1$s</string>
     <string name="guide_done_text">Nicely done. The bench is still live, so keep experimenting.</string>
     <string name="guide_close">Close the guide</string>
     <string name="guide_open">Open the guide</string>
@@ -41,6 +46,8 @@
     <string name="guide_previous">Previous</string>
     <string name="guide_next">Next</string>
     <string name="guide_hint">Hint</string>
+    <!-- The Hint button until the learner first takes one. -->
+    <string name="guide_hint_costs">Hint (costs a star)</string>
     <string name="guide_another_hint">Another hint</string>
     <string name="guide_continue">Continue</string>
     <string name="guide_hint_count">Hint %1$d of %2$d</string>
@@ -48,8 +55,6 @@
     <string name="guide_right">Right. %1$s</string>
     <string name="guide_not_quite">Not quite. %1$s</string>
     <string name="guide_about_part">About %1$s</string>
-    <string name="guide_answer_yours">Yours</string>
-    <string name="guide_answer_correct">Answer</string>
     <string name="guide_state_yours_correct">your answer, correct</string>
     <string name="guide_state_correct">correct answer</string>
     <string name="guide_state_yours_wrong">your answer, not correct</string>
@@ -120,10 +125,25 @@
     <string name="spotlight_cutaway">Inside a %1$s</string>
 
     <!-- The end of a lab -->
-    <string name="result_brilliant">Brilliant build!</string>
+    <string name="result_brilliant">Brilliant work!</string>
     <string name="result_xp">+%1$d XP</string>
-    <string name="result_second_star">Finish without breaking a part for the second star.</string>
-    <string name="result_third_star">Use no hints and guess right first time for the third star.</string>
+    <!-- Why the stars are what they are: "2 stars: you used a hint." -->
+    <plurals name="result_stars">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
+    <plurals name="result_hints">
+        <item quantity="one">a hint</item>
+        <item quantity="other">%1$d hints</item>
+    </plurals>
+    <plurals name="result_mistakes">
+        <item quantity="one">a mistake</item>
+        <item quantity="other">%1$d mistakes</item>
+    </plurals>
+    <string name="result_why_hints">%1$s: you used %2$s.</string>
+    <string name="result_why_mistakes">%1$s: you made %2$s.</string>
+    <string name="result_why_both">%1$s: you used %2$s and made %3$s.</string>
+    <string name="result_star_rule">3 stars with no hints or mistakes, 2 with one or two, 1 with more.</string>
     <string name="result_takeaway">The takeaway</string>
     <string name="result_next_lab">Next lab</string>
     <string name="result_back_to_workshop">Back to workshop</string>
@@ -147,7 +167,7 @@
     <string name="preparing_try_again">Try again</string>
     <string name="labload_failed">The lab could not be opened.</string>
     <string name="labload_not_on_device">This lab isn’t on this device. Open My labs to sync it.</string>
-    <string name="labload_not_in_catalog">This lab is not in the catalog.</string>
+    <string name="labload_not_in_catalog">This lab isn’t in the catalogue. It may have moved or been renamed.</string>
     <string name="labload_missing_field">This app version does not include the ‘%1$s’ field.</string>
     <string name="labload_no_renderer">No renderer for ‘%1$s’.</string>
     <string name="labload_problem">This lab file has a problem: %1$s</string>

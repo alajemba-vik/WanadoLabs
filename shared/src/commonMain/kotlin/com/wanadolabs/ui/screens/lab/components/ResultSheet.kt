@@ -61,6 +61,7 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.guide_lab_complete
@@ -69,12 +70,17 @@ import wanadolabs.shared.generated.resources.result_back_home
 import wanadolabs.shared.generated.resources.result_back_to_studio
 import wanadolabs.shared.generated.resources.result_back_to_workshop
 import wanadolabs.shared.generated.resources.result_brilliant
+import wanadolabs.shared.generated.resources.result_hints
 import wanadolabs.shared.generated.resources.result_inspect
+import wanadolabs.shared.generated.resources.result_mistakes
 import wanadolabs.shared.generated.resources.result_next_lab
 import wanadolabs.shared.generated.resources.result_replay
-import wanadolabs.shared.generated.resources.result_second_star
+import wanadolabs.shared.generated.resources.result_star_rule
+import wanadolabs.shared.generated.resources.result_stars
 import wanadolabs.shared.generated.resources.result_takeaway
-import wanadolabs.shared.generated.resources.result_third_star
+import wanadolabs.shared.generated.resources.result_why_both
+import wanadolabs.shared.generated.resources.result_why_hints
+import wanadolabs.shared.generated.resources.result_why_mistakes
 import wanadolabs.shared.generated.resources.result_xp
 import wanadolabs.shared.generated.resources.safety_intro_complete
 import wanadolabs.shared.generated.resources.safety_intro_continue
@@ -210,17 +216,29 @@ private fun ResultScore(session: LabSession, ui: LabUi) {
         if (session.earnsXp)
             Txt(stringResource(Res.string.result_xp, xp), Type.number, Ink.glowDark)
     }
-    // Only say how stars are earned when one was missed, and say which one.
-    if (!allStars)
+    // Only say how stars are earned when one was missed: what cost it, then the rule.
+    if (!allStars) {
+        Txt(starsWhy(ui), Type.body, Ink.ink2, align = TextAlign.Center)
         Txt(
-            stringResource(
-                if (ui.destroyed > 0) Res.string.result_second_star
-                else Res.string.result_third_star
-            ),
+            stringResource(Res.string.result_star_rule),
             Type.caption,
             Ink.muted,
             align = TextAlign.Center,
         )
+    }
+}
+
+/** "2 stars: you used a hint." Names what cost the missing stars. */
+@Composable
+private fun starsWhy(ui: LabUi): String {
+    val stars = pluralStringResource(Res.plurals.result_stars, ui.stars, ui.stars)
+    val hints = pluralStringResource(Res.plurals.result_hints, ui.hintsUsed, ui.hintsUsed)
+    val mistakes = pluralStringResource(Res.plurals.result_mistakes, ui.mistakes, ui.mistakes)
+    return when {
+        ui.mistakes == 0 -> stringResource(Res.string.result_why_hints, stars, hints)
+        ui.hintsUsed == 0 -> stringResource(Res.string.result_why_mistakes, stars, mistakes)
+        else -> stringResource(Res.string.result_why_both, stars, hints, mistakes)
+    }
 }
 
 /**
@@ -280,7 +298,7 @@ private val LabFinish.label: StringResource
             LabFinish.BackToStudio -> Res.string.result_back_to_studio
             is LabFinish.BackToSocial -> action
             LabFinish.NextInSequence -> Res.string.result_next_lab
-            LabFinish.ContinueRequested -> Res.string.safety_intro_continue
+            LabFinish.BackToLab -> Res.string.safety_intro_continue
         }
 
 /** The earned badge on a quiet glow, with Puff-Puff cheering beside it. */

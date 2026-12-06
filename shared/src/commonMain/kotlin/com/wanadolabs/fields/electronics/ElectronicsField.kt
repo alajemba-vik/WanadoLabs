@@ -36,7 +36,10 @@ object ElectronicsField : Field {
     override val simulator: Simulator = CircuitSolver
     override val safety: BenchSafety = ElectronicsSafety
 
-    /** A short is the worst news, then a burning or reversed LED; a dim LED is the mildest. */
+    /**
+     * A short is the worst news, then a burning or reversed LED or a bypassed resistor; a dim LED
+     * is the mildest.
+     */
     override val statusScale =
         StatusScale(
             bySeverity =
@@ -44,6 +47,7 @@ object ElectronicsField : Field {
                         CircuitStatus.SHORT,
                         LedStatus.BURNING,
                         LedStatus.REVERSED,
+                        ResistorStatus.BYPASSED,
                         LedStatus.OVER,
                         LedStatus.GOOD,
                         LedStatus.DIM,
@@ -51,7 +55,12 @@ object ElectronicsField : Field {
                     )
                     .map { it.name },
             mistakes =
-                setOf(CircuitStatus.SHORT.name, LedStatus.BURNING.name, LedStatus.REVERSED.name),
+                setOf(
+                    CircuitStatus.SHORT.name,
+                    LedStatus.BURNING.name,
+                    LedStatus.REVERSED.name,
+                    ResistorStatus.BYPASSED.name,
+                ),
             good = setOf(LedStatus.GOOD.name),
         )
 
@@ -107,6 +116,14 @@ object ElectronicsField : Field {
     override fun socketPos(workspace: String, socket: String): PointMm? = Breadboard.pos(socket)
 
     override fun socketGroup(socket: String): String = Breadboard.group(socket)
+
+    /** The same column above and below the centre gap: strips "U12" and "L12". */
+    override fun acrossGap(socket: String, other: String): Boolean {
+        val halves = setOf(Breadboard.group(socket), Breadboard.group(other))
+        return halves.size == 2 &&
+            halves.map { it.drop(1) }.toSet().size == 1 &&
+            halves.map { it.first() }.toSet() == setOf(UPPER_STRIP, LOWER_STRIP)
+    }
 
     /** Only the snap connector's cap goes on the battery; everything else goes in the board. */
     override fun pinAllowed(
@@ -330,4 +347,8 @@ object ElectronicsField : Field {
 
     /** Holes between a push button's left and right legs. */
     internal const val BUTTON_SPAN = 2
+
+    /** How [Breadboard.group] names a column's strip above and below the centre gap. */
+    private const val UPPER_STRIP = 'U'
+    private const val LOWER_STRIP = 'L'
 }

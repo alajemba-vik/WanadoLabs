@@ -33,6 +33,7 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.screens.account.components.ProfileLinks
 import com.wanadolabs.ui.screens.account.components.PuffAvatar
 import com.wanadolabs.ui.screens.account.components.ScientificIdentity
 import com.wanadolabs.ui.screens.account.components.SignInForm
@@ -61,8 +62,8 @@ import wanadolabs.shared.generated.resources.settings_title
 /**
  * The profile page, reached from the avatar on Home. Signed out, it offers an account (optional: it
  * only exists so labs made in Lab Studio follow a person to every device) and shows the progress
- * kept on this device. Signed in, it shows who you are, your progress and your labs. Settings live
- * behind the gear at the top right.
+ * kept on this device. Signed in, it shows who you are, your progress and your labs, and leads to
+ * Activity and, for a moderator, Moderation. Settings live behind the gear at the top right.
  */
 @Composable
 fun AccountScreen(
@@ -72,11 +73,16 @@ fun AccountScreen(
     onOpenLab: (String) -> Unit,
     onLibrary: () -> Unit,
     onRanks: () -> Unit,
+    onActivity: () -> Unit,
+    onModeration: () -> Unit,
     viewModel: AccountViewModel = koinViewModel(),
     identityModel: IdentityViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+        viewModel.checkAccount()
+    }
     val account = state.account
     val identity by identityModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(account?.uid) { identityModel.refresh() }
@@ -98,8 +104,7 @@ fun AccountScreen(
         isBackEnabled = !overview,
         onBackCompleted = closeForm,
     )
-    // Desktop and a phone held sideways: progress sits in the rail. On the desktop Settings is in
-    // the sidebar.
+    // Desktop and a phone held sideways: progress sits in the rail.
     val rail = wide || LocalSideways.current
     // The overview and a form are two pages in one place: each starts at its own top. Sharing one
     // scroll position left a form opened from far down the overview (a phone held sideways) with
@@ -114,7 +119,7 @@ fun AccountScreen(
                     ),
                     if (overview) onBack else closeForm,
                 ) {
-                    if (!wide && overview)
+                    if (overview)
                         CircleButton(
                             stringResource(Res.string.settings_title),
                             Glyph.Settings,
@@ -138,7 +143,15 @@ fun AccountScreen(
         ) {
             if (overview) {
                 if (account == null) WhoYouAre(null)
-                else ScientificIdentity(account, identity, identityModel, onRanks)
+                else
+                    ScientificIdentity(
+                        account,
+                        identity,
+                        identityModel,
+                        onRanks,
+                        setupDue = state.profileSetupDue,
+                        onSetupShown = viewModel::profileSetupShown,
+                    )
                 if (!rail)
                     ProgressStats(
                         journey,
@@ -153,7 +166,8 @@ fun AccountScreen(
                 account != null ->
                     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                         LibraryEntry(onLibrary)
-                        identity.contributions?.let { CreatorSummaryCard(it) }
+                        identity.contributions?.let { CreatorSummaryCard(it, onLibrary) }
+                        ProfileLinks(onActivity, onModeration)
                     }
                 AppConfig.accountsEnabled -> AccountForms(form, state, viewModel) { form = it }
             }

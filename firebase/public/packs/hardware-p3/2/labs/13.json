@@ -164,9 +164,39 @@
  },
  "goalSay": "Rearrange the parts until the benchmark reads 140 FPS or more.",
  "hints": [
-  "Drag the graphics card up from the PCIe x4 slot into the top slot, labelled PCIe x16.",
-  "Then move the 16-pin GPU power cable's end to the power socket on the graphics card's top edge, at the right, and the display cable's end to the graphics card's port, on its metal bracket at the left end.",
-  "Both RAM sticks are in channel A, slots A1 and A2. Drag the one in A1 to slot B2."
+  "Drag the graphics card up from the PCIe x4 slot into the top slot, labelled PCIe x16. Its cables stay where they were, so move them next.",
+  "Move the 16-pin GPU power cable's end to the power socket on the graphics card's top edge, at the right, and the display cable's end to the graphics card's port, on its metal bracket at the left end.",
+  "Both RAM sticks are in channel A, slots A1 and A2. Drag the one in A1 to slot B2.",
+  "Then tap the POWER button on the left of the case and watch the benchmark."
+ ],
+ "hintsDone": [
+  {
+   "placed": "gpu",
+   "at": [
+    "PCIE1"
+   ]
+  },
+  {
+   "all": [
+    {
+     "joined": [
+      "PSU_PCIE",
+      "GPU1_PWR"
+     ]
+    },
+    {
+     "joined": [
+      "MON_HDMI",
+      "GPU1_HDMI"
+     ]
+    }
+   ]
+  },
+  {
+   "fact": "ram.status",
+   "is": "GOOD"
+  },
+  null
  ],
  "solution": [
   {

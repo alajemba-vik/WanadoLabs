@@ -170,7 +170,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "This PC will not start properly. Find the lit debug light beside the 24-pin plug, or read the screen, and fix what it points to."
+   "say": "This PC will not start properly. Check the debug lights beside the 24-pin plug and read the screen: whichever shows the problem points to the fix."
   }
  ],
  "goal": {

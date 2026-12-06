@@ -96,7 +96,11 @@ internal fun Instrument.title(): InstrumentTitle {
         return InstrumentTitle(UiText.Resource(name), estimated = false)
     }
     return InstrumentTitle(
-        UiText.Plain(label.removePrefix("$SIMULATED ").removePrefix("$ESTIMATED ")),
+        UiText.Plain(
+            label.removePrefix("$SIMULATED ").removePrefix("$ESTIMATED ").replaceFirstChar {
+                it.uppercaseChar()
+            }
+        ),
         estimated = label.substringBefore(' ') == ESTIMATED,
     )
 }

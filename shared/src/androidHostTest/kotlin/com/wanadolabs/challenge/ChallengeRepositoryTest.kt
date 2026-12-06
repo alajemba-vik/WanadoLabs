@@ -27,6 +27,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -51,6 +52,18 @@ class ChallengeRepositoryTest {
     }
 
     private val mine = "$CHALLENGE_PATH/attempts/u1"
+
+    @Test
+    fun aFriendlyChallengeDrawsOfficialLabsToo() = runBlocking {
+        val challenge =
+            repository()
+                .create(ChallengeScope.HARDWARE, 1, 3, 2, ChallengeKind.FRIENDLY)
+                .getOrThrow()
+
+        assertEquals(ChallengeKind.FRIENDLY, challenge.kind)
+        assertEquals(null, challenge.rematchOf)
+        assertTrue(challenge.sequence.labs.all { it.id.startsWith("hardware/") })
+    }
 
     @Test
     fun creatingWritesTheChallengeTheCreatorsAttemptAndTheDailyCountInOneCommit() = runBlocking {
@@ -204,27 +217,28 @@ class ChallengeRepositoryTest {
     }
 
     @Test
-    fun standingsShareTiedPlacesAcrossPages() = runBlocking {
-        server.put(CHALLENGE_PATH, challenge(participants = 3))
-        server.put(
-            "$CHALLENGE_PATH/attempts/a",
-            attempt("a", AttemptState.FINISHED, listOf(3, 3, 2)),
-        )
-        server.put(
-            "$CHALLENGE_PATH/attempts/b",
-            attempt("b", AttemptState.FINISHED, listOf(3, 3, 2)),
-        )
+    fun standingsBreakATieOnStarsByTheFasterTotalTime() = runBlocking {
+        server.put(CHALLENGE_PATH, challenge(participants = 4))
+        val stars = listOf(3, 3, 2)
+        fun finished(uid: String, minutes: Int) =
+            attempt(uid, AttemptState.FINISHED, stars)
+                .copy(finishedAt = FakeFirestore.NOW + minutes.minutes)
+        server.put("$CHALLENGE_PATH/attempts/slow", finished("slow", 6))
+        server.put("$CHALLENGE_PATH/attempts/fast", finished("fast", 4))
+        server.put("$CHALLENGE_PATH/attempts/twin", finished("twin", 4))
         server.put("$CHALLENGE_PATH/attempts/c", attempt("c", stars = listOf(3)))
-        server.queryResult = (1..20).map { "$CHALLENGE_PATH/attempts/a" }
-        val repository = repository()
+        // Firestore orders by labs and stars only; the app puts the faster first.
+        server.queryResult =
+            listOf("slow", "fast", "c", "twin").map { "$CHALLENGE_PATH/attempts/$it" }
 
-        val first = repository.standings(CHALLENGE).getOrThrow()
-        assertTrue(first.standings.all { it.place == 1 })
+        val page = repository().standings(CHALLENGE).getOrThrow()
 
-        server.queryResult = listOf("$CHALLENGE_PATH/attempts/b", "$CHALLENGE_PATH/attempts/c")
-        val second = repository.standings(CHALLENGE, first.next).getOrThrow()
-        assertEquals(listOf(1, 22), second.standings.map { it.place })
-        assertNull(second.next)
+        assertEquals(
+            listOf("fast" to 1, "twin" to 1, "slow" to 3, "c" to 4),
+            page.standings.map { it.attempt.uid to it.place },
+        )
+        assertEquals(4.minutes, page.standings.first().attempt.time)
+        assertNull(page.next)
     }
 
     @Test

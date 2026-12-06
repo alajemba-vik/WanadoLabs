@@ -40,6 +40,7 @@ import wanadolabs.shared.generated.resources.safety_install_psu
 import wanadolabs.shared.generated.resources.safety_mains_connected
 import wanadolabs.shared.generated.resources.safety_mains_disconnected
 import wanadolabs.shared.generated.resources.safety_meter_power_off
+import wanadolabs.shared.generated.resources.safety_offer
 import wanadolabs.shared.generated.resources.safety_pc_running
 import wanadolabs.shared.generated.resources.safety_reconnect
 import wanadolabs.shared.generated.resources.safety_shut_down
@@ -48,12 +49,16 @@ import wanadolabs.shared.generated.resources.safety_unplug
 import wanadolabs.shared.generated.resources.safety_unsupported
 import wanadolabs.shared.generated.resources.safety_wire_first
 
-/** Safety feedback remains visible even when Puff-Puff, the guide or motion is disabled. */
+/**
+ * Safety feedback remains visible even when Puff-Puff, the guide or motion is disabled. While the
+ * learner hasn't done the workshop's safety lab, a refusal offers it ([onTakeSafetyLab]).
+ */
 @Composable
 internal fun SafetyRail(
     session: LabSession,
     power: BenchPower,
     problem: SafetyProblem?,
+    onTakeSafetyLab: (() -> Unit)? = null,
 ) {
     val isolated = power.state == SupplyState.ISOLATED
     val accent = if (isolated) Ink.mint else Ink.glow
@@ -97,6 +102,15 @@ internal fun SafetyRail(
                 Ink.badLight,
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
+            onTakeSafetyLab?.let { take ->
+                LinkButton(
+                    stringResource(Res.string.safety_offer),
+                    take,
+                    color = Ink.paper,
+                    style = Type.captionStrong,
+                    trailing = Glyph.ChevronRight,
+                )
+            }
         }
     }
 }

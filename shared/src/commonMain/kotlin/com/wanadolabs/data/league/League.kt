@@ -3,7 +3,9 @@ package com.wanadolabs.data.league
 import com.wanadolabs.data.challenge.AttemptState
 import com.wanadolabs.data.challenge.ChallengeScore
 import com.wanadolabs.data.challenge.ChallengeSequence
+import com.wanadolabs.data.challenge.playTime
 import com.wanadolabs.data.remote.firestore.PageCursor
+import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -105,8 +107,12 @@ data class RoundAttempt(
     val finishedAt: Instant?,
 ) {
     /** How standings compare this attempt with the others. */
+    /** From starting to finishing, once finished; see [playTime]. */
+    val time: Duration?
+        get() = playTime(startedAt, finishedAt)
+
     val score: ChallengeScore
-        get() = ChallengeScore(completedLabs, totalStars)
+        get() = ChallengeScore(completedLabs, totalStars, time)
 }
 
 /** The league points one member earned in one round, final once written. */

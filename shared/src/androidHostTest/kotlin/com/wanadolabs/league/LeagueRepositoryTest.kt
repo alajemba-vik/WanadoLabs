@@ -1,7 +1,9 @@
 package com.wanadolabs.league
 
+import com.wanadolabs.RecordedFollowUps
 import com.wanadolabs.TestAuth
 import com.wanadolabs.TestFirestore
+import com.wanadolabs.data.activity.ActivityCategory
 import com.wanadolabs.data.league.LeagueDetails
 import com.wanadolabs.data.league.LeagueEmblem
 import com.wanadolabs.data.league.LeagueException
@@ -30,7 +32,9 @@ import kotlinx.serialization.json.jsonObject
 /** Leagues and membership: what each change commits, and how refusals read. */
 class LeagueRepositoryTest {
     private val server = LeagueServer()
-    private val leagues = LeagueRepositoryImpl(TestAuth.signedIn(ME), server.client, clock)
+    private val followUps = RecordedFollowUps()
+    private val leagues =
+        LeagueRepositoryImpl(TestAuth.signedIn(ME), server.client, followUps, clock)
     private val details = LeagueDetails("Spark Club", "Friday circuits", LeagueEmblem.BOLT)
 
     @Test
@@ -84,7 +88,8 @@ class LeagueRepositoryTest {
         assertEquals(LeagueProblem.CREATE_LIMIT, problemOf(leagues.create(details, 8)))
         assertTrue(server.commits.isEmpty())
 
-        val signedOut = LeagueRepositoryImpl(TestAuth.signedOut, TestFirestore().client, clock)
+        val signedOut =
+            LeagueRepositoryImpl(TestAuth.signedOut, TestFirestore().client, followUps, clock)
         assertEquals(LeagueProblem.SIGN_IN_FIRST, problemOf(signedOut.create(details, 8)))
     }
 
@@ -140,7 +145,14 @@ class LeagueRepositoryTest {
         assertEquals(JsonPrimitive(OTHER), league.field("ownerId"))
         assertEquals(mapOf("memberCount" to -1L), league.increments)
         // The heir is the oldest member: the query sorts by joinedAt, oldest first.
-        assertTrue(server.sentQueries.single()["orderBy"].toString().contains("joinedAt"))
+        assertTrue(
+            server.sentQueries.single()["orderBy"].toString().contains("joinedAt")
+        ) // The new owner is told, in their own feed.
+        val notice = followUps.notices.single()
+        assertEquals(
+            Triple(OTHER, ActivityCategory.LEAGUE_OWNERSHIP, LEAGUE),
+            Triple(notice.recipientId, notice.category, notice.resourceId),
+        )
     }
 
     @Test

@@ -166,13 +166,13 @@
    "id": "remove",
    "kind": "do",
    "label": "Remove memory",
-   "say": "With power disconnected, lift the second RAM stick out of its slot and set it on the bench.",
+   "say": "With power disconnected, lift the second RAM stick out of its slot and put it in the parts tray.",
    "doneWhen": {
     "removed": "ram2"
    },
    "pointAt": "DIMM_B2",
    "hints": [
-    "Lift the RAM from DIMM B2 and set it on the bench."
+    "Drag the RAM stick out of DIMM B2 and drop it in the parts tray."
    ]
   },
   {
@@ -188,7 +188,7 @@
    },
    "pointAt": "DIMM_B2",
    "hints": [
-    "Refit the same RAM stick in DIMM B2."
+    "Drag the RAM stick from the parts tray back into DIMM B2."
    ]
   },
   {
@@ -221,13 +221,13 @@
    "id": "safety-isolate-1",
    "kind": "do",
    "label": "Isolate power",
-   "say": "The PC boots. Shut down and unplug it again before leaving.",
+   "say": "The PC boots. Shut it down and unplug it again: that is how every lab starts and ends, so the case is always safe to open.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "The PC boots. Shut down and unplug it again before leaving."
+    "The PC boots. Shut it down and unplug it again: that is how every lab starts and ends, so the case is always safe to open."
    ]
   }
  ],
@@ -246,6 +246,7 @@
    }
   ]
  },
+ "whatIf": "You know the routine now: shut down and unplug before you touch the insides, reconnect only to test. Come back here any time for a refresher.",
  "solution": [
   {
    "next": 1

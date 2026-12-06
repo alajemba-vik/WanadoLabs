@@ -37,6 +37,10 @@ data class LeagueInvitation(
     val uses: Int,
     val leagueName: String,
     val emblem: LeagueEmblem,
+    /** The league's description when the invitation was made; empty when it had none. */
+    val description: String = "",
+    /** Its members when the invitation was made; null on invitations made before this was kept. */
+    val memberCount: Int? = null,
     val createdAt: Instant,
 ) {
     val isLink: Boolean

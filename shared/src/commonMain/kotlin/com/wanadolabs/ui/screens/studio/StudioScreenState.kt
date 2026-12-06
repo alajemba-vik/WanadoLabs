@@ -69,6 +69,29 @@ class StudioScreenState(
         if (!locked) action?.invoke()
     }
 
+    /** Where the person was going when asked about leaving with unsaved work; null otherwise. */
+    var afterLeave by mutableStateOf<(() -> Unit)?>(null)
+        private set
+
+    /** Runs [go], which leaves Studio: at once when the lab is saved, otherwise once agreed. */
+    fun leave(go: () -> Unit) {
+        if (!session.unsaved) return go()
+        drawerOpen = false
+        afterLeave = go
+    }
+
+    /** The person leaves anyway; the unsaved lab waits in Studio. */
+    fun confirmLeave() {
+        val go = afterLeave
+        afterLeave = null
+        go?.invoke()
+    }
+
+    /** The person stays in Studio. */
+    fun stay() {
+        afterLeave = null
+    }
+
     /** The person keeps their unsaved work: the waiting action is dropped. */
     fun keepWorking() {
         afterDiscard = null

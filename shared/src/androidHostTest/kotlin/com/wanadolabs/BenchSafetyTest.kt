@@ -37,6 +37,26 @@ class BenchSafetyTest {
     }
 
     @Test
+    fun aCpuSeatedTheWrongWayIsAMistakeThatCostsAStar() {
+        val lab = parseLab(TestPacks.current("hardware-p1", "labs/02.json"))
+        val run = LabRunner(lab, HardwareField).also { it.start() }
+        assertTrue(run.next())
+        run.answer(0)
+        assertTrue(run.power(PowerCommand.SHUT_DOWN))
+        assertTrue(run.power(PowerCommand.DISCONNECT))
+        assertEquals(0, run.mistakes)
+        // Not turned first: the triangles don't line up.
+        assertTrue(run.place("cpu", "CPU"))
+        assertEquals(1, run.mistakes)
+        assertTrue(run.toTray("cpu"))
+        assertTrue(run.act("cpu", ActionKind.FLIP))
+        assertTrue(run.place("cpu", "CPU"))
+        assertTrue(run.completed)
+        assertEquals(1, run.mistakes)
+        assertEquals(2, run.stars)
+    }
+
+    @Test
     fun batteryConnectionDoesNotMeanAllModificationsAreAllowed() {
         val lab = parseLab(TestPacks.current("electronics-p0", "labs/00.json"))
         val run = LabRunner(lab, ElectronicsField).also { it.start() }

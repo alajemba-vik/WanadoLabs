@@ -10,6 +10,7 @@ import com.wanadolabs.core.field.PowerCommand
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
+import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.core.lab.Variant
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.data.local.PreferencesManager
@@ -114,7 +115,7 @@ class LabSession(
         get() = events.warnings + runner.safetyWarnings
 
     /** The current step's hints. */
-    val hints = StepHints(runner)
+    val hints = StepHints(runner, progress.takeUnless { info.induction })
 
     /** True once the learner has done anything on this run, so leaving would lose something. */
     var touched = false
@@ -143,14 +144,12 @@ class LabSession(
     private val reactions = GuideReactions(runner)
     private val tidy = TidyCheck(runner)
     private val safety = SafetyNotice(runner)
-    private val history = BenchHistory(runner)
-
-    /** True when there is a move on the bench that Undo can take back. */
-    val canUndo: Boolean
-        get() = history.canUndo
-
-    /** The step whose start was last handled (its names and hints); null before the first. */
-    private var lastStep: Int? = null
+    internal val history = BenchHistory(runner)
+    /**
+     * The step, and pick round, whose start was last handled (its names, hints and reactions); null
+     * before the first.
+     */
+    private var lastStep: Pair<Int, Int>? = null
 
     init {
         restart()
@@ -194,9 +193,15 @@ class LabSession(
 
     private fun refresh() {
         if (events.handle(ui.facts)) showNets = lab.showNetsOnDone
-        reactions.catchUp(time)
-        if (runner.stepIndex != lastStep) {
-            lastStep = runner.stepIndex
+        val news = reactions.catchUp(time)
+        val step = runner.stepIndex to runner.roundIndex
+        if (step != lastStep) {
+            // An answer's note belongs to its own step: on a new step or round, old news goes,
+            // and so does the old hint. News made by the move that finished the step stays,
+            // except under a question, where it would read as a clue to the answer.
+            val asking = runner.currentStep?.kind == StepKind.PREDICT
+            if (lastStep != null && (!news || asking)) reactions.clear()
+            lastStep = step
             if (runner.currentStep?.namesOn == true) namesOn = true
             hints.reset()
         }
@@ -290,7 +295,7 @@ class LabSession(
      * those parts by hand would be.
      */
     fun undo() {
-        if (!history.canUndo) return
+        if (!canUndo) return
         if (history.undo()) {
             touched = true
             refresh()

@@ -64,6 +64,22 @@ val SIDEWAYS_MAX_HEIGHT = 520.dp
 /** Width from which the app uses its desktop layout: sidebar, centre column and right rail. */
 val EXPANDED_WIDTH = 1024.dp
 
+/**
+ * How wide a side sheet (Lab Studio's My labs) is in a window [window] wide: about a third on a
+ * wide screen, half at medium widths (a phone held sideways, a small window), and nearly all of a
+ * phone held upright, leaving a strip beside it to tap to close.
+ */
+fun sidePanelWidth(window: Dp): Dp =
+    when {
+        window >= EXPANDED_WIDTH -> maxOf(window / 3, SIDE_PANEL_MIN)
+        window >= COMPACT_WIDTH -> window / 2
+        else -> window * PHONE_PANEL_SHARE
+    }
+
+/** The narrowest a side sheet gets on a wide screen, so its rows keep their room. */
+private val SIDE_PANEL_MIN = 360.dp
+private const val PHONE_PANEL_SHARE = 0.92f
+
 /** Width of a page's main column on a wide screen. */
 val DEFAULT_PAGE_WIDTH = 1040.dp
 
@@ -238,7 +254,9 @@ fun WorkshopFixedPage(
 
 /**
  * A page's title row: a back button on phones and tablets, the title, and optional [trailing]
- * actions. On a desktop the sidebar replaces the back button and the title grows.
+ * actions, then on a main page the app's own actions (the Activity bell, [LocalShellActions]). On a
+ * desktop the sidebar replaces the back button, the title grows, and the app's actions sit in the
+ * bar above the page instead.
  */
 @Composable
 fun WorkshopHeader(
@@ -264,5 +282,6 @@ fun WorkshopHeader(
             )
         Txt(title, if (wide) Type.displayLg else Type.title, modifier = Modifier.weight(1f))
         trailing()
+        if (!wide) LocalShellActions.current?.invoke(this)
     }
 }

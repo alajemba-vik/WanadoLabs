@@ -3,6 +3,8 @@ package com.wanadolabs.ui.screens.account
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wanadolabs.data.model.AccountException
+import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.data.safety.AccountDeletion
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.problem_wrong_password
 import wanadolabs.shared.generated.resources.social_error
 
 /** Deleting the account: whether an earlier deletion stopped part way, and the one under way. */
@@ -80,5 +83,9 @@ class DeletionViewModel(
     /** Clears the last failure, when the dialog closes. */
     fun dismissProblem() = _state.update { it.copy(problem = null) }
 
-    private fun Throwable.words() = UiText.of(this, Res.string.social_error)
+    /** The email is the account's own, so a refused sign-in can only be the password. */
+    private fun Throwable.words(): UiText =
+        if ((this as? AccountException)?.problem == AccountProblem.WRONG_CREDENTIALS)
+            UiText.Resource(Res.string.problem_wrong_password)
+        else UiText.of(this, Res.string.social_error)
 }

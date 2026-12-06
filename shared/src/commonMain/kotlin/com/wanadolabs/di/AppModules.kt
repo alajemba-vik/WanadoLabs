@@ -59,6 +59,7 @@ import com.wanadolabs.ui.screens.account.DeletionViewModel
 import com.wanadolabs.ui.screens.account.IdentityViewModel
 import com.wanadolabs.ui.screens.activity.ActivityViewModel
 import com.wanadolabs.ui.screens.activity.InvitationViewModel
+import com.wanadolabs.ui.screens.activity.UnreadActivity
 import com.wanadolabs.ui.screens.challenges.ChallengesViewModel
 import com.wanadolabs.ui.screens.community.CommunityViewModel
 import com.wanadolabs.ui.screens.home.HomeViewModel
@@ -138,7 +139,7 @@ val socialModule = module {
     // area B: end
     // area C (leagues): begin
     // Their last parameter, the clock, has a default the app uses; tests pass their own.
-    single<LeagueRepository> { LeagueRepositoryImpl(get(), get()) }
+    single<LeagueRepository> { LeagueRepositoryImpl(get(), get(), get()) }
     single<LeagueInvitationRepository> { LeagueInvitationRepositoryImpl(get(), get(), get()) }
     single<LeagueRoundRepository> { LeagueRoundRepositoryImpl(get(), get(), get(), get()) }
     // area C: end
@@ -153,6 +154,8 @@ val socialModule = module {
     // area D: end
     // area E (activity, safety, links): begin
     singleOf(::ActivityRepositoryImpl) bind ActivityRepository::class
+    // The unread count every bell shows.
+    singleOf(::UnreadActivity)
     // Its third parameter, the clock, has a default the app uses; tests pass their own.
     single<SafetyRepository> { SafetyRepositoryImpl(get(), get()) }
     singleOf(::AccountDeletion)

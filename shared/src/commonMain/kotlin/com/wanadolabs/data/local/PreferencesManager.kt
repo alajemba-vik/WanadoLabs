@@ -22,8 +22,8 @@ class PreferencesManager(private val settings: Settings) {
     fun putFlag(key: String, value: Boolean) = putString(key, if (value) FLAG_ON else FLAG_OFF)
 
     /**
-     * Whether a one-time moment (the welcome, a hint, a coach tip) was already shown. It is a flag;
-     * the welcome and the rotate hint used to store the text "seen", which still reads as shown.
+     * Whether a one-time moment (a hint, a coach tip) was already shown. It is a flag; the old
+     * welcome and the rotate hint used to store the text "seen", which still reads as shown.
      */
     fun hasSeen(key: String): Boolean = getFlag(key) == true || getString(key) == LEGACY_SEEN
 

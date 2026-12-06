@@ -31,3 +31,10 @@ expect val isWeb: Boolean
  * not be guessed (invitation tokens, document ids).
  */
 expect fun secureRandomBytes(size: Int): ByteArray
+
+/**
+ * While [enabled], closing or reloading the page asks first (the browser's own "Leave site?"
+ * prompt), because unsaved work would be lost. Apps keep running in the background, so elsewhere it
+ * does nothing.
+ */
+expect fun warnBeforeClosing(enabled: Boolean)

@@ -18,10 +18,13 @@ import org.jetbrains.compose.resources.StringResource
 data class LabUi(
     val step: Int = 0,
     val totalSteps: Int = 1,
+    /** What the lab is for, shown once every step is done and the bench has yet to show it. */
+    val goal: String = "",
     val completed: Boolean = false,
     val stars: Int = 0,
     val mistakes: Int = 0,
     val destroyed: Int = 0,
+    val hintsUsed: Int = 0,
     /** The step's words, or after the lab what it taught. */
     val text: CoachMessage = CoachMessage.Text(""),
     val options: List<String> = emptyList(),
@@ -81,10 +84,12 @@ internal fun LabRunner.toUi(
     return LabUi(
         step = stepIndex,
         totalSteps = lab.steps.size.coerceAtLeast(1),
+        goal = lab.goalLabel,
         completed = completed,
         stars = stars,
         mistakes = mistakes,
         destroyed = destroyed,
+        hintsUsed = hintsUsed,
         text = if (completed) CoachMessage.Text(lab.whatIf.ifEmpty { lab.learned }) else guidance,
         // A prediction keeps its question and options on screen after it is answered, locked, so
         // the learner can see what they chose next to the explanation.

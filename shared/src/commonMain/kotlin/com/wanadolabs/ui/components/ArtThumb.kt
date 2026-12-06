@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -25,7 +26,8 @@ val ART_THUMB = DpSize(64.dp, 56.dp)
  * A workshop's object on its tint in a rounded frame: the picture beside a workshop or a made lab.
  * A workshop without an object (one this app version doesn't know) leaves the tint plain. When
  * [picture] is given (a lab's own photo or drawing) it fills the frame instead. The frame's size
- * comes from [modifier]; [art] can move or scale the object, e.g. with [lifted].
+ * comes from [modifier]; [art] can move or scale the object, e.g. with [lifted]. [tint] replaces
+ * the workshop's own colour where the frame stands for something not made yet.
  */
 @Composable
 fun ArtThumb(
@@ -35,9 +37,10 @@ fun ArtThumb(
     pictureLabel: String? = null,
     inset: Dp = Space.xs,
     art: Modifier = Modifier,
+    tint: Color = look.tint,
 ) {
     Box(
-        modifier.clip(RoundedCornerShape(Dim.radiusMd)).background(look.tint),
+        modifier.clip(RoundedCornerShape(Dim.radiusMd)).background(tint),
         contentAlignment = Alignment.Center,
     ) {
         if (picture != null)

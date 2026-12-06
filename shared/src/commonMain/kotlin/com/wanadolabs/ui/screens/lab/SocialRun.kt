@@ -33,8 +33,11 @@ import wanadolabs.shared.generated.resources.social_view_results
  * lab comes from and where its stars go differ.
  */
 sealed interface LabRequest {
-    /** A workshop lab, or the learner's own saved lab; stars go to their progress. */
-    data class Ordinary(val id: String) : LabRequest
+    /**
+     * A workshop lab, or the learner's own saved lab; stars go to their progress. [origin] says
+     * where it was opened from.
+     */
+    data class Ordinary(val id: String, val origin: LabOrigin = LabOrigin.PATH) : LabRequest
 
     /** Community lab [id]; finishing it is recorded on the lab. */
     data class Community(val id: String) : LabRequest
@@ -47,6 +50,15 @@ sealed interface LabRequest {
 
     /** A moderator trying the version of community lab [labId] waiting for review; nothing kept. */
     data class Review(val labId: String) : LabRequest
+}
+
+/** Where an ordinary lab was opened from, which decides where finishing it leads. */
+enum class LabOrigin {
+    /** Home, a workshop's path, or a lab's "Next lab". */
+    PATH,
+
+    /** Another lab, as a detour: the safety lab offered when the bench refuses a change. */
+    LAB,
 }
 
 /** Where sending a finished run's result stands. */

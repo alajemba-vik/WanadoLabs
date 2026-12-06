@@ -258,8 +258,11 @@ Identity setup is optional and comes after sign-in; nothing in the official labs
 
 ### Today's economy (before this work)
 
-Stars come from `LabScore` (1 for finishing, +1 for breaking nothing, +1 for needing no hint or
-second guess; 3 at most). The device keeps the best stars per lab and a daily streak
+Stars come from `LabScore`: hints and mistakes together decide them. 3 with no hint and no
+mistake, 2 with one or two, 1 with more. A mistake is anything `LabScore.mistakes` counts: a wrong
+prediction, a wrong pick, a bench status the field calls a mistake (a short, a burning or reversed
+LED) and a broken part. The result sheet names what cost a star; the Hint button says it costs one
+until the learner first takes a hint. The device keeps the best stars per lab and a daily streak
 (`ProgressRepositoryImpl`), and XP was simply stars × 10. Nothing was synced.
 
 ### The policy (`data/progression/ProgressionPolicy.kt`)
@@ -434,16 +437,19 @@ progress is rewarded once.
   passed to `LabRunner.start(lab.versions[i])`.
 - Themes (`theme` field, words in strings): `circuit-sprint` (Electronics), `operation-overheat`
   (PC Hardware), `science-gauntlet` (mixed), `custom` (a community lab).
-- Ranking: `ChallengeScore(completedLabs, totalStars)`, higher first; ties share a place
-  (`standingPlaces`: 1, 1, 3). Time is not ranked: the app can't measure it reliably, and speed
-  would reward rushing. Unfinished attempts show as in progress.
+- Ranking: `ChallengeScore(completedLabs, totalStars, time)`: most labs, then most stars, then the
+  shortest total time (`playTime`: `finishedAt − startedAt` in whole seconds, both server times the
+  rules force, so no device reports a duration). Equal results share a place (`standingPlaces`:
+  1, 1, 3; shown as "=1st"). Only finished attempts have a time. No query can sort by a
+  difference of two fields, so standings read every attempt in one page (at most 8 for a
+  challenge, 30 for a round) and the app sorts them. Unfinished attempts show as in progress.
 
 ### `challenges/{challengeId}`
 
 | Field | Type | Rule |
 |---|---|---|
 | `creatorId` | string | `me()` |
-| `kind` | `'ranked' \| 'friendly'` | ranked: generated from official labs (scope ≠ custom, 3 or 5 labs); friendly: `custom`, 1 community lab |
+| `kind` | `'ranked' \| 'friendly'` | ranked: generated from official labs (scope ≠ custom, 3 or 5 labs); friendly: generated the same way (no places, no XP), `custom` with 1 community lab, or a rematch replay |
 | `sequence` | map | the `ChallengeSequence`; immutable |
 | `theme` | string | from the list above |
 | `maxParticipants` | int | 2–8 |
@@ -534,8 +540,10 @@ in area B of `firestore.rules`. Where it differs from the text above, and why:
   check that the labs come from the right chapters, their order or the pack version
   (client-reported, like results). `friendly`: one community lab (scope `custom`, theme `custom`;
   the lab `unlisted` or `public`, not withdrawn or restricted, version ≤ `version` when unlisted or
-  ≤ `approvedVersion` when public, `difficulty` equal to the author's or 0 when none), or a replay
-  whose `sequence` equals its `rematchOf`'s exactly. A rematch needs the creator's attempt in the
+  ≤ `approvedVersion` when public, `difficulty` equal to the author's or 0 when none), a replay
+  whose `sequence` equals its `rematchOf`'s exactly, or a fresh draw of official labs checked like
+  a ranked one (the creator picks Ranked or Friendly in the challenge form; league rounds are always
+  ranked). Only `ranked` pays XP (`progressIsChallengeReward`). A rematch needs the creator's attempt in the
   earlier challenge.
 - **No challenge listing.** "My challenges" is the collection-group query on `attempts`
   (`uid == me()`). Its rule (`match /{path=**}/attempts/{uid}`, list own only) sits in area B and
@@ -561,10 +569,19 @@ in area B of `firestore.rules`. Where it differs from the text above, and why:
 - **Engine use.** `ChallengePlay` (not in `core/`) gives the next lab, starts `LabRunner` on the
   shared variant (`variantAt`), refuses any version but the pinned one (`WRONG_LAB_VERSION`), and
   records `LabRunner.stars` (LabScore) as the result.
-- **Time.** No active time is stored or ranked: `startedAt`/`finishedAt` are server times for the
-  record only. Ties stay ties.
-- **After expiry** nothing changes, withdrawing included (account deletion skips expired
-  attempts).
+- **Time.** Nothing but the two server times is stored: `startedAt` (Play on the first lab) and
+  `finishedAt` (the last result). Their difference breaks ties on labs and stars; it is the whole
+  attempt, pauses included.
+- **Blocks.** Nobody joins a challenge across a block between them and its creator, either way
+  (`blockedEitherWay` on the attempt create; the same check guards league joins and every direct
+  challenge or league invitation). The app says "You blocked {name}" on the
+  invitation when it can see its own block, and "You can't join this one" (`UNAVAILABLE`) when
+  the rules refuse for the other learner's block.
+- **After expiry or cancelling** nothing changes except withdrawing, which stays allowed so no
+  attempt is left in play.
+- **Previous-opponent invitations** (a rematch, a league invitation via a challenge) follow one
+  rule, `takesRematchInvites`: welcome unless `allowRematchInvites` is `false`; a missing
+  preferences document or field means on.
 - **Rule-call counts**: create ≤ 9, join by invitation ≤ 12, a result or withdrawal ≤ 8, a link 7,
   a direct invitation 7.
 
@@ -621,8 +638,9 @@ places higher. Ties are shown as ties.
 
 ### Standings
 
-- Current round: the round's attempts by `completedLabs`, `totalStars` (descending), with
-  `standingPlaces`; paginated.
+- Current round: the round's attempts ranked like a challenge (`ChallengeScore`: labs, stars,
+  then total time), one page, sorted by the app. League points stay 5 for finishing plus a point a
+  star; time decides only the round's places.
 - Overall: members by `points` (descending), paginated.
 - History: rounds by `number` descending; each round's standings on demand.
 Members only. Never downloaded whole.
@@ -660,8 +678,13 @@ Deviations from the text above, and why:
   A declined invitation is final; a withdrawn, expired, former-owner or accepted-then-left one may be
   sent again (same id, replaced with a precondition and counted in the rate limit). Rate limit:
   `leagueInvite`, 30 a day; leagues: `league`, 3 a day.
-- **Invitation preview** is `{name, emblemId}` as the league was when invited (the rules compare it
-  with the league).
+- **Invitation preview** is `{name, emblemId, description?, memberCount?}` as the league was when
+  invited (the rules compare each with the league; the last two are optional so older invitations
+  stay valid). The invitee reads them from the invitation, since they can't read the league.
+- **Blocks** (`blockedEitherWay`): a link join is refused when the owner and the joiner have blocked
+  each other either way, and so is a direct invitation (challenge or league) between inviter and
+  recipient.
+- **Round labs are distinct**: 3 or 5 different lab ids (`toSet().size()`).
 - **Rounds have no `theme` field.** For a generated sequence the theme follows from
   `sequence.scope`; storing it twice would let them disagree. Only official scopes (`electronics`,
   `hardware`, `mixed`) and 3 or 5 official labs are accepted, so every round is an official one.
@@ -683,6 +706,14 @@ Rule budgets (calls per commit, counting repeats): create 11, join 12, owner lea
 Kotlin: `data/community/` (models, documents, `Keywords`, `LibraryQueries`, `PublicationPlan`,
 `LearnerRecord`, three repositories), `ui/screens/studio/StudioPublishing.kt` (Lab Studio's side),
 `ui/components/CommunityProblemWords.kt`. Rules: area D of `firestore.rules`.
+
+In the app all of this is one destination, the **Library** (`ui/screens/library/`), with three
+tabs: Explore (the community library: search and filters, `ui/screens/community/`), Mine (each
+private lab once, with its publication's status as a chip: Draft, Link only, In review, Published,
+Not approved, Withdrawn, Unavailable, plus "Older version shared" when the saved lab changed since;
+`MineList.kt`) and Saved (the learner's saves). A published lab is the same lab with public
+access, never a second entry. Share links (`/lab/{id}`, `#community-lab/{id}`) open Explore on
+that lab.
 
 ### `users/{uid}/labs/{labId}`: private labs
 
@@ -844,8 +875,8 @@ feed in their own commit afterwards (see Integration).
 Reports are area E's (`reports/{reporter}~lab~{labId}`); restricting a reported lab is
 `ModerationRepository.restrict`.
 
-In the app, an admin (an `admins/{uid}` document, set in the console) sees a Moderation page: in
-Settings on a phone, in the sidebar on a desktop. It lists `queue()`, opens the version waiting
+In the app, an admin (an `admins/{uid}` document, set in the console) sees a Moderation page: on
+Profile, and in the account menu at the top right on a desktop. It lists `queue()`, opens the version waiting
 (`versionToReview`), which can be played on the bench without recording anything, and approves,
 rejects or restricts with one of the reason codes above.
 
@@ -897,6 +928,7 @@ recipient must not have blocked the actor, `!exists(users/{recipient}/blocks/{ac
 | `challenge_completed` | finisher | finisher's attempt finished; recipient has an attempt |
 | `league_invitation` | inviter | direct league invitation exists |
 | `league_member_joined` | joiner | joiner's member document created; recipient is the owner |
+| `league_ownership` | former owner | recipient owns the league, `memberChangeId` is the writer and the writer's member document is gone (the owner left and handed it on) |
 | `league_round_started` | owner | round created; recipient in `eligible` |
 | `league_round_completed` | last finisher | round `finishedCount == eligible.size()` after the commit |
 | `publication_approved`, `publication_rejected` | admin | `isAdmin()` |
@@ -1041,7 +1073,8 @@ Deviations from the text above, and why:
   release builds will open links in the browser.
 - **Opening a link** is left to navigation: Android's `MainActivity` (intent data, `onNewIntent`),
   iOS `onOpenURL`, and the web app's address at start each pass the URL to `ShareLink.parse`, keep
-  it with `PendingLinkStore.keep` while signed out or onboarding, open it, then `clear()`.
+  it with `PendingLinkStore.keep`, open it at once, and `clear()` it once it has opened for a
+  signed-in learner (an invitation opened signed out opens again after sign-in).
 
 Rules other areas must allow for deletion (status `deleting`, so `isActiveLearner()` is false):
 B: withdrawing one's own attempt and cancelling one's own open challenge; C: transferring
@@ -1080,7 +1113,8 @@ interface the repositories take):
   from Koin).
 - **Activity** (`notify`): `challenge_invitation`, `challenge_accepted` (links and direct
   invitations), `challenge_declined`, `challenge_completed` (to the other participants, after the
-  finishing result), `league_invitation`, `league_member_joined` (to the owner), `league_round_started`
+  finishing result), `league_invitation`, `league_member_joined` (to the owner), `league_ownership` (to the member an
+  owner's leave handed the league to), `league_round_started`
   (to each eligible member but the owner), `league_round_completed` (sent by the last finisher, to the
   others), `publication_approved` and `publication_rejected` (from the moderator).
 - **Contribution reward**: the one cross-area write inside an event's commit, because its rule
@@ -1137,8 +1171,12 @@ other; a conflicting commit fails and is retried after a read.
   check sizes and patterns only.
 - Rate limits count per learner; one person with many accounts gets many limits (Auth has no
   per-person identity).
-- The rules are compiled with `firebase deploy --only firestore --dry-run`; they are not exercised
-  in the emulator in this project's tests.
+- The rules are compiled with `firebase deploy --only firestore --dry-run`, and exercised in the
+  emulator by `firebase/test` (`@firebase/rules-unit-testing`, mocha): challenge results (the
+  first one included), the streak day and lab completion, join, withdraw, cancel, blocks, league
+  rounds and points, community publishing and approval, and Chapter 0 lab ids refused in
+  challenges and rounds. Run `firebase/test/run.sh` (it starts a throwaway Firestore emulator), or
+  `npm --prefix firebase/test test` against one already running on port 8181.
 
 ## 11. Indexes (`firebase/firestore.indexes.json`)
 

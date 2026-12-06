@@ -6,9 +6,6 @@ package com.wanadolabs.data.local
  * removes every key [isLearnerState] matches, so each of these keys is named here and nowhere else.
  */
 object LearnerKeys {
-    /** The welcome flow was finished or skipped. */
-    const val WELCOME_SEEN = "onboarding.workshop.v1"
-
     /** The one-time chip suggesting a phone be turned sideways for the bench was shown. */
     const val ROTATE_HINT_SEEN = "hint.rotate-bench.v1"
 
@@ -46,7 +43,8 @@ object LearnerKeys {
     private const val WORKSPACE = "bench.workspace."
     private val SINGLE_KEYS =
         setOf(
-            WELCOME_SEEN,
+            // Left by the welcome flow, which is gone; a reset still tidies it away.
+            "onboarding.workshop.v1",
             ROTATE_HINT_SEEN,
             STREAK_DAY,
             STREAK_COUNT,

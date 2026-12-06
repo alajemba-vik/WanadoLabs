@@ -74,7 +74,8 @@ import wanadolabs.shared.generated.resources.readout_put_back
 /**
  * A lab on the bench: one from a workshop, a learner's own, or one played for Community, a
  * challenge, a league round or a moderator's review ([request]). [onNextInSequence] opens the next
- * lab of a challenge or round.
+ * lab of a challenge or round; [onOpenWorkshop] opens a workshop's page by its id, and
+ * [onOpenSafetyLab] opens a safety lab on top of this one, to come back to.
  */
 @Composable
 fun LabScreen(
@@ -82,20 +83,32 @@ fun LabScreen(
     onBack: () -> Unit,
     onOpenLab: (String) -> Unit,
     onGoHome: () -> Unit,
+    onOpenWorkshop: (String) -> Unit,
     onNextInSequence: () -> Unit = {},
+    onOpenSafetyLab: (String) -> Unit = {},
     viewModel: LabViewModel = koinViewModel(key = request.toString()) { parametersOf(request) },
 ) {
     // The bench is dark, so the clock and battery icons above it are drawn light.
     LightSystemBarIcons()
+    // Back from the safety lab, the offer goes once it is done.
+    LaunchedEffect(viewModel) { viewModel.checkSafetyOffer() }
+    val safetyOffer by viewModel.safetyOffer.collectAsStateWithLifecycle()
     when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
         is LabUiState.Ready ->
-            LabBench(state.session, state.finish, viewModel::image, onBack) {
+            LabBench(
+                state.session,
+                state.finish,
+                viewModel::image,
+                onBack,
+                safetyOffer?.let { lab -> { onOpenSafetyLab(lab.id) } },
+            ) {
                 when (val finish = state.finish) {
                     is LabFinish.NextLab -> onOpenLab(finish.lab.id)
                     LabFinish.NextInSequence -> onNextInSequence()
-                    LabFinish.ContinueRequested -> viewModel.retry()
                     LabFinish.Home -> onGoHome()
-                    LabFinish.BackToWorkshop,
+                    // The workshop by name, not whatever page came before the lab.
+                    LabFinish.BackToWorkshop -> onOpenWorkshop(state.session.lab.field)
+                    LabFinish.BackToLab,
                     LabFinish.BackToStudio,
                     is LabFinish.BackToSocial -> onBack()
                 }
@@ -109,14 +122,16 @@ fun LabScreen(
                 BenchSurface(Modifier.matchParentSize())
                 val loading = state as? LabUiState.Loading
                 val outdated = state as? LabUiState.Outdated
+                val unavailable = state as? LabUiState.Unavailable
+                val failed = (state as? LabUiState.Failed)?.message ?: unavailable?.message
                 if (outdated != null) OutdatedLab(outdated.message.resolve(), onBack)
                 else
                     PreparingLab(
-                        (state as? LabUiState.Failed)?.message?.resolve(),
+                        failed?.resolve(),
                         loading?.done ?: 0L,
                         loading?.total ?: 0L,
                         onCancel = onBack,
-                        onRetry = viewModel::retry,
+                        onRetry = if (unavailable == null) viewModel::retry else null,
                     )
             }
         }
@@ -130,6 +145,7 @@ private fun LabBench(
     finish: LabFinish,
     loadImage: suspend (String) -> ImageBitmap?,
     onBack: () -> Unit,
+    onTakeSafetyLab: (() -> Unit)?,
     onFinish: () -> Unit,
 ) {
     RunEveryFrame(session)
@@ -174,7 +190,16 @@ private fun LabBench(
             topReserved = room.topReserved,
         )
         CompositionLocalProvider(LocalPuffGazeTarget provides puffGazeTarget) {
-            LabChrome(session, ui, layers, room, instrument, hasTools, requestLeave)
+            LabChrome(
+                session,
+                ui,
+                layers,
+                room,
+                instrument,
+                hasTools,
+                requestLeave,
+                onTakeSafetyLab,
+            )
             LabOverlays(
                 session,
                 ui,
@@ -253,6 +278,7 @@ private fun LabChrome(
     instrument: Instrument?,
     hasTools: Boolean,
     requestLeave: () -> Unit,
+    onTakeSafetyLab: (() -> Unit)?,
 ) {
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -290,7 +316,7 @@ private fun LabChrome(
                 LabToolbar(session, ui, layout.toolbarRoomy, requestLeave) {
                     layers.optionsOpen = true
                 }
-            ui.power?.let { SafetyRail(session, it, ui.safetyProblem) }
+            ui.power?.let { SafetyRail(session, it, ui.safetyProblem, onTakeSafetyLab) }
         }
         RotateHint(
             show =
