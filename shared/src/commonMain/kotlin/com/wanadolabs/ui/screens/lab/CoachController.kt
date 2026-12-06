@@ -27,9 +27,13 @@ internal class CoachController(private val progress: ProgressRepository) {
     /** The key the tip showing is remembered by once it is dismissed. */
     private var shownKey = ""
 
+    /** Tips show only while both Puff-Puff and walkthroughs are switched on. */
+    private val tipsOn: Boolean
+        get() = progress.puffPuffOn && progress.walkthroughsOn
+
     /** The tip showing, or null; none shows while Puff-Puff or walkthroughs are switched off. */
     val current: CoachPrompt?
-        get() = shown?.takeIf { progress.puffPuffOn && progress.walkthroughsOn }
+        get() = shown?.takeIf { tipsOn }
 
     /**
      * The tip for the lab's measuring tool, if it has one this learner has not met yet. No welcome
@@ -37,7 +41,7 @@ internal class CoachController(private val progress: ProgressRepository) {
      * is a part, within seconds.
      */
     fun introduce(instrument: Instrument?) {
-        if (instrument == null || !progress.puffPuffOn || !progress.walkthroughsOn) return
+        if (instrument == null || !tipsOn) return
         val key = "$INSTRUMENT_PREFIX${instrument.type}"
         if (progress.hasSeenCoach(key)) return
         show(key, if (instrument.kind == InstrumentKind.MULTIMETER) MULTIMETER_TIP else READOUT_TIP)
@@ -49,8 +53,7 @@ internal class CoachController(private val progress: ProgressRepository) {
      * shows or the learner is already arranging.
      */
     fun offerArrangeTip(busy: Boolean) {
-        if (!busy && progress.puffPuffOn && !progress.hasSeenCoach(ARRANGE))
-            show(ARRANGE, ARRANGE_TIP)
+        if (!busy && tipsOn && !progress.hasSeenCoach(ARRANGE)) show(ARRANGE, ARRANGE_TIP)
     }
 
     /** Closes the tip showing; it never shows again. */
