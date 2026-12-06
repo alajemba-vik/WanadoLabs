@@ -2,14 +2,11 @@ package com.wanadolabs.ui.screens.community
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,18 +18,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.PaddedCard
@@ -41,8 +33,6 @@ import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopArt
-import com.wanadolabs.ui.components.WorkshopFixedPage
-import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.label
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.theme.Ink
@@ -51,8 +41,6 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.library_title
-import wanadolabs.shared.generated.resources.social_about
 import wanadolabs.shared.generated.resources.social_all
 import wanadolabs.shared.generated.resources.social_blocked_author
 import wanadolabs.shared.generated.resources.social_community_empty
@@ -69,23 +57,24 @@ import wanadolabs.shared.generated.resources.social_search
 import wanadolabs.shared.generated.resources.social_undo
 
 /**
- * The Library's Explore tab (the community): labs other learners shared, with search and filters,
- * under the Library's [tabs]. Where there is room the list and the open lab sit side by side; on a
- * phone the lab opens over the list, with previous and next to browse without going back.
- * [initialLab] opens straight on one lab (a shared link).
+ * The Library's Explore tab (the community), under the Library's title and tabs: labs other
+ * learners shared, with search and filters. When [split] the list and the open lab sit side by
+ * side; on a phone the lab opens over the list while [detailsOpen] (the Library swaps its title for
+ * it), with previous and next to browse without going back. [initialLab] opens straight on one lab
+ * (a shared link).
  */
 @Composable
-fun CommunityScreen(
-    onBack: () -> Unit,
+fun ExploreTab(
+    split: Boolean,
+    detailsOpen: Boolean,
+    onDetails: (Boolean) -> Unit,
     onPlay: (String) -> Unit,
     onAccount: () -> Unit,
     onChallenge: (String) -> Unit,
     initialLab: String? = null,
-    tabs: @Composable () -> Unit = {},
     viewModel: CommunityViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var detailsOpen by rememberSaveable(initialLab) { mutableStateOf(initialLab != null) }
     val listState = rememberLazyListState()
     val actions =
         remember(onPlay, onAccount, onChallenge) {
@@ -94,66 +83,33 @@ fun CommunityScreen(
     LaunchedEffect(initialLab, viewModel.signedIn) {
         (initialLab ?: state.selectedId)?.let { viewModel.select(it, force = true) }
     }
-
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val split = maxWidth >= COMMUNITY_SPLIT
-        val showDetail = detailsOpen || split
-        LaunchedEffect(split, state.cards, state.selectedId) {
-            if (split && state.selectedId == null && state.cards.isNotEmpty())
-                viewModel.select(state.cards.first().id)
-        }
-        val close = {
-            if (!split && detailsOpen && initialLab == null) detailsOpen = false else onBack()
-        }
-        NavigationBackHandler(
-            rememberNavigationEventState(NavigationEventInfo.None),
-            isBackEnabled = !split && detailsOpen && initialLab == null,
-            onBackCompleted = { detailsOpen = false },
-        )
-        WorkshopFixedPage(
-            header = {
-                WorkshopHeader(
-                    stringResource(
-                        if (showDetail && !split) Res.string.social_about
-                        else Res.string.library_title
-                    ),
-                    close,
+    val select: (String) -> Unit = {
+        viewModel.select(it)
+        onDetails(true)
+    }
+    when {
+        split ->
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                CommunityList(
+                    state,
+                    listState,
+                    viewModel,
+                    select,
+                    Modifier.weight(1f - DETAIL_SHARE).fillMaxHeight(),
+                )
+                DetailPane(
+                    state,
+                    viewModel,
+                    actions,
+                    Modifier.weight(DETAIL_SHARE).fillMaxHeight(),
                 )
             }
-        ) {
-            // The Library's tabs, except over one lab's page on a phone.
-            if (split || !showDetail) {
-                tabs()
-                Spacer(Modifier.height(Space.section))
-            }
-            val select: (String) -> Unit = {
-                viewModel.select(it)
-                detailsOpen = true
-            }
-            if (split)
-                Row(
-                    Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(Space.lg),
-                ) {
-                    CommunityList(
-                        state,
-                        listState,
-                        viewModel,
-                        select,
-                        Modifier.weight(1f - DETAIL_SHARE).fillMaxHeight(),
-                    )
-                    DetailPane(
-                        state,
-                        viewModel,
-                        actions,
-                        Modifier.weight(DETAIL_SHARE).fillMaxHeight(),
-                    )
-                }
-            else if (showDetail) {
+        detailsOpen ->
+            Column(Modifier.fillMaxSize()) {
                 BrowseRow(state.cards.map { it.id }, state.selectedId, select)
                 DetailPane(state, viewModel, actions, Modifier.weight(1f).fillMaxWidth())
-            } else CommunityList(state, listState, viewModel, select, Modifier.fillMaxSize())
-        }
+            }
+        else -> CommunityList(state, listState, viewModel, select, Modifier.fillMaxSize())
     }
 }
 
@@ -192,7 +148,8 @@ private fun BrowseRow(
 }
 
 /** At this width both the card list and full description have room after page margins. */
-private val COMMUNITY_SPLIT = 760.dp
+/** From this width Explore's list and its open lab sit side by side. */
+internal val COMMUNITY_SPLIT = 760.dp
 private val EMPTY_ART = 144.dp
 
 /** The detail pane's share of the width when list and detail sit side by side. */

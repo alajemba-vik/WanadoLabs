@@ -1,13 +1,6 @@
 package com.wanadolabs.ui.screens.account.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,11 +24,9 @@ import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.account.AccountUiState
 import com.wanadolabs.ui.screens.account.MIN_PASSWORD_LENGTH
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Motion
-import com.wanadolabs.ui.theme.PageSlide
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
-import com.wanadolabs.ui.theme.tweenOver
+import com.wanadolabs.ui.theme.switchContent
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.account_busy
@@ -85,16 +76,7 @@ fun SignInForm(
         )
         AnimatedContent(
             targetState = form,
-            transitionSpec = {
-                if (Motion.reduced)
-                    (EnterTransition.None togetherWith ExitTransition.None).using(
-                        SizeTransform { _, _ -> snap() }
-                    )
-                else
-                    PageSlide.transform(forward = targetState.isRightOf(initialState))
-                        .fadingWhatLeaves()
-                        .using(SizeTransform { _, _ -> tweenOver(PageSlide.DURATION) })
-            },
+            transitionSpec = { switchContent(targetState.isRightOf(initialState)) },
             label = "account-form",
         ) { shown ->
             FormFields(
@@ -109,17 +91,6 @@ fun SignInForm(
         }
     }
 }
-
-/**
- * The page slide with the leaving form also fading out. Inside the card the two forms overlap as
- * they pass, so the one going fades rather than sliding on in full beside the one arriving.
- */
-private fun ContentTransform.fadingWhatLeaves() =
-    ContentTransform(
-        targetContentEnter,
-        initialContentExit + fadeOut(tweenOver(PageSlide.DURATION)),
-        targetContentZIndex,
-    )
 
 /** One form beneath the mode switch: its title, lead, fields, message and submit button. */
 @Composable

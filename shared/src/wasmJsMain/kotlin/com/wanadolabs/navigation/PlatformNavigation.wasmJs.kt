@@ -115,3 +115,8 @@ private fun address(entry: NavBackStackEntry): String {
 private inline fun <reified T> routeName(): String = serializer<T>().descriptor.serialName
 
 private external fun decodeURIComponent(encoded: String): String
+
+/** Replaces the current history entry's address, keeping the state navigation stored in it. */
+actual fun showAddress(page: String) {
+    window.history.replaceState(window.history.state, "", "#$page")
+}

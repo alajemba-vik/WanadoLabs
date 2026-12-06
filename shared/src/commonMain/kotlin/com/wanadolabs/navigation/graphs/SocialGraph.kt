@@ -68,20 +68,6 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
             onStudio = { nav.navigate(NavDestinations.Studio) },
             onPlayCommunity = playCommunity,
             onChallenge = challenge,
-            onTab = { tab ->
-                val page =
-                    when (tab) {
-                        LibraryTab.EXPLORE -> NavDestinations.Library
-                        LibraryTab.MINE -> NavDestinations.LibraryMine
-                        LibraryTab.SAVED -> NavDestinations.LibrarySaved
-                    }
-                // The tab replaces the page it was chosen on, so Back leaves the Library.
-                val here = nav.currentDestination?.id
-                nav.navigate(page) {
-                    if (here != null) popUpTo(here) { inclusive = true }
-                    launchSingleTop = true
-                }
-            },
         )
     composable<NavDestinations.Library> {
         Page(NavDestinations.Library) { LibraryScreen(LibraryTab.EXPLORE, library) }

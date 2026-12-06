@@ -1,9 +1,13 @@
 package com.wanadolabs.ui.theme
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -47,3 +51,24 @@ object PageSlide {
         if (forward) forwardEnter togetherWith forwardExit
         else ContentTransform(backEnter, backExit, targetContentZIndex = UNDER)
 }
+
+/**
+ * Content under a switch (the account form's Sign in / Create account, the Library's Explore, Mine
+ * and Saved) turning to another choice: the page slide, with the content leaving also fading, since
+ * the two overlap as they pass. The page around the switch stays still. Cuts straight across when
+ * [Motion.reduced] is on.
+ */
+fun AnimatedContentTransitionScope<*>.switchContent(forward: Boolean): ContentTransform =
+    if (Motion.reduced)
+        (EnterTransition.None togetherWith ExitTransition.None).using(
+            SizeTransform { _, _ -> snap() }
+        )
+    else
+        PageSlide.transform(forward).let {
+            ContentTransform(
+                    it.targetContentEnter,
+                    it.initialContentExit + fadeOut(tweenOver(PageSlide.DURATION)),
+                    it.targetContentZIndex,
+                )
+                .using(SizeTransform { _, _ -> tweenOver(PageSlide.DURATION) })
+        }

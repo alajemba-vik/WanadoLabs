@@ -69,7 +69,10 @@ fun WithSidebar(
 ) {
     if (!LocalExpanded.current) {
         val primary = isPrimaryDestination(current)
-        CompositionLocalProvider(LocalShellActions provides actions.takeIf { primary }) {
+        // On phones the bell sits on Home and Profile only, as most apps keep notifications to
+        // the home screen and the account; the desktop's bar shows it on every page.
+        val bell = current == NavDestinations.Home || current is NavDestinations.Profile
+        CompositionLocalProvider(LocalShellActions provides actions.takeIf { bell }) {
             if (!AppConfig.accountsEnabled || LocalSideways.current || !primary) content()
             else
             // The capsule floats over the page: the page runs the full height behind it, and

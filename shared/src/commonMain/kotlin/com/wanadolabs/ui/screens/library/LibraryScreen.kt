@@ -1,12 +1,19 @@
 package com.wanadolabs.ui.screens.library
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,8 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.wanadolabs.data.community.SavedCommunityLab
 import com.wanadolabs.data.model.labId
+import com.wanadolabs.navigation.showAddress
 import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.Illustration
@@ -30,16 +41,18 @@ import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.WorkshopFixedPage
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopLook
-import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.components.rememberLabPicture
 import com.wanadolabs.ui.components.savedLabTitle
+import com.wanadolabs.ui.screens.community.COMMUNITY_SPLIT
 import com.wanadolabs.ui.screens.community.CommunityCard
-import com.wanadolabs.ui.screens.community.CommunityScreen
+import com.wanadolabs.ui.screens.community.ExploreTab
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
+import com.wanadolabs.ui.theme.switchContent
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -52,6 +65,7 @@ import wanadolabs.shared.generated.resources.library_saved_empty
 import wanadolabs.shared.generated.resources.library_saved_note
 import wanadolabs.shared.generated.resources.library_sign_in_note
 import wanadolabs.shared.generated.resources.library_title
+import wanadolabs.shared.generated.resources.social_about
 import wanadolabs.shared.generated.resources.social_edit_lab
 import wanadolabs.shared.generated.resources.social_more
 import wanadolabs.shared.generated.resources.social_remove
@@ -72,16 +86,18 @@ class LibraryActions(
     /** Plays a community lab on the bench. */
     val onPlayCommunity: (String) -> Unit,
     val onChallenge: (String) -> Unit,
-    /** Moves to another tab's own page, so the address names the tab shown. */
-    val onTab: (LibraryTab) -> Unit = {},
     /** Opens Lab Studio, where the learner makes a new lab; on phones Mine is its way in. */
     val onStudio: () -> Unit = {},
 )
 
 /**
  * The Library, one place for labs: Explore (labs other learners shared, with search and filters),
- * Mine (every lab the learner made, each once, with where it stands) and Saved (labs they saved
- * from Explore). It opens on [start]; [initialLab] opens Explore on one lab (a shared link).
+ * Mine (every lab the learner made, each once, with where it stands, and the way into Lab Studio)
+ * and Saved (labs they saved from Explore). It opens on [start]; [initialLab] opens Explore on one
+ * lab (a shared link).
+ *
+ * The title and the tabs stay still: choosing a tab turns only the content under them, as the
+ * account form does, and the address bar follows the tab.
  */
 @Composable
 fun LibraryScreen(
@@ -92,26 +108,66 @@ fun LibraryScreen(
 ) {
     var tab by rememberSaveable(start) { mutableStateOf(start) }
     LaunchedEffect(tab) { model.select(tab) }
-    val tabs =
-        @Composable {
-            LibraryTabs(tab) {
-                tab = it
-                actions.onTab(it)
+    var detailsOpen by rememberSaveable(initialLab) { mutableStateOf(initialLab != null) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val split = maxWidth >= COMMUNITY_SPLIT
+        // On a phone one Explore lab takes the page, under its own title, without the tabs.
+        val oneLab = tab == LibraryTab.EXPLORE && detailsOpen && !split
+        val closesLab = oneLab && initialLab == null
+        NavigationBackHandler(
+            rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = closesLab,
+            onBackCompleted = { detailsOpen = false },
+        )
+        WorkshopFixedPage(
+            header = {
+                WorkshopHeader(
+                    stringResource(
+                        if (oneLab) Res.string.social_about else Res.string.library_title
+                    ),
+                    { if (closesLab) detailsOpen = false else actions.onBack() },
+                )
+            }
+        ) {
+            if (!oneLab) {
+                LibraryTabs(tab) {
+                    tab = it
+                    showAddress(it.address)
+                }
+                Spacer(Modifier.height(Space.section))
+            }
+            AnimatedContent(
+                targetState = tab,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                transitionSpec = { switchContent(targetState > initialState) },
+                label = "library-tab",
+            ) { shown ->
+                if (shown == LibraryTab.EXPLORE)
+                    ExploreTab(
+                        split,
+                        detailsOpen,
+                        { detailsOpen = it },
+                        actions.onPlayCommunity,
+                        actions.onAccount,
+                        actions.onChallenge,
+                        initialLab,
+                    )
+                else OwnShelves(shown, model, actions)
             }
         }
-    if (tab == LibraryTab.EXPLORE)
-        CommunityScreen(
-            actions.onBack,
-            actions.onPlayCommunity,
-            actions.onAccount,
-            actions.onChallenge,
-            initialLab,
-            tabs = tabs,
-        )
-    else OwnShelves(model, actions, tabs)
+    }
 }
 
-/** Explore, Mine and Saved, at the top of each tab. */
+/** The tab's address, the same as its page's, so a reload or a shared address opens it. */
+private val LibraryTab.address: String
+    get() =
+        when (this) {
+            LibraryTab.EXPLORE -> "library"
+            LibraryTab.MINE -> "library-mine"
+            LibraryTab.SAVED -> "library-saved"
+        }
+
+/** Explore, Mine and Saved, under the title. */
 @Composable
 private fun LibraryTabs(tab: LibraryTab, onTab: (LibraryTab) -> Unit) {
     SegmentedSwitch(
@@ -123,31 +179,21 @@ private fun LibraryTabs(tab: LibraryTab, onTab: (LibraryTab) -> Unit) {
     )
 }
 
-/** Mine or Saved, under the tabs. */
+/** Mine or Saved ([shown]), scrolling under the tabs. */
 @Composable
-private fun OwnShelves(
-    model: LibraryViewModel,
-    actions: LibraryActions,
-    tabs: @Composable () -> Unit,
-) {
+private fun OwnShelves(shown: LibraryTab, model: LibraryViewModel, actions: LibraryActions) {
     val state by model.state.collectAsStateWithLifecycle()
-    WorkshopPage(
-        // The tabs sit with the title, across the page as on Explore, so switching keeps them put.
-        header = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.section)) {
-                WorkshopHeader(stringResource(Res.string.library_title), actions.onBack)
-                tabs()
-            }
-        }
+    val mine = shown == LibraryTab.MINE
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
+        verticalArrangement = Arrangement.spacedBy(Space.section),
     ) {
-        if (state.tab == LibraryTab.MINE)
-            PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
+        if (mine) PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
         if (!state.signedIn) {
             Txt(stringResource(Res.string.library_sign_in_note), Type.body, Ink.ink2)
             PushButton(stringResource(Res.string.social_sign_in), actions.onAccount)
-            return@WorkshopPage
+            return@Column
         }
-        val mine = state.tab == LibraryTab.MINE
         Txt(
             stringResource(
                 if (mine) Res.string.library_mine_note else Res.string.library_saved_note
