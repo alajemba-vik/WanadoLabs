@@ -313,6 +313,14 @@ object ElectronicsRenderer : FieldRenderer {
         return Rect(left - pad, top - pad - up, right + pad, bottom + pad)
     }
 
+    override fun leadHandleEnd(
+        part: Part,
+        pin: String,
+        tip: Offset,
+        pxPerMm: Float,
+        cam: Camera,
+    ): Offset? = if (part.type == Type.METER) probeHandleEnd(part, pin, tip, cam, pxPerMm) else null
+
     override fun hitsFixedDial(
         part: Part,
         at: Offset,

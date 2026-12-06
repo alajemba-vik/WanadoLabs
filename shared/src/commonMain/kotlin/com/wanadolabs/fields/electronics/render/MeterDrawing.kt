@@ -56,7 +56,7 @@ internal fun DrawScope.drawMeter(
     )
     drawMeterDial(cam, s, ctx, mode)
     drawMeterJacks(cam, s, ctx)
-    drawProbeLeads(pins, cam, s, mode)
+    drawProbeLeads(part, pins, cam, s)
 }
 
 /** The holster: a darker underside, the moulded yellow rubber with its grips, and the face. */
@@ -166,23 +166,19 @@ private fun DrawScope.drawMeterJacks(
 
 /** The test leads: a shrouded plug in its jack, the cable, and the probe in the hand or at rest. */
 private fun DrawScope.drawProbeLeads(
+    part: Part,
     pins: Map<String, Offset>,
     cam: Camera,
     s: Float,
-    mode: MeterMode,
 ) {
-    val redJack = if (mode == MeterMode.MILLIAMPS) Cal.METER_SOCKET_MA else Cal.METER_SOCKET_RED
-    for ((pin, jack, color) in
-        listOf(
-            Triple(Pin.RED, redJack, wireColor(WireColor.RED)),
-            Triple(Pin.BLACK, Cal.METER_SOCKET_BLACK, Color(0xFF16181B)),
-        )) {
-        val socket = cam.toPx(jack)
+    for ((pin, color) in
+        listOf(Pin.RED to wireColor(WireColor.RED), Pin.BLACK to Color(0xFF16181B))) {
         val tipAt = pins[pin] ?: continue
+        val socket = cam.toPx(probeJack(part, pin))
         val toSocket = socket - tipAt
         val length = max(1f, toSocket.getDistance())
         val along = toSocket / length
-        val handleEnd = tipAt + along * min(length * 0.7f, Cal.PROBE_HANDLE_LENGTH.toFloat() * s)
+        val handleEnd = probeHandleEnd(part, pin, tipAt, cam, s)
         wire(arc(handleEnd, socket, s), color, 1.6f * s, s)
         // Plug shroud standing in the jack.
         drawCircle(color.shade(.35f), 3.3f * s, socket)
@@ -202,3 +198,32 @@ private fun DrawScope.drawProbeLeads(
         )
     }
 }
+
+/** The jack [pin]'s lead is plugged into: the red lead moves to the mA jack on the mA range. */
+private fun probeJack(part: Part, pin: String): PointMm =
+    when {
+        pin == Pin.BLACK -> Cal.METER_SOCKET_BLACK
+        MeterMode.of(part.texts[PartKey.MODE]) == MeterMode.MILLIAMPS -> Cal.METER_SOCKET_MA
+        else -> Cal.METER_SOCKET_RED
+    }
+
+/**
+ * Where the probe on [pin]'s lead ends, its tip being at [tipAt]: [Cal.PROBE_HANDLE_LENGTH] back
+ * toward its jack, or [HANDLE_SHARE] of a lead too short for that. The drawing ends the handle
+ * here, and the bench grabs a probe that is off the circuit anywhere along it.
+ */
+internal fun probeHandleEnd(
+    part: Part,
+    pin: String,
+    tipAt: Offset,
+    cam: Camera,
+    pxPerMm: Float,
+): Offset {
+    val toSocket = cam.toPx(probeJack(part, pin)) - tipAt
+    val length = max(1f, toSocket.getDistance())
+    return tipAt +
+        toSocket / length * min(length * HANDLE_SHARE, Cal.PROBE_HANDLE_LENGTH.toFloat() * pxPerMm)
+}
+
+/** The most of a lead, tip to jack, that the probe's handle takes up. */
+private const val HANDLE_SHARE = 0.7f

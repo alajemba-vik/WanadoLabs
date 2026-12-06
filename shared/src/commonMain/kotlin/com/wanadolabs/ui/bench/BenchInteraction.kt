@@ -10,7 +10,6 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.lab.LabSession
-import kotlin.math.max
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.labsession_wrong_drawer
 
@@ -23,11 +22,6 @@ internal const val BOARD_SELECTION = "breadboard"
 /** How near a touch must be to a lead end, or a tap to a hole while testing holes. */
 private const val PIN_REACH = 26f
 private const val PROBE_REACH = 18f
-
-/**
- * A meter probe still hanging at the meter is held by its handle, this many mm back from the tip.
- */
-private const val PROBE_HANDLE_MM = 24f
 
 /** Every part is at least this wide to touch, and has this much margin round it. */
 private const val FINGERTIP = 44f
@@ -203,15 +197,23 @@ internal fun hit(session: LabSession, views: List<PartView>, at: Offset, dp: Flo
         val type = session.field.partTypes[view.part.type] ?: continue
         if (view.part.fixed || view.inTray || !type.freePins) continue
         for ((name, pos) in view.pins) {
-            // A meter probe hanging at the meter is held by its handle, which runs about two
-            // centimetres back from the tip. Once it touches the circuit it gets the usual reach,
-            // so it can't steal touches meant for the parts around it.
-            val pinReach =
-                if (session.field.isInstrument(view.part) && view.part.pins[name] == null)
-                    max(reach, PROBE_HANDLE_MM * session.camera.scale)
-                else reach
-            val distance = (pos - at).getDistance()
-            if (distance < pinReach && distance < bestDistance) {
+            // A meter probe hanging at the meter is held anywhere along the handle the renderer
+            // draws. Once it touches the circuit it is held by its tip, so it can't steal touches
+            // meant for the parts around it.
+            val handleEnd =
+                if (view.part.pins[name] == null)
+                    session.renderer.leadHandleEnd(
+                        view.part,
+                        name,
+                        pos,
+                        view.pxPerMm,
+                        session.camera,
+                    )
+                else null
+            val distance =
+                if (handleEnd != null) distanceToSegment(at, pos, handleEnd)
+                else (pos - at).getDistance()
+            if (distance < reach && distance < bestDistance) {
                 bestDistance = distance
                 best = Grab.Pin(view.part, name, false)
             }
@@ -310,4 +312,14 @@ internal fun tap(session: LabSession, grab: Grab?, at: Offset, tray: Tray, dp: F
             )
     }
     return false
+}
+
+/** How far [point] is from the nearest point of the segment from [start] to [end]. */
+private fun distanceToSegment(point: Offset, start: Offset, end: Offset): Float {
+    val segment = end - start
+    val lengthSquared = segment.getDistanceSquared()
+    if (lengthSquared == 0f) return (point - start).getDistance()
+    val along = point - start
+    val share = ((along.x * segment.x + along.y * segment.y) / lengthSquared).coerceIn(0f, 1f)
+    return (point - (start + segment * share)).getDistance()
 }

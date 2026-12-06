@@ -94,6 +94,18 @@ interface FieldRenderer {
         inTray: Boolean,
     ): Rect
 
+    /**
+     * Where the handle ends on screen of [part]'s free lead [pin], its tip being at [tip]; null for
+     * a lead with no handle. The bench grabs a lead that is off the circuit anywhere along it.
+     */
+    fun leadHandleEnd(
+        part: Part,
+        pin: String,
+        tip: Offset,
+        pxPerMm: Float,
+        cam: Camera,
+    ): Offset? = null
+
     /** Whether [at] is on a fixed part's dial or switch, which a tap then clicks. */
     fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false
 
