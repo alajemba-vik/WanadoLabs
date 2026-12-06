@@ -169,4 +169,23 @@ class BenchHitTest {
         assertNull(hand.plugEnd("cpcie", "b", "GPU1_PWR"))
         assertEquals(mapOf("a" to "PSU_PCIE", "b" to "GPU1_PWR"), cable.pins.toMap())
     }
+
+    /** Fix 39: cables plugged into a card go where the card goes. */
+    @Test
+    fun aCardMovedToAnotherSlotTakesItsCablesAlong() {
+        val lab = parseLab(TestPacks.current("hardware-p4", "labs/14.json"))
+        val version = lab.versions.first()
+        val solution = version.solution
+        val beforePower = solution.indexOfFirst { it.toString().contains("power") }
+        val hand = BenchHand(lab, HardwareField, HardwareRenderer, reactions("hardware"), version)
+        assertNull(hand.play(solution, beforePower))
+        val session = hand.session
+        val scene = session.runner.scene
+        assertTrue(session.place("gpu", "PCIE2"))
+        assertEquals("GPU2_PWR", scene.part("cpcie")?.pins?.get("b"))
+        assertEquals("GPU2_HDMI", scene.part("hdmi")?.pins?.get("b"))
+        assertTrue(session.toTray("gpu"))
+        assertNull(scene.part("cpcie")?.pins?.get("b"))
+        assertEquals("PSU_PCIE", scene.part("cpcie")?.pins?.get("a"))
+    }
 }

@@ -141,6 +141,13 @@ interface FieldRenderer {
     fun anchoredEnd(part: Part): Pair<String, String>? = null
 
     /**
+     * The sockets [part] carries where it sits now, such as a graphics card's power and display
+     * sockets, in a fixed order so the same socket can be found after a move. Cables plugged into
+     * them go where the part goes. None by default.
+     */
+    fun carriedSockets(part: Part): List<String> = emptyList()
+
+    /**
      * The dial position a tap at [at] on a fixed part's printed range marks picks, or null for a
      * tap on the knob itself, which clicks it one position round.
      */
