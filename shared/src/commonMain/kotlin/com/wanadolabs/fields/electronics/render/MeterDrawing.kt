@@ -128,6 +128,9 @@ private val RED_COLLAR = Color(0xFFB8322A)
 /** How far (mm) a test lead runs straight down out of its jack before it bends. */
 private const val LEAD_DROP = 14f
 
+/** How far (mm) below the meter's bottom edge a test lead runs on its way to the probe. */
+private const val LEAD_CLEARANCE = 6.0
+
 private val JACKS =
     listOf(
         Jack(Cal.METER_SOCKET_10A, "10A", RED_COLLAR, fused = true),
@@ -182,20 +185,42 @@ private fun DrawScope.drawProbeLeads(
         val length = max(1f, toSocket.getDistance())
         val along = toSocket / length
         val handleEnd = probeHandleEnd(part, pin, tipAt, cam, s)
-        // The cable leaves its jack straight down, off the face, so it never lies across the jack
-        // names; then it swings round to the back of the probe's handle.
+        // The probe's own direction, tip to handle: toward the jack at rest, leaning down when
+        // held.
+        val toHandle = handleEnd - tipAt
+        val body = toHandle / max(1f, toHandle.getDistance())
+        val bodyLength = max(1f, toHandle.getDistance())
+        // The cable leaves its jack straight down, off the bottom of the meter, and runs under it
+        // before rising to the back of the probe's handle, so it never crosses the other jacks or
+        // their names. A probe resting below the jacks takes the short way.
         val reach = min(LEAD_DROP * s, length * .5f)
-        wire(
-            Curve(handleEnd, handleEnd + along * reach, socket + Offset(0f, reach), socket),
-            color,
-            1.6f * s,
-            s,
-        )
+        val jack = probeJack(part, pin)
+        val below = cam.toPx(PointMm(jack.x, Cal.METER_BODY.y + Cal.METER_BODY.h + LEAD_CLEARANCE))
+        if (handleEnd.y < below.y) {
+            wire(Curve(socket, socket, below, below), color, 1.6f * s, s)
+            wire(
+                Curve(
+                    handleEnd,
+                    handleEnd + body * reach,
+                    Offset(handleEnd.x, below.y + reach),
+                    below,
+                ),
+                color,
+                1.6f * s,
+                s,
+            )
+        } else
+            wire(
+                Curve(handleEnd, handleEnd + body * reach, socket + Offset(0f, reach), socket),
+                color,
+                1.6f * s,
+                s,
+            )
         // Plug shroud standing in the jack.
         drawCircle(color.shade(.35f), 3.3f * s, socket)
         drawCircle(color, 2.6f * s, socket)
         drawCircle(Color.White.copy(alpha = .25f), 1.0f * s, socket - Offset(.8f * s, .8f * s))
-        val fingerGuard = tipAt + along * min(5f * s, length * .35f)
+        val fingerGuard = tipAt + body * min(5f * s, bodyLength * .35f)
         drawLine(METAL, tipAt, fingerGuard, 0.84f * s, StrokeCap.Round)
         drawLine(color.shade(.3f), fingerGuard, handleEnd, 4.2f * s, StrokeCap.Round)
         drawLine(color, fingerGuard, handleEnd, 3.4f * s, StrokeCap.Round)
@@ -232,9 +257,21 @@ internal fun probeHandleEnd(
 ): Offset {
     val toSocket = cam.toPx(probeJack(part, pin)) - tipAt
     val length = max(1f, toSocket.getDistance())
-    return tipAt +
-        toSocket / length * min(length * HANDLE_SHARE, Cal.PROBE_HANDLE_LENGTH.toFloat() * pxPerMm)
+    val full = min(length * HANDLE_SHARE, Cal.PROBE_HANDLE_LENGTH.toFloat() * pxPerMm)
+    val along = toSocket / length
+    // A probe resting below its jacks lies flat, toward them.
+    if (toSocket.y <= 0f) return tipAt + along * full
+    // On the circuit it is held up off the board, toward the learner: seen from above, the handle
+    // is short and leans down the board rather than lying across the parts toward the meter.
+    val lean = along * (1f - HELD_DOWN) + Offset(0f, HELD_DOWN)
+    return tipAt + lean / max(1e-3f, lean.getDistance()) * full * HELD_SHARE
 }
+
+/** How far a probe held on the circuit leans toward the learner (down the screen), 0 to 1. */
+private const val HELD_DOWN = .7f
+
+/** The share of its length a held probe's handle shows from above. */
+private const val HELD_SHARE = .6f
 
 /** The most of a lead, tip to jack, that the probe's handle takes up. */
 private const val HANDLE_SHARE = 0.7f

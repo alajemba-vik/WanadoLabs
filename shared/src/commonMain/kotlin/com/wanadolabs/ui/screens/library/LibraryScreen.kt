@@ -71,6 +71,8 @@ class LibraryActions(
     /** Plays a community lab on the bench. */
     val onPlayCommunity: (String) -> Unit,
     val onChallenge: (String) -> Unit,
+    /** Moves to another tab's own page, so the address names the tab shown. */
+    val onTab: (LibraryTab) -> Unit = {},
 )
 
 /**
@@ -87,7 +89,13 @@ fun LibraryScreen(
 ) {
     var tab by rememberSaveable(start) { mutableStateOf(start) }
     LaunchedEffect(tab) { model.select(tab) }
-    val tabs = @Composable { LibraryTabs(tab) { tab = it } }
+    val tabs =
+        @Composable {
+            LibraryTabs(tab) {
+                tab = it
+                actions.onTab(it)
+            }
+        }
     if (tab == LibraryTab.EXPLORE)
         CommunityScreen(
             actions.onBack,

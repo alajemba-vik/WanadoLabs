@@ -90,11 +90,10 @@ fun InvitationScreen(
                 }
             }
             state.inviter?.let { inviter ->
-                LearnerName(inviter)
-                Txt(
-                    stringResource(Res.string.social_invited_by, inviter.displayName),
-                    Type.caption,
-                    Ink.ink2,
+                // One line: the inviter's avatar beside "Ama invited you.", not their name twice.
+                LearnerName(
+                    inviter,
+                    name = stringResource(Res.string.social_invited_by, inviter.displayName),
                 )
             }
             state.players?.let { (joined, places) ->

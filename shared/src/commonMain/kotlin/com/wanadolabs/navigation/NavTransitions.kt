@@ -22,7 +22,14 @@ import kotlin.time.Duration.Companion.milliseconds
  * straight to the page, so the tweens here always play.
  */
 internal class NavTransitions(private val desktop: Boolean) {
-    private fun NavBackStackEntry.isLab() = destination.hasRoute<NavDestinations.Lab>()
+    /** Every full-screen bench is a lab here, so one bench replacing another always fades. */
+    private fun NavBackStackEntry.isLab() =
+        destination.hasRoute<NavDestinations.Lab>() ||
+            destination.hasRoute<NavDestinations.SafetyLab>() ||
+            destination.hasRoute<NavDestinations.ChallengeBench>() ||
+            destination.hasRoute<NavDestinations.RoundBench>() ||
+            destination.hasRoute<NavDestinations.CommunityBench>() ||
+            destination.hasRoute<NavDestinations.ReviewBench>()
 
     /** "Next lab": one lab replacing another. */
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.labToLab() =

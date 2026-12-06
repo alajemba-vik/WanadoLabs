@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.lab
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
@@ -113,8 +114,15 @@ internal class CameraDirector(
         val step = currentStep
         if (step == framed || viewWidth <= 0f) return
         framed = step
+        val focus = focusRect()
+        // A step whose work is already in full view keeps the camera still: moving it then (as when
+        // a probe lands and the reading step begins) only shifts what the learner is looking at.
+        if (!snap && inView(focus)) {
+            movesAtFraming = camera.moves
+            return
+        }
         camera.fit(
-            focusRect(),
+            focus,
             viewWidth,
             viewHeight,
             padding,
@@ -227,6 +235,17 @@ internal class CameraDirector(
         // Keep what must stay readable (the meter's display) inside the frame.
         val keep = renderer.keepInView(runner.scene) ?: return withCard
         return withCard.union(keep)
+    }
+
+    /** True when all of [rect] is inside the viewport as the camera shows it now. */
+    private fun inView(rect: RectMm): Boolean {
+        val topLeft = camera.toMm(Offset(viewLeft + padding, viewTop + padding))
+        val bottomRight =
+            camera.toMm(Offset(viewLeft + viewWidth - padding, viewTop + viewHeight - padding))
+        return rect.x >= topLeft.x &&
+            rect.y >= topLeft.y &&
+            rect.x + rect.w <= bottomRight.x &&
+            rect.y + rect.h <= bottomRight.y
     }
 
     /**

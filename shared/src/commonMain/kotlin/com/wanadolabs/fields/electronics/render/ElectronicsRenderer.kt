@@ -1,5 +1,6 @@
 package com.wanadolabs.fields.electronics.render
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -223,7 +224,15 @@ object ElectronicsRenderer : FieldRenderer {
         )
         drawCircle(Ink.paper, radius * 1.25f, center)
         drawCircle(rgbLight(channels[0], channels[1], channels[2]), radius, center)
-        benchText(ctx, "TARGET", center + Offset(0f, radius * 1.9f), radius * 0.55f, Ink.paper)
+        // The word sits on a dark tag under the disc, so it reads on the light board too.
+        val tag = center + Offset(0f, radius * 2.05f)
+        drawRoundRect(
+            Ink.ink,
+            topLeft = tag - Offset(radius * 1.45f, radius * 0.48f),
+            size = Size(radius * 2.9f, radius * 0.96f),
+            cornerRadius = CornerRadius(radius * 0.3f),
+        )
+        benchText(ctx, "TARGET", tag, radius * 0.62f, Ink.paper)
     }
 
     // ---------------------------------------------------------------- layout

@@ -23,6 +23,7 @@ import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadowOval
 import com.wanadolabs.ui.bench.tint
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /*
  * LEDs and RGB LEDs: the epoxy dome, legs and the glow they cast.
@@ -241,8 +242,11 @@ internal fun DrawScope.drawRgb(
     val (red, green, blue) = rgbBrightness(ctx, part)
     val lit = if (inTray) 0f else maxOf(red, green, blue).coerceIn(0f, 1f)
     val milky = Color(0xFFE9ECEF) // diffused epoxy, unlit
-    // lit is at most 1, so the mix never goes past 80% colour.
-    val base = if (lit > 0.01f) lerp(milky, rgbLight(red, green, blue), lit * 0.8f) else milky
+    // The eye reads a dim LED as brighter than its share of full current, so the tint follows the
+    // square root: a 2 mA mix already shows its colour. At most 85% colour, so the dome stays
+    // milky.
+    val base =
+        if (lit > 0.01f) lerp(milky, rgbLight(red, green, blue), sqrt(lit) * 0.85f) else milky
     ledEpoxy(c, r, s, base, 1f, lit * .4f, showLeadFrame = false)
 }
 
