@@ -269,7 +269,7 @@ private fun AboutLinks(onLicences: () -> Unit) {
     ListGroup(stringResource(Res.string.settings_about_title)) {
         NavigationRow(
             stringResource(Res.string.settings_privacy),
-            { uris.openUri(PRIVACY_POLICY) },
+            { uris.openUri(ShareLink.PRIVACY_POLICY) },
             leading = { IconTile(Glyph.Eye, Ink.brand) },
         )
         HairlineDivider()
@@ -287,9 +287,6 @@ private fun AboutLinks(onLicences: () -> Unit) {
         )
     }
 }
-
-/** The privacy policy, on the app's own site. */
-private const val PRIVACY_POLICY = ShareLink.SITE + "/privacy.html"
 
 /** Where questions and feedback go: the same address as the privacy policy's. */
 private const val CONTACT = "mailto:alaje.vik@gmail.com"

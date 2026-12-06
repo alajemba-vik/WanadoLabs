@@ -59,6 +59,9 @@ sealed interface ShareLink {
         /** Where links point: the hosting site, which also serves the web app. */
         const val SITE = "https://wanadolabs.web.app"
 
+        /** The privacy policy, on the same site. */
+        const val PRIVACY_POLICY = "$SITE/privacy.html"
+
         /**
          * The destination of [link], or null when it is not one of the routes or its id can't be
          * one the app made. Any host is accepted: the platform only hands the app links for its own
