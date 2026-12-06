@@ -38,7 +38,7 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenProfile = { navController.navigate(NavDestinations.Profile(it)) },
                 onOpenStudio = { navController.navigate(NavDestinations.Studio) },
                 onOpenActivity = { navController.navigate(NavDestinations.Activity) },
-                onOpenCommunity = { navController.navigate(NavDestinations.Community) },
+                onOpenCommunity = { navController.navigate(NavDestinations.Library) },
                 onOpenChallenges = { navController.navigate(NavDestinations.Challenges) },
             )
         }
@@ -78,7 +78,7 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
                 mode = route.mode,
                 onOpenLab = ::openLab,
-                onLibrary = { navController.navigate(NavDestinations.Library) },
+                onLibrary = { navController.navigate(NavDestinations.LibraryMine) },
                 onRanks = { navController.navigate(NavDestinations.Ranks) },
             )
         }

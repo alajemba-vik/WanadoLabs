@@ -28,8 +28,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.wanadolabs.ui.components.CircleButton
-import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SegmentedSwitch
@@ -46,13 +44,13 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.library_title
 import wanadolabs.shared.generated.resources.social_about
 import wanadolabs.shared.generated.resources.social_all
-import wanadolabs.shared.generated.resources.social_community
 import wanadolabs.shared.generated.resources.social_community_empty
 import wanadolabs.shared.generated.resources.social_electronics
+import wanadolabs.shared.generated.resources.social_filter_empty
 import wanadolabs.shared.generated.resources.social_hardware
-import wanadolabs.shared.generated.resources.social_library
 import wanadolabs.shared.generated.resources.social_more
 import wanadolabs.shared.generated.resources.social_next
 import wanadolabs.shared.generated.resources.social_no_matches
@@ -62,18 +60,19 @@ import wanadolabs.shared.generated.resources.social_previous
 import wanadolabs.shared.generated.resources.social_search
 
 /**
- * Community: labs other learners shared, with search and filters. Where there is room the list and
- * the open lab sit side by side; on a phone the lab opens over the list, with previous and next to
- * browse without going back. [initialLab] opens straight on one lab (a shared link).
+ * The Library's Explore tab (the community): labs other learners shared, with search and filters,
+ * under the Library's [tabs]. Where there is room the list and the open lab sit side by side; on a
+ * phone the lab opens over the list, with previous and next to browse without going back.
+ * [initialLab] opens straight on one lab (a shared link).
  */
 @Composable
 fun CommunityScreen(
     onBack: () -> Unit,
     onPlay: (String) -> Unit,
     onAccount: () -> Unit,
-    onLibrary: () -> Unit,
     onChallenge: (String) -> Unit,
     initialLab: String? = null,
+    tabs: @Composable () -> Unit = {},
     viewModel: CommunityViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -107,21 +106,14 @@ fun CommunityScreen(
                 WorkshopHeader(
                     stringResource(
                         if (showDetail && !split) Res.string.social_about
-                        else Res.string.social_community
+                        else Res.string.library_title
                     ),
                     close,
-                ) {
-                    if (!showDetail || split)
-                        CircleButton(
-                            stringResource(Res.string.social_library),
-                            Glyph.Bookmark,
-                            onLibrary,
-                            fill = Ink.surfaceMuted,
-                            outlined = true,
-                        )
-                }
+                )
             }
         ) {
+            // The Library's tabs, except over one lab's page on a phone.
+            if (split || !showDetail) tabs()
             val select: (String) -> Unit = {
                 viewModel.select(it)
                 detailsOpen = true
@@ -236,7 +228,16 @@ private fun CommunityList(
                             Modifier.fillMaxWidth().padding(Space.xl).heightIn(max = EMPTY_ART),
                         )
                         Txt(stringResource(Res.string.social_community_empty), Type.body, Ink.ink2)
-                    } else Txt(stringResource(Res.string.social_no_matches), Type.body, Ink.ink2)
+                    } else
+                        Txt(
+                            stringResource(
+                                // Nothing typed: the filter's shelf is simply empty so far.
+                                if (state.query.isBlank()) Res.string.social_filter_empty
+                                else Res.string.social_no_matches
+                            ),
+                            Type.body,
+                            Ink.ink2,
+                        )
                 }
                 if (state.next != null && !state.loading)
                     QuietButton(

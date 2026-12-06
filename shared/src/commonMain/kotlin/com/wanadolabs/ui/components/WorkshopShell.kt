@@ -44,6 +44,7 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.library_title
 import wanadolabs.shared.generated.resources.moderation_title
 import wanadolabs.shared.generated.resources.settings_title
 import wanadolabs.shared.generated.resources.sidebar_home
@@ -51,7 +52,6 @@ import wanadolabs.shared.generated.resources.sidebar_profile
 import wanadolabs.shared.generated.resources.sidebar_studio
 import wanadolabs.shared.generated.resources.social_activity
 import wanadolabs.shared.generated.resources.social_challenges
-import wanadolabs.shared.generated.resources.social_community
 
 /** Width of the desktop sidebar. */
 private val SIDEBAR_WIDTH = 248.dp
@@ -106,9 +106,12 @@ private fun WorkshopSidebar(
                 SidebarGlyph(Glyph.Bell, Ink.surfaceMuted)
             }
             SidebarItem(
-                stringResource(Res.string.social_community),
-                current is NavDestinations.Community || current is NavDestinations.CommunityLab,
-                { goTo(NavDestinations.Community) },
+                stringResource(Res.string.library_title),
+                current is NavDestinations.Library ||
+                    current is NavDestinations.LibraryMine ||
+                    current is NavDestinations.LibrarySaved ||
+                    current is NavDestinations.CommunityLab,
+                { goTo(NavDestinations.Library) },
             ) {
                 SidebarGlyph(Glyph.Community, Ink.mintLight)
             }
