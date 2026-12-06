@@ -80,8 +80,7 @@
     <string name="studio_idea_electronics_1">Make an LED fade with a knob</string>
     <string name="studio_idea_electronics_2">Spot the burned-out part</string>
     <string name="studio_idea_electronics_3">Why does a resistor matter?</string>
-    <string name="studio_example_title">See how it works</string>
-    <string name="studio_example_body">Watch a recorded experiment come together. No setup needed.</string>
+    <string name="studio_example_lead">New here?</string>
     <string name="studio_example_button">See an example</string>
 
     <!-- Messages and progress -->
