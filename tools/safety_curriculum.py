@@ -184,14 +184,16 @@ def electronics(book, working_parts):
                "to the parts tray.", removed("r1"), point_at="D:7",
                hints=["Drag the old resistor from D7 back to its drawer in the parts tray."]),
             do("replace", "Fit resistor", "Fit the new 470 Ω resistor across the same holes.",
-               placed("safe470", ["D:7", "D:12"]), point_at="D:7",
+               # Any resistor: the old one went back to the tray looking just like the new one,
+               # so whichever 470 Ω the learner picks must count.
+               placed("resistor", ["D:7", "D:12"]), point_at="D:7",
                hints=["Drag the new 470 Ω resistor from the parts tray to D7."]),
             do("test", "Inspect and test", ELECTRONICS_CLIP, status_is("led1", "GOOD"),
                point_at="BAT", hints=[ELECTRONICS_CLIP]),
             _isolation_step(1, "The LED works. Lift the battery clip again: that is how every "
                             "lab starts and ends, so the bench is always safe to touch."),
         ],
-        goal=goal("Bench-ready", all_of(ISOLATED, placed("safe470"))),
+        goal=goal("Bench-ready", all_of(ISOLATED, placed("resistor", ["D:7", "D:12"]))),
         whatIf="You know the routine now: battery off to change a circuit, on only to test it. "
                "Come back here any time for a refresher.",
         solution=[NEXT, answer(1), LIFT, remove("r1"), place("safe470", "D:7"), CLIP, LIFT],

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.repository.ContentRepository
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,7 +38,16 @@ class SplashViewModel(private val content: ContentRepository) : ViewModel() {
     fun load() {
         _uiState.update { it.copy(phase = ContentPhase.LOADING) }
         viewModelScope.launch {
-            val ready = content.load()
+            // Anything that escapes loading shows the offline page with Try again, never an
+            // endless loading screen.
+            val ready =
+                try {
+                    content.load()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    false
+                }
             _uiState.update {
                 it.copy(
                     phase = if (ready) ContentPhase.READY else ContentPhase.OFFLINE,

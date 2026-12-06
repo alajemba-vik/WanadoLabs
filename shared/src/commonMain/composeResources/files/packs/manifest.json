@@ -55,12 +55,12 @@
    "requires": [
     "core"
    ],
-   "bytes": 3963,
+   "bytes": 4008,
    "files": [
     {
      "path": "labs/00.json",
-     "bytes": 3963,
-     "sha256": "a699a12602e5818d3ce878569d92911ea7ec3dcc0efd1d1153cedf7be2d22726"
+     "bytes": 4008,
+     "sha256": "166a7267cf765c7022cf812ca07b7eca4447c0d36bbca62ce55f3091284c9b64"
     }
    ]
   },

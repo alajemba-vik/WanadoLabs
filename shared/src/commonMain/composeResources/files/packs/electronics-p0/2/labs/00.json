@@ -113,7 +113,7 @@
    "label": "Fit resistor",
    "say": "Fit the new 470 Ω resistor across the same holes.",
    "doneWhen": {
-    "placed": "safe470",
+    "placed": "resistor",
     "at": [
      "D:7",
      "D:12"
@@ -160,7 +160,11 @@
     "is": true
    },
    {
-    "placed": "safe470"
+    "placed": "resistor",
+    "at": [
+     "D:7",
+     "D:12"
+    ]
    }
   ]
  },

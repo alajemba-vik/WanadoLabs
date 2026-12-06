@@ -240,6 +240,8 @@ internal class BenchPointer(
             return
         }
         if (session.camera.toPx(session.renderer.workspaceBounds).contains(anchor)) {
+            // The power comes first: a part that may not move now says so, not that it didn't fit.
+            if (!grabbed.fromTray && !session.runner.mayRemove(grabbed.part.id)) return
             session.notice(UiText.Resource(Res.string.bench_no_fit), FeedbackKind.INFO)
             return
         }

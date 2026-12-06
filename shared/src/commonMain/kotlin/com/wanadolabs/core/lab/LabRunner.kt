@@ -188,6 +188,12 @@ class LabRunner(
             field.setPin(scene, partId, pin, socket)
         }
 
+    /**
+     * Whether part [partId] may come out of its place now. A refusal shows its safety warning, so a
+     * drop that fits nowhere still says why the part may not move while the power is on.
+     */
+    fun mayRemove(partId: String): Boolean = safetyGate.allows(partId, BenchChange.Store)
+
     /** Puts a part back in the parts tray, out of every socket. */
     fun toTray(partId: String): Boolean =
         offBoard(partId) { checked(partId, BenchChange.Store) { scene.toTray(partId) } }
@@ -333,7 +339,11 @@ class LabRunner(
         val part = scene.part(partId)
         val wasIn = part?.pins?.values?.any { it != null } == true
         val done = move()
-        if (done && wasIn && currentStep === step && part != null)
+        // Only a part now wholly off the board was taken out: a battery snap lifted off its battery
+        // keeps its leads in the rails, and that is the step before taking a part out, not a
+        // mistake.
+        val nowOut = scene.part(partId)?.pins?.values?.all { it == null } != false
+        if (done && wasIn && nowOut && currentStep === step && part != null)
             WrongMoves.removed(step, part, scene, field)?.let(::sayWrong)
         return done
     }

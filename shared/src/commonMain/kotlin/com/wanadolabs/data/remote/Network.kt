@@ -25,7 +25,8 @@ suspend fun HttpClient.send(url: String, build: HttpRequestBuilder.() -> Unit): 
         request(url, build)
     } catch (cancelled: CancellationException) {
         throw cancelled
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
+        // Throwable, not Exception: the web engine reports a failed fetch as an Error.
         throw NetworkException(Url(url).host)
     }
 

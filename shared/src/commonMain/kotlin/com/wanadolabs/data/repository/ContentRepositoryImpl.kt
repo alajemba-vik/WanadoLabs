@@ -228,7 +228,9 @@ class ContentRepositoryImpl(
             block()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
+            // Not only Exception: on the web a failed fetch arrives as an Error ("Fail to fetch"),
+            // and it must fall back to the saved or bundled packs like any other failure.
             null
         }
 
