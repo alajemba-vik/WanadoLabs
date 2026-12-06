@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wanadolabs.AppConfig
+import com.wanadolabs.data.community.ModeratorRole
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.navigation.NavDestinations
 import com.wanadolabs.ui.theme.Border
@@ -39,7 +42,9 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.moderation_title
 import wanadolabs.shared.generated.resources.settings_title
 import wanadolabs.shared.generated.resources.sidebar_home
 import wanadolabs.shared.generated.resources.sidebar_profile
@@ -59,6 +64,7 @@ private val SIDEBAR_WIDTH = 248.dp
 private fun WorkshopSidebar(
     current: NavDestinations?,
     fields: List<WorkshopInfo>,
+    moderator: Boolean,
     goTo: (NavDestinations) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,7 +97,7 @@ private fun WorkshopSidebar(
                 }
             }
         }
-        if (com.wanadolabs.AppConfig.accountsEnabled) {
+        if (AppConfig.accountsEnabled) {
             SidebarItem(
                 stringResource(Res.string.social_activity),
                 current is NavDestinations.Activity,
@@ -138,6 +144,14 @@ private fun WorkshopSidebar(
         ) {
             SidebarGlyph(Glyph.Settings, Ink.surfaceMuted)
         }
+        if (moderator)
+            SidebarItem(
+                stringResource(Res.string.moderation_title),
+                current is NavDestinations.Moderation,
+                { goTo(NavDestinations.Moderation) },
+            ) {
+                SidebarGlyph(Glyph.Check, Ink.mintLight)
+            }
     }
 }
 
@@ -212,11 +226,7 @@ fun WithSidebar(
     content: @Composable () -> Unit,
 ) {
     if (!LocalExpanded.current) {
-        if (
-            !com.wanadolabs.AppConfig.accountsEnabled ||
-                LocalSideways.current ||
-                !isPrimaryDestination(current)
-        )
+        if (!AppConfig.accountsEnabled || LocalSideways.current || !isPrimaryDestination(current))
             return content()
         Column(Modifier.fillMaxSize().background(Ink.paper)) {
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }
@@ -225,7 +235,9 @@ fun WithSidebar(
         return
     }
     Row(Modifier.fillMaxSize()) {
-        WorkshopSidebar(current, fields, goTo)
+        val role: ModeratorRole = koinInject()
+        val moderator by role.moderator.collectAsStateWithLifecycle()
+        WorkshopSidebar(current, fields, moderator, goTo)
         SidebarDivider()
         Box(Modifier.weight(1f).fillMaxSize()) { content() }
     }

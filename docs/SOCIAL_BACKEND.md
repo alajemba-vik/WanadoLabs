@@ -690,6 +690,8 @@ Lab Studio's own labs, owner only, unchanged except one optional field: `communi
 community lab the lab was shared as (a document id). Only publishing writes it, in the commit that
 creates the community lab; `UserLabsRepository.save` merges, so a save never drops it. The private
 lab stays the author's working copy; deleting it leaves its community lab (whose versions are copies).
+Its `blurb` (the description written in Lab Studio) holds up to 5,000 characters, the same as a
+community lab's `description` it becomes (`LAB_DESCRIPTION_MAX`, mirrored as `labBlurbMax()`).
 
 ### `communityLabs/{labId}`: a shared lab's card, state and counters
 
@@ -841,6 +843,11 @@ feed in their own commit afterwards (see Integration).
 
 Reports are area E's (`reports/{reporter}~lab~{labId}`); restricting a reported lab is
 `ModerationRepository.restrict`.
+
+In the app, an admin (an `admins/{uid}` document, set in the console) sees a Moderation page: in
+Settings on a phone, in the sidebar on a desktop. It lists `queue()`, opens the version waiting
+(`versionToReview`), which can be played on the bench without recording anything, and approves,
+rejects or restricts with one of the reason codes above.
 
 ### Lab Studio integration
 

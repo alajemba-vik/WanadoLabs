@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AndroidApp.context = applicationContext
         initKoin()
+        // A share link (App Links) the app was opened by.
         intent?.dataString?.let(IncomingLinks::receive)
 
         setContent {
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** A share link opened while the app runs: the activity is singleTask, so it lands here. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

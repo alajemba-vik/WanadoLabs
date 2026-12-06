@@ -45,45 +45,67 @@ sealed interface NavDestinations {
 
     @Serializable @SerialName("settings") data object Settings : NavDestinations
 
+    /** Community: labs other learners shared. */
     @Serializable @SerialName("community") data object Community : NavDestinations
 
+    /** Community, opened on lab [id] (a shared lab link). */
     @Serializable
     @SerialName("community-lab")
     data class CommunityLab(val id: String) : NavDestinations
 
+    /** The learner's challenges and invitations. */
     @Serializable @SerialName("challenges") data object Challenges : NavDestinations
 
+    /** One challenge. */
     @Serializable @SerialName("challenge") data class Challenge(val id: String) : NavDestinations
 
+    /** The learner's leagues. */
     @Serializable @SerialName("leagues") data object Leagues : NavDestinations
 
+    /** One league. */
     @Serializable @SerialName("league") data class League(val id: String) : NavDestinations
 
+    /** What happened in the learner's challenges, leagues and labs. */
     @Serializable @SerialName("activity") data object Activity : NavDestinations
 
+    /** My library: made, saved and shared labs. */
     @Serializable @SerialName("library") data object Library : NavDestinations
 
+    /** Every rank and the XP it starts at. */
     @Serializable @SerialName("ranks") data object Ranks : NavDestinations
 
+    /** A challenge invitation link, to accept or decline. */
     @Serializable
     @SerialName("join-challenge")
     data class JoinChallenge(val token: String) : NavDestinations
 
+    /** A league invitation link, to accept or decline. */
     @Serializable
     @SerialName("join-league")
     data class JoinLeague(val token: String) : NavDestinations
 
+    /** Community lab [id] on the bench. */
     @Serializable
     @SerialName("community-bench")
     data class CommunityBench(val id: String) : NavDestinations
 
+    /** Challenge [id]'s next lab on the bench. */
     @Serializable
     @SerialName("challenge-bench")
     data class ChallengeBench(val id: String) : NavDestinations
 
+    /** League round [roundId]'s next lab on the bench. */
     @Serializable
     @SerialName("round-bench")
     data class RoundBench(val leagueId: String, val roundId: String) : NavDestinations
+
+    /** Moderation: shared labs waiting for review. Only moderators reach it. */
+    @Serializable @SerialName("moderation") data object Moderation : NavDestinations
+
+    /** The version of community lab [labId] waiting for review, on the bench. */
+    @Serializable
+    @SerialName("review-bench")
+    data class ReviewBench(val labId: String) : NavDestinations
 }
 
 /**

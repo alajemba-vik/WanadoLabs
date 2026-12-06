@@ -51,8 +51,7 @@ internal fun LabOverlays(
     loadImage: suspend (String) -> ImageBitmap?,
     chromeBottom: Dp,
     onBack: () -> Unit,
-    onOpenLab: (String) -> Unit,
-    onGoHome: () -> Unit,
+    onFinish: () -> Unit,
 ) {
     // An inspection is a focused mode, not a card layered beneath the toolbar. It intentionally
     // dims the app chrome as well as the bench, leaving only the subject and its explanation
@@ -79,16 +78,7 @@ internal fun LabOverlays(
             session,
             ui,
             finish,
-            onFinish = {
-                when (finish) {
-                    is LabFinish.NextLab -> onOpenLab(finish.lab.id)
-                    is LabFinish.NextSocial -> onOpenLab(finish.id)
-                    LabFinish.Home -> onGoHome()
-                    LabFinish.BackToWorkshop,
-                    LabFinish.BackToStudio,
-                    is LabFinish.BackToSocial -> onBack()
-                }
-            },
+            onFinish = onFinish,
             veilTop = chromeBottom,
         )
     val prompt = layers.prompt

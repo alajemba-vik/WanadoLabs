@@ -15,7 +15,7 @@ struct ContentView: View {
         ComposeView()
             .ignoresSafeArea()
             .onOpenURL { url in
-                MainViewControllerKt.openWanadoLink(url: url.absoluteString)
+                MainViewControllerKt.openShareLink(url: url.absoluteString)
             }
     }
 }

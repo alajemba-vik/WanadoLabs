@@ -8,6 +8,10 @@ import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
+import com.wanadolabs.data.challenge.ChallengeRepository
+import com.wanadolabs.data.community.CommunityRepository
+import com.wanadolabs.data.community.ModerationRepository
+import com.wanadolabs.data.league.LeagueRoundRepository
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.CORE_PACK
 import com.wanadolabs.data.model.LabInfo
@@ -60,11 +64,14 @@ sealed interface LabFinish {
     /** A Lab Studio draft being tried goes back to Lab Studio, where it is still being written. */
     data object BackToStudio : LabFinish
 
-    /** Social results return to their source after the submitted result is confirmed. */
+    /**
+     * A lab played for Community, a challenge, a league round or a review goes back to where it was
+     * opened, once its result is confirmed; [action] names the button.
+     */
     data class BackToSocial(val action: StringResource) : LabFinish
 
-    /** Replace the completed bench with the next pinned experiment. */
-    data class NextSocial(val id: String) : LabFinish
+    /** A challenge's or league round's next lab, on a fresh bench. */
+    data object NextInSequence : LabFinish
 }
 
 /** Opens one lab: fetches and checks its files, then runs it in a [LabSession]. */
@@ -74,11 +81,12 @@ class LabViewModel(
     private val userLabs: UserLabsRepository,
     private val progress: ProgressRepository,
     private val prefs: PreferencesManager,
-    community: com.wanadolabs.data.community.CommunityRepository,
-    challenges: com.wanadolabs.data.challenge.ChallengeRepository,
-    rounds: com.wanadolabs.data.league.LeagueRoundRepository,
+    community: CommunityRepository,
+    challenges: ChallengeRepository,
+    rounds: LeagueRoundRepository,
+    moderation: ModerationRepository,
 ) : ViewModel() {
-    private val socialLoader = SocialRunLoader(content, community, challenges, rounds)
+    private val socialLoader = SocialRunLoader(content, community, challenges, rounds, moderation)
     private val labId = (request as? LabRequest.Ordinary)?.id.orEmpty()
     private val _uiState = MutableStateFlow<LabUiState>(LabUiState.Loading())
     val uiState: StateFlow<LabUiState> = _uiState.asStateFlow()
@@ -113,13 +121,7 @@ class LabViewModel(
                     LabUiState.Failed(UiText.Resource(problem.reason, problem.detail))
                 } catch (error: Exception) {
                     // A failure from the data layer, worded the way every screen words it.
-                    LabUiState.Failed(
-                        if (request is LabRequest.Ordinary)
-                            UiText.of(error, Res.string.labload_failed)
-                        else
-                            com.wanadolabs.ui.components.dataProblemWords(error)
-                                ?: UiText.Resource(Res.string.labload_failed)
-                    )
+                    LabUiState.Failed(UiText.of(error, Res.string.labload_failed))
                 }
         }
     }

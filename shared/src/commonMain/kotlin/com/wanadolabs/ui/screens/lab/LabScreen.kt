@@ -69,20 +69,34 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.labscreen_see_results
 import wanadolabs.shared.generated.resources.readout_put_back
 
+/**
+ * A lab on the bench: one from a workshop, a learner's own, or one played for Community, a
+ * challenge, a league round or a moderator's review ([request]). [onNextInSequence] opens the next
+ * lab of a challenge or round.
+ */
 @Composable
 fun LabScreen(
-    labId: String,
+    request: LabRequest,
     onBack: () -> Unit,
     onOpenLab: (String) -> Unit,
     onGoHome: () -> Unit,
-    request: LabRequest = LabRequest.Ordinary(labId),
+    onNextInSequence: () -> Unit = {},
     viewModel: LabViewModel = koinViewModel(key = request.toString()) { parametersOf(request) },
 ) {
     // The bench is dark, so the clock and battery icons above it are drawn light.
     LightSystemBarIcons()
     when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
         is LabUiState.Ready ->
-            LabBench(state.session, state.finish, viewModel::image, onBack, onOpenLab, onGoHome)
+            LabBench(state.session, state.finish, viewModel::image, onBack) {
+                when (val finish = state.finish) {
+                    is LabFinish.NextLab -> onOpenLab(finish.lab.id)
+                    LabFinish.NextInSequence -> onNextInSequence()
+                    LabFinish.Home -> onGoHome()
+                    LabFinish.BackToWorkshop,
+                    LabFinish.BackToStudio,
+                    is LabFinish.BackToSocial -> onBack()
+                }
+            }
         else -> {
             NavigationBackHandler(
                 rememberNavigationEventState(NavigationEventInfo.None),
@@ -110,8 +124,7 @@ private fun LabBench(
     finish: LabFinish,
     loadImage: suspend (String) -> ImageBitmap?,
     onBack: () -> Unit,
-    onOpenLab: (String) -> Unit,
-    onGoHome: () -> Unit,
+    onFinish: () -> Unit,
 ) {
     RunEveryFrame(session)
     val ui = session.ui
@@ -164,8 +177,7 @@ private fun LabBench(
                 loadImage,
                 room.chromeBottom,
                 onBack,
-                onOpenLab,
-                onGoHome,
+                onFinish,
             )
         }
     }

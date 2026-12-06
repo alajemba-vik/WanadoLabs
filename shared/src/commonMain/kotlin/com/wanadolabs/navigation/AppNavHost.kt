@@ -2,10 +2,9 @@ package com.wanadolabs.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.wanadolabs.data.model.WorkshopInfo
@@ -14,11 +13,13 @@ import com.wanadolabs.navigation.graphs.labGraph
 import com.wanadolabs.navigation.graphs.onboardingGraph
 import com.wanadolabs.navigation.graphs.socialGraph
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.screens.account.components.UnfinishedDeletion
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The app's pages. A first visit starts with the welcome flow, later ones at Home. Each page keeps
  * its saved state (above all its scroll position) while another is on top of it, so going back from
- * a lab lands exactly where the list was left.
+ * a lab lands exactly where the list was left. A share link opens its page (see [LinkViewModel]).
  */
 @Composable
 fun AppNavHost(
@@ -26,28 +27,16 @@ fun AppNavHost(
     onboardingSeen: Boolean,
     firstLabId: String?,
     onOnboardingFinished: () -> Unit,
+    links: LinkViewModel = koinViewModel(),
 ) {
     val navController = rememberNavController()
-    val pending: com.wanadolabs.data.link.PendingLinkStore = org.koin.compose.koinInject()
-    val incoming by IncomingLinks.link.collectAsState()
-    var openedLink by
-        androidx.compose.runtime.saveable.rememberSaveable {
-            androidx.compose.runtime.mutableStateOf<String?>(null)
-        }
-    LaunchedEffect(incoming, onboardingSeen) {
-        incoming?.let(pending::keep)
-        val link = pending.pending ?: return@LaunchedEffect
-        if (!onboardingSeen || openedLink == link.url) return@LaunchedEffect
-        openedLink = link.url
-        when (link) {
-            is com.wanadolabs.data.link.ShareLink.Challenge ->
-                navController.navigate(NavDestinations.JoinChallenge(link.token))
-            is com.wanadolabs.data.link.ShareLink.League ->
-                navController.navigate(NavDestinations.JoinLeague(link.token))
-            is com.wanadolabs.data.link.ShareLink.Lab ->
-                navController.navigate(NavDestinations.CommunityLab(link.labId))
-        }
-        IncomingLinks.clear(link)
+    val link by links.link.collectAsStateWithLifecycle()
+    // A share link opens once the welcome flow is done, over whatever page is showing.
+    LaunchedEffect(link, onboardingSeen) {
+        val opening = link ?: return@LaunchedEffect
+        if (!onboardingSeen) return@LaunchedEffect
+        navController.navigate(opening.destination()) { launchSingleTop = true }
+        links.opened()
     }
     LaunchedEffect(navController) { navController.bindToPlatformNavigation() }
     val start = remember {
@@ -68,4 +57,6 @@ fun AppNavHost(
         socialGraph(navController, workshops)
         labGraph(navController)
     }
+    // An account deletion that stopped part way is finished (or put off) before anything else.
+    UnfinishedDeletion()
 }

@@ -23,9 +23,13 @@ import com.wanadolabs.ui.screens.community.CommunityScreen
 import com.wanadolabs.ui.screens.leagues.LeagueScreen
 import com.wanadolabs.ui.screens.leagues.LeaguesScreen
 import com.wanadolabs.ui.screens.library.LibraryScreen
+import com.wanadolabs.ui.screens.moderation.ModerationScreen
 import com.wanadolabs.ui.screens.studio.StudioScreen
 
-/** Social destinations reuse the existing application shell and type-safe route system. */
+/**
+ * Community, challenges, leagues, activity, the library, ranks, Moderation, and the pages share
+ * links open, each with the sidebar on a desktop.
+ */
 fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo>) {
     @Composable
     fun Page(route: NavDestinations, content: @Composable () -> Unit) =
@@ -57,12 +61,8 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     composable<NavDestinations.CommunityLab> { entry ->
         val route = entry.toRoute<NavDestinations.CommunityLab>()
         Page(route) {
-            val pending: com.wanadolabs.data.link.PendingLinkStore = org.koin.compose.koinInject()
             CommunityScreen(
-                {
-                    pending.clear()
-                    back()
-                },
+                back,
                 playCommunity,
                 account,
                 library,
@@ -115,6 +115,11 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
             )
         }
     }
+    composable<NavDestinations.Moderation> {
+        Page(NavDestinations.Moderation) {
+            ModerationScreen(back, { nav.navigate(NavDestinations.ReviewBench(it)) })
+        }
+    }
     composable<NavDestinations.Ranks> {
         Page(NavDestinations.Ranks) { RanksScreen(back) }
     }
@@ -133,37 +138,13 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     composable<NavDestinations.JoinChallenge> { entry ->
         val route = entry.toRoute<NavDestinations.JoinChallenge>()
         Page(route) {
-            val pending: com.wanadolabs.data.link.PendingLinkStore = org.koin.compose.koinInject()
-            InvitationScreen(
-                ShareLink.Challenge(route.token),
-                {
-                    pending.clear()
-                    back()
-                },
-                profile,
-                { resource ->
-                    pending.clear()
-                    openResource(resource)
-                },
-            )
+            InvitationScreen(ShareLink.Challenge(route.token), back, profile, openResource)
         }
     }
     composable<NavDestinations.JoinLeague> { entry ->
         val route = entry.toRoute<NavDestinations.JoinLeague>()
         Page(route) {
-            val pending: com.wanadolabs.data.link.PendingLinkStore = org.koin.compose.koinInject()
-            InvitationScreen(
-                ShareLink.League(route.token),
-                {
-                    pending.clear()
-                    back()
-                },
-                profile,
-                { resource ->
-                    pending.clear()
-                    openResource(resource)
-                },
-            )
+            InvitationScreen(ShareLink.League(route.token), back, profile, openResource)
         }
     }
 }

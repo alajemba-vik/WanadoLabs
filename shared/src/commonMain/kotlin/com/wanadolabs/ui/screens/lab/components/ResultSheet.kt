@@ -147,11 +147,7 @@ internal fun ResultSheet(
                         verticalArrangement = Arrangement.spacedBy(Space.sm),
                     ) {
                         Celebration(session.puffPuffOn, compact = true)
-                        ResultScore(
-                            ui,
-                            session.socialCompletion == null &&
-                                !com.wanadolabs.data.model.isUserLabId(session.info.id),
-                        )
+                        ResultScore(ui, session.earnsXp)
                     }
                     Column(
                         Modifier.weight(1f - SIDEWAYS_SCORE_SHARE),
@@ -168,11 +164,7 @@ internal fun ResultSheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Celebration(session.puffPuffOn, compact = false)
-                    ResultScore(
-                        ui,
-                        session.socialCompletion == null &&
-                            !com.wanadolabs.data.model.isUserLabId(session.info.id),
-                    )
+                    ResultScore(ui, session.earnsXp)
                     takeaway()
                     actions()
                 }
@@ -239,11 +231,12 @@ private fun ResultActions(
                 Txt(state.problem.resolve(), Type.caption, Ink.bad)
                 PushButton(
                     stringResource(Res.string.social_retry),
-                    { submission?.retry() },
+                    submission::retry,
                     Modifier.fillMaxWidth(),
                 )
             }
-            else -> WorkshopAction(stringResource(finish.label), onFinish, Modifier.fillMaxWidth())
+            ResultSubmission.Confirmed,
+            null -> WorkshopAction(stringResource(finish.label), onFinish, Modifier.fillMaxWidth())
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             if (submission == null)
@@ -273,7 +266,7 @@ private val LabFinish.label: StringResource
             LabFinish.Home -> Res.string.result_back_home
             LabFinish.BackToStudio -> Res.string.result_back_to_studio
             is LabFinish.BackToSocial -> action
-            is LabFinish.NextSocial -> Res.string.result_next_lab
+            LabFinish.NextInSequence -> Res.string.result_next_lab
         }
 
 /** The earned badge on a quiet glow, with Puff-Puff cheering beside it. */

@@ -8,10 +8,12 @@ import com.wanadolabs.data.challenge.ChallengeInvitationRepository
 import com.wanadolabs.data.challenge.ChallengeInvitationRepositoryImpl
 import com.wanadolabs.data.challenge.ChallengeRepository
 import com.wanadolabs.data.challenge.ChallengeRepositoryImpl
+import com.wanadolabs.data.challenge.ChallengeResultSync
 import com.wanadolabs.data.community.CommunityRepository
 import com.wanadolabs.data.community.CommunityRepositoryImpl
 import com.wanadolabs.data.community.ModerationRepository
 import com.wanadolabs.data.community.ModerationRepositoryImpl
+import com.wanadolabs.data.community.ModeratorRole
 import com.wanadolabs.data.community.PublishingRepository
 import com.wanadolabs.data.community.PublishingRepositoryImpl
 import com.wanadolabs.data.identity.ProfileRepository
@@ -47,11 +49,13 @@ import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.electronics.render.ElectronicsRenderer
 import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.fields.hardware.render.HardwareRenderer
+import com.wanadolabs.navigation.LinkViewModel
 import com.wanadolabs.studio.AiClient
 import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.ui.bench.RendererRegistry
 import com.wanadolabs.ui.components.LearnerSafetyViewModel
 import com.wanadolabs.ui.screens.account.AccountViewModel
+import com.wanadolabs.ui.screens.account.DeletionViewModel
 import com.wanadolabs.ui.screens.account.IdentityViewModel
 import com.wanadolabs.ui.screens.activity.ActivityViewModel
 import com.wanadolabs.ui.screens.activity.InvitationViewModel
@@ -61,6 +65,7 @@ import com.wanadolabs.ui.screens.home.HomeViewModel
 import com.wanadolabs.ui.screens.lab.LabViewModel
 import com.wanadolabs.ui.screens.leagues.LeagueViewModel
 import com.wanadolabs.ui.screens.library.LibraryViewModel
+import com.wanadolabs.ui.screens.moderation.ModerationViewModel
 import com.wanadolabs.ui.screens.pathway.PathwayViewModel
 import com.wanadolabs.ui.screens.settings.SettingsViewModel
 import com.wanadolabs.ui.screens.settings.SocialSettingsViewModel
@@ -124,6 +129,9 @@ val socialModule = module {
     // area B (challenges, invitations): begin
     // Their clock parameter has a default the app uses; tests pass their own.
     single<ChallengeRepository> { ChallengeRepositoryImpl(get(), get(), get(), get(), get()) }
+    single(createdAtStart = true) {
+        ChallengeResultSync(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Main))
+    }
     single<ChallengeInvitationRepository> {
         ChallengeInvitationRepositoryImpl(get(), get(), get())
     }
@@ -139,6 +147,7 @@ val socialModule = module {
     // Its fourth parameter, the clock, has a default the app uses; tests pass their own.
     single<PublishingRepository> { PublishingRepositoryImpl(get(), get(), get()) }
     singleOf(::ModerationRepositoryImpl) bind ModerationRepository::class
+    single { ModeratorRole(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
     // Sharing the lab open in Lab Studio outlives the screen, like the session it works on.
     singleOf(::StudioPublishing)
     // area D: end
@@ -178,6 +187,9 @@ val viewModelModule = module {
     viewModelOf(::InvitationViewModel)
     viewModelOf(::SocialSettingsViewModel)
     viewModelOf(::LearnerSafetyViewModel)
+    viewModelOf(::DeletionViewModel)
+    viewModelOf(::LinkViewModel)
+    viewModelOf(::ModerationViewModel)
 }
 
 /** The subjects the bench can teach. To add a workshop, register its field and renderer here. */

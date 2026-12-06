@@ -6,6 +6,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.bindToBrowserNavigation
 import androidx.navigation.toRoute
+import com.wanadolabs.data.link.ShareLink
 import kotlinx.browser.window
 import kotlinx.serialization.serializer
 import org.w3c.dom.PopStateEvent
@@ -19,7 +20,8 @@ import org.w3c.dom.events.Event
  */
 @OptIn(ExperimentalBrowserHistoryApi::class)
 actual suspend fun NavController.bindToPlatformNavigation() {
-    val shared = com.wanadolabs.data.link.ShareLink.parse(window.location.href)
+    // A shared link (/c/…, /l/…, /lab/…) opens through the same path as on the phones.
+    val shared = ShareLink.parse(window.location.href)
     if (shared != null && window.location.hash.isEmpty()) IncomingLinks.receive(shared.url)
     else openAddressBar()
     val typedByHand: (Event) -> Unit = { event ->
@@ -71,6 +73,8 @@ private fun address(entry: NavBackStackEntry): String {
             "community-bench/${entry.toRoute<NavDestinations.CommunityBench>().id}"
         destination.hasRoute<NavDestinations.ChallengeBench>() ->
             "challenge-bench/${entry.toRoute<NavDestinations.ChallengeBench>().id}"
+        destination.hasRoute<NavDestinations.ReviewBench>() ->
+            "review-bench/${entry.toRoute<NavDestinations.ReviewBench>().labId}"
         destination.hasRoute<NavDestinations.RoundBench>() -> {
             val route = entry.toRoute<NavDestinations.RoundBench>()
             "round-bench/${route.leagueId}/${route.roundId}"

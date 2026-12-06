@@ -74,7 +74,11 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
     }
     composable<NavDestinations.Settings> {
         Page(NavDestinations.Settings) {
-            SettingsScreen(onBack = back, onReset = navController::startAfresh)
+            SettingsScreen(
+                onBack = back,
+                onReset = navController::startAfresh,
+                onModeration = { navController.navigate(NavDestinations.Moderation) },
+            )
         }
     }
 }

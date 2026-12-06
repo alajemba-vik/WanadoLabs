@@ -1,32 +1,64 @@
 package com.wanadolabs.ui.screens.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.activity.ActivityCategory
-import com.wanadolabs.ui.components.*
+import com.wanadolabs.ui.components.ActionRow
+import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.HairlineDivider
+import com.wanadolabs.ui.components.IconTile
+import com.wanadolabs.ui.components.LearnerName
+import com.wanadolabs.ui.components.ListGroup
+import com.wanadolabs.ui.components.ListRow
+import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.NavigationRow
+import com.wanadolabs.ui.components.QuietButton
+import com.wanadolabs.ui.components.SocialProblem
+import com.wanadolabs.ui.components.SwitchRow
+import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.label
+import com.wanadolabs.ui.screens.account.components.DeleteAccountDialog
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import wanadolabs.shared.generated.resources.*
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.moderation_title
+import wanadolabs.shared.generated.resources.settings_group_account
+import wanadolabs.shared.generated.resources.settings_sign_out
+import wanadolabs.shared.generated.resources.settings_signed_in_as
+import wanadolabs.shared.generated.resources.social_achievement_updates
+import wanadolabs.shared.generated.resources.social_blocked
+import wanadolabs.shared.generated.resources.social_competition_updates
+import wanadolabs.shared.generated.resources.social_delete_account
+import wanadolabs.shared.generated.resources.social_invitation_updates
+import wanadolabs.shared.generated.resources.social_more
+import wanadolabs.shared.generated.resources.social_no_blocked
+import wanadolabs.shared.generated.resources.social_preferences
+import wanadolabs.shared.generated.resources.social_publication_updates
+import wanadolabs.shared.generated.resources.social_rematch_invites
+import wanadolabs.shared.generated.resources.social_rematch_invites_detail
+import wanadolabs.shared.generated.resources.social_unblock
 
-/** The existing Settings page owns this account-specific group, including irreversible deletion. */
+/**
+ * The signed-in learner's part of Settings: activity and rematch preferences, blocked learners, and
+ * the account group: signing out of [email], Moderation for a moderator (on phones; a desktop has
+ * it in the sidebar), and deleting the account. Signing out changes where saved labs live, so it
+ * sits with the account rather than beside the profile summary.
+ */
 @Composable
 fun SocialSettings(
     email: String,
+    onSignOut: () -> Unit,
     onDeleted: () -> Unit,
+    onModeration: () -> Unit,
     model: SocialSettingsViewModel = koinViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -54,21 +86,51 @@ fun SocialSettings(
                 )
             }
         }
-        SocialProblem(state.problem, state.busy, model::refresh)
     }
+    SocialProblem(state.problem, state.busy, model::refresh)
+    BlockedGroup(state, model)
+    ListGroup(stringResource(Res.string.settings_group_account)) {
+        ActionRow(
+            stringResource(Res.string.settings_sign_out),
+            onSignOut,
+            detail = stringResource(Res.string.settings_signed_in_as, email),
+            color = Ink.brandDark,
+            leading = { IconTile(Glyph.SignOut, Ink.brandDark) },
+        )
+        HairlineDivider()
+        if (state.moderator && !LocalExpanded.current) {
+            NavigationRow(
+                stringResource(Res.string.moderation_title),
+                onModeration,
+                leading = { IconTile(Glyph.Check, Ink.brand) },
+            )
+            HairlineDivider()
+        }
+        ActionRow(
+            stringResource(Res.string.social_delete_account),
+            { deleting = true },
+            color = Ink.brandDark,
+            leading = { IconTile(Glyph.Close, Ink.brandDark) },
+        )
+    }
+    if (deleting)
+        DeleteAccountDialog(
+            onDeleted = {
+                deleting = false
+                onDeleted()
+            },
+            onClose = { deleting = false },
+        )
+}
+
+@Composable
+private fun BlockedGroup(state: SocialSettingsState, model: SocialSettingsViewModel) {
     ListGroup(stringResource(Res.string.social_blocked)) {
         if (state.blocked.isEmpty())
-            Txt(
-                stringResource(Res.string.social_no_blocked),
-                Type.caption,
-                Ink.ink2,
-            )
-        state.blocked.forEach { learner ->
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.sm),
-            ) {
+            ListRow { Txt(stringResource(Res.string.social_no_blocked), Type.caption, Ink.ink2) }
+        state.blocked.forEachIndexed { index, learner ->
+            if (index > 0) HairlineDivider()
+            ListRow {
                 LearnerName(state.names[learner.uid], Modifier.weight(1f))
                 QuietButton(
                     stringResource(Res.string.social_unblock),
@@ -78,30 +140,11 @@ fun SocialSettings(
                 )
             }
         }
-        if (state.next != null)
-            QuietButton(
-                stringResource(Res.string.social_more),
-                model::more,
-                enabled = !state.busy,
-            )
-    }
-    ListGroup(stringResource(Res.string.settings_group_account)) {
-        ActionRow(
-            stringResource(Res.string.social_delete_account),
-            { deleting = true },
-            color = Ink.bad,
-            leading = { IconTile(Glyph.Close, Ink.bad) },
-        )
-        if (state.deleting)
-            Txt(stringResource(Res.string.social_deletion_incomplete), Type.caption, Ink.bad)
-    }
-    if (deleting)
-        DeleteAccountDialog(state, { deleting = false }) { password ->
-            model.delete(password) {
-                deleting = false
-                onDeleted()
-            }
+        if (state.next != null) {
+            HairlineDivider()
+            ActionRow(stringResource(Res.string.social_more), model::more)
         }
+    }
 }
 
 private val ActivityGroups: List<Pair<StringResource, Set<ActivityCategory>>> =
@@ -131,36 +174,3 @@ private val ActivityGroups: List<Pair<StringResource, Set<ActivityCategory>>> =
                 ActivityCategory.CREATOR_ACHIEVEMENT,
             ),
     )
-
-@Composable
-private fun DeleteAccountDialog(
-    state: SocialSettingsState,
-    onClose: () -> Unit,
-    onDelete: (String) -> Unit,
-) {
-    var password by remember { mutableStateOf("") }
-    WorkshopDialog(
-        stringResource(Res.string.social_delete_account),
-        { if (!state.busy) onClose() },
-    ) {
-        Txt(stringResource(Res.string.social_delete_account_note), Type.body, Ink.ink2)
-        TextInput(
-            stringResource(Res.string.social_delete_password),
-            password,
-            { password = it },
-            Modifier.fillMaxWidth(),
-            kind = InputKind.Password,
-            enabled = !state.busy,
-        )
-        state.problem?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
-        if (state.busy) Txt(stringResource(Res.string.social_loading), Type.caption)
-        else
-            DialogActions(
-                primary = stringResource(Res.string.social_delete_account),
-                onPrimary = { if (password.isNotBlank()) onDelete(password) },
-                secondary = stringResource(Res.string.social_cancel),
-                onSecondary = onClose,
-                destructive = true,
-            )
-    }
-}
