@@ -40,14 +40,21 @@ actual suspend fun NavController.bindToPlatformNavigation() {
  * outdated link) leaves the app where it is.
  */
 private fun NavController.openAddressBar() {
-    val route = decodeURIComponent(window.location.hash.substringAfter('#', ""))
-    if (route.isEmpty()) return
+    val typed = decodeURIComponent(window.location.hash.substringAfter('#', ""))
+    if (typed.isEmpty()) return
+    val route = RENAMED[typed] ?: typed
     try {
         navigate(route)
     } catch (_: IllegalArgumentException) {
         // navigate() throws this for a route no destination matches.
     }
 }
+
+/**
+ * Addresses of pages that were renamed, and the page each now opens, so bookmarks and links shared
+ * before still work: Community became the Library's Explore tab.
+ */
+private val RENAMED = mapOf("community" to "library")
 
 /**
  * A readable address for each page that opens the same page when shared. It follows the route
