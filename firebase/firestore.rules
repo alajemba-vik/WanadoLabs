@@ -122,7 +122,7 @@ service cloud.firestore {
       return after.get(field, 0) == before.get(field, 0) + by;
     }
 
-    // ---- Rate limits -----------------------------------------------------------------------------
+    // ---- Rate limits ----------------------------------------------------------------------------
     // limits/{uid}/actions/{action} holds {count, start}: how often the learner did `action` in
     // the window that opened at `start`. A limited write counts itself there in the same commit.
 
@@ -150,7 +150,7 @@ service cloud.firestore {
         && getAfter(windowPath).data.count <= max;
     }
 
-    // ---- Challenge attempts ----------------------------------------------------------------------
+    // ---- Challenge attempts ---------------------------------------------------------------------
     // Shared by direct challenges (area B) and league rounds (area C): one attempt per learner,
     // with the learner's uid as its id. Results arrive in order, one lab at a time.
 
@@ -940,6 +940,519 @@ service cloud.firestore {
     // =============================================================================================
     // area C (leagues): begin
     // Owns: leagues with members, rounds (and their attempts) and points, leagueInvitations.
+    // docs/SOCIAL_BACKEND.md, "Leagues". A league is private: only its members read anything in
+    // it, and only an invitation from its owner lets someone in.
+
+    // Policy numbers; each mirrors data/league/LeaguePolicy.kt or the challenge sequence
+    // (RulesMirrorTest checks).
+    function leagueNameMin() { return 3; }
+    function leagueNameMax() { return 40; }
+    function leagueDescriptionMax() { return 280; }
+    function leagueMemberLimitMin() { return 2; }
+    function leagueMemberLimitMax() { return 30; }
+    function leagueRoundDays() { return 7; }
+    function leagueInvitationDays() { return 7; }
+    function leagueCreatesPerDay() { return 3; }
+    function leagueInvitesPerDay() { return 30; }
+    function leagueMaxDifficulty() { return 4; }
+    function leagueShortRound() { return 3; }
+    function leagueLongRound() { return 5; }
+
+    // The approved emblems (LeagueEmblem in data/league/League.kt; LeagueRulesTest checks).
+    function leagueEmblems() {
+      return ['league-atom', 'league-bolt', 'league-flask', 'league-gear', 'league-magnet',
+        'league-chip', 'league-rocket', 'league-prism'];
+    }
+
+    function leaguePath(lid) {
+      return docPath('leagues/' + lid);
+    }
+
+    function leagueMemberPath(lid, uid) {
+      return docPath('leagues/' + lid + '/members/' + uid);
+    }
+
+    function leagueRoundPath(lid, rid) {
+      return docPath('leagues/' + lid + '/rounds/' + rid);
+    }
+
+    function leagueAttemptPath(lid, rid, uid) {
+      return docPath('leagues/' + lid + '/rounds/' + rid + '/attempts/' + uid);
+    }
+
+    // One member's points for one round: `{roundId}~{uid}`, so they are written once.
+    function leaguePointsId(rid, uid) {
+      return rid + '~' + uid;
+    }
+
+    function leaguePointsPath(lid, pointsId) {
+      return docPath('leagues/' + lid + '/points/' + pointsId);
+    }
+
+    function leagueInvitationPath(invitationId) {
+      return docPath('leagueInvitations/' + invitationId);
+    }
+
+    function isLeagueMember(lid) {
+      return signedIn() && exists(leagueMemberPath(lid, me()));
+    }
+
+    // Names and descriptions are read by every member and by anyone holding an invitation, and
+    // learners may be young: no email addresses, links or phone numbers (LeaguePolicy).
+    function leagueHasNoContactDetails(text) {
+      return !text.lower().matches('(?s).*(@|http|www|[0-9]{5}).*');
+    }
+
+    // A name is trimmed and on one line ('.' matches anything but a line break).
+    function leagueIsValidName(name) {
+      return isStringBetween(name, leagueNameMin(), leagueNameMax())
+        && name.trim() == name
+        && name.matches('.*')
+        && leagueHasNoContactDetails(name);
+    }
+
+    function leagueIsValid(league) {
+      return hasOnlyKeys(league, ['name', 'description', 'emblemId', 'ownerId', 'createdAt',
+          'memberLimit', 'memberCount', 'memberChangeId', 'status', 'roundCount', 'activeRoundId'])
+        && leagueIsValidName(league.name)
+        && isStringUpTo(league.description, leagueDescriptionMax())
+        && leagueHasNoContactDetails(league.description)
+        && league.emblemId in leagueEmblems()
+        && isIntBetween(league.memberLimit, leagueMemberLimitMin(), leagueMemberLimitMax())
+        && isIntBetween(league.memberCount, 0, league.memberLimit)
+        && league.status in ['active', 'closed']
+        && league.roundCount is int;
+    }
+
+    // A round takes results until its time runs out or every eligible member has finished.
+    function leagueRoundIsOpen(round) {
+      return request.time < round.openedAt + duration.value(leagueRoundDays(), 'd')
+        && round.finishedCount < round.eligible.size();
+    }
+
+    // ---- League changes -------------------------------------------------------------------------
+
+    // The owner renames the league or changes its description or emblem.
+    function leagueIsOwnerEdit(before) {
+      return before.ownerId == me() && isActiveLearner();
+    }
+
+    // memberCount moves by one with exactly the member named in memberChangeId joining or leaving
+    // in the same commit; the member documents' own rules say who may. A league whose last member
+    // leaves is closed for good.
+    function leagueIsMembershipChange(lid, before, after) {
+      let member = leagueMemberPath(lid, after.memberChangeId);
+      let joins = after.memberCount == before.memberCount + 1
+        && !exists(member) && existsAfter(member);
+      let leaves = after.memberCount == before.memberCount - 1
+        && exists(member) && !existsAfter(member);
+      return (joins || leaves)
+        && (after.memberCount == 0 ? after.status == 'closed' : after.status == before.status);
+    }
+
+    // The owner hands the league to an existing member, whose document says 'owner' after the
+    // commit; the former owner's says 'member', or is gone because they are leaving.
+    function leagueIsHandover(lid, before, after) {
+      let heir = leagueMemberPath(lid, after.ownerId);
+      let former = leagueMemberPath(lid, me());
+      return before.ownerId == me()
+        && exists(heir)
+        && getAfter(heir).data.role == 'owner'
+        && (!existsAfter(former) || getAfter(former).data.role == 'member');
+    }
+
+    // The owner opens the next round, created in the same commit, once the last one is over.
+    function leagueIsRoundOpening(lid, before, after) {
+      let round = leagueRoundPath(lid, after.activeRoundId);
+      return before.ownerId == me()
+        && after.roundCount == before.roundCount + 1
+        && !exists(round)
+        && getAfter(round).data.number == after.roundCount
+        && (!('activeRoundId' in before)
+          || !leagueRoundIsOpen(get(leagueRoundPath(lid, before.activeRoundId)).data));
+    }
+
+    // Each group of fields changes only in its own way; a closed league never changes.
+    function leagueIsUpdate(lid, before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return before.status == 'active'
+        && changed.hasOnly(['name', 'description', 'emblemId', 'ownerId', 'memberCount',
+          'memberChangeId', 'status', 'roundCount', 'activeRoundId'])
+        && (!changed.hasAny(['name', 'description', 'emblemId']) || leagueIsOwnerEdit(before))
+        && (!changed.hasAny(['memberCount', 'memberChangeId', 'status'])
+          || leagueIsMembershipChange(lid, before, after))
+        && (!changed.hasAny(['ownerId']) || leagueIsHandover(lid, before, after))
+        && (!changed.hasAny(['roundCount', 'activeRoundId'])
+          || leagueIsRoundOpening(lid, before, after));
+    }
+
+    // leagues/{lid}: {name, description, emblemId, ownerId, createdAt, memberLimit, memberCount,
+    // memberChangeId, status, roundCount, activeRoundId?}. Created with its owner's membership.
+    match /leagues/{lid} {
+      allow get: if isLeagueMember(lid);
+      allow create: if isActiveLearner()
+        && isDocumentId(lid)
+        && leagueIsValid(request.resource.data)
+        && request.resource.data.ownerId == me()
+        && request.resource.data.memberChangeId == me()
+        && request.resource.data.memberCount == 1
+        && request.resource.data.status == 'active'
+        && request.resource.data.roundCount == 0
+        && !('activeRoundId' in request.resource.data)
+        && isNow(request.resource.data.createdAt)
+        && existsAfter(leagueMemberPath(lid, me()))
+        && withinRateLimit('league', leagueCreatesPerDay());
+      allow update: if signedIn()
+        && leagueIsValid(request.resource.data)
+        && leagueIsUpdate(lid, resource.data, request.resource.data);
+    }
+
+    // ---- Members --------------------------------------------------------------------------------
+
+    function leagueIsNewMember(member, uid, role) {
+      return hasOnlyKeys(member, ['uid', 'role', 'joinedAt', 'points', 'invitation'])
+        && member.uid == uid
+        && member.role == role
+        && isNow(member.joinedAt)
+        && member.points == 0;
+    }
+
+    // The owner's membership, created with the league.
+    function leagueIsFounder(lid) {
+      return !exists(leaguePath(lid))
+        && getAfter(leaguePath(lid)).data.ownerId == me()
+        && leagueIsNewMember(request.resource.data, me(), 'owner')
+        && !('invitation' in request.resource.data);
+    }
+
+    // An invitation still lets `uid` in: its time has not run out, a link has a use left, a direct
+    // invitation is pending and for them.
+    function leagueInvitationIsUsable(invitation, uid) {
+      return request.time < invitation.createdAt + duration.value(leagueInvitationDays(), 'd')
+        && ('recipientId' in invitation
+          ? invitation.recipientId == uid && invitation.state == 'pending'
+          : invitation.state == 'active' && invitation.uses < invitation.maxUses);
+    }
+
+    // Joining with an invitation from the league's current owner, used in the same commit, while
+    // the league counts one more member (never more than its limit: leagueIsValid).
+    function leagueIsInvitedJoin(lid) {
+      let member = request.resource.data;
+      let invitation = get(leagueInvitationPath(member.invitation)).data;
+      let used = getAfter(leagueInvitationPath(member.invitation)).data;
+      let league = getAfter(leaguePath(lid)).data;
+      return leagueIsNewMember(member, me(), 'member')
+        && invitation.leagueId == lid
+        && invitation.inviterId == league.ownerId
+        && leagueInvitationIsUsable(invitation, me())
+        && ('recipientId' in invitation
+          ? used.state == 'accepted'
+          : used.uses == invitation.uses + 1)
+        && league.status == 'active'
+        && league.memberChangeId == me()
+        && league.memberCount == get(leaguePath(lid)).data.memberCount + 1;
+    }
+
+    // A member collects a round's points: the points record is created in this commit and the
+    // total rises by exactly its amount (the reward-ledger pattern).
+    function leagueIsPointsUpdate(lid, uid) {
+      let record = leaguePointsPath(lid, request.resource.data.lastPointsId);
+      return isOwner(uid)
+        && changesOnly(['points', 'lastPointsId'])
+        && !exists(record)
+        && existsAfter(record)
+        && getAfter(record).data.uid == uid
+        && request.resource.data.points == resource.data.points + getAfter(record).data.points;
+    }
+
+    // Roles follow ownership: changed only by the owner handing the league over in this commit.
+    function leagueIsRoleChange(lid, uid) {
+      let after = getAfter(leaguePath(lid)).data;
+      return changesOnly(['role'])
+        && get(leaguePath(lid)).data.ownerId == me()
+        && after.ownerId != me()
+        && request.resource.data.role == (after.ownerId == uid ? 'owner' : 'member');
+    }
+
+    // A member leaves, or the owner removes someone else, with the league counting one fewer. An
+    // owner leaves only by handing over in the same commit, or by closing the league as its last
+    // member.
+    function leagueIsDeparture(lid, uid) {
+      let before = get(leaguePath(lid)).data;
+      let after = getAfter(leaguePath(lid)).data;
+      return after.memberCount == before.memberCount - 1
+        && after.memberChangeId == uid
+        && (uid == me()
+          ? after.ownerId != me() || after.status == 'closed'
+          : before.ownerId == me());
+    }
+
+    // leagues/{lid}/members/{uid}: {uid, role, joinedAt, points, lastPointsId?, invitation?}.
+    // Anyone may check their own membership (it may not exist).
+    match /leagues/{lid}/members/{uid} {
+      allow get: if isOwner(uid) || isLeagueMember(lid);
+      allow list: if isLeagueMember(lid);
+      allow create: if isOwner(uid) && isActiveLearner()
+        && (leagueIsFounder(lid) || leagueIsInvitedJoin(lid));
+      allow update: if signedIn()
+        && (leagueIsPointsUpdate(lid, uid) || leagueIsRoleChange(lid, uid));
+      // Not limited to active accounts: account deletion leaves every league.
+      allow delete: if signedIn() && leagueIsDeparture(lid, uid);
+    }
+
+    // "My leagues": a learner lists their own memberships across leagues.
+    match /{path=**}/members/{uid} {
+      allow list: if signedIn() && resource.data.uid == me();
+    }
+
+    // ---- Rounds ---------------------------------------------------------------------------------
+
+    function leagueIsOfficialLab(lab, scope) {
+      return lab is map
+        && lab.keys().hasOnly(['id', 'version'])
+        && lab.id is string
+        && lab.id.matches('^(electronics|hardware)/p[0-9]+/[0-9]+$')
+        && (scope == 'mixed' || lab.id.matches('^' + scope + '/.*'))
+        && lab.version is int
+        && lab.version >= 1;
+    }
+
+    // A sequence the ChallengeGenerator draws from official labs: 3 or 5 of them. Custom labs
+    // never make a league round, so every round is an official one that earns points.
+    function leagueIsOfficialSequence(sequence) {
+      let labs = sequence.labs;
+      let scope = sequence.scope;
+      return sequence is map
+        && sequence.keys().hasOnly(['scope', 'difficulty', 'labs', 'seed'])
+        && scope in ['electronics', 'hardware', 'mixed']
+        && isIntBetween(sequence.difficulty, 1, leagueMaxDifficulty())
+        && sequence.seed is int
+        && labs is list
+        && labs.size() in [leagueShortRound(), leagueLongRound()]
+        && leagueIsOfficialLab(labs[0], scope)
+        && leagueIsOfficialLab(labs[1], scope)
+        && leagueIsOfficialLab(labs[2], scope)
+        && (labs.size() == leagueShortRound()
+          || (leagueIsOfficialLab(labs[3], scope) && leagueIsOfficialLab(labs[4], scope)));
+    }
+
+    // A new round, opened by the owner with the league's activeRoundId and roundCount in the same
+    // commit. `eligible` holds every member now: the rules can't list the members, so they check
+    // its size against memberCount, that it repeats nobody and that the owner is in it.
+    function leagueIsNewRound(lid, rid, round) {
+      let league = getAfter(leaguePath(lid)).data;
+      return hasOnlyKeys(round,
+          ['number', 'sequence', 'openedAt', 'eligible', 'participantCount', 'finishedCount'])
+        && get(leaguePath(lid)).data.ownerId == me()
+        && league.activeRoundId == rid
+        && round.number == league.roundCount
+        && isNow(round.openedAt)
+        && round.participantCount == 0
+        && round.finishedCount == 0
+        && round.eligible is list
+        && round.eligible.size() == league.memberCount
+        && round.eligible.toSet().size() == round.eligible.size()
+        && me() in round.eligible
+        && leagueIsOfficialSequence(round.sequence);
+    }
+
+    // participantCount and finishedCount move by one with the learner's own attempt entering or
+    // finishing in the same commit.
+    function leagueIsRoundEntry(lid, rid) {
+      let attempt = leagueAttemptPath(lid, rid, me());
+      return changesOnly(['participantCount'])
+        && movedBy(resource.data, request.resource.data, 'participantCount', 1)
+        && !exists(attempt)
+        && existsAfter(attempt);
+    }
+
+    function leagueIsRoundFinish(lid, rid) {
+      let attempt = leagueAttemptPath(lid, rid, me());
+      return changesOnly(['finishedCount'])
+        && movedBy(resource.data, request.resource.data, 'finishedCount', 1)
+        && get(attempt).data.state != 'finished'
+        && getAfter(attempt).data.state == 'finished';
+    }
+
+    // leagues/{lid}/rounds/{rid}: {number, sequence, openedAt, eligible, participantCount,
+    // finishedCount}.
+    match /leagues/{lid}/rounds/{rid} {
+      allow read: if isLeagueMember(lid);
+      allow create: if isActiveLearner()
+        && isDocumentId(rid)
+        && leagueIsNewRound(lid, rid, request.resource.data);
+      allow update: if signedIn()
+        && (leagueIsRoundEntry(lid, rid) || leagueIsRoundFinish(lid, rid));
+    }
+
+    // ---- Round attempts and points --------------------------------------------------------------
+
+    // A member plays only while the round is open.
+    function leagueCanPlay(lid, rid) {
+      return exists(leagueMemberPath(lid, me()))
+        && leagueRoundIsOpen(get(leagueRoundPath(lid, rid)).data);
+    }
+
+    // Entering a round: an eligible member, counted in participantCount in the same commit.
+    function leagueIsRoundJoin(lid, rid) {
+      let round = leagueRoundPath(lid, rid);
+      return isAttemptJoin(request.resource.data, me())
+        && !('invitation' in request.resource.data)
+        && me() in get(round).data.eligible
+        && getAfter(round).data.participantCount == get(round).data.participantCount + 1;
+    }
+
+    // Finishing counts in finishedCount and writes the points record, in the same commit.
+    function leagueIsFinishRecorded(lid, rid) {
+      let round = leagueRoundPath(lid, rid);
+      return getAfter(round).data.finishedCount == get(round).data.finishedCount + 1
+        && existsAfter(leaguePointsPath(lid, leaguePointsId(rid, me())));
+    }
+
+    // leagues/{lid}/rounds/{rid}/attempts/{uid}: the shared attempt shape (isAttemptJoin,
+    // isAttemptStep in the foundation part above).
+    match /leagues/{lid}/rounds/{rid}/attempts/{uid} {
+      allow read: if isLeagueMember(lid);
+      allow create: if isOwner(uid) && isActiveLearner()
+        && leagueCanPlay(lid, rid)
+        && leagueIsRoundJoin(lid, rid);
+      allow update: if isOwner(uid) && isActiveLearner()
+        && leagueCanPlay(lid, rid)
+        && isAttemptStep(resource.data, request.resource.data,
+          get(leagueRoundPath(lid, rid)).data.sequence.labs.size())
+        && (request.resource.data.state != 'finished' || leagueIsFinishRecorded(lid, rid));
+    }
+
+    // A round's points: leagueFinishPoints() + leaguePointsPerStar() per star, from the member's
+    // own finished attempt, created in the commit that finishes it, while the member's total rises
+    // by the same amount. The id makes it once per member per round; it never changes afterwards.
+    function leagueIsRoundPoints(lid, pointsId, entry) {
+      let attempt = leagueAttemptPath(lid, entry.roundId, me());
+      let member = leagueMemberPath(lid, me());
+      return hasOnlyKeys(entry, ['uid', 'roundId', 'points', 'createdAt'])
+        && entry.uid == me()
+        && pointsId == leaguePointsId(entry.roundId, me())
+        && isNow(entry.createdAt)
+        && get(attempt).data.state != 'finished'
+        && getAfter(attempt).data.state == 'finished'
+        && entry.points == leagueFinishPoints()
+          + leaguePointsPerStar() * getAfter(attempt).data.totalStars
+        && getAfter(member).data.lastPointsId == pointsId
+        && getAfter(member).data.points == get(member).data.points + entry.points;
+    }
+
+    // leagues/{lid}/points/{rid}~{uid}: {uid, roundId, points, createdAt}.
+    match /leagues/{lid}/points/{pointsId} {
+      allow read: if isLeagueMember(lid);
+      allow create: if signedIn() && leagueIsRoundPoints(lid, pointsId, request.resource.data);
+    }
+
+    // ---- Invitations ----------------------------------------------------------------------------
+
+    // A direct invitation goes only to someone the owner played a challenge with (both have an
+    // attempt in viaChallengeId), who isn't a member, hasn't blocked the owner and takes
+    // invitations from previous opponents.
+    function leagueIsDirectInvitation(invitationId, invitation) {
+      let recipient = invitation.recipientId;
+      let via = invitation.viaChallengeId;
+      let preferences = docPath('users/' + recipient + '/settings/preferences');
+      return invitationId == invitation.leagueId + '~' + recipient
+        && recipient != me()
+        && invitation.state == 'pending'
+        && invitation.maxUses == 1
+        && exists(docPath('challenges/' + via + '/attempts/' + me()))
+        && exists(docPath('challenges/' + via + '/attempts/' + recipient))
+        && !exists(leagueMemberPath(invitation.leagueId, recipient))
+        && !exists(docPath('users/' + recipient + '/blocks/' + me()))
+        && (!exists(preferences) || get(preferences).data.get('allowRematchInvites', true) == true);
+    }
+
+    // A link's id is its token; it lets in up to maxUses people, fewer than the member limit.
+    function leagueIsLinkInvitation(invitationId, invitation, league) {
+      return isToken(invitationId)
+        && invitation.state == 'active'
+        && !('recipientId' in invitation)
+        && !('viaChallengeId' in invitation)
+        && isIntBetween(invitation.maxUses, 1, league.memberLimit - 1);
+    }
+
+    // Only the owner of an active league that has room invites, showing the league as it is now.
+    function leagueIsNewInvitation(invitationId, invitation) {
+      let league = get(leaguePath(invitation.leagueId)).data;
+      return hasOnlyKeys(invitation, ['leagueId', 'inviterId', 'recipientId', 'viaChallengeId',
+          'state', 'maxUses', 'uses', 'preview', 'createdAt'])
+        && invitation.inviterId == me()
+        && league.ownerId == me()
+        && league.status == 'active'
+        && league.memberCount < league.memberLimit
+        && invitation.uses == 0
+        && isNow(invitation.createdAt)
+        && invitation.preview == {'name': league.name, 'emblemId': league.emblemId}
+        && (leagueIsLinkInvitation(invitationId, invitation, league)
+          || leagueIsDirectInvitation(invitationId, invitation));
+    }
+
+    // A direct invitation can be sent again once it no longer works: withdrawn, accepted by
+    // someone who has since left, expired, or from a former owner. Never after a decline.
+    function leagueIsReplaceable(earlier) {
+      return earlier.state != 'declined'
+        && (earlier.state != 'pending'
+          || request.time >= earlier.createdAt + duration.value(leagueInvitationDays(), 'd')
+          || get(leaguePath(earlier.leagueId)).data.ownerId != earlier.inviterId);
+    }
+
+    // The joiner uses the invitation in the commit that creates their membership with it.
+    function leagueIsInvitationUse(invitationId) {
+      let member = leagueMemberPath(resource.data.leagueId, me());
+      return leagueInvitationIsUsable(resource.data, me())
+        && !exists(member)
+        && existsAfter(member)
+        && getAfter(member).data.invitation == invitationId
+        && ('recipientId' in resource.data
+          ? changesOnly(['state', 'uses'])
+            && request.resource.data.state == 'accepted' && request.resource.data.uses == 1
+          : changesOnly(['uses']) && request.resource.data.uses == resource.data.uses + 1);
+    }
+
+    function leagueIsInvitationRevoke() {
+      return resource.data.inviterId == me()
+        && resource.data.state in ['active', 'pending']
+        && request.resource.data.state == 'revoked'
+        && changesOnly(['state']);
+    }
+
+    function leagueIsInvitationDecline() {
+      return resource.data.get('recipientId', '') == me()
+        && resource.data.state == 'pending'
+        && request.resource.data.state == 'declined'
+        && changesOnly(['state']);
+    }
+
+    // leagueInvitations/{invitationId}: {leagueId, inviterId, recipientId?, viaChallengeId?, state,
+    // maxUses, uses, preview: {name, emblemId}, createdAt}. Anyone holding a link's token may read
+    // it, signed out too, to see where it leads; a direct invitation is read by its recipient, its
+    // inviter and the league's owner, and the owner may check whether there is one yet.
+    match /leagueInvitations/{invitationId} {
+      allow get: if isToken(invitationId)
+        || (signedIn()
+          && (resource == null
+            || resource.data.inviterId == me()
+            || resource.data.get('recipientId', '') == me()
+            || get(leaguePath(resource.data.leagueId)).data.ownerId == me()));
+      allow list: if signedIn()
+        && (resource.data.inviterId == me() || resource.data.recipientId == me());
+      allow create: if isActiveLearner()
+        && leagueIsNewInvitation(invitationId, request.resource.data)
+        && withinRateLimit('leagueInvite', leagueInvitesPerDay());
+      allow update: if signedIn()
+        && (leagueIsInvitationUse(invitationId)
+          || leagueIsInvitationRevoke()
+          || leagueIsInvitationDecline()
+          || (isActiveLearner()
+            && leagueIsReplaceable(resource.data)
+            && leagueIsNewInvitation(invitationId, request.resource.data)
+            && withinRateLimit('leagueInvite', leagueInvitesPerDay())));
+    }
     // area C: end
     // =============================================================================================
 

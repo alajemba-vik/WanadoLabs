@@ -5,6 +5,8 @@ import com.wanadolabs.data.identity.DisplayNamePolicy
 import com.wanadolabs.data.identity.UsernamePolicy
 import com.wanadolabs.data.challenge.ChallengePolicy
 import com.wanadolabs.data.challenge.ChallengeSequence
+import com.wanadolabs.data.challenge.ChallengeSequence
+import com.wanadolabs.data.league.LeaguePolicy
 import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.progression.LeaguePointsPolicy
 import com.wanadolabs.data.progression.LearnerDay
@@ -62,6 +64,18 @@ class RulesMirrorTest {
                 "challengeLinksPerDay" to ChallengePolicy.LINKS_PER_DAY,
                 // area B: end
                 // area C (leagues): begin
+                "leagueNameMin" to LeaguePolicy.NAME_LENGTH.first,
+                "leagueNameMax" to LeaguePolicy.NAME_LENGTH.last,
+                "leagueDescriptionMax" to LeaguePolicy.DESCRIPTION_MAX,
+                "leagueMemberLimitMin" to LeaguePolicy.MEMBER_LIMIT.first,
+                "leagueMemberLimitMax" to LeaguePolicy.MEMBER_LIMIT.last,
+                "leagueRoundDays" to LeaguePolicy.ROUND_TIME.inWholeDays.toInt(),
+                "leagueInvitationDays" to LeaguePolicy.INVITATION_TIME.inWholeDays.toInt(),
+                "leagueCreatesPerDay" to LeaguePolicy.CREATES_PER_WINDOW,
+                "leagueInvitesPerDay" to LeaguePolicy.INVITES_PER_WINDOW,
+                "leagueMaxDifficulty" to ChallengeSequence.MAX_DIFFICULTY,
+                "leagueShortRound" to ChallengeSequence.LENGTHS.first(),
+                "leagueLongRound" to ChallengeSequence.LENGTHS.last(),
                 // area C: end
                 // area D (community library): begin
                 // area D: end

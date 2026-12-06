@@ -4,6 +4,7 @@ import com.wanadolabs.data.identity.ProfileException
 import com.wanadolabs.data.challenge.ChallengeException
 import com.wanadolabs.data.invitation.InvitationException
 import com.wanadolabs.data.invitation.InvitationProblem
+import com.wanadolabs.data.league.LeagueException
 import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.remote.NetworkException
@@ -64,6 +65,7 @@ internal fun dataProblemWords(error: Throwable): UiText? =
         is ChallengeException -> error.words()
         // area B: end
         // area C (leagues): begin
+        is LeagueException -> error.words()
         // area C: end
         // area D (community library): begin
         // area D: end
