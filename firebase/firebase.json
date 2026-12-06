@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "wanadolabs",
     "public": "build/site",
     "ignore": [
       "firebase.json",
