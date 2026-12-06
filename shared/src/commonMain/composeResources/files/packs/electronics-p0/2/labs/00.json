@@ -104,7 +104,7 @@
    },
    "pointAt": "D:7",
    "hints": [
-    "Drag the old resistor from D7 back to its drawer."
+    "Drag the old resistor from D7 back to its drawer in the parts tray."
    ]
   },
   {
@@ -142,13 +142,13 @@
    "id": "safety-isolate-1",
    "kind": "do",
    "label": "Isolate power",
-   "say": "The LED works. Lift the battery clip again before leaving the bench.",
+   "say": "The LED works. Lift the battery clip again: that is how every lab starts and ends, so the bench is always safe to touch.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "The LED works. Lift the battery clip again before leaving the bench."
+    "The LED works. Lift the battery clip again: that is how every lab starts and ends, so the bench is always safe to touch."
    ]
   }
  ],
@@ -164,6 +164,7 @@
    }
   ]
  },
+ "whatIf": "You know the routine now: battery off to change a circuit, on only to test it. Come back here any time for a refresher.",
  "solution": [
   {
    "next": 1

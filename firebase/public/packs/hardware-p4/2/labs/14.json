@@ -129,11 +129,77 @@
   "say": "Inspect the connections, then use Reconnect power. Press the case power button when assembly is complete."
  },
  "goalSay": "Build the PC, then press the power button.",
+ "reactions": {
+  "psu.status=OVERSIZED": ""
+ },
  "hints": [
   "Start on the board: the CPU in its socket with its gold triangle top-left, then the thermal paste, the CPU cooler, and the fan cable from the cooler to CPU_FAN.",
   "Next, the RAM sticks in the light-grey A2 and B2 slots, the M.2 SSD in the slot marked M.2, and the graphics card in the top PCIe x16 slot.",
   "Power: the power supply into the PSU BAY, then the 24-pin cable to 24-PIN, the 8-pin cable to CPU 8-PIN and the 16-pin GPU power cable to the card's top edge.",
   "Last, the front-panel cable to F_PANEL and the display cable from the monitor to the graphics card. Then tap the POWER button on the left of the case."
+ ],
+ "hintsDone": [
+  {
+   "all": [
+    {
+     "fact": "cpu.status",
+     "is": "SEATED"
+    },
+    {
+     "fact": "cooler.status",
+     "is": "GOOD"
+    },
+    {
+     "joined": [
+      "COOLER_FAN",
+      "CPU_FAN"
+     ]
+    }
+   ]
+  },
+  {
+   "all": [
+    {
+     "fact": "ram.status",
+     "is": "GOOD"
+    },
+    {
+     "placed": "ssd"
+    },
+    {
+     "placed": "gpu",
+     "at": [
+      "PCIE1"
+     ]
+    }
+   ]
+  },
+  {
+   "all": [
+    {
+     "placed": "psu"
+    },
+    {
+     "joined": [
+      "PSU_24",
+      "MB_24"
+     ]
+    },
+    {
+     "joined": [
+      "PSU_EPS",
+      "MB_EPS"
+     ]
+    },
+    {
+     "joined": [
+      "PSU_PCIE",
+      "GPU1_PWR"
+     ]
+    }
+   ]
+  },
+  null
  ],
  "solution": [
   {

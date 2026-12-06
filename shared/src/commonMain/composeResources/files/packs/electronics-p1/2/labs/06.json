@@ -71,21 +71,12 @@
   "fact": "led1.mA",
   "label": "Estimated LED current"
  },
- "card": {
-  "type": "diagram",
-  "symbols": [
-   "battery",
-   "switch",
-   "resistor",
-   "led"
-  ]
- },
  "steps": [
   {
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "No steps this time. Build the circuit on the card. Tap me if you get stuck. Keep the battery disconnected until every component and wire is in place."
+   "say": "No steps this time. Build Lab 5's circuit from an empty board: one loop from the battery's + through the switch, the safe resistor and the LED, and back to −. Tap me if you get stuck. Keep the battery disconnected until every component and wire is in place."
   }
  ],
  "goal": {
@@ -114,7 +105,7 @@
   ],
   "say": "Finish the circuit with the battery off. Check the wiring, then clip it on."
  },
- "goalSay": "Build the loop on the card, then switch it off and on.",
+ "goalSay": "Build the loop, then switch it off and on.",
  "recover": [
   {
    "after": "led1.burned",
@@ -123,10 +114,61 @@
   }
  ],
  "hints": [
-  "Start with power: drag the snap connector from the parts tray onto the battery, then its red lead into the top + rail (beside the red line) and its black lead into the bottom − rail (beside the blue line).",
+  "Start with power: plug the snap connector's red lead into the top + rail (beside the red line) and its black lead into the bottom − rail (beside the blue line). Leave its clip off the battery until the loop is finished.",
   "Put the switch in C5, C6 and C7, then run the yellow jumper from the top + rail to A6, in line with the switch's middle leg.",
   "Next, the 470 Ω resistor from D7 to D12, then the LED with its long leg in C12 and its short leg in C13.",
-  "Close the loop: run the black jumper from B13, beside the LED's short leg, to the bottom − rail. Then tap the switch off and on."
+  "Close the loop: run the black jumper from B13, beside the LED's short leg, to the bottom − rail. Then clip the battery on and tap the switch off and on."
+ ],
+ "hintsDone": [
+  {
+   "all": [
+    {
+     "fact": "conn.at.red",
+     "is": "T+"
+    },
+    {
+     "fact": "conn.at.black",
+     "is": "B-"
+    }
+   ]
+  },
+  {
+   "all": [
+    {
+     "placed": "sw",
+     "at": [
+      "C:5",
+      "C:6",
+      "C:7"
+     ]
+    },
+    {
+     "joined": [
+      "T+:2",
+      "A:6"
+     ]
+    }
+   ]
+  },
+  {
+   "all": [
+    {
+     "placed": "r470",
+     "at": [
+      "D:7",
+      "D:12"
+     ]
+    },
+    {
+     "placed": "led1",
+     "at": [
+      "C:12",
+      "C:13"
+     ]
+    }
+   ]
+  },
+  null
  ],
  "solution": [
   {

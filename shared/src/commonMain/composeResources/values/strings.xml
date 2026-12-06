@@ -53,9 +53,7 @@
     <string name="safety_disconnect_mains">The PC is off, but mains power is still connected. Unplug it first.</string>
     <string name="safety_install_psu">Install the power supply before reconnecting mains power.</string>
     <string name="safety_unsupported">This bench does not have that power control.</string>
-    <string name="safety_intro_title">Before you build</string>
     <string name="safety_intro_chapter">Chapter 0</string>
-    <string name="safety_intro_description">Learn the safe way to prepare, build and test your workbench.</string>
     <string name="safety_intro_start">Start safety lab</string>
     <string name="safety_intro_revisit">Revisit safety lab</string>
     <string name="safety_intro_complete">Bench-ready</string>

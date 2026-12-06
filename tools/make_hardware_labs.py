@@ -22,6 +22,7 @@ from labkit import (
     fact_is,
     flip,
     goal,
+    hinted,
     in_tray,
     joined,
     part,
@@ -170,11 +171,11 @@ lab(
     "A PC is a few big parts with clear jobs: the CPU thinks, RAM remembers for now, the SSD keeps files, the GPU draws, the PSU powers it all.",
     preplaced=[MONITOR, power_button()],
     tray=[in_tray(CPU), in_tray(RAM1), in_tray(GPU), in_tray(SSD), psu(in_bay=False, on=False)],
+    hideValues=True,
     steps=[
         say(
             "intro1",
             "This is an open PC case. The big board is the motherboard: every part plugs into it.",
-            names=True,
         ),
         say("intro2", "Each part has one job. Let's meet them before we build."),
         pick_step(
@@ -206,8 +207,8 @@ lab(
     ],
     goal=goal("Five parts found"),
     hints=[
-        f"Every part waits {IN_TRAY}, with its name printed under it. Tap the one the step asks for.",
-        "The CPU is the small square with a gold triangle in one corner. The graphics card is the long one with fans.",
+        f"Every part waits {IN_TRAY}, unnamed for now. The CPU is the small square with a gold triangle in one corner. The graphics card is the long one with fans.",
+        "The RAM stick is long and thin with a row of chips. The SSD is a small flat card. The power supply is the big box with a fan.",
     ],
     solution=[NEXT, NEXT, pick("cpu"), pick("ram1"), pick("ssd"), pick("gpu"), pick("psu")],
 )
@@ -301,8 +302,8 @@ lab(
         do(
             "paste",
             "Paste",
-            "Put a pea-sized dot of paste on the middle of the CPU.",
-            placed("paste"),
+            "Put a pea-sized dot of paste on the middle of the CPU, before the cooler goes on.",
+            status_is("paste", GOOD),
             FOCUS_CPU,
             "PASTE",
             hints=[drag_from_tray("thermal paste", "onto the glowing ring in the middle of the CPU")],
@@ -310,8 +311,8 @@ lab(
         do(
             "cooler",
             "Cooler",
-            "Now set the cooler on top of the CPU.",
-            placed("cooler"),
+            "Now set the cooler on top of the CPU, over the paste.",
+            status_is("cooler", GOOD),
             FOCUS_CPU,
             "COOLER",
             hints=[drag_from_tray("CPU cooler", "onto the glowing ring over the CPU, on top of the paste")],
@@ -420,7 +421,7 @@ lab(
     "The PSU feeds the board through the 24-pin cable and the CPU through its own 8-pin cable.",
     preplaced=NO_POWER,
     tray=[psu(on=False, in_bay=False), in_tray(C24), in_tray(C8)],
-    reactions={reaction("board.power", GOOD): ""},
+    reactions={reaction("board.power", GOOD): "", status_reaction("psu", "OVERSIZED"): ""},
     steps=[
         say(
             "intro",
@@ -594,7 +595,7 @@ lab(
     steps=[
         say(
             "intro",
-            "This PC will not start properly. Find the lit debug light beside the 24-pin plug, or read the screen, and fix what it points to.",
+            "This PC will not start properly. Check the debug lights beside the 24-pin plug and read the screen: whichever shows the problem points to the fix.",
         )
     ],
     goal=goal("Desktop ready", all_of(BOOTS)),
@@ -720,13 +721,21 @@ lab(
             "Once a graphics card is in, it's the one making the picture, so the screen plugs into the card.",
             hints=["Which part makes the picture once a graphics card is fitted?"],
         ),
+        do(
+            "move",
+            "Display",
+            "Move the display cable's end from the board's HDMI port to the graphics card's port.",
+            joined("MON_HDMI", "GPU1_HDMI"),
+            FOCUS_GPU,
+            "GPU1_HDMI",
+            hints=[
+                "Follow the display cable from the monitor: it ends in the HDMI port on the board's left edge.",
+                f"Drag that end out of the board's HDMI port and drop it in {GPU_DISPLAY_PORT}.",
+            ],
+        ),
     ],
     goal=goal("Picture on screen", all_of(BOOTS)),
-    goalSay="Move the display cable to the right port.",
-    hints=[
-        "Follow the display cable from the monitor: it ends in the HDMI port on the board's left edge.",
-        f"Drag that end out of the board's HDMI port and drop it in {GPU_DISPLAY_PORT}.",
-    ],
+    hints=[],
     solution=[NEXT, answer(0), pin("hdmi", "b", "GPU1_HDMI")],
 )
 
@@ -829,11 +838,21 @@ lab(
     ],
     goal=goal("140 FPS", all_of(BOOTS, fact("pc.fps", min=140))),
     goalSay="Rearrange the parts until the benchmark reads 140 FPS or more.",
-    hints=[
-        f"Drag the graphics card up from the PCIe x4 slot into {TOP_SLOT}.",
-        f"Then move the {GPU_POWER_CABLE}'s end to the {GPU_POWER_SOCKET}, and the display cable's end to {GPU_DISPLAY_PORT}.",
-        "Both RAM sticks are in channel A, slots A1 and A2. Drag the one in A1 to slot B2.",
-    ],
+    **hinted(
+        (
+            f"Drag the graphics card up from the PCIe x4 slot into {TOP_SLOT}. Its cables stay where they were, so move them next.",
+            placed("gpu", ["PCIE1"]),
+        ),
+        (
+            f"Move the {GPU_POWER_CABLE}'s end to the {GPU_POWER_SOCKET}, and the display cable's end to {GPU_DISPLAY_PORT}.",
+            all_of(joined("PSU_PCIE", "GPU1_PWR"), joined("MON_HDMI", "GPU1_HDMI")),
+        ),
+        (
+            "Both RAM sticks are in channel A, slots A1 and A2. Drag the one in A1 to slot B2.",
+            fact_is("ram.status", GOOD),
+        ),
+        (f"Then tap {POWER_BUTTON} and watch the benchmark.", None),
+    ),
     solution=[
         NEXT,
         answer(2),
@@ -879,12 +898,34 @@ lab(
         "Full build at 140 FPS", all_of(BOOTS, fact("pc.fps", min=140), fact("cpu.temp", max=60))
     ),
     goalSay="Build the PC, then press the power button.",
-    hints=[
-        "Start on the board: the CPU in its socket with its gold triangle top-left, then the thermal paste, the CPU cooler, and the fan cable from the cooler to CPU_FAN.",
-        "Next, the RAM sticks in the light-grey A2 and B2 slots, the M.2 SSD in the slot marked M.2, and the graphics card in the top PCIe x16 slot.",
-        f"Power: the power supply into the PSU BAY, then the 24-pin cable to 24-PIN, the 8-pin cable to CPU 8-PIN and the {GPU_POWER_CABLE} to the card's top edge.",
-        f"Last, the front-panel cable to F_PANEL and the display cable from the monitor to the graphics card. Then tap {POWER_BUTTON}.",
-    ],
+    reactions={status_reaction("psu", "OVERSIZED"): ""},
+    **hinted(
+        (
+            "Start on the board: the CPU in its socket with its gold triangle top-left, then the thermal paste, the CPU cooler, and the fan cable from the cooler to CPU_FAN.",
+            all_of(
+                status_is("cpu", "SEATED"),
+                status_is("cooler", GOOD),
+                joined("COOLER_FAN", "CPU_FAN"),
+            ),
+        ),
+        (
+            "Next, the RAM sticks in the light-grey A2 and B2 slots, the M.2 SSD in the slot marked M.2, and the graphics card in the top PCIe x16 slot.",
+            all_of(fact_is("ram.status", GOOD), placed("ssd"), placed("gpu", ["PCIE1"])),
+        ),
+        (
+            f"Power: the power supply into the PSU BAY, then the 24-pin cable to 24-PIN, the 8-pin cable to CPU 8-PIN and the {GPU_POWER_CABLE} to the card's top edge.",
+            all_of(
+                placed("psu"),
+                joined("PSU_24", "MB_24"),
+                joined("PSU_EPS", "MB_EPS"),
+                joined("PSU_PCIE", "GPU1_PWR"),
+            ),
+        ),
+        (
+            f"Last, the front-panel cable to F_PANEL and the display cable from the monitor to the graphics card. Then tap {POWER_BUTTON}.",
+            None,
+        ),
+    ),
     solution=[
         NEXT,
         place("cpu", "CPU"),
@@ -1124,13 +1165,19 @@ REACTIONS = {
     status_reaction("pc", "BOOTS"): "It boots! Desktop ready.",
     status_reaction(
         "psu", "OVERSIZED"
-    ): "That works, but it's much bigger than this PC needs. The 650 W one would do the job.",
+    ): "That works, but this supply is far bigger than these parts need: they use under 60% of it.",
     status_reaction(
         "psu", "TIGHT"
     ): "It runs, but the supply is close to its limit. A little more headroom is safer.",
     status_reaction(
         "ram", "SINGLE"
-    ): "Both sticks are in one channel, so memory only has one path. Put one in A2 and one in B2.",
+    ): "Only one memory channel is in use, so memory has one path. For dual channel, one stick goes in A2 and one in B2.",
+    status_reaction(
+        "cooler", "BARE"
+    ): "The cooler is sitting on a bare CPU. Without paste, tiny air gaps trap the heat. Lift the cooler off, put a dot of paste on the CPU, then refit the cooler.",
+    status_reaction(
+        "paste", "ON_COOLER"
+    ): "Paste goes on the CPU, under the cooler, not on top of it. Lift the cooler off (the paste comes away with it), put a dot of paste on the CPU, then refit the cooler.",
     status_reaction(
         "ram", "DUAL_OK"
     ): "That is dual channel, but the manual says A2 and B2 first. They are wired for the best signal.",

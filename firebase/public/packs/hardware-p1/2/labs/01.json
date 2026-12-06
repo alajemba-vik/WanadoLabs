@@ -54,13 +54,13 @@
    "on": false
   }
  ],
+ "hideValues": true,
  "steps": [
   {
    "id": "intro1",
    "kind": "say",
    "label": "",
-   "say": "This is an open PC case. The big board is the motherboard: every part plugs into it.",
-   "names": true
+   "say": "This is an open PC case. The big board is the motherboard: every part plugs into it."
   },
   {
    "id": "intro2",
@@ -111,8 +111,8 @@
   "label": "Five parts found"
  },
  "hints": [
-  "Every part waits in the parts tray, with its name printed under it. Tap the one the step asks for.",
-  "The CPU is the small square with a gold triangle in one corner. The graphics card is the long one with fans."
+  "Every part waits in the parts tray, unnamed for now. The CPU is the small square with a gold triangle in one corner. The graphics card is the long one with fans.",
+  "The RAM stick is long and thin with a row of chips. The SSD is a small flat card. The power supply is the big box with a fan."
  ],
  "solution": [
   {

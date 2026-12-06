@@ -141,10 +141,22 @@
    "id": "slide",
    "kind": "do",
    "label": "Slide",
-   "say": "Slide the switch and watch the LED.",
+   "say": "Slide the switch on, then off, then on again, and watch the LED each time.",
    "doneWhen": {
-    "fact": "led1.status",
-    "is": "GOOD"
+    "seq": [
+     {
+      "fact": "led1.status",
+      "is": "GOOD"
+     },
+     {
+      "fact": "led1.status",
+      "is": "OFF"
+     },
+     {
+      "fact": "led1.status",
+      "is": "GOOD"
+     }
+    ]
    },
    "focus": {
     "x": 4,
@@ -153,7 +165,7 @@
     "h": 20
    },
    "hints": [
-    "Tap the switch on the board to slide it to the other side."
+    "Tap the switch on the board to slide it to the other side. Each tap slides it once: on, off, then on again."
    ]
   }
  ],
@@ -175,10 +187,7 @@
   ],
   "say": "Reconnect the battery only after checking the completed wiring."
  },
- "goalSay": "Slide it off and on again.",
- "hints": [
-  "Tap the switch on the board to slide it off, then tap it again to slide it on."
- ],
+ "hints": [],
  "solution": [
   {
    "pin": [

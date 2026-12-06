@@ -100,22 +100,22 @@
    "id": "find",
    "kind": "pick",
    "label": "Find",
-   "say": "Find the resistors.",
+   "say": "Tap each resistor in the parts tray when you find it.",
    "rounds": [
     {
-     "say": "Find the 470 Ω resistor. Yellow is 4, violet is 7, brown adds one zero.",
+     "say": "Tap the 470 Ω resistor in the parts tray. Yellow is 4, violet is 7, brown adds one zero.",
      "correct": [
       "r470"
      ]
     },
     {
-     "say": "Now find the 10 kΩ. That is 1, 0 and three zeros.",
+     "say": "Now tap the 10 kΩ. That is 1, 0 and three zeros.",
      "correct": [
       "r10k"
      ]
     },
     {
-     "say": "Last one: the 220 Ω.",
+     "say": "Last one: tap the 220 Ω.",
      "correct": [
       "r220"
      ]
