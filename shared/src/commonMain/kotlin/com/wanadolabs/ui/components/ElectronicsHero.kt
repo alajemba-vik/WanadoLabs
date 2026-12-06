@@ -13,7 +13,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -24,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.wanadolabs.ui.theme.Ink
@@ -84,7 +84,7 @@ fun ElectronicsHero(modifier: Modifier = Modifier) {
         if (!ready || !playback.canPlay) return@LaunchedEffect
         while (true) {
             if (clock.time >= Timeline.LOOP_END) clock.snapTo(Timeline.LOOP_START.toClock())
-            val remaining = (Timeline.LOOP_END - clock.time).coerceAtLeast(1.milliseconds)
+            val remaining = Timeline.LOOP_END - clock.time
             clock.animateTo(Timeline.LOOP_END.toClock(), tweenOver(remaining, LinearEasing))
         }
     }
@@ -121,7 +121,7 @@ private fun DrawScope.drawAssembly(
     val battery = Timeline.BATTERY_SLIDES.at(time)
     drawOval(
         Brush.radialGradient(
-            listOf(BOARD_SHADOW.copy(alpha = .22f * board), Color.Transparent),
+            listOf(BOARD_SHADOW.copy(alpha = BOARD_SHADOW_STRENGTH * board), Color.Transparent),
             Hero.SHADOW_CENTER,
             Hero.SHADOW_RADIUS,
         ),
@@ -142,13 +142,15 @@ private fun DrawScope.drawAssembly(
 private fun dropped(height: Float, landed: Float) = Offset(0f, -height * (1f - landed))
 
 /**
- * The hero's clock: an [Animatable] needs a Float, so it counts seconds, and [time] reads it as a
- * [Duration] for the [Timeline].
+ * The hero's clock: an [Animatable] needs a Float, so it counts milliseconds, and [time] reads it
+ * as a [Duration] for the [Timeline]. Milliseconds, not seconds: every moment on the timeline is a
+ * whole number of them, which a Float holds exactly, so the clock reaches [Timeline.LOOP_END]
+ * exactly (20.8 seconds as a Float is a little short of it, and the loop would never restart).
  */
 private val Animatable<Float, AnimationVector1D>.time: Duration
-    get() = value.toDouble().seconds
+    get() = value.toDouble().milliseconds
 
-private fun Duration.toClock(): Float = toDouble(DurationUnit.SECONDS).toFloat()
+private fun Duration.toClock(): Float = toDouble(DurationUnit.MILLISECONDS).toFloat()
 
 /**
  * The lesson, the same as lab 2's. A breadboard only connects the holes of one short strip. The
@@ -192,28 +194,22 @@ private fun DrawScope.withAlpha(
     if (alpha >= 1f) return content()
     if (alpha <= 0f) return
     val faded = Paint().also { paint -> paint.alpha = alpha }
-    drawIntoCanvas { canvas -> canvas.saveLayer(Rect(Offset.Zero, Hero.SIZE), faded) }
-    content()
-    drawIntoCanvas { canvas -> canvas.restore() }
+    drawIntoCanvas { canvas ->
+        canvas.withSaveLayer(Rect(Offset.Zero, Hero.SIZE), faded) { content() }
+    }
 }
 
 /** The LED's halo and its lit glass, at [light] from 0 to 1. */
 private fun DrawScope.drawLedLight(light: Float) {
     drawLedHalo(Hero.HALO_CENTER, Hero.HALO_RADIUS, light)
     clipPath(Path().apply { addOval(Hero.LED_GLASS) }) {
-        drawCircle(
-            Brush.radialGradient(
-                listOf(
-                    LED_CORE.copy(alpha = light),
-                    Ink.glow.copy(alpha = .6f * light),
-                    Color.Transparent,
-                ),
-                Hero.CORE_CENTER,
-                Hero.CORE_RADIUS,
-            ),
-            Hero.CORE_RADIUS,
+        drawGlow(
             Hero.CORE_CENTER,
-            blendMode = BlendMode.Screen,
+            Hero.CORE_RADIUS,
+            listOf(
+                LED_CORE.copy(alpha = light),
+                Ink.glow.copy(alpha = LED_CORE_EDGE_STRENGTH * light),
+            ),
         )
     }
 }
@@ -318,6 +314,12 @@ private const val BOARD_FILE = "electronics-hero/board.webp"
 private const val LED_FILE = "electronics-hero/led.webp"
 private const val RESISTOR_FILE = "electronics-hero/resistor.webp"
 private const val BATTERY_FILE = "electronics-hero/battery.webp"
+
+/** How dark the board's shadow is once it has landed. */
+private const val BOARD_SHADOW_STRENGTH = .22f
+
+/** How strong the warm edge round the LED's lit core is, against the core itself. */
+private const val LED_CORE_EDGE_STRENGTH = .6f
 
 // The illustration's own colours: the board's shadow and the LED's lit core.
 private val BOARD_SHADOW = Color(0xFF705185)
