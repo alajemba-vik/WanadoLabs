@@ -125,6 +125,9 @@ private class Jack(
 
 private val RED_COLLAR = Color(0xFFB8322A)
 
+/** How far (mm) a test lead runs straight down out of its jack before it bends. */
+private const val LEAD_DROP = 14f
+
 private val JACKS =
     listOf(
         Jack(Cal.METER_SOCKET_10A, "10A", RED_COLLAR, fused = true),
@@ -179,7 +182,15 @@ private fun DrawScope.drawProbeLeads(
         val length = max(1f, toSocket.getDistance())
         val along = toSocket / length
         val handleEnd = probeHandleEnd(part, pin, tipAt, cam, s)
-        wire(arc(handleEnd, socket, s), color, 1.6f * s, s)
+        // The cable leaves its jack straight down, off the face, so it never lies across the jack
+        // names; then it swings round to the back of the probe's handle.
+        val reach = min(LEAD_DROP * s, length * .5f)
+        wire(
+            Curve(handleEnd, handleEnd + along * reach, socket + Offset(0f, reach), socket),
+            color,
+            1.6f * s,
+            s,
+        )
         // Plug shroud standing in the jack.
         drawCircle(color.shade(.35f), 3.3f * s, socket)
         drawCircle(color, 2.6f * s, socket)
