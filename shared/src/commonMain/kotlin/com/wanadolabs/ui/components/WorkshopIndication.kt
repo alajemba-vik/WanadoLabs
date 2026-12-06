@@ -17,15 +17,15 @@ import androidx.compose.ui.node.invalidateDraw
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.tweenOver
+import com.wanadolabs.ui.theme.Motion
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 
 /**
  * The app's own press highlight, used by every clickable through LocalIndication: a soft
  * brand-coloured wash with rounded corners that fades in on press and out on release, a lighter
- * wash on hover, and a brand ring for keyboard focus. It replaces the platform's grey ripple, which
- * looked foreign here.
+ * wash on hover, and a brand ring for keyboard focus. With Reduce motion on, the wash appears and
+ * goes at once. It replaces the platform's grey ripple, which looked foreign here.
  */
 object WorkshopIndication : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
@@ -62,7 +62,7 @@ object WorkshopIndication : IndicationNodeFactory {
                     launch {
                         wash.animateTo(
                             target,
-                            tweenOver(if (target > wash.value) FADE_IN else FADE_OUT),
+                            Motion.tween(if (target > wash.value) FADE_IN else FADE_OUT),
                         )
                     }
                     invalidateDraw()
