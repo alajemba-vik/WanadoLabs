@@ -93,6 +93,13 @@ interface Field {
      */
     fun pinAllowed(part: Part, pin: String, socket: String): Boolean
 
+    /**
+     * Whether [socket] is there to plug into now. A socket on a part that is not fitted (a graphics
+     * card's power socket with no card in its slot) is not, so nothing can be plugged into it.
+     * Always, by default.
+     */
+    fun socketOpen(scene: Scene, socket: String): Boolean = true
+
     fun newPart(id: String, type: String, spec: JsonElement): Part
 
     /**

@@ -36,9 +36,18 @@ object HardwareField : Field {
      */
     private val GOOD = GpuStatus.GOOD.name
 
+    /**
+     * Why there is no picture outranks the PC's own "no display" status, which changes with it, so
+     * Puff-Puff names the cause rather than only the symptom.
+     */
+    private val NO_PICTURE = DisplayStatus.entries - DisplayStatus.NONE
+
     override val statusScale =
         StatusScale(
-            bySeverity = listOf(CpuStatus.ROTATED.name, GpuStatus.SLOW.name, GOOD),
+            bySeverity =
+                listOf(CpuStatus.ROTATED.name, GpuStatus.SLOW.name) +
+                    NO_PICTURE.map { it.name } +
+                    GOOD,
             mistakes = setOf(CpuStatus.ROTATED.name, GpuStatus.SLOW.name),
             good = setOf(GOOD),
         )
@@ -98,6 +107,17 @@ object HardwareField : Field {
                     CableKind.GPU16 -> CableKind.PCIE8
                     else -> kind
                 }
+
+    /**
+     * A graphics card's power and display sockets are on the card, so they are there only while a
+     * card sits in that slot: a cable dropped near the empty slot below can't go into nothing.
+     */
+    override fun socketOpen(scene: Scene, socket: String): Boolean {
+        val slot = Case.slotOwning(socket) ?: return true
+        return scene.parts.any {
+            it.type == Type.GPU && !it.inTray && it.pins[PcPin.SLOT] == slot.socket
+        }
+    }
 
     override fun newPart(
         id: String,
@@ -205,12 +225,38 @@ object HardwareField : Field {
      * until it is put on again.
      */
     override fun onPlaced(scene: Scene, part: Part) {
+        if (part.type == Type.GPU) replug(scene, part)
         if (part.type != Type.PASTE) return
         val cooled =
             scene.parts.any {
                 it.type == Type.COOLER && !it.inTray && Case.COOLER in it.pins.values
             }
         if (cooled) part.numbers[PcKey.ON_COOLER] = 1.0 else part.numbers.remove(PcKey.ON_COOLER)
+    }
+
+    /**
+     * A card lifted out of its slot leaves its cables' plugs lying where its sockets were. Put back
+     * in that slot, the plugs lying there go into it again, so none is drawn on its socket
+     * unplugged.
+     */
+    private fun replug(scene: Scene, card: Part) {
+        val slot = Case.expansionSlot(card.pins[PcPin.SLOT]) ?: return
+        for (socket in listOf(slot.power, slot.display)) {
+            if (scene.parts.any { socket in it.pins.values }) continue
+            val at = Case.at(socket)
+            for (cable in scene.parts) {
+                if (cable.type != Type.CABLE || cable.inTray) continue
+                val end =
+                    cable.restingAt.entries
+                        .firstOrNull { (pin, spot) ->
+                            spot == at && cable.pins[pin] == null && pinAllowed(cable, pin, socket)
+                        }
+                        ?.key ?: continue
+                cable.pins[end] = socket
+                cable.restingAt.remove(end)
+                break
+            }
+        }
     }
 
     override fun joined(
@@ -221,6 +267,18 @@ object HardwareField : Field {
 
     /** No socket in a PC case is live to the touch. */
     override fun isLive(scene: Scene, socket: String): Boolean = false
+
+    /** A socket by the name printed beside it on the board or the case. */
+    override fun holeName(socket: String): String =
+        Case.expansionSlot(socket)?.let { "PCIe x${it.lanes}" }
+            ?: Case.DIMMS.firstOrNull { it.socket == socket }?.label
+            ?: when (socket) {
+                Case.M2 -> "M.2"
+                Case.MB_24 -> "24-PIN"
+                Case.MB_EPS -> "CPU 8-PIN"
+                Case.PSU_BAY -> "PSU BAY"
+                else -> socket
+            }
 
     override fun label(part: Part): String =
         when (part.type) {

@@ -121,9 +121,6 @@
   "fact": "pc.fps",
   "label": "Simulated game benchmark"
  },
- "reactions": {
-  "pc.status=NO_DISPLAY": "The card moved, so its cables need to follow it."
- },
  "steps": [
   {
    "id": "intro",

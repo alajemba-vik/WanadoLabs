@@ -5,6 +5,7 @@ import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.NudgeKind
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.coach_answer_first
 import wanadolabs.shared.generated.resources.coach_goal
 import wanadolabs.shared.generated.resources.coach_goal_not_met
 import wanadolabs.shared.generated.resources.coach_nudge_continue
@@ -53,6 +54,7 @@ internal fun CoachMessage.words(): String =
                     NudgeKind.STEP -> Res.string.coach_nudge_step
                 }
             )
+        CoachMessage.AnswerFirst -> stringResource(Res.string.coach_answer_first)
     }
 
 /** True when there is nothing to say: finished words that are blank. */

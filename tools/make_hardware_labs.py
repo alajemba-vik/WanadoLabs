@@ -590,7 +590,8 @@ lab(
         missing("no-memory", RAM1, RAM2),
         missing("no-cpu-power", C8),
         missing("no-drive", SSD),
-        missing("fan-unplugged", CFAN),
+        # The fan cable hangs off the cooler, unplugged at the board, so the tray gives nothing away.
+        variant("fan-unplugged", [cable("cfan", "fan", "COOLER_FAN")], remove=["cfan"]),
     ],
     steps=[
         say(
@@ -601,16 +602,16 @@ lab(
     goal=goal("Desktop ready", all_of(BOOTS)),
     goalSay="Find the fault and get it to the desktop.",
     hints=[
-        "Look for the lit debug light beside the 24-PIN header. CPU means the CPU or its 8-pin cable, DRAM the memory, VGA the screen, BOOT the drive.",
+        "Look for the lit debug light beside the 24-PIN header. CPU means the CPU or its 8-pin cable, DRAM the memory, VGA the graphics card, BOOT the drive.",
         "If the monitor shows a message, it is telling you exactly what is missing.",
-        f"The missing part is waiting {IN_TRAY}. Drag it to the place the light or the message points to.",
+        f"A missing part waits {IN_TRAY}, and a cable may be plugged in at one end only. Put it where the light or the message points to.",
     ],
     solution=[
         variants(
             [NEXT, place("ram1", "DIMM_A2"), place("ram2", "DIMM_B2")],
             [NEXT, pin("c8", "a", "PSU_EPS"), pin("c8", "b", "MB_EPS")],
             [NEXT, place("ssd", "M2_1")],
-            [NEXT, pin("cfan", "a", "COOLER_FAN"), pin("cfan", "b", "CPU_FAN")],
+            [NEXT, pin("cfan", "b", "CPU_FAN")],
         )
     ],
 )
@@ -621,14 +622,15 @@ lab(
     9,
     "Seat the graphics card",
     "build",
-    "The top PCIe slot has 16 lanes straight to the CPU; that is where the graphics card goes.",
+    "The top PCIe slot has 16 lanes straight to the CPU; that is where the graphics card goes. The screen stays dark until the card has its own power and the screen plugs into it: the next two labs.",
     preplaced=FULL_NO_GPU,
     tray=[in_tray(GPU)],
     reactions={
         status_reaction("pc", "NO_DISPLAY"): "",
+        status_reaction("display", "ONBOARD_PORT"): "",
         status_reaction(
             "gpu", "NO_POWER"
-        ): "In its slot. It has no power cable yet; that is the next lab.",
+        ): "In its slot. The screen goes dark for now: with a card fitted, the picture comes from the card, and it has no power cable yet. The next two labs connect its power and the screen.",
     },
     steps=[
         say(
@@ -711,7 +713,7 @@ lab(
     steps=[
         say(
             "intro",
-            "Everything spins and the lights are on, but the screen says No signal. The VGA light is lit.",
+            "Everything spins and the lights are on, but the screen says No signal. No debug light is lit, so the PC itself passed its checks.",
         ),
         predict(
             "guess",
@@ -817,9 +819,6 @@ lab(
     preplaced=SLOW,
     tray=[],
     instrument=FPS,
-    reactions={
-        status_reaction("pc", "NO_DISPLAY"): "The card moved, so its cables need to follow it."
-    },
     steps=[
         say(
             "intro",
@@ -964,7 +963,8 @@ lab(
     variants=[
         missing("no-cpu-power", C8),
         variant("loose-gpu-cable", [cable("cpcie", "gpu16", "PSU_PCIE")], remove=["cpcie"]),
-        variant("wrong-screen-port", [HDMI_MB], remove=["hdmi"]),
+        # Lab 11 teaches the board's port; here the display cable is in at the monitor only.
+        variant("loose-display-cable", [cable("hdmi", "hdmi", "MON_HDMI")], remove=["hdmi"]),
         variant("psu-off", [psu(on=False), power_button()], remove=["psu", "pwr"]),
         missing("no-memory", RAM1, RAM2),
     ],
@@ -1137,7 +1137,7 @@ REACTIONS = {
     status_reaction("pc", "NO_CPU"): "The CPU light is on. There is no CPU seated in the socket.",
     status_reaction(
         "cpu", "ROTATED"
-    ): f"The gold triangles don't line up, so the contacts can't meet. To turn it, {TURN_ROUND}.",
+    ): f"The gold triangles don't line up, so the contacts can't meet. A real CPU turned like this won't drop in, and pressing it down bends the socket's pins. To turn it, {TURN_ROUND}.",
     status_reaction(
         "pc", "NO_RAM"
     ): "The DRAM light is on: no memory found. The CPU needs RAM to work with.",
@@ -1150,6 +1150,22 @@ REACTIONS = {
     status_reaction(
         "pc", "NO_DISPLAY"
     ): "The PC is running but the screen gets no picture. Check where the screen cable goes, and that the graphics card has power.",
+    # Why there is no picture: said instead of the line above, so the learner knows where to look.
+    status_reaction(
+        "display", "NO_CABLE"
+    ): "No signal, though no debug light is lit: the PC is fine, but the monitor has no display cable. Run one from the monitor to the port where the picture comes from: the graphics card's bracket, or the board's HDMI port if there is no card.",
+    status_reaction(
+        "display", "CABLE_LOOSE"
+    ): f"No signal, though no debug light is lit: the display cable comes from the monitor, but its other end is not plugged in. Drag that end onto {GPU_DISPLAY_PORT}, until it snaps in.",
+    status_reaction(
+        "display", "ONBOARD_PORT"
+    ): "No signal, though no debug light is lit: the card works, but the screen is plugged into the board's own HDMI port. With a graphics card fitted, the picture comes out of the card, so move the cable to the card's port.",
+    status_reaction(
+        "display", "CARD_UNPOWERED"
+    ): f"No signal, and the VGA light is lit: the screen is plugged into the graphics card, but the card has no power. Run the {GPU_POWER_CABLE} from the power supply to the {GPU_POWER_SOCKET}.",
+    status_reaction(
+        "display", "WRONG_PORT"
+    ): "No signal, though no debug light is lit: the display cable is not in the port that makes the picture. Plug it into the graphics card's port, or the board's HDMI port if there is no card.",
     status_reaction(
         "gpu", "NO_POWER"
     ): "The graphics card has no power cable. The slot alone cannot feed it.",

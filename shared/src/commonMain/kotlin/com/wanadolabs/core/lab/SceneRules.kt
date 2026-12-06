@@ -42,6 +42,7 @@ internal fun Field.canSetPin(scene: Scene, partId: String, pin: String, socket: 
     val type = partTypes[part.type] ?: return false
     if (part.fixed || !type.freePins || pin !in part.pins) return false
     if (!socketExists(scene.workspace, socket) || !pinAllowed(part, pin, socket)) return false
+    if (!socketOpen(scene, socket)) return false
     if (!type.sharesSockets) {
         val owner = occupiedSockets(scene)[socket]
         if (owner != null && owner != "$partId.$pin") return false

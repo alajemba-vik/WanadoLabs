@@ -27,6 +27,7 @@
     <string name="coach_wrong_spot">The %1$s went in at %2$s, but this step wants it at %3$s. Move it there.</string>
     <string name="coach_other_half">That’s the other half of the board: the %1$s is in %2$s, but the gap in the middle splits the board, so nothing joins across it. Put it in %3$s.</string>
     <string name="coach_wrong_removal">That was the %1$s, which this step needs in place. Put it back where it was, then take out the %2$s.</string>
+    <string name="coach_answer_first">Answer the question first. The bench waits until you have.</string>
     <string name="coach_same_fault">The new %1$s went into the same circuit that broke the last one, so it broke too. Fix the cause first (check the resistor), then fit another.</string>
     <string name="coach_nudge_continue">Take your time. When you’re ready, press Continue.</string>
     <string name="coach_nudge_hint">Take your time. If you’re stuck, tap me or Hint for a clue.</string>
@@ -103,6 +104,7 @@
     <string name="readout_thermal_shutdown">Last reading: thermal shutdown — add cooling before powering on again</string>
     <string name="readout_pc_not_running">PC not running</string>
     <string name="readout_pc_off">PC is off</string>
+    <string name="readout_psu_tight">Desktop ready, but the power supply is at %1$s of its limit</string>
     <string name="readout_rgb_status">Red, green, and blue</string>
     <string name="readout_short">Short circuit</string>
     <string name="readout_total_supply">Total supply current</string>

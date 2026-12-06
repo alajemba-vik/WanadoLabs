@@ -177,6 +177,20 @@ internal class BenchHand(
             checkNotNull(session.field.socketPos(session.runner.scene.workspace, socket))
         )
 
+    /** Where the bench point [mm] is on screen now, bringing its socket into view first. */
+    fun onScreen(socket: String, dxMm: Double = 0.0, dyMm: Double = 0.0): Offset =
+        socketPx(socket) +
+            Offset((dxMm * session.camera.scale).toFloat(), (dyMm * session.camera.scale).toFloat())
+
+    /** Takes [partId] out of the tray as a learner does, and lets it go at [at]. */
+    fun dropFromTray(partId: String, at: Offset): String? {
+        val target = part(partId)
+        val start = trayPoint(target) ?: return "can't see ${target.id} in the tray"
+        carry(press(start), start, at)
+        settle()
+        return null
+    }
+
     /** Somewhere on the bench with nothing on it. */
     fun emptySpot(): Offset = freeSpot()
 

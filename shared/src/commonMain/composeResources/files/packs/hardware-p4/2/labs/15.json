@@ -151,7 +151,7 @@
    ]
   },
   {
-   "name": "wrong-screen-port",
+   "name": "loose-display-cable",
    "remove": [
     "hdmi"
    ],
@@ -160,8 +160,7 @@
      "id": "hdmi",
      "type": "cable",
      "kind": "hdmi",
-     "a": "MON_HDMI",
-     "b": "MB_HDMI"
+     "a": "MON_HDMI"
     }
    ]
   },

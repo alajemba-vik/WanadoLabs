@@ -86,7 +86,9 @@ internal class LabCoach(private val reactions: Reactions, private val scale: Sta
             if (lastStatus[key] == status) continue
             val rank =
                 scale.bySeverity.indexOf(status).let { if (it < 0) scale.bySeverity.size else it }
-            if (reactions.find("$key=$status") != null && rank < worstRank) {
+            // A reaction a lab left empty says nothing, so it doesn't hide one that changed with
+            // it.
+            if (!reactions.find("$key=$status").isNullOrEmpty() && rank < worstRank) {
                 worst = key to status
                 worstRank = rank
             }

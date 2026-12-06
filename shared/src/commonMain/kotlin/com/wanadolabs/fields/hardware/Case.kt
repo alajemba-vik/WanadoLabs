@@ -156,6 +156,11 @@ object Case {
     /** Where [socket] is. The drawing places slots, headers and plugs from these positions. */
     fun at(socket: String): PointMm = SOCKETS.getValue(socket).pos
 
+    /** The expansion slot whose card owns [socket] (its power or display socket), or null. */
+    fun slotOwning(socket: String): ExpansionSlot? = EXPANSION_SLOTS.firstOrNull {
+        socket == it.power || socket == it.display
+    }
+
     /** The expansion slot at [socket], or null if it is not one. */
     fun expansionSlot(socket: String?): ExpansionSlot? = EXPANSION_SLOTS.firstOrNull {
         it.socket == socket

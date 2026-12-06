@@ -126,7 +126,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "Everything spins and the lights are on, but the screen says No signal. The VGA light is lit."
+   "say": "Everything spins and the lights are on, but the screen says No signal. No debug light is lit, so the PC itself passed its checks."
   },
   {
    "id": "guess",

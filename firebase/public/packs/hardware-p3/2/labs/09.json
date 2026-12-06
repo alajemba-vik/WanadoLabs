@@ -5,7 +5,7 @@
  "order": 9,
  "title": "Seat the graphics card",
  "activity": "build",
- "learned": "The top PCIe slot has 16 lanes straight to the CPU; that is where the graphics card goes.",
+ "learned": "The top PCIe slot has 16 lanes straight to the CPU; that is where the graphics card goes. The screen stays dark until the card has its own power and the screen plugs into it: the next two labs.",
  "workspace": {
   "type": "pc-case"
  },
@@ -111,7 +111,8 @@
  ],
  "reactions": {
   "pc.status=NO_DISPLAY": "",
-  "gpu.status=NO_POWER": "In its slot. It has no power cable yet; that is the next lab."
+  "display.status=ONBOARD_PORT": "",
+  "gpu.status=NO_POWER": "In its slot. The screen goes dark for now: with a card fitted, the picture comes from the card, and it has no power cable yet. The next two labs connect its power and the screen."
  },
  "steps": [
   {

@@ -5,7 +5,7 @@
    "id": "core",
    "version": 2,
    "requires": [],
-   "bytes": 798254,
+   "bytes": 799606,
    "files": [
     {
      "path": "bench/wood.jpg",
@@ -44,8 +44,8 @@
     },
     {
      "path": "fields/hardware/reactions.json",
-     "bytes": 2189,
-     "sha256": "5b2504f921a54117cc2571ace3be5aa02081d673841b7703b1ca9c820910ab85"
+     "bytes": 3541,
+     "sha256": "628ce16bcb15879701232773b0b92871f03175cb8ffcab01aeecae9fe2e7af0a"
     }
    ]
   },
@@ -295,7 +295,7 @@
    "requires": [
     "core"
    ],
-   "bytes": 16632,
+   "bytes": 16591,
    "files": [
     {
      "path": "labs/05.json",
@@ -314,8 +314,8 @@
     },
     {
      "path": "labs/08.json",
-     "bytes": 4590,
-     "sha256": "5c4ebbee423cec2c4bd53f6a66d2ffd7ecd0805e10365e37aa531dafdb8cb61e"
+     "bytes": 4549,
+     "sha256": "bafaef9dfbd5ce1f7c45b4f2ddc44ac70b9095c4100d21d09e9c4fa73aab7963"
     }
    ]
   },
@@ -325,12 +325,12 @@
    "requires": [
     "core"
    ],
-   "bytes": 20186,
+   "bytes": 20384,
    "files": [
     {
      "path": "labs/09.json",
-     "bytes": 3496,
-     "sha256": "5448fa1a26cb58e6fd9d275dc8447249096f3e0b698f2b765479654aed22c710"
+     "bytes": 3754,
+     "sha256": "3defd408a136286e8f3805285835df672acae69e63fa348b910aa2e5bb5d9499"
     },
     {
      "path": "labs/10.json",
@@ -339,8 +339,8 @@
     },
     {
      "path": "labs/11.json",
-     "bytes": 4177,
-     "sha256": "820091dd6234ea4e850acfea2bde2715c9b8c7f1dca4fa03e6c6450e4be9fd10"
+     "bytes": 4214,
+     "sha256": "4ffb2d00438643920ca20de8509091207636ba842b91bf23fd1dbc7d0b771cd5"
     },
     {
      "path": "labs/12.json",
@@ -349,8 +349,8 @@
     },
     {
      "path": "labs/13.json",
-     "bytes": 4227,
-     "sha256": "508b81cfdb89bc8c2e67866fbaf42497a1f752ecbd152cf877a9e072dd7e5581"
+     "bytes": 4130,
+     "sha256": "ee779986413f744257ab47a76be200a03f055bebfa5de600ec7a00db656d6e76"
     }
    ]
   },
@@ -360,7 +360,7 @@
    "requires": [
     "core"
    ],
-   "bytes": 14718,
+   "bytes": 14699,
    "files": [
     {
      "path": "labs/14.json",
@@ -369,8 +369,8 @@
     },
     {
      "path": "labs/15.json",
-     "bytes": 5310,
-     "sha256": "d5ab615674dd852fec7143e3b93d5e7dc74ead92a525f4fa2fca51e7b11771a7"
+     "bytes": 5291,
+     "sha256": "af3763b3bbcd6321ef7dfe3a589283381c5a92e3edb0bd8f58ada6813bd168f1"
     },
     {
      "path": "labs/16.json",
