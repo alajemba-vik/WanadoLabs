@@ -51,7 +51,8 @@ enum class InputKind(val keyboard: KeyboardType) {
 
 /**
  * A labelled text box in the app's paper style. The label sits above, so it never hides what was
- * typed.
+ * typed. It starts [minLines] tall and grows up to [maxLines], then scrolls; one line of each keeps
+ * it to a single line.
  */
 @Composable
 fun TextInput(
@@ -63,8 +64,8 @@ fun TextInput(
     kind: InputKind = InputKind.Text,
     error: String? = null,
     minLines: Int = 1,
-    enabled: Boolean = true,
     maxLines: Int = if (minLines == 1) 1 else Int.MAX_VALUE,
+    enabled: Boolean = true,
 ) {
     var focused by remember { mutableStateOf(false) }
     val password = kind == InputKind.Password

@@ -8,37 +8,28 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.InputKind
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.account.AccountUiState
 import com.wanadolabs.ui.screens.account.MIN_PASSWORD_LENGTH
-import com.wanadolabs.ui.theme.Border
-import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.PageSlide
@@ -81,13 +72,16 @@ fun SignInForm(
 ) {
     // A bare card, so the turning form is clipped at the card's own edge, not at its padding.
     WorkshopCard(Modifier.fillMaxWidth()) {
-        AccountModeSwitch(
+        SegmentedSwitch(
+            FORM_TABS.keys.toList(),
             form,
+            { stringResource(FORM_TABS.getValue(it)) },
+            {
+                onSwitch(it)
+                onClearMessage()
+            },
             Modifier.fillMaxWidth().padding(start = Space.card, top = Space.card, end = Space.card),
-        ) {
-            onSwitch(it)
-            onClearMessage()
-        }
+        )
         AnimatedContent(
             targetState = form,
             transitionSpec = {
@@ -212,48 +206,9 @@ private fun FormFields(
     }
 }
 
-/** A mode switch, not a second pair of competing primary buttons. */
-@Composable
-private fun AccountModeSwitch(
-    form: ProfileMode,
-    modifier: Modifier = Modifier,
-    onSwitch: (ProfileMode) -> Unit,
-) {
-    val segment = RoundedCornerShape(Dim.radiusSm)
-    Row(
-        modifier
-            .clip(RoundedCornerShape(Dim.radiusMd))
-            .background(Ink.canvasWarm)
-            .padding(Space.xs),
-        horizontalArrangement = Arrangement.spacedBy(Space.xs),
-    ) {
-        FORM_TABS.forEach { (mode, label) ->
-            val active = mode == form
-            Box(
-                Modifier.weight(1f)
-                    .clip(segment)
-                    .background(if (active) Ink.surface else Ink.canvasWarm)
-                    .then(
-                        if (active) Modifier.border(Border.hairline, Ink.line, segment)
-                        else Modifier
-                    )
-                    .selectable(active, role = Role.Tab) { onSwitch(mode) }
-                    .padding(vertical = Space.sm),
-                contentAlignment = Alignment.Center,
-            ) {
-                Txt(
-                    stringResource(label),
-                    if (active) Type.bodyStrong else Type.caption,
-                    if (active) Ink.brand else INACTIVE,
-                )
-            }
-        }
-    }
-}
-
-/** The mode switch's tabs, left to right. */
+/** The mode switch's tabs, left to right, and their labels. */
 private val FORM_TABS =
-    listOf(
+    mapOf(
         ProfileMode.SIGN_UP to Res.string.account_create,
         ProfileMode.SIGN_IN to Res.string.account_sign_in,
     )
@@ -265,8 +220,4 @@ private val FORM_TABS =
 private fun ProfileMode.isRightOf(other: ProfileMode): Boolean = tabIndex(this) > tabIndex(other)
 
 private fun tabIndex(form: ProfileMode): Int =
-    FORM_TABS.indexOfFirst { (mode, _) -> mode == form }
-        .also { require(it >= 0) { "$form has no tab" } }
-
-/** The unchosen mode's label: quieter than any caption, still readable. */
-private val INACTIVE = Ink.muted.copy(alpha = .65f)
+    FORM_TABS.keys.indexOf(form).also { require(it >= 0) { "$form has no tab" } }

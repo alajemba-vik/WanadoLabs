@@ -200,6 +200,43 @@ private fun PageLayout(
 }
 
 /**
+ * A full screen whose parts scroll on their own instead of the page scrolling as one, such as Lab
+ * Studio's conversation beside its preview. It keeps [WorkshopPage]'s paper, safe areas (the
+ * keyboard among them, so it shrinks the parts rather than covering them), margins, page width and
+ * [header]; [content] fills the height left below the header. On a phone held sideways the space
+ * above and below tightens, so the parts keep room to scroll.
+ */
+@Composable
+fun WorkshopFixedPage(
+    header: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val wide = LocalExpanded.current
+    val sideways = LocalSideways.current
+    val edge =
+        when {
+            wide -> Space.xxl
+            sideways -> Space.sm
+            else -> Space.screenTop
+        }
+    Box(
+        Modifier.fillMaxSize()
+            .background(Ink.paper)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = if (wide) Space.xxxl else Space.screen, vertical = edge),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            Modifier.widthIn(max = DEFAULT_PAGE_WIDTH + ASIDE_WIDTH).fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(if (sideways) Space.sm else Space.section),
+        ) {
+            header()
+            Column(Modifier.weight(1f).fillMaxWidth(), content = content)
+        }
+    }
+}
+
+/**
  * A page's title row: a back button on phones and tablets, the title, and optional [trailing]
  * actions. On a desktop the sidebar replaces the back button and the title grows.
  */
