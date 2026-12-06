@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -26,15 +28,44 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.wanadolabs.ui.components.*
+import com.wanadolabs.ui.components.CircleButton
+import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.Illustration
+import com.wanadolabs.ui.components.QuietButton
+import com.wanadolabs.ui.components.SegmentedSwitch
+import com.wanadolabs.ui.components.SocialProblem
+import com.wanadolabs.ui.components.TextInput
+import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.WorkshopFixedPage
+import com.wanadolabs.ui.components.WorkshopHeader
+import com.wanadolabs.ui.components.label
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import wanadolabs.shared.generated.resources.*
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.social_about
+import wanadolabs.shared.generated.resources.social_all
+import wanadolabs.shared.generated.resources.social_community
+import wanadolabs.shared.generated.resources.social_community_empty
+import wanadolabs.shared.generated.resources.social_electronics
+import wanadolabs.shared.generated.resources.social_hardware
+import wanadolabs.shared.generated.resources.social_library
+import wanadolabs.shared.generated.resources.social_more
+import wanadolabs.shared.generated.resources.social_next
+import wanadolabs.shared.generated.resources.social_no_matches
+import wanadolabs.shared.generated.resources.social_popular
+import wanadolabs.shared.generated.resources.social_position
+import wanadolabs.shared.generated.resources.social_previous
+import wanadolabs.shared.generated.resources.social_search
 
-/** A single discovery workspace; compact details are a step in the same browsing session. */
+/**
+ * Community: labs other learners shared, with search and filters. Where there is room the list and
+ * the open lab sit side by side; on a phone the lab opens over the list, with previous and next to
+ * browse without going back. [initialLab] opens straight on one lab (a shared link).
+ */
 @Composable
 fun CommunityScreen(
     onBack: () -> Unit,
@@ -48,6 +79,10 @@ fun CommunityScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var detailsOpen by rememberSaveable(initialLab) { mutableStateOf(initialLab != null) }
     val listState = rememberLazyListState()
+    val actions =
+        remember(onPlay, onAccount, onChallenge) {
+            CommunityActions(onPlay, onAccount, onChallenge)
+        }
     LaunchedEffect(initialLab, viewModel.signedIn) {
         (initialLab ?: state.selectedId)?.let { viewModel.select(it, force = true) }
     }
@@ -101,59 +136,54 @@ fun CommunityScreen(
                         listState,
                         viewModel,
                         select,
-                        Modifier.weight(.42f).fillMaxHeight(),
+                        Modifier.weight(1f - DETAIL_SHARE).fillMaxHeight(),
                     )
                     DetailPane(
                         state,
                         viewModel,
-                        onPlay,
-                        onAccount,
-                        onChallenge,
-                        Modifier.weight(.58f).fillMaxHeight(),
+                        actions,
+                        Modifier.weight(DETAIL_SHARE).fillMaxHeight(),
                     )
                 }
             else if (showDetail) {
-                val index = state.cards.indexOfFirst { it.id == state.selectedId }
-                if (index >= 0)
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                    ) {
-                        QuietButton(
-                            stringResource(Res.string.social_previous),
-                            {
-                                state.cards.getOrNull(index - 1)?.let { select(it.id) }
-                            },
-                            Modifier.weight(1f),
-                            enabled = index > 0,
-                            fillOnCompact = false,
-                        )
-                        Txt(
-                            stringResource(Res.string.social_position, index + 1, state.cards.size),
-                            Type.caption,
-                            Ink.muted,
-                        )
-                        QuietButton(
-                            stringResource(Res.string.social_next),
-                            {
-                                state.cards.getOrNull(index + 1)?.let { select(it.id) }
-                            },
-                            Modifier.weight(1f),
-                            enabled = index < state.cards.lastIndex,
-                            fillOnCompact = false,
-                        )
-                    }
-                DetailPane(
-                    state,
-                    viewModel,
-                    onPlay,
-                    onAccount,
-                    onChallenge,
-                    Modifier.weight(1f).fillMaxWidth(),
-                )
+                BrowseRow(state.cards.map { it.id }, state.selectedId, select)
+                DetailPane(state, viewModel, actions, Modifier.weight(1f).fillMaxWidth())
             } else CommunityList(state, listState, viewModel, select, Modifier.fillMaxSize())
         }
+    }
+}
+
+/** Previous and next, to step through the list's labs with one open; nothing if it isn't listed. */
+@Composable
+private fun BrowseRow(
+    ids: List<String>,
+    selected: String?,
+    select: (String) -> Unit,
+) {
+    val index = ids.indexOf(selected)
+    if (index < 0) return
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        QuietButton(
+            stringResource(Res.string.social_previous),
+            { select(ids[index - 1]) },
+            Modifier.weight(1f),
+            enabled = index > 0,
+        )
+        Txt(
+            stringResource(Res.string.social_position, index + 1, ids.size),
+            Type.caption,
+            Ink.muted,
+        )
+        QuietButton(
+            stringResource(Res.string.social_next),
+            { select(ids[index + 1]) },
+            Modifier.weight(1f),
+            enabled = index < ids.lastIndex,
+        )
     }
 }
 
@@ -161,10 +191,13 @@ fun CommunityScreen(
 private val COMMUNITY_SPLIT = 760.dp
 private val EMPTY_ART = 144.dp
 
+/** The detail pane's share of the width when list and detail sit side by side. */
+private const val DETAIL_SHARE = .58f
+
 @Composable
 private fun CommunityList(
     state: CommunityUiState,
-    listState: androidx.compose.foundation.lazy.LazyListState,
+    listState: LazyListState,
     model: CommunityViewModel,
     select: (String) -> Unit,
     modifier: Modifier,
@@ -228,24 +261,14 @@ private fun CommunityFilter.label() =
 private fun DetailPane(
     state: CommunityUiState,
     model: CommunityViewModel,
-    onPlay: (String) -> Unit,
-    onAccount: () -> Unit,
-    onChallenge: (String) -> Unit,
+    actions: CommunityActions,
     modifier: Modifier,
 ) {
     val detail = state.detail
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         if (detail != null)
             key(detail.card.id) {
-                CommunityDetail(
-                    detail,
-                    state.authors[detail.card.authorId],
-                    state,
-                    model,
-                    onPlay,
-                    onAccount,
-                    onChallenge,
-                )
+                CommunityDetail(detail, state.authors[detail.card.authorId], state, model, actions)
             }
         else if (
             state.cards.isEmpty() &&

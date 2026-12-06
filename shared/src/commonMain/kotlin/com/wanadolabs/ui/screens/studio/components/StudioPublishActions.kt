@@ -12,16 +12,43 @@ import androidx.compose.ui.Modifier
 import com.wanadolabs.data.community.CommunityLimits
 import com.wanadolabs.data.community.LabVisibility
 import com.wanadolabs.data.link.ShareLink
-import com.wanadolabs.ui.components.*
+import com.wanadolabs.ui.components.DialogActions
+import com.wanadolabs.ui.components.LinkButton
+import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.components.QuietButton
+import com.wanadolabs.ui.components.ShareLinkDialog
+import com.wanadolabs.ui.components.TextInput
+import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopDialog
+import com.wanadolabs.ui.components.label
+import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.library.label
 import com.wanadolabs.ui.screens.studio.StudioViewModel
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
-import wanadolabs.shared.generated.resources.*
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.social_cancel
+import wanadolabs.shared.generated.resources.social_custom_challenge
+import wanadolabs.shared.generated.resources.social_description
+import wanadolabs.shared.generated.resources.social_publish
+import wanadolabs.shared.generated.resources.social_publish_confirm_withdraw
+import wanadolabs.shared.generated.resources.social_publish_note
+import wanadolabs.shared.generated.resources.social_publish_public
+import wanadolabs.shared.generated.resources.social_publish_stop
+import wanadolabs.shared.generated.resources.social_publish_withdraw
+import wanadolabs.shared.generated.resources.social_save_first
+import wanadolabs.shared.generated.resources.social_share
+import wanadolabs.shared.generated.resources.social_share_unlisted
+import wanadolabs.shared.generated.resources.social_summary
+import wanadolabs.shared.generated.resources.studio_title
 
-/** Publication management stays with the authoring workspace, not the discovery catalogue. */
+/**
+ * Sharing the open saved lab from Lab Studio's preview: where it stands, Publish (to the library,
+ * after review, or by link), its share link, and challenging friends with it on its Community page.
+ * Only a saved lab with no unsaved changes can be shared.
+ */
 @Composable
 internal fun StudioPublishActions(
     model: StudioViewModel,
@@ -90,6 +117,7 @@ internal fun StudioPublishActions(
         }
 }
 
+/** The listing to publish (title and summary), and how to share it or stop sharing it. */
 @Composable
 private fun PublishDialog(model: StudioViewModel, onClose: () -> Unit, onWithdraw: () -> Unit) {
     val publishing = model.publishing

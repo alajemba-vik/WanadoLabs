@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -68,11 +71,8 @@ fun StudioScreen(
     val focus = LocalFocusManager.current
     val fit = studioFit()
     val locked = !session.idle || state.deleting || viewModel.publishing.busy
-    var offeredInitial by
-        androidx.compose.runtime.saveable.rememberSaveable(initialSavedId) {
-            androidx.compose.runtime.mutableStateOf(false)
-        }
-    androidx.compose.runtime.LaunchedEffect(initialSavedId, state.myLabs.labs, locked) {
+    var offeredInitial by rememberSaveable(initialSavedId) { mutableStateOf(false) }
+    LaunchedEffect(initialSavedId, state.myLabs.labs, locked) {
         if (!offeredInitial && initialSavedId != null && !locked) {
             state.myLabs.labs
                 .firstOrNull { it.id == initialSavedId }

@@ -15,26 +15,39 @@ import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.theme.Ink
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import wanadolabs.shared.generated.resources.*
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.social_activity
+import wanadolabs.shared.generated.resources.social_unread
 
-/** Only a confirmed unread count produces a notification dot. */
+/**
+ * The bell that opens Activity, with a dot while something is unread. The count is read again every
+ * [COUNT_EVERY] while the bell is on screen; there is no push to say so sooner.
+ */
 @Composable
 fun ActivityButton(onOpen: () -> Unit, model: ActivityViewModel = koinViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         while (true) {
             model.count()
-            kotlinx.coroutines.delay(30.seconds)
+            delay(COUNT_EVERY)
         }
     }
     val label =
-        if (state.unread > 0) stringResource(Res.string.social_unread, state.unread)
+        if (state.unread > 0)
+            pluralStringResource(Res.plurals.social_unread, state.unread, state.unread)
         else stringResource(Res.string.social_activity)
     Box {
         CircleButton(label, Glyph.Bell, onOpen, fill = Ink.surfaceMuted, outlined = true)
         if (state.unread > 0)
-            Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(Ink.bad, CircleShape))
+            Box(Modifier.align(Alignment.TopEnd).size(UNREAD_DOT).background(Ink.bad, CircleShape))
     }
 }
+
+private val COUNT_EVERY = 30.seconds
+
+/** The dot on the bell. */
+private val UNREAD_DOT = 10.dp

@@ -144,7 +144,7 @@ object Type {
                 fontFamily = Fonts.body,
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
             )
 
     val bubble
@@ -153,7 +153,7 @@ object Type {
                 fontFamily = Fonts.body,
                 fontSize = 15.sp,
                 lineHeight = 20.sp,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.Medium,
             )
 
     val caption
@@ -178,6 +178,7 @@ object Type {
                 fontWeight = FontWeight.SemiBold,
             )
 
+    /** The labels under the phone's navigation bar icons: five must fit across a phone. */
     val navLabel
         get() =
             TextStyle(

@@ -1,52 +1,54 @@
 package com.wanadolabs.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboard
 import com.wanadolabs.data.community.LabArtwork
 import com.wanadolabs.data.identity.LearnerSummary
 import com.wanadolabs.data.progression.Rank
 import com.wanadolabs.ui.screens.account.components.PuffAvatar
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import wanadolabs.shared.generated.resources.*
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.social_accept
+import wanadolabs.shared.generated.resources.social_copied
+import wanadolabs.shared.generated.resources.social_copy_failed
+import wanadolabs.shared.generated.resources.social_copy_link
+import wanadolabs.shared.generated.resources.social_decline
+import wanadolabs.shared.generated.resources.social_former
+import wanadolabs.shared.generated.resources.social_loading
+import wanadolabs.shared.generated.resources.social_rank_apprentice
+import wanadolabs.shared.generated.resources.social_rank_curious_explorer
+import wanadolabs.shared.generated.resources.social_rank_experimenter
+import wanadolabs.shared.generated.resources.social_rank_grand_master
+import wanadolabs.shared.generated.resources.social_rank_inventor
+import wanadolabs.shared.generated.resources.social_rank_master_scientist
+import wanadolabs.shared.generated.resources.social_rank_science_legend
+import wanadolabs.shared.generated.resources.social_retry
+import wanadolabs.shared.generated.resources.social_share
 
-/** Approved artwork from the publication metadata, not arbitrary uploaded community pictures. */
+/** The illustration a community lab's card shows: one of the approved pictures, never an upload. */
 fun LabArtwork.illustration(): Illustration =
     when (this) {
         LabArtwork.CIRCUIT -> Illustration.Circuit
@@ -54,11 +56,11 @@ fun LabArtwork.illustration(): Illustration =
         LabArtwork.COMPUTER -> Illustration.Computer
     }
 
-/** The rank labels follow the progression policy, with artwork keyed by the stable rank id. */
+/** The name of a scientific rank. */
 fun Rank.label(): StringResource =
     when (this) {
         Rank.APPRENTICE -> Res.string.social_rank_apprentice
-        Rank.CURIOUS_EXPLORER -> Res.string.social_rank_cur_explorer
+        Rank.CURIOUS_EXPLORER -> Res.string.social_rank_curious_explorer
         Rank.EXPERIMENTER -> Res.string.social_rank_experimenter
         Rank.INVENTOR -> Res.string.social_rank_inventor
         Rank.MASTER_SCIENTIST -> Res.string.social_rank_master_scientist
@@ -66,14 +68,16 @@ fun Rank.label(): StringResource =
         Rank.SCIENCE_LEGEND -> Res.string.social_rank_science_legend
     }
 
-/** A specific rank's sculptural badge. The rank name accompanies it as text. */
+/**
+ * A rank's insignia ([Rank.insignia] names its picture). The rank's name goes beside it as text.
+ */
 @Composable
 fun RankArt(rank: Rank, modifier: Modifier = Modifier) {
     val bitmap = rememberIllustration(rank.insignia + ".png")
-    if (bitmap == null) Box(modifier) else androidx.compose.foundation.Image(bitmap, null, modifier)
+    if (bitmap == null) Box(modifier) else Image(bitmap, null, modifier)
 }
 
-/** A public name and approved mascot, never account email or an internal identifier. */
+/** A learner's public name and Puff-Puff; "Former learner" when the account is gone. */
 @Composable
 fun LearnerName(learner: LearnerSummary?, modifier: Modifier = Modifier) {
     Row(
@@ -86,9 +90,13 @@ fun LearnerName(learner: LearnerSummary?, modifier: Modifier = Modifier) {
     }
 }
 
-/** Loading, failure and retry use the same presentation across social destinations. */
+/** What a social page says while it reads, or its failure with a way to try again. */
 @Composable
-fun SocialProblem(problem: UiText?, loading: Boolean, retry: () -> Unit) {
+fun SocialProblem(
+    problem: UiText?,
+    loading: Boolean,
+    retry: () -> Unit,
+) {
     when {
         loading -> Txt(stringResource(Res.string.social_loading), Type.body, Ink.ink2)
         problem != null -> {
@@ -98,99 +106,96 @@ fun SocialProblem(problem: UiText?, loading: Boolean, retry: () -> Unit) {
     }
 }
 
-/** A confirmed, readable link that can be copied without requiring a platform share service. */
+/** Accept and Decline for an invitation, side by side, the acceptance on the right. */
+@Composable
+fun InvitationAnswer(
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+    enabled: Boolean,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        QuietButton(
+            stringResource(Res.string.social_decline),
+            onDecline,
+            Modifier.weight(1f),
+            enabled = enabled,
+        )
+        PushButton(
+            stringResource(Res.string.social_accept),
+            onAccept,
+            Modifier.weight(1f),
+            enabled = enabled,
+        )
+    }
+}
+
+/**
+ * One row of a standings list: the [place] (null where results aren't ranked), the learner, an
+ * optional [detail] line and a [score]. The reader's own row is [own], tinted like a selected item.
+ * [actions] (challenge, safety) sit under the row.
+ */
+@Composable
+fun StandingRow(
+    place: Int?,
+    learner: LearnerSummary?,
+    detail: String?,
+    score: String,
+    own: Boolean,
+    actions: @Composable () -> Unit = {},
+) {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(if (own) Ink.selectedFill else Ink.surface)
+            .padding(horizontal = Space.rowH, vertical = Space.rowV),
+        verticalArrangement = Arrangement.spacedBy(Space.xs),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            if (place != null) Txt(place.toString(), Type.number)
+            Column(Modifier.weight(1f)) {
+                LearnerName(learner)
+                if (detail != null) Txt(detail, Type.caption, Ink.ink2)
+            }
+            Txt(score, Type.captionStrong)
+        }
+        actions()
+    }
+}
+
+/**
+ * A share link, readable and selectable, with a button that copies it. Links point at the web app,
+ * so anyone can open one; where WanadoLabs is installed it opens there instead.
+ */
 @Composable
 fun ShareLinkDialog(link: String, onClose: () -> Unit) {
     var copied by remember(link) { mutableStateOf(false) }
-    var failure by remember(link) { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
+    var failed by remember(link) { mutableStateOf(false) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     WorkshopDialog(stringResource(Res.string.social_share), onClose) {
-        androidx.compose.foundation.text.selection.SelectionContainer {
-            Txt(link, Type.body, Ink.brand)
-        }
+        SelectionContainer { Txt(link, Type.body, Ink.brand) }
         PushButton(
             stringResource(if (copied) Res.string.social_copied else Res.string.social_copy_link),
             {
-                try {
-                    clipboard.setText(AnnotatedString(link))
-                    copied = true
-                    failure = false
-                } catch (_: Exception) {
-                    failure = true
+                scope.launch {
+                    // A browser may refuse the clipboard; the link stays selectable to copy by
+                    // hand, and the failure is said.
+                    failed =
+                        try {
+                            clipboard.setClipEntry(plainTextClip(link))
+                            false
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            true
+                        }
+                    copied = !failed
                 }
             },
             Modifier.fillMaxWidth(),
         )
-        if (failure) Txt(stringResource(Res.string.social_copy_failed), Type.caption, Ink.bad)
-    }
-}
-
-/** A heart's state changes visually and semantically, and only a local confirmed like plays. */
-@Composable
-fun LabLikeButton(
-    liked: Boolean,
-    count: Int,
-    moment: Int,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val scale = remember { Animatable(1f) }
-    val burst = remember { Animatable(1f) }
-    var seen by remember { mutableStateOf(moment) }
-    LaunchedEffect(moment, liked, Motion.reduced) {
-        if (!liked || Motion.reduced) {
-            seen = moment
-            scale.snapTo(1f)
-            burst.snapTo(1f)
-            return@LaunchedEffect
-        }
-        if (moment == seen) return@LaunchedEffect
-        seen = moment
-        launch {
-            scale.snapTo(.86f)
-            scale.animateTo(1.28f, Motion.tween(150.milliseconds))
-            scale.animateTo(1f, Motion.tween(270.milliseconds))
-        }
-        burst.snapTo(0f)
-        burst.animateTo(1f, Motion.tween(420.milliseconds))
-    }
-    val title = stringResource(if (liked) Res.string.social_unlike else Res.string.social_like)
-    Row(
-        Modifier.heightIn(min = Dim.iconButton)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics {
-                contentDescription = title
-                selected = liked
-            }
-            .padding(horizontal = Space.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-    ) {
-        Box(Modifier.size(Dim.iconTile), contentAlignment = Alignment.Center) {
-            if (!Motion.reduced && burst.value < 1f)
-                Canvas(Modifier.matchParentSize()) {
-                    repeat(6) { index ->
-                        val angle = index * PI.toFloat() / 3
-                        val radius = size.minDimension * (.25f + burst.value * .37f)
-                        drawCircle(
-                            if (index % 2 == 0) Ink.pop else Ink.glow,
-                            radius = size.minDimension * .065f * (1f - burst.value),
-                            center = center + Offset(cos(angle) * radius, sin(angle) * radius),
-                            alpha = 1f - burst.value,
-                        )
-                    }
-                }
-            GlyphIcon(
-                if (liked) Glyph.HeartFilled else Glyph.Heart,
-                Dim.icon,
-                if (liked) Ink.bad else Ink.muted,
-                Modifier.graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                },
-            )
-        }
-        Txt(count.toString(), Type.captionStrong, if (liked) Ink.bad else Ink.ink2)
+        if (failed) Txt(stringResource(Res.string.social_copy_failed), Type.caption, Ink.bad)
     }
 }

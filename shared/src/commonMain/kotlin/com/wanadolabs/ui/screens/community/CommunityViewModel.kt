@@ -2,6 +2,8 @@ package com.wanadolabs.ui.screens.community
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wanadolabs.data.challenge.ChallengePolicy
+import com.wanadolabs.data.challenge.ChallengeRepository
 import com.wanadolabs.data.community.CommunityLabCard
 import com.wanadolabs.data.community.CommunityLabDetail
 import com.wanadolabs.data.community.CommunityRepository
@@ -16,7 +18,6 @@ import com.wanadolabs.data.safety.ReportReason
 import com.wanadolabs.data.safety.SafetyRepository
 import com.wanadolabs.data.safety.blockedIds
 import com.wanadolabs.ui.components.UiText
-import com.wanadolabs.ui.components.dataProblemWords
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -29,7 +30,7 @@ import wanadolabs.shared.generated.resources.social_error
 import wanadolabs.shared.generated.resources.social_reported
 import wanadolabs.shared.generated.resources.social_unavailable_lab
 
-/** Filter options correspond to the repository's indexed shelves. */
+/** The Community list's filters, each one of the repository's shelves. */
 enum class CommunityFilter {
     ALL,
     ELECTRONICS,
@@ -37,7 +38,10 @@ enum class CommunityFilter {
     POPULAR,
 }
 
-/** Independent list and detail states keep an interrupted read from replacing a newer selection. */
+/**
+ * The Community page. The list and the open lab load apart, so a slow read never replaces a lab
+ * opened since.
+ */
 data class CommunityUiState(
     val cards: List<CommunityLabCard> = emptyList(),
     val authors: Map<String, LearnerSummary?> = emptyMap(),
@@ -55,13 +59,13 @@ data class CommunityUiState(
     val likeMoment: Int = 0,
 )
 
-/** Community discovery and interactions use the authenticated repository's canonical records. */
+/** Community: discovering labs, opening one, liking, saving, reporting and challenging with it. */
 class CommunityViewModel(
     private val repository: CommunityRepository,
     private val profiles: ProfileRepository,
     private val auth: AuthRepository,
     private val safety: SafetyRepository,
-    private val challenges: com.wanadolabs.data.challenge.ChallengeRepository,
+    private val challenges: ChallengeRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CommunityUiState())
     val state = _state.asStateFlow()
@@ -78,16 +82,19 @@ class CommunityViewModel(
     /** Replaces discovery results, keeping the selected item only if it still exists. */
     fun refresh() = load(append = false)
 
+    /** Searches the library for [query] after a short pause in typing. */
     fun search(query: String) {
         _state.update { it.copy(query = query, filter = CommunityFilter.ALL) }
         load(append = false, debounce = true)
     }
 
+    /** Shows one shelf: all labs, one workshop's, or the most liked. */
     fun filter(filter: CommunityFilter) {
         _state.update { it.copy(filter = filter, query = "") }
         refresh()
     }
 
+    /** Reads the next page of the list. */
     fun more() {
         if (!_state.value.loading && _state.value.next != null) load(append = true)
     }
@@ -103,7 +110,7 @@ class CommunityViewModel(
         val snapshot = _state.value
         _state.update { it.copy(loading = true, listProblem = null) }
         listJob = viewModelScope.launch {
-            if (debounce) delay(250.milliseconds)
+            if (debounce) delay(SEARCH_PAUSE)
             repository
                 .discover(snapshot.shelf(), if (append) snapshot.next else null)
                 .onSuccess { page ->
@@ -117,14 +124,19 @@ class CommunityViewModel(
                             }
                         else emptySet()
                     val visible = page.items.filterNot { it.authorId in blocked }
-                    val authors = profiles.learners(visible.map { it.authorId }.distinct())
+                    val authors =
+                        profiles.learners(visible.map { it.authorId }.distinct()).getOrElse { error
+                            ->
+                            _state.update { it.copy(loading = false, listProblem = error.words()) }
+                            return@onSuccess
+                        }
                     _state.update {
                         it.copy(
                             cards =
-                                (if (append) it.cards + visible else visible).distinctBy { c ->
-                                    c.id
+                                (if (append) it.cards + visible else visible).distinctBy { card ->
+                                    card.id
                                 },
-                            authors = it.authors + authors.getOrDefault(emptyMap()),
+                            authors = it.authors + authors,
                             next = page.next,
                             loading = false,
                         )
@@ -171,13 +183,19 @@ class CommunityViewModel(
                         }
                         return@onSuccess
                     }
-                    val authors = profiles.learners(listOf(detail.card.authorId))
+                    val authors =
+                        profiles.learners(listOf(detail.card.authorId)).getOrElse { error ->
+                            _state.update {
+                                it.copy(detailLoading = false, detailProblem = error.words())
+                            }
+                            return@onSuccess
+                        }
                     _state.update {
                         if (it.selectedId != id) it
                         else
                             it.copy(
                                 detail = detail,
-                                authors = it.authors + authors.getOrDefault(emptyMap()),
+                                authors = it.authors + authors,
                                 detailLoading = false,
                             )
                     }
@@ -221,6 +239,7 @@ class CommunityViewModel(
             else repository.unlike(detail.card.id)
         }
 
+    /** Adds the open lab to the learner's library, or takes it out; a failure puts it back. */
     fun toggleSave() =
         change(
             LabPermission.SAVE,
@@ -289,7 +308,7 @@ class CommunityViewModel(
         }
     }
 
-    /** Friendly competition uses the lab version already visible to this learner. */
+    /** Opens a friendly challenge on the open lab, pinned to the version the learner sees. */
     fun challenge(onOpen: (String) -> Unit) {
         val detail = _state.value.detail ?: return
         if (_state.value.changing || LabPermission.START !in detail.viewer.permissions) return
@@ -300,7 +319,7 @@ class CommunityViewModel(
                     detail.card.id,
                     detail.servedVersion,
                     detail.card.difficulty,
-                    2,
+                    ChallengePolicy.MIN_PARTICIPANTS,
                 )
                 .onSuccess { onOpen(it.id) }
                 .onFailure { error ->
@@ -310,6 +329,7 @@ class CommunityViewModel(
         }
     }
 
+    /** Reports the open lab to the moderators. */
     fun report(reason: ReportReason, note: String) {
         val detail = _state.value.detail ?: return
         if (_state.value.changing || LabPermission.REPORT !in detail.viewer.permissions) return
@@ -332,15 +352,17 @@ class CommunityViewModel(
     }
 
     private fun CommunityUiState.shelf(): LibraryShelf =
-        when {
-            query.isNotBlank() -> LibraryShelf.Search(query.trim())
-            filter == CommunityFilter.ELECTRONICS ->
-                LibraryShelf.Recent(CommunityWorkshop.ELECTRONICS)
-            filter == CommunityFilter.HARDWARE -> LibraryShelf.Recent(CommunityWorkshop.HARDWARE)
-            filter == CommunityFilter.POPULAR -> LibraryShelf.Popular()
-            else -> LibraryShelf.Recent()
-        }
+        if (query.isNotBlank()) LibraryShelf.Search(query.trim())
+        else
+            when (filter) {
+                CommunityFilter.ALL -> LibraryShelf.Recent()
+                CommunityFilter.ELECTRONICS -> LibraryShelf.Recent(CommunityWorkshop.ELECTRONICS)
+                CommunityFilter.HARDWARE -> LibraryShelf.Recent(CommunityWorkshop.HARDWARE)
+                CommunityFilter.POPULAR -> LibraryShelf.Popular()
+            }
 
-    private fun Throwable.words() =
-        dataProblemWords(this) ?: UiText.Resource(Res.string.social_error)
+    private fun Throwable.words() = UiText.of(this, Res.string.social_error)
 }
+
+/** How long typing must pause before a search is sent. */
+private val SEARCH_PAUSE = 250.milliseconds

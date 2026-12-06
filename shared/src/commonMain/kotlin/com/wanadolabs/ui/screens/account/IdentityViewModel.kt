@@ -13,15 +13,16 @@ import com.wanadolabs.data.progression.ProgressionRepository
 import com.wanadolabs.data.progression.Rank
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.ui.components.UiText
-import com.wanadolabs.ui.components.dataProblemWords
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.social_error
 
+/** The learner's identity, rank and contributions, as Profile shows them. */
 data class IdentityUiState(
     val profile: OwnProfile? = null,
     val progression: Progression? = null,
@@ -30,7 +31,7 @@ data class IdentityUiState(
     val problem: UiText? = null,
 )
 
-/** Profile owns only presentation state; identity and rewards remain in their repositories. */
+/** The learner's public identity (name, username, avatar), their rank and their creator counts. */
 class IdentityViewModel(
     private val profiles: ProfileRepository,
     private val progression: ProgressionRepository,
@@ -38,7 +39,7 @@ class IdentityViewModel(
     private val auth: AuthRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(IdentityUiState())
-    val state = _state.asStateFlow()
+    val state: StateFlow<IdentityUiState> = _state.asStateFlow()
     private var loading: Job? = null
 
     /** Refreshes after sign-in or a completed experiment. */
@@ -80,7 +81,10 @@ class IdentityViewModel(
             .onFailure(::problem)
     }
 
-    /** Username changes are distinct writes; a successful edit is not disguised if one fails. */
+    /**
+     * Sets up or changes the learner's identity. A username change is its own write: if it fails
+     * after the name and avatar saved, the page says so rather than hiding it.
+     */
     fun save(name: String, username: String, avatar: Avatar, onSaved: () -> Unit) {
         if (_state.value.busy || !auth.signedIn) return
         val profile = _state.value.profile
@@ -88,7 +92,7 @@ class IdentityViewModel(
             _state.update { it.copy(busy = true, problem = null) }
             val result =
                 if (profile == null) {
-                    profiles.setUp(IdentityChoice(username, name, avatar)).map { Unit }
+                    profiles.setUp(IdentityChoice(username, name, avatar)).map {}
                 } else {
                     val identity = profiles.updateIdentity(name, avatar)
                     if (identity.isSuccess && username != profile.username)
@@ -102,6 +106,7 @@ class IdentityViewModel(
         }
     }
 
+    /** Marks the announcement of [rank] as seen. */
     fun acknowledge(rank: Rank) {
         progression.acknowledgeRank(rank)
         _state.update { state ->
@@ -110,8 +115,6 @@ class IdentityViewModel(
     }
 
     private fun problem(error: Throwable) {
-        _state.update {
-            it.copy(problem = dataProblemWords(error) ?: UiText.Resource(Res.string.social_error))
-        }
+        _state.update { it.copy(problem = UiText.of(error, Res.string.social_error)) }
     }
 }

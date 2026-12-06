@@ -16,14 +16,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.community.CommunityLabCard
 import com.wanadolabs.data.identity.LearnerSummary
-import com.wanadolabs.ui.components.*
+import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.GlyphIcon
+import com.wanadolabs.ui.components.PaddedCard
+import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.illustration
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
-import wanadolabs.shared.generated.resources.*
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.social_by
+import wanadolabs.shared.generated.resources.social_former
 
 /** A compact discovery card; the complete description is never squeezed into this list. */
 @Composable

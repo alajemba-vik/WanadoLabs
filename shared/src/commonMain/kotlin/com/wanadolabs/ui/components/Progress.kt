@@ -273,11 +273,10 @@ fun StarRow(
             val radius = unit * (if (middle) .46f else .38f) * (.68f + .32f * grown)
             // The outer stars lean outwards.
             val star = starPath(center, radius, radius * STAR_NOTCH, tilt = (index - 1) * .15)
-            if (index < earned) drawPath(star, Ink.glow.copy(alpha = grown))
+            drawPath(star, if (index < earned) Ink.glow.copy(alpha = grown) else Ink.canvasWarm)
             drawPath(
                 star,
-                if (index < earned) Ink.glowDark.copy(alpha = grown)
-                else Ink.muted.copy(alpha = .65f),
+                if (index < earned) Ink.glowDark.copy(alpha = grown) else Ink.line,
                 style = Stroke(1.dp.toPx(), join = StrokeJoin.Round),
             )
         }

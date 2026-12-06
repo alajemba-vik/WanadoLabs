@@ -152,10 +152,33 @@ fun ActionRow(
     }
 }
 
+/**
+ * A row that opens another screen: the whole row is the button, with a chevron at the end. Use it
+ * inside a [ListGroup] or a card's list of rows.
+ */
 @Composable
-private fun ListRow(
-    modifier: Modifier,
-    leading: (@Composable () -> Unit)?,
+fun NavigationRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    detail: String = "",
+    leading: (@Composable () -> Unit)? = null,
+) {
+    ListRow(modifier.clickable(role = Role.Button, onClick = onClick), leading) {
+        RowText(title, detail)
+        GlyphIcon(Glyph.ChevronRight, Dim.iconSm, Ink.muted)
+    }
+}
+
+/**
+ * A row of a [ListGroup] or a card's rows, at least [Dim.row] tall and padded like every row:
+ * [leading] marks it, [content] fills the rest. [SwitchRow], [ActionRow] and [NavigationRow] are
+ * built on it; use it directly only for a row that is none of those.
+ */
+@Composable
+fun ListRow(
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(

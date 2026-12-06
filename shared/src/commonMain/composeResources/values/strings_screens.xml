@@ -69,14 +69,6 @@
     <string name="tile_journey">Your learning journey</string>
     <string name="tile_journey_count">%1$d of %2$d</string>
     <string name="tile_labs_completed">Labs completed</string>
-    <string name="tile_xp">%1$d XP</string>
-    <string name="tile_experience">Experience</string>
-    <plurals name="tile_stars">
-        <item quantity="one">%1$d star</item>
-        <item quantity="other">%1$d stars</item>
-    </plurals>
-    <string name="tile_achievements">Achievements</string>
-    <string name="tile_streak">%1$d-day streak</string>
 
     <!-- Profile -->
     <string name="account_title_profile">Profile</string>
@@ -91,8 +83,6 @@
     <string name="account_create">Create account</string>
     <string name="account_sign_in">Sign in</string>
     <string name="account_workshop_progress">Workshop progress</string>
-    <string name="account_show_progress">Show workshop progress</string>
-    <string name="account_hide_progress">Hide workshop progress</string>
     <string name="account_stars_of">%1$d of %2$d</string>
     <string name="account_welcome_back">Welcome back</string>
     <string name="account_sign_up_lead">Save and revisit your own experiments.</string>

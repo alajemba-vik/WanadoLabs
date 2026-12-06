@@ -12,14 +12,28 @@ import androidx.compose.ui.Modifier
 import com.wanadolabs.data.challenge.ChallengePolicy
 import com.wanadolabs.data.challenge.ChallengeScope
 import com.wanadolabs.data.challenge.ChallengeSequence
-import com.wanadolabs.ui.components.*
+import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.components.SegmentedSwitch
+import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopDialog
+import com.wanadolabs.ui.components.label
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
-import wanadolabs.shared.generated.resources.*
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.social_challenge_rules
+import wanadolabs.shared.generated.resources.social_choose_workshop
+import wanadolabs.shared.generated.resources.social_create
+import wanadolabs.shared.generated.resources.social_difficulty
+import wanadolabs.shared.generated.resources.social_electronics
+import wanadolabs.shared.generated.resources.social_friendly
+import wanadolabs.shared.generated.resources.social_hardware
+import wanadolabs.shared.generated.resources.social_length
+import wanadolabs.shared.generated.resources.social_mixed
+import wanadolabs.shared.generated.resources.social_players
 
-/** A generation request, bounded by the actual backend policy. */
+/** What a new challenge or league round is made of, within the challenge policy's bounds. */
 data class ChallengeChoice(
     val scope: ChallengeScope = ChallengeScope.MIXED,
     val difficulty: Int = 1,
@@ -27,7 +41,10 @@ data class ChallengeChoice(
     val players: Int = ChallengePolicy.MIN_PARTICIPANTS,
 )
 
-/** The same scope, difficulty and length controls configure a direct challenge or league round. */
+/**
+ * The workshop, difficulty and number of labs of a new challenge or league round; [players] adds
+ * the challenge's own choice of how many may join.
+ */
 @Composable
 fun ChallengeChoices(
     choice: ChallengeChoice,
@@ -63,6 +80,7 @@ fun ChallengeChoices(
     }
 }
 
+/** The dialog that makes a challenge (or opens a league round) from the learner's choices. */
 @Composable
 fun ChallengeForm(
     title: String,
@@ -75,7 +93,7 @@ fun ChallengeForm(
         ChallengeChoices(choice, { choice = it }) {
             Txt(stringResource(Res.string.social_players), Type.bodyStrong)
             SegmentedSwitch(
-                listOf(2, 4, ChallengePolicy.MAX_PARTICIPANTS),
+                PLAYER_COUNTS,
                 choice.players,
                 { it.toString() },
                 { choice = choice.copy(players = it) },
@@ -91,6 +109,10 @@ fun ChallengeForm(
         )
     }
 }
+
+/** The sizes a new challenge can have, the creator included. */
+private val PLAYER_COUNTS =
+    listOf(ChallengePolicy.MIN_PARTICIPANTS, 4, ChallengePolicy.MAX_PARTICIPANTS)
 
 private fun ChallengeScope.label() =
     when (this) {

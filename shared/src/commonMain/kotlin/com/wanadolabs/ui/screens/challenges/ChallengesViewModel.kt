@@ -2,23 +2,32 @@ package com.wanadolabs.ui.screens.challenges
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.wanadolabs.data.challenge.*
+import com.wanadolabs.data.challenge.Attempt
+import com.wanadolabs.data.challenge.Challenge
+import com.wanadolabs.data.challenge.ChallengeEntry
+import com.wanadolabs.data.challenge.ChallengeInvitation
+import com.wanadolabs.data.challenge.ChallengeInvitationRepository
+import com.wanadolabs.data.challenge.ChallengeRepository
+import com.wanadolabs.data.challenge.RematchMode
+import com.wanadolabs.data.challenge.Standing
+import com.wanadolabs.data.challenge.StandingsCursor
 import com.wanadolabs.data.identity.LearnerSummary
 import com.wanadolabs.data.identity.ProfileRepository
 import com.wanadolabs.data.link.ShareLink
 import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
+import com.wanadolabs.data.safety.SafetyRepository
 import com.wanadolabs.data.safety.blockedIds
 import com.wanadolabs.ui.components.UiText
-import com.wanadolabs.ui.components.dataProblemWords
+import com.wanadolabs.ui.screens.ParticipationStep
+import com.wanadolabs.ui.screens.SocialActions
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.social_error
 
+/** The Challenges pages: the learner's challenges and invitations, or one challenge. */
 data class ChallengesUiState(
     val history: List<ChallengeEntry> = emptyList(),
     val invitations: List<ChallengeInvitation> = emptyList(),
@@ -29,30 +38,43 @@ data class ChallengesUiState(
     val next: PageCursor? = null,
     val nextStanding: StandingsCursor? = null,
     val loading: Boolean = false,
-    val hasIdentity: Boolean = false,
-    val signedIn: Boolean = false,
+    val step: ParticipationStep = ParticipationStep.SIGN_IN,
     val problem: UiText? = null,
     val link: String? = null,
 )
 
-/** A challenge's history and results are returned by the repository, including shared ties. */
+/**
+ * Challenges: the learner's history and invitations, and one challenge with its standings (equal
+ * scores share a place). Standings leave out learners the reader blocked.
+ */
 class ChallengesViewModel(
     private val challenges: ChallengeRepository,
     private val invites: ChallengeInvitationRepository,
     private val profiles: ProfileRepository,
     private val auth: AuthRepository,
     private val content: ContentRepository,
-    private val safety: com.wanadolabs.data.safety.SafetyRepository,
+    private val safety: SafetyRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ChallengesUiState(signedIn = auth.signedIn))
-    val state = _state.asStateFlow()
+    private val _state = MutableStateFlow(ChallengesUiState())
+    val state: StateFlow<ChallengesUiState> = _state.asStateFlow()
+    private val actions =
+        SocialActions(
+            viewModelScope,
+            { busy -> _state.update { it.copy(loading = busy) } },
+            { problem -> _state.update { it.copy(problem = problem) } },
+        )
+
+    /** The signed-in learner's uid, to mark their own results. */
     val uid: String?
         get() = auth.account?.uid
 
-    fun history(append: Boolean = false) = perform {
-        val profile = profiles.ownProfile().getOrThrow()
-        _state.update { it.copy(hasIdentity = profile != null) }
-        if (profile == null) return@perform
+    /** Reads the learner's challenges (or their next page) and the invitations waiting. */
+    fun history(append: Boolean = false) = actions.run {
+        val step = ParticipationStep.of(auth, profiles)
+        _state.update { it.copy(step = step) }
+        if (step != ParticipationStep.READY) return@run
+        // Results that couldn't be sent earlier go first, so the history is up to date.
+        challenges.syncPending().getOrThrow()
         val page = challenges.history(if (append) _state.value.next else null).getOrThrow()
         val pending = invites.pending().getOrThrow()
         _state.update {
@@ -67,15 +89,17 @@ class ChallengesViewModel(
         }
     }
 
-    fun open(id: String) = perform {
+    /** Reads challenge [id], the learner's attempt and the first page of standings. */
+    fun open(id: String) = actions.run {
         _state.update { it.copy(challenge = null, attempt = null, standings = emptyList()) }
-        val challenge = challenges.challenge(id).getOrThrow() ?: return@perform
+        val challenge = challenges.challenge(id).getOrThrow() ?: return@run
         val attempt = challenges.myAttempt(id).getOrThrow()
         _state.update { it.copy(challenge = challenge, attempt = attempt) }
         readStandings(id, false)
     }
 
-    fun moreStandings(id: String) = perform { readStandings(id, true) }
+    /** Reads the next page of standings. */
+    fun moreStandings(id: String) = actions.run { readStandings(id, true) }
 
     private suspend fun readStandings(id: String, append: Boolean) {
         val page =
@@ -92,7 +116,8 @@ class ChallengesViewModel(
         }
     }
 
-    fun create(choice: ChallengeChoice, open: (String) -> Unit) = perform {
+    /** Creates a ranked challenge from [choice] and opens it. */
+    fun create(choice: ChallengeChoice, open: (String) -> Unit) = actions.run {
         val result =
             challenges
                 .create(choice.scope, choice.difficulty, choice.length, choice.players)
@@ -100,7 +125,8 @@ class ChallengesViewModel(
         open(result.id)
     }
 
-    fun invite(challenge: Challenge) = perform {
+    /** Makes an invitation link for the places [challenge] has left. */
+    fun invite(challenge: Challenge) = actions.run {
         val invitation =
             invites
                 .createLink(
@@ -111,45 +137,29 @@ class ChallengesViewModel(
         _state.update { it.copy(link = ShareLink.Challenge(invitation.id).url) }
     }
 
-    fun rematch(id: String, open: (String) -> Unit) = perform {
+    /** Starts a rematch of challenge [id] with new labs and opens it. */
+    fun rematch(id: String, open: (String) -> Unit) = actions.run {
         val result = challenges.rematch(id, RematchMode.NEW_LABS).getOrThrow()
         open(result.id)
     }
 
-    fun accept(id: String, open: (String) -> Unit) = perform {
+    /** Accepts invitation [id] and opens its challenge. */
+    fun accept(id: String, open: (String) -> Unit) = actions.run {
         val attempt = invites.accept(id).getOrThrow()
         open(attempt.challengeId)
     }
 
-    fun decline(id: String) = perform {
+    /** Declines invitation [id] and drops it from the list. */
+    fun decline(id: String) = actions.run {
         invites.decline(id).getOrThrow()
         _state.update {
             it.copy(invitations = it.invitations.filterNot { invite -> invite.id == id })
         }
     }
 
+    /** Closes the share link dialog. */
     fun clearLink() = _state.update { it.copy(link = null) }
 
+    /** The title of official lab [id], or null for a lab the catalog doesn't have. */
     fun labTitle(id: String): String? = content.catalog?.lab(id)?.title
-
-    private fun perform(action: suspend () -> Unit) {
-        if (_state.value.loading) return
-        _state.update { it.copy(loading = true, problem = null, signedIn = auth.signedIn) }
-        viewModelScope.launch {
-            try {
-                action()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                _state.update {
-                    it.copy(
-                        problem =
-                            dataProblemWords(error) ?: UiText.Resource(Res.string.social_error)
-                    )
-                }
-            } finally {
-                _state.update { it.copy(loading = false) }
-            }
-        }
-    }
 }

@@ -15,21 +15,28 @@ import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.ui.components.UiText
-import com.wanadolabs.ui.components.dataProblemWords
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.social_error
 
+/** The library's shelves. */
 enum class LibrarySection {
+    /** Labs the learner made in Lab Studio. */
     CREATED,
+
+    /** Community labs the learner saved. */
     SAVED,
+
+    /** Labs the learner shared, with where each stands. */
     PUBLISHED,
 }
 
+/** The open shelf and what it holds. */
 data class LibraryUiState(
     val section: LibrarySection = LibrarySection.CREATED,
     val created: List<UserLab> = emptyList(),
@@ -42,7 +49,7 @@ data class LibraryUiState(
     val problem: UiText? = null,
 )
 
-/** The three library shelves retain ownership and publication state from the real repositories. */
+/** My library: the learner's own labs, saved labs and shared labs, read a page at a time. */
 class LibraryViewModel(
     private val userLabs: UserLabsRepository,
     private val community: CommunityRepository,
@@ -52,7 +59,7 @@ class LibraryViewModel(
     private val auth: AuthRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LibraryUiState(signedIn = auth.signedIn))
-    val state = _state.asStateFlow()
+    val state: StateFlow<LibraryUiState> = _state.asStateFlow()
     private var job: Job? = null
 
     init {
@@ -65,15 +72,19 @@ class LibraryViewModel(
         refresh()
     }
 
+    /** Opens [section] and reads it. */
     fun select(section: LibrarySection) {
         _state.update { it.copy(section = section, next = null, problem = null) }
         refresh()
     }
 
+    /** The stars the learner has on their own lab [id]. */
     fun stars(id: String): Int = progress.stars(id)
 
+    /** Reads the open shelf again. */
     fun refresh() = load(false)
 
+    /** Reads the open shelf's next page. */
     fun more() {
         if (!_state.value.loading && _state.value.next != null) load(true)
     }
@@ -94,17 +105,19 @@ class LibraryViewModel(
                     community
                         .savedLabs(cursor)
                         .onSuccess { page ->
+                            val ids = page.items.mapNotNull { it.lab?.authorId }.distinct()
                             val authors =
-                                profiles.learners(
-                                    page.items.mapNotNull { it.lab?.authorId }.distinct()
-                                )
+                                profiles.learners(ids).getOrElse { error ->
+                                    problem(error)
+                                    return@onSuccess
+                                }
                             _state.update {
                                 it.copy(
                                     saved =
                                         (if (append) it.saved + page.items else page.items)
                                             .distinctBy { item -> item.labId },
                                     next = page.next,
-                                    authors = it.authors + authors.getOrDefault(emptyMap()),
+                                    authors = it.authors + authors,
                                 )
                             }
                         }
@@ -128,6 +141,7 @@ class LibraryViewModel(
         }
     }
 
+    /** Takes saved lab [id] out of the library. */
     fun remove(id: String) {
         if (_state.value.loading) return
         viewModelScope.launch {
@@ -143,8 +157,6 @@ class LibraryViewModel(
     }
 
     private fun problem(error: Throwable) {
-        _state.update {
-            it.copy(problem = dataProblemWords(error) ?: UiText.Resource(Res.string.social_error))
-        }
+        _state.update { it.copy(problem = UiText.of(error, Res.string.social_error)) }
     }
 }

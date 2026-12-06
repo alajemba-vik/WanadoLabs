@@ -39,7 +39,12 @@ import com.wanadolabs.ui.theme.raisedShadow
 import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import wanadolabs.shared.generated.resources.*
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.sidebar_home
+import wanadolabs.shared.generated.resources.sidebar_profile
+import wanadolabs.shared.generated.resources.social_challenges
+import wanadolabs.shared.generated.resources.social_community
+import wanadolabs.shared.generated.resources.social_nav_studio
 
 private data class Destination(
     val route: NavDestinations,
@@ -56,12 +61,17 @@ private val destinations =
         Destination(NavDestinations.Profile(), Res.string.sidebar_profile, Glyph.Profile),
     )
 
-/** Detail, sign-in and bench screens keep their own navigation and full available height. */
+/** Whether [route] is one of the capsule's pages; others keep the whole height for themselves. */
 internal fun isPrimaryDestination(route: NavDestinations): Boolean = destinations.any {
     it.route == route
 }
 
-/** The compact shell reserves space rather than drawing over the last item of a scrollable page. */
+/**
+ * The phone's navigation: a floating capsule under the main pages (Home, Community, Lab Studio,
+ * Challenges, Profile) when accounts are on, its highlight sliding to the open one. It takes its
+ * own space below the page, so it never covers a page's last item. Hidden on a phone held sideways,
+ * on desktops (the sidebar does this) and on every other page.
+ */
 @Composable
 internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations) -> Unit) {
     Box(
@@ -81,7 +91,7 @@ internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations
             val position by
                 animateFloatAsState(
                     destinations.indexOfFirst { it.route == current }.coerceAtLeast(0).toFloat(),
-                    Motion.tween(240.milliseconds),
+                    Motion.tween(SLIDE),
                 )
             Canvas(Modifier.matchParentSize()) {
                 val slot = size.width / destinations.size
@@ -121,3 +131,6 @@ internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations
         }
     }
 }
+
+/** How long the highlight takes to slide to a new page; still when motion is reduced. */
+private val SLIDE = 240.milliseconds

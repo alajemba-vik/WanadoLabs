@@ -10,14 +10,32 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.activity.ActivityResource
 import com.wanadolabs.data.link.ShareLink
-import com.wanadolabs.ui.components.*
+import com.wanadolabs.ui.components.Illustration
+import com.wanadolabs.ui.components.PaddedCard
+import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.components.SocialProblem
+import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.WorkshopHeader
+import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.components.challengeWords
+import com.wanadolabs.ui.components.resolve
+import com.wanadolabs.ui.components.words
+import com.wanadolabs.ui.screens.ParticipationStep
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import wanadolabs.shared.generated.resources.*
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.social_invitation
+import wanadolabs.shared.generated.resources.social_join
+import wanadolabs.shared.generated.resources.social_league_invitation_note
 
-/** The link's destination survives a trip to sign in and back. */
+/**
+ * An invitation link's page: what the challenge or league is, and one button for the reader's next
+ * step (sign in, set up a profile, or join). The preview is read again each time the page comes
+ * back, so returning from sign-in shows the next step.
+ */
 @Composable
 fun InvitationScreen(
     link: ShareLink,
@@ -29,9 +47,7 @@ fun InvitationScreen(
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(link) { model.preview(link) }
     WorkshopPage(
-        header = {
-            WorkshopHeader(stringResource(Res.string.social_invitation), onBack)
-        }
+        header = { WorkshopHeader(stringResource(Res.string.social_invitation), onBack) }
     ) {
         SocialProblem(state.problem, state.loading) { model.preview(link) }
         val preview = state.preview ?: return@WorkshopPage
@@ -46,28 +62,27 @@ fun InvitationScreen(
                             invite.labCount,
                             invite.difficulty,
                         )
-                    WorkshopArt(Illustration.Challenge, Modifier.size(112.dp))
+                    WorkshopArt(Illustration.Challenge, Modifier.size(INVITATION_ART))
                     Txt(words.title.resolve(), Type.displayLg)
                     Txt(words.description.resolve(), Type.body, Ink.ink2)
                 }
                 is InvitationPreview.League -> {
-                    WorkshopArt(Illustration.League, Modifier.size(112.dp))
+                    WorkshopArt(Illustration.League, Modifier.size(INVITATION_ART))
                     Txt(preview.invite.leagueName, Type.displayLg)
-                    Txt(stringResource(Res.string.social_leagues), Type.body)
+                    Txt(stringResource(Res.string.social_league_invitation_note), Type.body)
                 }
             }
             PushButton(
-                stringResource(
-                    when {
-                        !state.signedIn -> Res.string.social_sign_in_continue
-                        !state.hasIdentity -> Res.string.social_identity
-                        else -> Res.string.social_join
-                    }
-                ),
-                { if (state.hasIdentity) model.accept(navigate) else onAccount() },
+                stringResource(state.step.action ?: Res.string.social_join),
+                {
+                    if (state.step == ParticipationStep.READY) model.accept(navigate)
+                    else onAccount()
+                },
                 Modifier.fillMaxWidth(),
                 enabled = !state.loading,
             )
         }
     }
 }
+
+private val INVITATION_ART = 112.dp
