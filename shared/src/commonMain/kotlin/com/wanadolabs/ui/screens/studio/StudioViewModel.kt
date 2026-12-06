@@ -7,15 +7,21 @@ import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.UserLabsRepository
+import com.wanadolabs.ui.components.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.studio_workspace_delete_failed
+import wanadolabs.shared.generated.resources.studio_workspace_open_failed
 
 data class StudioUiState(
     val workshops: List<WorkshopInfo> = emptyList(),
     val myLabs: MyLabsState = MyLabsState(),
+    val deletingId: String? = null,
+    val deleteMessage: UiText? = null,
 )
 
 /**
@@ -44,12 +50,48 @@ class StudioViewModel(
         viewModelScope.launch { if (auth.signedIn) userLabs.refresh() }
     }
 
-    fun save() = viewModelScope.launch { session.save() }
+    fun send() = viewModelScope.launch {
+        if (_uiState.value.deletingId == null) session.send()
+    }
+
+    fun playExample() = viewModelScope.launch {
+        if (_uiState.value.deletingId == null) session.playExample()
+    }
+
+    fun drawPicture() = viewModelScope.launch {
+        if (_uiState.value.deletingId == null) session.drawPicture()
+    }
+
+    fun save() = viewModelScope.launch {
+        if (_uiState.value.deletingId == null) session.save()
+    }
+
+    fun reportOpenFailure() {
+        _uiState.update {
+            it.copy(deleteMessage = UiText.Resource(Res.string.studio_workspace_open_failed))
+        }
+    }
 
     /** Deletes a saved lab; if it is the one open in Studio, Studio starts over. */
     fun delete(lab: UserLab) = viewModelScope.launch {
-        // A lab that couldn't be deleted stays in the list, which is the feedback.
-        userLabs.delete(lab.id)
-        if (session.savedId == lab.id) session.startOver()
+        if (_uiState.value.deletingId != null || session.busy || session.drawing) return@launch
+        _uiState.update { it.copy(deletingId = lab.id, deleteMessage = null) }
+        try {
+            userLabs
+                .delete(lab.id)
+                .onSuccess {
+                    if (session.savedId == lab.id) session.startOver()
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            deleteMessage =
+                                UiText.of(error, Res.string.studio_workspace_delete_failed)
+                        )
+                    }
+                }
+        } finally {
+            _uiState.update { it.copy(deletingId = null) }
+        }
     }
 }

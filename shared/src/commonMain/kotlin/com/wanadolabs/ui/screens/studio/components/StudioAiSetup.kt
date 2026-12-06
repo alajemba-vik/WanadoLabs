@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.studio.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -84,7 +85,11 @@ private val ADDRESS_TYPED = setOf(AiPreset.CUSTOM, AiPreset.OLLAMA)
  * choose a provider, get and paste a key, choose a model.
  */
 @Composable
-fun StudioAiSetup(session: StudioSession) {
+fun StudioAiSetup(
+    session: StudioSession,
+    onCreate: (() -> Unit)? = null,
+    inDialog: Boolean = false,
+) {
     val connection = session.connection
     if (!connection.panelOpen) {
         FoldedSetup(connection)
@@ -96,8 +101,13 @@ fun StudioAiSetup(session: StudioSession) {
     var key by remember { mutableStateOf(saved.apiKey) }
     var model by remember { mutableStateOf(saved.model) }
     var baseUrl by remember { mutableStateOf(saved.baseUrl) }
-    PaddedCard {
-        SetupHeader(connection)
+    val body: @Composable ColumnScope.() -> Unit = {
+        if (!inDialog) SetupHeader(connection)
+        else {
+            if (connection.createAfterSetup)
+                Txt(stringResource(Res.string.studio_setup_first), Type.bodyStrong)
+            Txt(stringResource(Res.string.studio_setup_intro), Type.caption, Ink.ink2)
+        }
         PresetChoice(preset) { chosen ->
             preset = chosen
             model = chosen.models.firstOrNull().orEmpty()
@@ -125,7 +135,9 @@ fun StudioAiSetup(session: StudioSession) {
             {
                 val createNow = connection.createAfterSetup
                 connection.save(next)
-                if (createNow) scope.launch { session.send() }
+                if (createNow) {
+                    if (onCreate != null) onCreate() else scope.launch { session.send() }
+                }
             },
             enabled = next.ready,
         )
@@ -141,6 +153,13 @@ fun StudioAiSetup(session: StudioSession) {
                 },
             )
     }
+    if (inDialog)
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Space.md),
+            content = body,
+        )
+    else PaddedCard(content = body)
 }
 
 /** The panel's title and the way to close it; when creating waits on it, why it opened. */

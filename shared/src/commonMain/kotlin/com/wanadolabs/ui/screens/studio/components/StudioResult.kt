@@ -1,67 +1,30 @@
 package com.wanadolabs.ui.screens.studio.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.model.userLabId
+import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.studio.AuthoredLab
-import com.wanadolabs.ui.components.ArtThumb
-import com.wanadolabs.ui.components.Eyebrow
-import com.wanadolabs.ui.components.LocalExpanded
-import com.wanadolabs.ui.components.NumberBadge
-import com.wanadolabs.ui.components.PaddedCard
-import com.wanadolabs.ui.components.Pill
-import com.wanadolabs.ui.components.PushButton
-import com.wanadolabs.ui.components.QuietButton
-import com.wanadolabs.ui.components.Tone
-import com.wanadolabs.ui.components.Txt
-import com.wanadolabs.ui.components.WorkshopLook
-import com.wanadolabs.ui.components.activityName
-import com.wanadolabs.ui.components.resolve
+import com.wanadolabs.ui.components.*
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.screens.studio.StudioSession
-import com.wanadolabs.ui.theme.Ink
-import com.wanadolabs.ui.theme.Space
-import com.wanadolabs.ui.theme.Type
+import com.wanadolabs.ui.theme.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.studio_empty
-import wanadolabs.shared.generated.resources.studio_example_tag
-import wanadolabs.shared.generated.resources.studio_how_1
-import wanadolabs.shared.generated.resources.studio_how_1_detail
-import wanadolabs.shared.generated.resources.studio_how_2
-import wanadolabs.shared.generated.resources.studio_how_2_detail
-import wanadolabs.shared.generated.resources.studio_how_3
-import wanadolabs.shared.generated.resources.studio_how_3_detail
-import wanadolabs.shared.generated.resources.studio_how_4
-import wanadolabs.shared.generated.resources.studio_how_4_detail
-import wanadolabs.shared.generated.resources.studio_not_saved
-import wanadolabs.shared.generated.resources.studio_save
-import wanadolabs.shared.generated.resources.studio_save_changes
-import wanadolabs.shared.generated.resources.studio_saved
-import wanadolabs.shared.generated.resources.studio_sign_in_to_save
-import wanadolabs.shared.generated.resources.studio_start_over
-import wanadolabs.shared.generated.resources.studio_step_count
-import wanadolabs.shared.generated.resources.studio_step_line
-import wanadolabs.shared.generated.resources.studio_tested
-import wanadolabs.shared.generated.resources.studio_try
-import wanadolabs.shared.generated.resources.studio_your_lab
+import wanadolabs.shared.generated.resources.*
 
-/**
- * The lab being made: until there is one, what will appear here (and, on a wide screen, how a lab
- * gets made); then its card, its steps, trying it, and saving it.
- */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StudioResult(
     session: StudioSession,
@@ -69,109 +32,257 @@ fun StudioResult(
     onSave: () -> Unit,
     onOpenLab: (String) -> Unit,
     onOpenAccount: () -> Unit,
+    modifier: Modifier,
+    onRefine: () -> Unit,
+    showRefine: Boolean,
+    short: Boolean,
+    locked: Boolean,
+    onDraw: () -> Unit,
 ) {
     val lab = session.lab
-    PaddedCard {
-        Eyebrow(stringResource(Res.string.studio_your_lab))
-        if (lab == null) {
-            EmptyStage(session.fieldId)
-            return@PaddedCard
-        }
-        LabCardEditor(session)
-        LabFacts(session, lab)
-        lab.spec.steps.forEachIndexed { index, step ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                Txt("${index + 1}", Type.label, Ink.brandDark)
-                val name = step.label.ifBlank { step.kind }
-                Txt(
-                    if (step.say.isBlank()) name
-                    else stringResource(Res.string.studio_step_line, name, step.say),
-                    Type.caption,
-                    Ink.ink2,
-                    maxLines = 2,
+    val scroll = rememberScrollState()
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var stepsOnly by rememberSaveable { mutableStateOf(false) }
+    val compactDetails = short && !showRefine
+    val showingSteps = compactDetails && stepsOnly
+    LaunchedEffect(lab) {
+        editing = false
+        stepsOnly = false
+        scroll.scrollTo(0)
+    }
+    LaunchedEffect(showingSteps, editing) { scroll.scrollTo(0) }
+    Column(
+        modifier
+            .clip(RoundedCornerShape(Dim.radiusCard))
+            .background(Ink.surface)
+            .padding(if (short) Space.md else Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Txt(
+                stringResource(
+                    when {
+                        showingSteps -> Res.string.studio_workspace_steps
+                        showRefine -> Res.string.studio_your_lab
+                        else -> Res.string.studio_workspace_preview
+                    }
+                ),
+                Type.title,
+                modifier = Modifier.weight(1f),
+            )
+            if (lab != null && compactDetails && !editing) {
+                LinkButton(
+                    stringResource(
+                        if (showingSteps) Res.string.studio_workspace_overview
+                        else Res.string.studio_workspace_view_steps
+                    ),
+                    { stepsOnly = !stepsOnly },
+                    style = Type.captionStrong,
+                )
+            }
+            if (lab != null && !locked && !showingSteps) {
+                LinkButton(
+                    stringResource(
+                        if (editing) Res.string.studio_workspace_done
+                        else Res.string.studio_workspace_edit_card
+                    ),
+                    { editing = !editing },
+                    style = Type.captionStrong,
                 )
             }
         }
-        // Saving (or signing in to save) is the card's one primary action; trying it is secondary.
-        QuietButton(
-            stringResource(Res.string.studio_try),
-            { onOpenLab(userLabId(StudioSession.DRAFT_ID)) },
-        )
-        if (signedIn)
-            PushButton(
-                stringResource(
-                    when {
-                        session.savedId.isEmpty() -> Res.string.studio_save
-                        session.unsaved -> Res.string.studio_save_changes
-                        else -> Res.string.studio_saved
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            if (lab == null) {
+                EmptyStage(session)
+            } else if (showingSteps) {
+                session.saveMessage?.let { message ->
+                    Txt(
+                        message.resolve(),
+                        Type.caption,
+                        if (session.unsaved) Ink.bad else Ink.mintDark,
+                    )
+                }
+                StudioSteps(lab, heading = false)
+            } else {
+                if (session.busy)
+                    Txt(
+                        stringResource(Res.string.studio_workspace_updating),
+                        Type.caption,
+                        Ink.brandDark,
+                    )
+                if (editing) LabCardEditor(session, onDraw = onDraw, enabled = !locked)
+                else {
+                    val picture = remember(session.picture) { pictureFrom(session.picture) }
+                    val look = WorkshopLook.forField(session.fieldId)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(Dim.radiusMd))
+                            .background(look.tint)
+                            .padding(Space.md),
+                        horizontalArrangement = Arrangement.spacedBy(Space.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(Space.xs),
+                        ) {
+                            Txt(look.title(""), Type.captionStrong, Ink.brandDark)
+                            Txt(session.title.ifBlank { lab.spec.title }, Type.title)
+                            Txt(session.blurb.ifBlank { lab.spec.learned }, Type.caption, Ink.ink2)
+                        }
+                        ArtThumb(
+                            look,
+                            Modifier.size(if (short) 80.dp else 92.dp),
+                            picture = picture,
+                            inset = Space.xs,
+                        )
                     }
-                ),
-                onSave,
-                enabled = !session.busy && (session.unsaved || session.savedId.isEmpty()),
-            )
-        else if (AppConfig.accountsEnabled)
-            PushButton(stringResource(Res.string.studio_sign_in_to_save), onOpenAccount)
-        session.saveMessage?.let { message ->
-            Txt(message.resolve(), Type.caption, if (session.unsaved) Ink.bad else Ink.mintDark)
+                }
+                LabFacts(session, lab)
+                session.saveMessage?.let { message ->
+                    Txt(
+                        message.resolve(),
+                        Type.caption,
+                        if (session.unsaved) Ink.bad else Ink.mintDark,
+                    )
+                }
+                if (!compactDetails) StudioSteps(lab, heading = true)
+                if (showRefine && !short)
+                    LinkButton(
+                        stringResource(Res.string.studio_workspace_refine),
+                        onRefine,
+                        style = Type.captionStrong,
+                    )
+            }
         }
-        QuietButton(stringResource(Res.string.studio_start_over), { session.startOver() })
+        if (lab != null) {
+            if (session.saveMessage != null)
+                Txt(
+                    stringResource(
+                        if (session.unsaved) Res.string.studio_workspace_save_problem
+                        else Res.string.studio_saved
+                    ),
+                    Type.captionStrong,
+                    if (session.unsaved) Ink.bad else Ink.mintDark,
+                )
+            ResultActions(session, signedIn, onSave, onOpenLab, onOpenAccount, locked)
+        }
     }
 }
 
-/** What kind of lab it is, that it passed its test run, and whether it is saved. */
+@Composable
+private fun StudioSteps(lab: AuthoredLab, heading: Boolean) {
+    if (heading) Txt(stringResource(Res.string.studio_workspace_steps), Type.bodyStrong)
+    lab.spec.steps.forEachIndexed { index, step ->
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.Top,
+        ) {
+            NumberBadge("${index + 1}", fill = Ink.surfaceMuted, color = Ink.brand)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Txt(step.label.ifBlank { step.kind }, Type.bodyStrong)
+                if (step.say.isNotBlank()) Txt(step.say, Type.caption, Ink.ink2)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResultActions(
+    session: StudioSession,
+    signedIn: Boolean,
+    onSave: () -> Unit,
+    onOpenLab: (String) -> Unit,
+    onOpenAccount: () -> Unit,
+    locked: Boolean,
+) {
+    val enabled = !locked
+    val saveEnabled = enabled && (session.unsaved || session.savedId.isEmpty())
+    val saveLabel =
+        stringResource(
+            if (!signedIn) Res.string.studio_workspace_sign_in_save
+            else if (session.savedId.isEmpty()) Res.string.studio_workspace_save
+            else if (session.unsaved) Res.string.studio_save_changes else Res.string.studio_saved,
+        )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tryLab: @Composable (Modifier) -> Unit = {
+            PushButton(
+                stringResource(Res.string.studio_try),
+                { onOpenLab(userLabId(StudioSession.DRAFT_ID)) },
+                it,
+                enabled = enabled,
+                fillOnCompact = false,
+            )
+        }
+        val save: @Composable (Modifier) -> Unit = {
+            QuietButton(
+                saveLabel,
+                if (signedIn) onSave else onOpenAccount,
+                it,
+                enabled = if (signedIn) saveEnabled else enabled,
+                fillOnCompact = false,
+            )
+        }
+        if (!AppConfig.accountsEnabled) tryLab(Modifier.fillMaxWidth())
+        else if (maxWidth < 240.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                tryLab(Modifier.fillMaxWidth())
+                save(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                save(Modifier.weight(1f))
+                tryLab(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LabFacts(session: StudioSession, lab: AuthoredLab) {
     val steps = lab.spec.steps.size
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        verticalArrangement = Arrangement.spacedBy(Space.sm),
-    ) {
-        Pill(pluralStringResource(Res.plurals.studio_step_count, steps, steps))
-        Pill(stringResource(activityName(lab.spec.activity)))
+    val details =
+        listOfNotNull(
+            pluralStringResource(Res.plurals.studio_step_count, steps, steps),
+            stringResource(activityName(lab.spec.activity)),
+            if (session.example) stringResource(Res.string.studio_example_tag) else null,
+            if (session.unsaved) stringResource(Res.string.studio_not_saved)
+            else if (session.savedId.isNotEmpty()) stringResource(Res.string.studio_saved)
+            else null,
+        )
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Pill(stringResource(Res.string.studio_tested), tone = Tone.Good)
-        if (session.example) Pill(stringResource(Res.string.studio_example_tag))
-        if (session.unsaved) Pill(stringResource(Res.string.studio_not_saved))
+        Txt(details.joinToString(" · "), Type.caption, Ink.muted)
     }
 }
 
-private val HOW_IT_WORKS =
-    listOf(
-        Res.string.studio_how_1 to Res.string.studio_how_1_detail,
-        Res.string.studio_how_2 to Res.string.studio_how_2_detail,
-        Res.string.studio_how_3 to Res.string.studio_how_3_detail,
-        Res.string.studio_how_4 to Res.string.studio_how_4_detail,
-    )
-
-/**
- * Before the first lab: Puff-Puff pointing at the space, and on a wide screen how labs are made.
- */
 @Composable
-private fun EmptyStage(fieldId: String) {
+private fun EmptyStage(session: StudioSession) {
+    val look = WorkshopLook.forField(session.fieldId)
+    ArtThumb(look, Modifier.fillMaxWidth().height(116.dp), inset = Space.md)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        Mascot(MascotPose.Point, POINTING_PUFF)
-        Txt(stringResource(Res.string.studio_empty), Type.body, Ink.ink2, Modifier.weight(1f))
-    }
-    if (!LocalExpanded.current) return
-    // On a wide screen the empty stage shows how a lab gets made, instead of a blank box.
-    ArtThumb(
-        WorkshopLook.forField(fieldId),
-        Modifier.fillMaxWidth().height(STAGE),
-        inset = Space.md,
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-        HOW_IT_WORKS.forEachIndexed { index, (title, detail) ->
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                NumberBadge("${index + 1}", fill = Ink.goodLight, color = Ink.brand)
-                Txt(stringResource(title), Type.bodyStrong)
-                Txt(stringResource(detail), Type.caption, Ink.ink2)
-            }
+        Mascot(if (session.busy) MascotPose.Focus else MascotPose.Point, 48.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Txt(
+                stringResource(
+                    if (session.busy) Res.string.studio_working
+                    else Res.string.studio_workspace_empty_title
+                ),
+                Type.bodyStrong,
+            )
+            Txt(
+                session.status?.resolve() ?: stringResource(Res.string.studio_empty),
+                Type.caption,
+                Ink.ink2,
+            )
         }
     }
 }
-
-private val POINTING_PUFF = 64.dp
-private val STAGE = 220.dp

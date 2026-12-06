@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +28,6 @@ import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_add_photo
@@ -53,10 +51,10 @@ import wanadolabs.shared.generated.resources.studio_title
  * AI), a title and a short description. The card on Home and Profile shows exactly this.
  */
 @Composable
-fun LabCardEditor(session: StudioSession) {
+fun LabCardEditor(session: StudioSession, onDraw: () -> Unit, enabled: Boolean) {
     val image = remember(session.picture) { pictureFrom(session.picture) }
-    PictureRow(session, image)
-    PictureSource(session.connection)
+    PictureRow(session, image, onDraw, enabled)
+    if (enabled) PictureSource(session.connection)
     session.pictureError?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
     TextInput(
         stringResource(Res.string.studio_title),
@@ -64,6 +62,7 @@ fun LabCardEditor(session: StudioSession) {
         session::rename,
         Modifier.fillMaxWidth(),
         placeholder = session.lab?.spec?.title.orEmpty(),
+        enabled = enabled,
     )
     TextInput(
         stringResource(Res.string.studio_description),
@@ -72,14 +71,24 @@ fun LabCardEditor(session: StudioSession) {
         Modifier.fillMaxWidth(),
         minLines = 2,
         placeholder = stringResource(Res.string.studio_description_hint),
+        enabled = enabled,
     )
 }
 
 /** The card picture beside its actions: a photo, a drawing by the AI, or no picture. */
 @Composable
-private fun PictureRow(session: StudioSession, image: ImageBitmap?) {
-    val scope = rememberCoroutineScope()
-    val pick = rememberPicturePicker { session.usePicture(it) }
+private fun PictureRow(
+    session: StudioSession,
+    image: ImageBitmap?,
+    onDraw: () -> Unit,
+    enabled: Boolean,
+) {
+    var pickRevision by remember { mutableStateOf<Long?>(null) }
+    val pick = rememberPicturePicker { picture ->
+        if (pickRevision == session.resultRevision && !session.busy && !session.drawing)
+            session.usePicture(picture)
+        pickRevision = null
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -97,8 +106,12 @@ private fun PictureRow(session: StudioSession, image: ImageBitmap?) {
                     if (image == null) Res.string.studio_add_photo
                     else Res.string.studio_change_photo
                 ),
-                pick,
+                {
+                    pickRevision = session.resultRevision
+                    pick()
+                },
                 Modifier.fillMaxWidth(),
+                enabled = enabled,
             )
             if (session.connection.settings.canDraw)
                 QuietButton(
@@ -106,11 +119,11 @@ private fun PictureRow(session: StudioSession, image: ImageBitmap?) {
                         if (session.drawing) Res.string.studio_drawing
                         else Res.string.studio_draw_ai
                     ),
-                    { scope.launch { session.drawPicture() } },
+                    onDraw,
                     Modifier.fillMaxWidth(),
-                    enabled = !session.drawing && session.connection.pictureModel.isNotBlank(),
+                    enabled = enabled && session.connection.pictureModel.isNotBlank(),
                 )
-            if (image != null)
+            if (image != null && enabled)
                 LinkButton(
                     stringResource(Res.string.studio_remove_picture),
                     { session.removePicture() },

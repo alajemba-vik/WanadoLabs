@@ -67,6 +67,9 @@ class StudioSession(
     var lab by mutableStateOf<AuthoredLab?>(null)
         private set
 
+    var resultRevision by mutableStateOf(0L)
+        private set
+
     /** The lab on screen came from the recorded example, not the person's own AI. */
     var example by mutableStateOf(false)
         private set
@@ -138,7 +141,7 @@ class StudioSession(
     /** Asks the person's own AI to draw the card picture from the title and description. */
     suspend fun drawPicture() {
         val authored = lab ?: return
-        if (drawing) return
+        if (drawing || busy) return
         drawing = true
         pictureError = null
         try {
@@ -164,7 +167,7 @@ class StudioSession(
      * is shown, so what appears is exactly what Studio would have accepted from an AI.
      */
     suspend fun playExample() {
-        if (busy) return
+        if (busy || drawing) return
         startOver()
         example = true
         fieldId = ElectronicsField.ID
@@ -190,12 +193,14 @@ class StudioSession(
                 return
             }
             val result = AuthoredLab(parseLab(json), json, LabAuthor.summaryOf(answer), 1)
+            val summary = result.summaryWords()
             lab = result
             title = result.spec.title
             blurb = result.spec.learned
             unsaved = true
-            say(UiText.Resource(Res.string.studio_example_done, result.summaryWords()))
+            say(UiText.Resource(Res.string.studio_example_done, summary))
             publishDraft()
+            resultRevision += 1
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             sayProblem(UiText.of(error, Res.string.studio_example_not_shown))
@@ -209,25 +214,26 @@ class StudioSession(
     suspend fun send() {
         val text = request.trim()
         val settings = connection.settings
-        if (text.isEmpty() || busy || !settings.ready) return
+        if (text.isEmpty() || busy || drawing || !settings.ready) return
         busy = true
         saveMessage = null
         say(UiText.Plain(text), fromPerson = true)
         request = ""
         try {
             val result = author.write(settings, fieldId, text, lab?.json) { status = it.words() }
+            val summary = result.summaryWords()
             lab = result
             example = false
             if (!titleEdited) title = result.spec.title.take(TITLE_LENGTH)
             if (!blurbEdited) blurb = result.spec.learned.take(SavedLabPart.BLURB.maxLength)
             unsaved = true
-            val summary = result.summaryWords()
             say(
                 if (result.attempts > 1)
                     UiText.Resource(Res.string.studio_fixed_in_tries, summary, result.attempts)
                 else UiText.Plain(summary)
             )
             publishDraft()
+            resultRevision += 1
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             sayProblem(error.problemWords(Res.string.studio_error_generic))
@@ -239,10 +245,13 @@ class StudioSession(
     }
 
     /** Opens a saved lab for changes. A saved lab whose file no longer reads is left closed. */
-    fun edit(saved: UserLab) {
-        val spec = runCatching { parseLab(saved.json) }.getOrNull() ?: return
+    fun edit(saved: UserLab): Boolean {
+        if (busy || drawing) return false
+        val spec = runCatching { parseLab(saved.json) }.getOrNull() ?: return false
         lab = AuthoredLab(spec, saved.json, "", 0)
         savedId = saved.id
+        request = ""
+        example = false
         fieldId = saved.field
         unsaved = false
         saveMessage = null
@@ -255,6 +264,8 @@ class StudioSession(
         _messages.clear()
         say(UiText.Resource(Res.string.studio_opened, title))
         publishDraft()
+        resultRevision += 1
+        return true
     }
 
     fun startOver() {
@@ -272,10 +283,12 @@ class StudioSession(
         pictureError = null
         example = false
         userLabs.draft = null
+        resultRevision += 1
     }
 
     suspend fun save() {
         val authored = lab ?: return
+        if (busy || drawing) return
         busy = true
         saveMessage = null
         try {

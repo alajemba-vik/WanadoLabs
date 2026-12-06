@@ -64,6 +64,7 @@ fun TextInput(
     error: String? = null,
     minLines: Int = 1,
     enabled: Boolean = true,
+    maxLines: Int = if (minLines == 1) 1 else Int.MAX_VALUE,
 ) {
     var focused by remember { mutableStateOf(false) }
     val password = kind == InputKind.Password
@@ -79,8 +80,9 @@ fun TextInput(
             value = value,
             onValueChange = onChange,
             enabled = enabled,
-            singleLine = minLines == 1,
+            singleLine = maxLines == 1,
             minLines = minLines,
+            maxLines = maxLines,
             textStyle = Type.body.copy(color = if (enabled) Ink.ink else Ink.muted),
             cursorBrush = SolidColor(Ink.brand),
             visualTransformation =
