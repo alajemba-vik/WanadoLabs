@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -23,7 +22,8 @@ import com.wanadolabs.ui.theme.Motion
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Whether an illustration's animation may run: only while it is on screen and its window has focus,
@@ -99,19 +99,10 @@ internal fun randomDuration(shortest: Duration, longest: Duration): Duration =
  * LED is blowing out. Whoever wants to play waits for the turn.
  */
 internal object AnimationTurn {
-    private var taken by mutableStateOf(false)
+    private val turn = Mutex()
 
     /** Waits until nothing else is playing, then runs [play] with the turn, and gives it back. */
-    suspend fun <T> take(play: suspend () -> T): T {
-        // Several players may be woken by the same release: each checks again before taking it.
-        while (taken) snapshotFlow { taken }.first { !it }
-        taken = true
-        try {
-            return play()
-        } finally {
-            taken = false
-        }
-    }
+    suspend fun <T> take(play: suspend () -> T): T = turn.withLock { play() }
 }
 
 /**

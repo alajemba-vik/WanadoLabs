@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.wanadolabs.ui.components.rememberIllustration
 import com.wanadolabs.ui.theme.Motion
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /** Puff-Puff's four faces, in reading order in the sprite sheet ([SHEET_SIDE] by [SHEET_SIDE]). */
@@ -48,30 +47,29 @@ enum class MascotPose(internal val face: PuffPose) {
 /** Puff-Puff's calm face on its own, for an avatar or an icon tile. It stays still: no blinking. */
 @Composable
 fun PuffPortrait(modifier: Modifier, tint: ColorFilter? = null) {
-    PuffSprite(PuffPose.Calm, modifier, tint, animated = false)
+    PuffSprite(PuffPose.Calm, modifier, tint, liveEyes = false)
 }
 
 /**
  * One face from the sprite sheet. A change of face cross-fades with a small squash-and-settle, so
- * Puff-Puff reacts instead of snapping from one expression to the next. While [animated] and motion
- * is not reduced, the eyes come alive through the eye rig ([RiggedPuff]): they blink, and follow
- * what [LocalPuffGazeTarget] points at. The cheering face keeps its closed, smiling eyes.
+ * Puff-Puff reacts instead of snapping from one expression to the next. With [liveEyes], and motion
+ * not reduced, the eyes come alive through the eye rig ([RiggedPuff]): they blink, and follow what
+ * [LocalPuffGazeTarget] points at. The cheering face keeps its closed, smiling eyes.
  */
 @Composable
 internal fun PuffSprite(
     pose: PuffPose,
     modifier: Modifier,
     tint: ColorFilter? = null,
-    animated: Boolean = true,
+    liveEyes: Boolean = true,
 ) {
     val sheet = rememberIllustration(PUFF_POSES_FILE) ?: return
-    val still = !animated || Motion.reduced
-    val rig = if (still) null else rememberEyeRig(sheet)
+    val rig = if (liveEyes && !Motion.reduced) rememberEyeRig(sheet) else null
     val blink = rememberPuffBlink(rig != null)
     val squash = remember { Animatable(1f) }
     var lastPose by remember { mutableStateOf(pose) }
-    LaunchedEffect(pose, still) {
-        if (pose != lastPose && !still) {
+    LaunchedEffect(pose, Motion.reduced) {
+        if (pose != lastPose && !Motion.reduced) {
             squash.snapTo(FACE_SQUASH)
             squash.animateTo(1f, FACE_SETTLE)
         } else {
@@ -86,7 +84,7 @@ internal fun PuffSprite(
             scaleY = squash.value
             transformOrigin = PUFF_FEET
         },
-        animationSpec = Motion.tween(if (still) Duration.ZERO else FACE_FADE),
+        animationSpec = Motion.tween(FACE_FADE),
         label = "Puff face",
     ) { shown ->
         if (rig != null && shown.hasRiggedEyes) {

@@ -100,7 +100,7 @@ fun WorkshopPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
-    val moments = if (puffMoments) rememberPuffMomentPage(scroll.isScrollInProgress) else null
+    val moments = if (puffMoments) rememberPuffMomentPage(scroll) else null
     CompositionLocalProvider(LocalPuffMomentPage provides moments) {
         PageLayout(
             cap = maxWidth,

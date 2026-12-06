@@ -28,8 +28,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.wanadolabs.ui.mascot.LED_LIGHTS_IN_WATCH
 import com.wanadolabs.ui.mascot.PuffWatchesLed
-import com.wanadolabs.ui.mascot.WATCHES_LED_LENGTH
-import com.wanadolabs.ui.mascot.rememberPuffMoment
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.tweenOver
@@ -105,12 +103,6 @@ fun ElectronicsHero(modifier: Modifier = Modifier) {
             clock.animateTo(Timeline.LOOP_END.toClock(), tweenOver(remaining, LinearEasing))
         }
     }
-    val puffAt =
-        rememberPuffMoment(Unit, WATCHES_LED_LENGTH, playback, ready) {
-            // Just before the LED lights in a pass of the loop, so Puff-Puff sees it come on.
-            val cue = Timeline.LOOP_LED_LIGHTS - LED_LIGHTS_IN_WATCH
-            snapshotFlow { clock.time }.first { it in cue..(cue + PUFF_CUE_WINDOW) }
-        }
     Box(modifier.then(playback.tracker)) {
         if (picture == null) return@Box
         Canvas(Modifier.matchParentSize().semantics { contentDescription = description }) {
@@ -129,8 +121,18 @@ fun ElectronicsHero(modifier: Modifier = Modifier) {
                 }
             }
         }
-        if (puffAt != null)
-            PuffWatchesLed(puffAt, Hero.SIZE, Hero.HALO_CENTER, Modifier.matchParentSize())
+        PuffWatchesLed(
+            playback,
+            ready,
+            awaitCue = {
+                // Just before the LED lights in a pass of the loop, so Puff-Puff sees it come on.
+                val cue = Timeline.LOOP_LED_LIGHTS - LED_LIGHTS_IN_WATCH
+                snapshotFlow { clock.time }.first { it in cue..(cue + PUFF_CUE_WINDOW) }
+            },
+            scene = Hero.SIZE,
+            led = Hero.HALO_CENTER,
+            modifier = Modifier.matchParentSize(),
+        )
     }
 }
 

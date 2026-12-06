@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.wanadolabs.ui.components.Playback
 import com.wanadolabs.ui.components.Span
 import com.wanadolabs.ui.components.fitCentered
 import kotlin.math.PI
@@ -28,22 +29,27 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-// What Puff-Puff does in each moment (see rememberPuffMoment), [elapsed] into it. Each scene works
-// out where Puff-Puff is from that one time, as the pictures' own animations do.
+// What Puff-Puff does in each moment (see rememberPuffMoment). Each scene works out where Puff-Puff
+// is from the one time elapsed into it, as the pictures' own animations do. A scene reads that time
+// itself, so only Puff-Puff, not the picture under it, recomposes every frame of a moment.
 
 /**
  * Home's Electronics hero: Puff-Puff walks in beside the breadboard while the orange lead is moved
  * to the LED's strip, looks at the LED, jumps in surprise as it lights, cheers and walks off. The
- * hero cues it so the LED lights [LED_LIGHTS_IN_WATCH] into it. [scene] is the hero's picture size
- * and [led] the LED in it, in its pixels.
+ * moment waits for the hero's [playback] and [ready]; [awaitCue] returns when the LED is
+ * [LED_LIGHTS_IN_WATCH] from lighting. [scene] is the hero's picture size and [led] the LED in it,
+ * in its pixels.
  */
 @Composable
 internal fun PuffWatchesLed(
-    elapsed: Duration,
+    playback: Playback,
+    ready: Boolean,
+    awaitCue: suspend () -> Unit,
     scene: Size,
     led: Offset,
     modifier: Modifier,
 ) {
+    val elapsed = rememberPuffMoment(Unit, WATCHES_LED_LENGTH, playback, ready, awaitCue) ?: return
     var ledInRoot by remember { mutableStateOf<Offset?>(null) }
     val gazeTarget = remember { { ledInRoot } }
     BoxWithConstraints(
@@ -64,7 +70,7 @@ internal fun PuffWatchesLed(
         val pose =
             when {
                 elapsed < WatchesLed.SURPRISED_FROM -> PuffPose.Calm
-                elapsed <= WatchesLed.CHEERS_FROM -> PuffPose.Concern
+                elapsed < WatchesLed.CHEERS_FROM -> PuffPose.Concern
                 else -> PuffPose.Cheer
             }
         CompositionLocalProvider(LocalPuffGazeTarget provides gazeTarget) {
@@ -92,14 +98,17 @@ internal fun PuffWatchesLed(
 /**
  * Home's hero when it shows a workshop's picture instead of the Electronics hero (PC Hardware's
  * computer): Puff-Puff peeks up from behind the lower right of the [picture] (its size), smiles,
- * and sinks back.
+ * and sinks back. [key] is the picture's lab, and the moment waits for its [playback] and [ready].
  */
 @Composable
 internal fun PuffPeeks(
-    elapsed: Duration,
+    key: Any,
+    playback: Playback,
+    ready: Boolean,
     picture: Size,
     modifier: Modifier,
 ) {
+    val elapsed = rememberPuffMoment(key, PEEKS_LENGTH, playback, ready) ?: return
     BoxWithConstraints(modifier) {
         val frame = fitCentered(picture, Size(maxWidth.value, maxHeight.value))
         val sprite = (frame.width * Peeks.SIZE_SHARE).dp.coerceIn(PEEK_SMALLEST, SPRITE_LARGEST)
@@ -107,7 +116,7 @@ internal fun PuffPeeks(
         val x = (frame.right - frame.width * Peeks.EDGE_INSET).dp - sprite
         val y = (frame.top + frame.height * Peeks.HIDDEN_AT).dp - sprite * Peeks.RISE * up
         PuffSprite(
-            if (elapsed > Peeks.SMILES_FROM) PuffPose.Cheer else PuffPose.Calm,
+            if (elapsed >= Peeks.SMILES_FROM) PuffPose.Cheer else PuffPose.Calm,
             Modifier.placedAt(
                     x.keptWithin(maxWidth, sprite),
                     y.keptWithin(maxHeight, sprite),
@@ -165,8 +174,8 @@ internal val BALANCE_LENGTH = 5.6.seconds
 internal val LED_LIGHTS_IN_WATCH = 1.6.seconds
 
 /** How long the hero's moments last. */
-internal val WATCHES_LED_LENGTH = 4.4.seconds
-internal val PEEKS_LENGTH = 3.8.seconds
+private val WATCHES_LED_LENGTH = 4.4.seconds
+private val PEEKS_LENGTH = 3.8.seconds
 
 /** Places a sprite [size] across with its top left at [x], [y] in the parent. */
 internal fun Modifier.placedAt(

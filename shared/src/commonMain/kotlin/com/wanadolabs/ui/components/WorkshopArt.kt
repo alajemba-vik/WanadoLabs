@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24,9 +26,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import com.wanadolabs.ui.mascot.PEEKS_LENGTH
 import com.wanadolabs.ui.mascot.PuffPeeks
-import com.wanadolabs.ui.mascot.rememberPuffMoment
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.tweenOver
@@ -156,15 +156,9 @@ fun PoweredWorkshopArt(
         }
         idle?.run(art.effect.idleAnimations)
     }
-    val puffAt =
-        if (puffPeeks)
-            rememberPuffMoment(
-                replayKey,
-                PEEKS_LENGTH,
-                playback,
-                ready = image != null && power.value >= 1f,
-            )
-        else null
+    // Read through a derived state, so the picture recomposes once when it has switched on rather
+    // than every frame while it switches on.
+    val switchedOn by remember(power) { derivedStateOf { power.value >= 1f } }
     Box(modifier.then(playback.tracker)) {
         val bitmap = image ?: return@Box
         Image(bitmap, description, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
@@ -177,7 +171,8 @@ fun PoweredWorkshopArt(
                 is PowerOn.FanSpin -> drawComputer(bitmap, area, effect, power.value, frame)
             }
         }
-        if (puffAt != null) PuffPeeks(puffAt, bitmap.size, Modifier.matchParentSize())
+        if (puffPeeks)
+            PuffPeeks(replayKey, playback, switchedOn, bitmap.size, Modifier.matchParentSize())
     }
 }
 

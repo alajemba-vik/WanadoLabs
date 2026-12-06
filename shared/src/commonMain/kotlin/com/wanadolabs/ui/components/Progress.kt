@@ -104,11 +104,8 @@ private fun BalanceStage(
             drawBar(progress.value, markerTurn = frame?.markerTurn ?: 0f)
         }
         if (frame != null) {
-            val marker =
-                STAGE_INSET +
-                    MARKER_HALF +
-                    (maxWidth - (STAGE_INSET + MARKER_HALF) * 2).coerceAtLeast(0.dp) *
-                        progress.value
+            val bar = maxWidth - STAGE_INSET * 2
+            val marker = STAGE_INSET + markerAlong(bar.value, MARKER_HALF.value, progress.value).dp
             val x = marker - BALANCE_PUFF / 2 + BALANCE_PUFF * frame.sideways
             // Puff-Puff stands on the marker's top point, its feet a little into its own picture.
             val y =
@@ -141,7 +138,7 @@ private fun DrawScope.drawBar(progress: Float, markerTurn: Float = 0f) {
     val half = MARKER_HALF.toPx().coerceAtMost(size.width / 2f)
     val start = half
     val end = (size.width - half).coerceAtLeast(start)
-    val x = start + (end - start) * progress
+    val x = markerAlong(size.width, half, progress)
     val corner = CornerRadius(track / 2f, track / 2f)
     val trackTopLeft = Offset(start - track / 2f, y - track / 2f)
     // A translucent plum track: Ink.line vanished on the lavender cards. It reads as "still to do"
@@ -155,6 +152,15 @@ private fun DrawScope.drawBar(progress: Float, markerTurn: Float = 0f) {
     if (x > start) drawRoundRect(Ink.brand, trackTopLeft, Size(x - start + track, track), corner)
     val marker = Offset(x, y)
     rotate(markerTurn, marker) { drawMarker(marker, half) }
+}
+
+/**
+ * How far along a bar [width] long the marker's centre is at [progress]: the track is inset by the
+ * marker's [half] width so the marker sits fully inside the bar at 0% and at 100%.
+ */
+private fun markerAlong(width: Float, half: Float, progress: Float): Float {
+    val end = (width - half).coerceAtLeast(half)
+    return half + (end - half) * progress
 }
 
 /** The stage's height: the bar and room above it for Puff-Puff's jumps. */
@@ -171,7 +177,10 @@ private val BALANCE_JUMP = 10.dp
 private const val BALANCE_SQUASH_WIDER = .10f
 private const val BALANCE_SQUASH_LOWER = .12f
 
-/** Where Puff-Puff's feet are in its picture: it stands, leans and squashes from there. */
+/**
+ * Where Puff-Puff's feet are in its picture on the stage: it stands, leans and squashes from there.
+ * Lower than PUFF_FEET elsewhere, so it stands on the marker's point rather than above it.
+ */
 private val BALANCE_FEET = TransformOrigin(.5f, .90f)
 
 /**

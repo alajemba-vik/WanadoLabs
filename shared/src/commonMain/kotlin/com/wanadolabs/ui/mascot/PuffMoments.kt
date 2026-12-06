@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.mascot
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -44,17 +45,16 @@ internal val LocalPuffMomentPage = compositionLocalOf<PuffMomentPage?> { null }
 
 /**
  * A page where Puff-Puff has moments. A moment waits for the page to be [quiet]: Puff-Puff is
- * switched on in Settings, the page is in the foreground, and no one is scrolling or touching it.
- * Any input starts the wait again.
+ * switched on in Settings, the page is in the foreground, and no one is scrolling its [scroll] or
+ * touching it. Any input starts the wait again.
  */
 @Stable
-internal class PuffMomentPage(enabled: Boolean) {
+internal class PuffMomentPage(enabled: Boolean, private val scroll: ScrollState) {
     /** Whether Puff-Puff is switched on in Settings. */
     var enabled by mutableStateOf(enabled)
         private set
 
     private var foreground by mutableStateOf(false)
-    private var scrolling by mutableStateOf(false)
     private var touching by mutableStateOf(false)
 
     /** Counts input on the page, so a moment waiting for quiet can start its wait again. */
@@ -62,7 +62,7 @@ internal class PuffMomentPage(enabled: Boolean) {
         private set
 
     val quiet: Boolean
-        get() = enabled && foreground && !scrolling && !touching
+        get() = enabled && foreground && !scroll.isScrollInProgress && !touching
 
     /**
      * Watches the page's touches, clicks, wheel and keys, without taking any of them: it sees
@@ -92,31 +92,27 @@ internal class PuffMomentPage(enabled: Boolean) {
                 false
             }
 
-    fun update(
-        enabled: Boolean,
-        foreground: Boolean,
-        scrolling: Boolean,
-    ) {
+    fun update(enabled: Boolean, foreground: Boolean) {
         this.enabled = enabled
         this.foreground = foreground
-        this.scrolling = scrolling
     }
 }
 
 /**
- * The [PuffMomentPage] for a page that is [scrolling] or not. Put its [PuffMomentPage.inputWatcher]
+ * The [PuffMomentPage] for a page that scrolls with [scroll]. Put its [PuffMomentPage.inputWatcher]
  * round the page and provide it as [LocalPuffMomentPage].
  */
 @Composable
-internal fun rememberPuffMomentPage(scrolling: Boolean): PuffMomentPage {
+internal fun rememberPuffMomentPage(scroll: ScrollState): PuffMomentPage {
     val progress = koinInject<ProgressRepository>()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
-    val page = remember { PuffMomentPage(progress.puffPuffOn) }
+    val page = remember(scroll) { PuffMomentPage(progress.puffPuffOn, scroll) }
+    // The setting is read again whenever the page recomposes: it changes only in Settings, another
+    // page, so it is fresh each time this page is shown.
     SideEffect {
         page.update(
             enabled = progress.puffPuffOn,
             foreground = lifecycle.isAtLeast(Lifecycle.State.RESUMED),
-            scrolling = scrolling,
         )
     }
     return page
@@ -150,10 +146,11 @@ private object MomentSession {
 
 /**
  * A moment [length] long at one place on the [LocalPuffMomentPage]: how far into it Puff-Puff is,
- * or null when it is not playing. [key] is the place (a moment starts afresh when it changes).
+ * or null when it is not playing. [key] is what the place shows (a lab, a progress value): a moment
+ * starts afresh when it changes.
  *
  * It plays only while [playback] can (the place is on screen, the window has focus, motion is not
- * reduced) with the whole place in sight, [ready] (its picture has loaded) and the page quiet. It
+ * reduced) with the whole place in sight, [ready] (its picture is in place) and the page quiet. It
  * then waits a random quiet while; any input, or any of those changing, starts the wait again. Even
  * then it plays only by chance, after [awaitCue] (the place's own right moment, such as just before
  * the hero's LED lights, given up after [CUE_TIMEOUT]), outside the cooldown, and in its

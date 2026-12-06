@@ -126,6 +126,7 @@ internal fun RiggedPuff(
     var centre by remember { mutableStateOf<Offset?>(null) }
     val gaze by animateOffsetAsState(puffGaze(target(), centre), tweenOver(GAZE_MOVE))
     val eyes = remember(pose) { eyesOf(pose) }
+    val lids = remember { LidPaths() }
     val row = requireNotNull(pose.rigRow) { "$pose has no eyes the rig can move" }
     Canvas(
         modifier.onGloballyPositioned {
@@ -140,7 +141,8 @@ internal fun RiggedPuff(
                 // The moved iris fades in with the distance it moves, so a tiny gaze never shows
                 // the rig's seams.
                 val shown = (maxOf(abs(gaze.x), abs(gaze.y)) / GAZE_SHOWN_FROM).coerceIn(0f, 1f)
-                eyes.forEachIndexed { index, eye ->
+                for (index in eyes.indices) {
+                    val eye = eyes[index]
                     if (shown > MIN_VISIBLE) {
                         drawRigCell(rig, whiteColumn(index), row, tint, shown)
                         clipPath(eye.outline) {
@@ -149,7 +151,7 @@ internal fun RiggedPuff(
                             }
                         }
                     }
-                    if (blink.value > MIN_VISIBLE) drawLids(rig, row, eye, blink.value, tint)
+                    if (blink.value > MIN_VISIBLE) drawLids(rig, row, eye, blink.value, tint, lids)
                 }
             }
         }
@@ -189,6 +191,15 @@ private fun DrawScope.drawCell(
 }
 
 /**
+ * The paths a blink is drawn with, reshaped in place on every frame of it rather than made anew.
+ */
+private class LidPaths {
+    val upper = Path()
+    val lower = Path()
+    val crease = Path()
+}
+
+/**
  * The lids over [eye], [closed] of the way shut: the upper and lower lid, cut from the rig's skin,
  * close towards the seam, bowing as they move, and a crease shows as they meet.
  */
@@ -198,6 +209,7 @@ private fun DrawScope.drawLids(
     eye: Eye,
     closed: Float,
     tint: ColorFilter?,
+    paths: LidPaths,
 ) {
     if (closed >= SHUT) {
         clipRect(eye.left, eye.top, eye.right, eye.bottom) {
@@ -207,17 +219,18 @@ private fun DrawScope.drawLids(
         val upper = eye.top + (eye.seam - eye.top) * closed
         val lower = eye.bottom - (eye.bottom - eye.seam) * closed
         val bow = LID_BOW * closed * (1f - closed)
-        clipPath(lid(eye, edge = eye.top, reach = upper, bow = bow)) {
+        clipPath(paths.upper.shapeLid(eye, edge = eye.top, reach = upper, bow = bow)) {
             drawRigCell(rig, SKIN_COLUMN, row, tint)
         }
-        clipPath(lid(eye, edge = eye.bottom, reach = lower, bow = -bow)) {
+        clipPath(paths.lower.shapeLid(eye, edge = eye.bottom, reach = lower, bow = -bow)) {
             drawRigCell(rig, SKIN_COLUMN, row, tint)
         }
     }
     val crease = ((closed - CREASE_FROM) / (1f - CREASE_FROM)).coerceIn(0f, 1f)
     if (crease > 0f) {
         val line =
-            Path().apply {
+            paths.crease.apply {
+                rewind()
                 moveTo(eye.middle - CREASE_HALF_WIDTH, eye.seam - CREASE_LIFT)
                 quadraticTo(
                     eye.middle,
@@ -226,29 +239,27 @@ private fun DrawScope.drawLids(
                     eye.seam - CREASE_LIFT,
                 )
             }
-        drawPath(
-            line,
-            CLOSED_LID.copy(alpha = crease),
-            style = Stroke(width = CREASE_WIDTH, cap = StrokeCap.Round),
-            colorFilter = tint,
-        )
+        drawPath(line, CLOSED_LID, alpha = crease, style = CREASE_STROKE, colorFilter = tint)
     }
 }
 
-/** A lid from the box's [edge] (its top or bottom) to [reach], its free edge bowed by [bow]. */
-private fun lid(
+/**
+ * This path reshaped into a lid over [eye], from the box's [edge] (its top or bottom) to [reach],
+ * its free edge bowed by [bow].
+ */
+private fun Path.shapeLid(
     eye: Eye,
     edge: Float,
     reach: Float,
     bow: Float,
-): Path =
-    Path().apply {
-        moveTo(eye.left, edge)
-        lineTo(eye.right, edge)
-        lineTo(eye.right, reach)
-        quadraticTo(eye.middle, reach + bow, eye.left, reach)
-        close()
-    }
+): Path = apply {
+    rewind()
+    moveTo(eye.left, edge)
+    lineTo(eye.right, edge)
+    lineTo(eye.right, reach)
+    quadraticTo(eye.middle, reach + bow, eye.left, reach)
+    close()
+}
 
 /** The rig's atlas, inside files/illustrations. */
 private const val EYE_RIG_FILE = "puff-eye-rig.png"
@@ -297,7 +308,7 @@ private const val CREASE_FROM = .72f
 private const val CREASE_HALF_WIDTH = 19f
 private const val CREASE_LIFT = 2f
 private const val CREASE_SAG = 7f
-private const val CREASE_WIDTH = 3.4f
+private val CREASE_STROKE = Stroke(width = 3.4f, cap = StrokeCap.Round)
 
 // The illustration's own colour: the line of a closed eye.
 private val CLOSED_LID = Color(0xFF2C2939)
