@@ -181,6 +181,15 @@ object HardwareField : Field {
                 part.inTray = true
             }
 
+        // How long the PC has run, so an overloaded power supply trips a moment after it starts.
+        val running = result.facts[PcFacts.RUNNING] == true
+        for (part in scene.parts) if (part.type == Type.POWER) {
+            if (running)
+                part.numbers[PcKey.UPTIME] =
+                    (part.numbers[PcKey.UPTIME] ?: 0.0) + elapsed.inWholeMilliseconds / 1000.0
+            else part.numbers.remove(PcKey.UPTIME)
+        }
+
         val standby = result.facts[PcFacts.BOARD_POWER] == BoardPower.GOOD.name
         val frontPanel = result.facts[PcFacts.FRONT_PANEL] == true
         val shutdown = status == PcStatus.SHUTDOWN.name || status == PcStatus.OVERHEAT.name

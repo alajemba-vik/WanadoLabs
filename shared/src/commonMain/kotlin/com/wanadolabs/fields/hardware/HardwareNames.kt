@@ -55,6 +55,8 @@ object PcKey {
     const val PRESSES = "presses"
     /** The CPU temperature when the PC last stopped, so a restart doesn't read cold. */
     const val LAST_TEMP = "lastTemp"
+    /** Seconds the PC has been running since the power button last started it. */
+    const val UPTIME = "uptime"
     /** Thermal paste dropped on a cooler that was already fitted: it never reached the CPU. */
     const val ON_COOLER = "onCooler"
 }

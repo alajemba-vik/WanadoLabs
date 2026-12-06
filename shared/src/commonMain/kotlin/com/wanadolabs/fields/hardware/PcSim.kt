@@ -39,6 +39,12 @@ object PcSim : Simulator {
     private const val TIGHT_LOAD = 0.85
     private const val LIGHT_LOAD = 0.6
 
+    /**
+     * How long (s) an overloaded power supply carries the PC before its overload protection trips:
+     * it boots, then cuts out as the parts reach full power, as a real one does.
+     */
+    const val TRIP_AFTER_S = 3.0
+
     /** The monitor's text once the PC boots to its desktop. */
     const val DESKTOP_READY = "Desktop ready"
 
@@ -90,7 +96,8 @@ object PcSim : Simulator {
                 !cpuSeated -> PcStatus.NO_CPU
                 ram.sticks.isEmpty() -> PcStatus.NO_RAM
                 !cooler -> PcStatus.OVERHEAT
-                load > FULL_LOAD -> PcStatus.SHUTDOWN
+                load > FULL_LOAD && (button?.numbers?.get(PcKey.UPTIME) ?: 0.0) >= TRIP_AFTER_S ->
+                    PcStatus.SHUTDOWN
                 !display -> PcStatus.NO_DISPLAY
                 !fan -> PcStatus.FAN_ERROR
                 !ssd -> PcStatus.NO_BOOT

@@ -1,16 +1,23 @@
 package com.wanadolabs
 
+import com.wanadolabs.core.field.ActionKind
+import com.wanadolabs.core.field.PowerCommand
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.members
 import com.wanadolabs.core.json.num
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
+import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.electronics.render.ElectronicsRenderer
+import com.wanadolabs.fields.hardware.HardwareField
+import com.wanadolabs.fields.hardware.PcFacts
+import com.wanadolabs.fields.hardware.PcStatus
 import com.wanadolabs.ui.screens.lab.endTurn
 import com.wanadolabs.ui.screens.lab.turning
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -72,5 +79,27 @@ class LabFlowTest {
         session.endTurn()
         repeat(150) { session.tick(16.milliseconds) }
         assertTrue(session.runner.completed, "step ${session.runner.stepIndex}")
+    }
+
+    /**
+     * Fix 40: with the 450 W supply under a 495 W build, the PC boots and then its overload
+     * protection trips, instead of the power button doing nothing.
+     */
+    @Test
+    fun anUndersizedPowerSupplyBootsThenTrips() {
+        val lab = parseLab(TestPacks.current("hardware-p3", "labs/12.json"))
+        val run = LabRunner(lab, HardwareField).also { it.start() }
+        assertTrue(run.place("psu450", "PSU_BAY"))
+        assertTrue(run.power(PowerCommand.CONNECT))
+        assertTrue(run.act("pwr", ActionKind.PRESS))
+        run.tick(100.milliseconds)
+        assertEquals(PcStatus.BOOTS.name, run.facts[PcFacts.STATUS])
+        val seen = HashSet<Any?>()
+        repeat(40) {
+            run.tick(100.milliseconds)
+            seen.add(run.facts[PcFacts.STATUS])
+        }
+        assertTrue(PcStatus.SHUTDOWN.name in seen, "statuses: $seen")
+        assertEquals(false, run.facts[PcFacts.RUNNING])
     }
 }
