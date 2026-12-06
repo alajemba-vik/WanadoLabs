@@ -27,7 +27,7 @@ Contest essay: [ESSAY.md](ESSAY.md). To see the main features quickly, follow th
 |---|---|
 | Web | Open https://wanadolabs.web.app in a current Chrome, Edge, Firefox or Safari. Nothing to install, and Lab Studio is here. |
 | Android | Download `WanadoLabs.apk` from the [latest release](https://github.com/alajemba-vik/WanadoLabs/releases/latest) and open it on an Android 7.0+ phone (allow installs from your browser when asked). |
-| iOS | Build it from Xcode as below; it runs on the simulator without an Apple developer account. |
+| iOS | Open https://wanadolabs.web.app in Safari on iOS 18.2 or later: the same Kotlin code, nothing to install. To build the app itself, use Xcode as below; it runs on the simulator without an Apple developer account. |
 
 ## Run it
 
