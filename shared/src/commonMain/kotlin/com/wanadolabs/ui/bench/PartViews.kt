@@ -135,13 +135,13 @@ private fun inDrawer(
         if (tray.side) tray.slot - UPRIGHT_ROOM_ALONG * dp
         else tray.thickness - BOTTOM_ROOM_ACROSS * dp
     val unitPins =
-        session.renderer.naturalPins(part).mapValues { (_, mm) ->
+        session.renderer.trayPins(part).mapValues { (_, mm) ->
             Offset(mm.x.toFloat(), mm.y.toFloat())
         }
     val footprint = session.renderer.bounds(part, unitPins, 1f, session.camera, true)
     val scale =
         minOf(
-            TRAY_SCALE_CAP * tray.dp,
+            TRAY_SCALE_CAP * tray.dp * session.renderer.trayZoom(part),
             fitW / footprint.width.coerceAtLeast(1f),
             fitH / footprint.height.coerceAtLeast(1f),
         )

@@ -100,6 +100,15 @@ interface FieldRenderer {
 
     fun DrawScope.drawChip(spec: String, center: Offset, radius: Float, ctx: RenderCtx) {}
 
+    /**
+     * Connector positions for [part] lying in its drawer: by default as on the bench, but a part
+     * whose detail is small (a resistor's colour bands) can fold its legs in so it is drawn bigger.
+     */
+    fun trayPins(part: Part): Map<String, PointMm> = naturalPins(part)
+
+    /** How much bigger than the usual drawer size [part] may be drawn there. */
+    fun trayZoom(part: Part): Float = 1f
+
     /** Connector positions around the part's centre, for drawing it in the tray. */
     fun naturalPins(part: Part): Map<String, PointMm>
 
