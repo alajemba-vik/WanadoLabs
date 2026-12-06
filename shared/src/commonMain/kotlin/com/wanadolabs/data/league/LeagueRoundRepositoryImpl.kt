@@ -1,6 +1,7 @@
 package com.wanadolabs.data.league
 
 import com.wanadolabs.core.lab.LabRunner
+import com.wanadolabs.data.activity.ActivityNotice
 import com.wanadolabs.data.challenge.ChallengeGenerator
 import com.wanadolabs.data.challenge.ChallengeScope
 import com.wanadolabs.data.challenge.ChallengeSequence
@@ -23,6 +24,7 @@ import com.wanadolabs.data.remote.firestore.SetMode
 import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
+import com.wanadolabs.data.social.FollowUps
 import kotlin.time.Clock
 
 /**
@@ -34,6 +36,7 @@ class LeagueRoundRepositoryImpl(
     private val auth: AuthRepository,
     private val firestore: FirestoreClient,
     private val content: ContentRepository,
+    private val followUps: FollowUps,
     private val clock: Clock = Clock.System,
 ) : LeagueRoundRepository {
     override suspend fun openRound(
@@ -68,7 +71,10 @@ class LeagueRoundRepositoryImpl(
                 Precondition.UpdatedAt(league.updateTime),
             ),
         )
-        roundOf(leagueId, roundId)
+        val opened = roundOf(leagueId, roundId)
+        val members = opened.eligible.filter { it != uid }
+        followUps.notify(members.map { ActivityNotice.leagueRoundStarted(it, leagueId, roundId) })
+        opened
     }
 
     override suspend fun currentRound(leagueId: String): Result<LeagueRound?> = networkResult {
@@ -140,6 +146,15 @@ class LeagueRoundRepositoryImpl(
         if (!round.isOpenAt(clock.now())) throw LeagueException(LeagueProblem.ROUND_CLOSED)
         firestore.commitUnlessApplied(resultWrites(leagueId, round, attempt, step)) {
             attemptOf(leagueId, roundId, uid)?.data?.let(step::isRecordedIn) == true
+        }
+        // Rounds earn league points, not XP; the day still counts in the streak.
+        followUps.labPlayed(reward = null)
+        val after = roundOf(leagueId, roundId)
+        if (after.finishedCount == after.eligible.size) {
+            val others = after.eligible.filter { it != uid }
+            followUps.notify(
+                others.map { ActivityNotice.leagueRoundCompleted(it, leagueId, roundId) }
+            )
         }
         currentAttempt(leagueId, roundId, uid)
     }

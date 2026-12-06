@@ -1,6 +1,7 @@
 package com.wanadolabs.league
 
 import com.russhwolf.settings.MapSettings
+import com.wanadolabs.RecordedFollowUps
 import com.wanadolabs.TestAuth
 import com.wanadolabs.TestPacks
 import com.wanadolabs.data.challenge.ChallengeLab
@@ -42,10 +43,17 @@ import kotlinx.serialization.json.buildJsonArray
 /** Rounds, attempts, points and standings: what each step commits, and when it is refused. */
 class LeagueRoundRepositoryTest {
     private val server = LeagueServer()
+    private val followUps = RecordedFollowUps()
     private val content =
         ContentRepositoryImpl(DiskPacks, DiskPacks, PreferencesManager(MapSettings()))
     private val rounds =
-        LeagueRoundRepositoryImpl(TestAuth.signedIn(ME), server.client, content, clock)
+        LeagueRoundRepositoryImpl(
+            TestAuth.signedIn(ME),
+            server.client,
+            content,
+            followUps,
+            clock,
+        )
     private val sequence =
         ChallengeSequence(
             ChallengeScope.ELECTRONICS,

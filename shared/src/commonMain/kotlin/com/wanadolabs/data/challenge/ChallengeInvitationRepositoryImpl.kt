@@ -1,5 +1,6 @@
 package com.wanadolabs.data.challenge
 
+import com.wanadolabs.data.activity.ActivityNotice
 import com.wanadolabs.data.invitation.InvitationException
 import com.wanadolabs.data.invitation.InvitationProblem
 import com.wanadolabs.data.remote.firestore.Direction
@@ -16,6 +17,7 @@ import com.wanadolabs.data.remote.firestore.RateLimits
 import com.wanadolabs.data.remote.firestore.RateWindow
 import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.repository.AuthRepository
+import com.wanadolabs.data.social.FollowUps
 import kotlin.time.Clock
 
 /**
@@ -26,6 +28,7 @@ import kotlin.time.Clock
 class ChallengeInvitationRepositoryImpl(
     private val auth: AuthRepository,
     private val firestore: FirestoreClient,
+    private val followUps: FollowUps,
     private val clock: Clock = Clock.System,
 ) : ChallengeInvitationRepository {
     override suspend fun createLink(
@@ -112,6 +115,8 @@ class ChallengeInvitationRepositoryImpl(
             return@networkResult firestore.get<AttemptDocument>(attemptPath)?.toAttempt(challengeId)
                 ?: throw refused
         }
+        val inviterId = invitation.data.inviterId
+        followUps.notify(listOf(ActivityNotice.challengeAccepted(inviterId, challengeId, id)))
         firestore.requireAttempt(challengeId, uid).toAttempt(challengeId)
     }
 
@@ -123,6 +128,9 @@ class ChallengeInvitationRepositoryImpl(
         when (invitation.state) {
             InvitationState.PENDING -> {
                 firestore.commit(ChallengeWrites.invitationState(id, InvitationState.DECLINED))
+                val notice =
+                    ActivityNotice.challengeDeclined(invitation.inviterId, invitation.challengeId)
+                followUps.notify(listOf(notice))
                 requireInvitation(id)
             }
             InvitationState.ACCEPTED -> throw ChallengeException(ChallengeProblem.ALREADY_JOINED)
@@ -228,6 +236,7 @@ class ChallengeInvitationRepositoryImpl(
                 else -> refused
             }
         }
+        followUps.notify(listOf(ActivityNotice.challengeInvitation(recipientId, challenge.id)))
         return requireInvitation(id)
     }
 

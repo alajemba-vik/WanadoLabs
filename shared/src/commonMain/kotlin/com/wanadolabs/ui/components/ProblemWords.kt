@@ -1,9 +1,9 @@
 package com.wanadolabs.ui.components
 
-import com.wanadolabs.data.identity.ProfileException
+import com.wanadolabs.data.activity.ActivityException
 import com.wanadolabs.data.challenge.ChallengeException
 import com.wanadolabs.data.community.CommunityException
-import com.wanadolabs.data.activity.ActivityException
+import com.wanadolabs.data.identity.ProfileException
 import com.wanadolabs.data.invitation.InvitationException
 import com.wanadolabs.data.invitation.InvitationProblem
 import com.wanadolabs.data.league.LeagueException

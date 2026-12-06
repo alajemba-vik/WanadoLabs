@@ -1,12 +1,12 @@
 package com.wanadolabs
 
 import com.wanadolabs.core.lab.LabRunner
-import com.wanadolabs.data.identity.DisplayNamePolicy
-import com.wanadolabs.data.identity.UsernamePolicy
 import com.wanadolabs.data.challenge.ChallengePolicy
 import com.wanadolabs.data.challenge.ChallengeSequence
-import com.wanadolabs.data.league.LeaguePolicy
 import com.wanadolabs.data.community.CommunityLimits
+import com.wanadolabs.data.identity.DisplayNamePolicy
+import com.wanadolabs.data.identity.UsernamePolicy
+import com.wanadolabs.data.league.LeaguePolicy
 import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.progression.LeaguePointsPolicy
 import com.wanadolabs.data.progression.LearnerDay

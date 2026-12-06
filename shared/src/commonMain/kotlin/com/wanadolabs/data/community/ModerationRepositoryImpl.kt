@@ -1,5 +1,9 @@
 package com.wanadolabs.data.community
 
+import com.wanadolabs.data.activity.ActivityNotice
+import com.wanadolabs.data.identity.IdentityPaths
+import com.wanadolabs.data.identity.ProfileDocument
+import com.wanadolabs.data.progression.RewardLedger
 import com.wanadolabs.data.remote.firestore.DocumentIds
 import com.wanadolabs.data.remote.firestore.DocumentWrite
 import com.wanadolabs.data.remote.firestore.FieldTransform
@@ -9,12 +13,14 @@ import com.wanadolabs.data.remote.firestore.Precondition
 import com.wanadolabs.data.remote.firestore.SetMode
 import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.repository.AuthRepository
+import com.wanadolabs.data.social.FollowUps
 import kotlinx.serialization.Serializable
 
 /** [ModerationRepository] on Cloud Firestore; the rules check every decision again. */
 class ModerationRepositoryImpl(
     private val auth: AuthRepository,
     private val firestore: FirestoreClient,
+    private val followUps: FollowUps,
 ) : ModerationRepository {
     override suspend fun isModerator(): Result<Boolean> = networkResult {
         val uid = auth.account?.uid ?: return@networkResult false
@@ -53,17 +59,32 @@ class ModerationRepositoryImpl(
         val times =
             listOfNotNull(UPDATED_AT, MODERATED_AT, PUBLISHED_AT.takeIf { lab.publishedAt == null })
         firestore.commit(
-            entryWrite(entryId, labId, lab.version, ModerationOutcome.APPROVED, reason = null),
-            DocumentWrite.set(
-                CommunityPaths.lab(labId),
-                update,
-                SetMode.MERGE,
-                times.map(FieldTransform::ServerTime),
-            ),
-            // After areas A and E: on the lab's first approval (lab.approvedVersion == null) the
-            // author's contribution reward (ledger entry + profile XP) and the author's
-            // publication_approved activity entry join this commit.
+            listOf(
+                entryWrite(entryId, labId, lab.version, ModerationOutcome.APPROVED, reason = null),
+                DocumentWrite.set(
+                    CommunityPaths.lab(labId),
+                    update,
+                    SetMode.MERGE,
+                    times.map(FieldTransform::ServerTime),
+                ),
+            ) + contribution(lab, labId)
         )
+        val notice = ActivityNotice.publicationApproved(lab.authorId, labId, lab.version)
+        followUps.notify(listOf(notice))
+    }
+
+    /**
+     * The author's reward for their lab's first approval, paid in the approving commit, where the
+     * rules see it published: none for a lab approved before, or an author without a profile to
+     * hold the XP.
+     */
+    private suspend fun contribution(
+        lab: CommunityLabDocument,
+        labId: String,
+    ): List<DocumentWrite> {
+        if (lab.approvedVersion != null) return emptyList()
+        firestore.get<ProfileDocument>(IdentityPaths.profile(lab.authorId)) ?: return emptyList()
+        return RewardLedger.contributionWrites(lab.authorId, labId)
     }
 
     override suspend fun reject(labId: String, reason: ModerationReason): Result<Unit> =
@@ -74,7 +95,8 @@ class ModerationRepositoryImpl(
                 if (lab.approvedVersion != null) PublicationStatus.PUBLISHED
                 else PublicationStatus.REJECTED
             decide(labId, lab.version, ModerationOutcome.REJECTED, reason, status, lab.visibility)
-            // After area E: the author's publication_rejected activity entry joins that commit.
+            val notice = ActivityNotice.publicationRejected(lab.authorId, labId, lab.version)
+            followUps.notify(listOf(notice))
         }
 
     override suspend fun restrict(labId: String, reason: ModerationReason): Result<Unit> =

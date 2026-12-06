@@ -1,5 +1,6 @@
 package com.wanadolabs.league
 
+import com.wanadolabs.RecordedFollowUps
 import com.wanadolabs.TestAuth
 import com.wanadolabs.data.invitation.InvitationException
 import com.wanadolabs.data.invitation.InvitationProblem
@@ -29,8 +30,9 @@ import kotlinx.serialization.json.put
 /** League invitations: joining in one commit, idempotent retries, and each refusal's reason. */
 class LeagueInvitationRepositoryTest {
     private val server = LeagueServer()
+    private val followUps = RecordedFollowUps()
     private val invitations =
-        LeagueInvitationRepositoryImpl(TestAuth.signedIn(ME), server.client, clock)
+        LeagueInvitationRepositoryImpl(TestAuth.signedIn(ME), server.client, followUps, clock)
     private val token = "AbCdEfGhIjKlMnOpQrStUv"
 
     /** The league as the learner sees it once they are in. */
@@ -119,7 +121,8 @@ class LeagueInvitationRepositoryTest {
         assertEquals(InvitationProblem.INVALID, problemOf(invitations.preview("not a token")))
         assertTrue(server.commits.isEmpty())
 
-        val signedOut = LeagueInvitationRepositoryImpl(TestAuth.signedOut, server.client, clock)
+        val signedOut =
+            LeagueInvitationRepositoryImpl(TestAuth.signedOut, server.client, followUps, clock)
         assertEquals(InvitationProblem.SIGN_IN_FIRST, problemOf(signedOut.accept(token)))
     }
 

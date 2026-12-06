@@ -15,6 +15,7 @@ import com.wanadolabs.data.remote.firestore.RateWindow
 import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
+import com.wanadolabs.data.social.FollowUps
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -28,9 +29,10 @@ class ChallengeRepositoryImpl(
     private val firestore: FirestoreClient,
     private val content: ContentRepository,
     prefs: PreferencesManager,
+    followUps: FollowUps,
     private val clock: Clock = Clock.System,
 ) : ChallengeRepository {
-    private val results = ChallengeResults(firestore, prefs, clock)
+    private val results = ChallengeResults(firestore, prefs, followUps, clock)
 
     override suspend fun create(
         scope: ChallengeScope,

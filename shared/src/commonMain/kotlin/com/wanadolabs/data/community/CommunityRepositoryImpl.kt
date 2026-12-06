@@ -10,6 +10,7 @@ import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.data.remote.firestore.Precondition
 import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.repository.AuthRepository
+import com.wanadolabs.data.social.FollowUps
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -23,6 +24,7 @@ import kotlinx.coroutines.coroutineScope
 class CommunityRepositoryImpl(
     private val auth: AuthRepository,
     private val firestore: FirestoreClient,
+    private val followUps: FollowUps,
 ) : CommunityRepository {
     override suspend fun discover(
         shelf: LibraryShelf,
@@ -101,15 +103,18 @@ class CommunityRepositoryImpl(
         version
     }
 
-    override suspend fun recordCompletion(labId: String): Result<CommunityCompletion> =
-        networkResult {
-            val uid = signedIn()
-            if (readableLab(labId).data.authorId == uid)
-                return@networkResult CommunityCompletion(labId, firstTime = false)
-            // After area A: the first completion's XP (ledger entry, profile XP, rate window) joins
-            // this commit, since its rule checks the learner record turned 'completed' in it.
-            CommunityCompletion(labId, firstTime = record(labId, uid, LearnerEvent.COMPLETE))
-        }
+    override suspend fun recordCompletion(
+        labId: String,
+        version: Int,
+        stars: Int,
+    ): Result<CommunityCompletion> = networkResult {
+        val uid = signedIn()
+        if (readableLab(labId).data.authorId == uid)
+            return@networkResult CommunityCompletion(labId, firstTime = false)
+        val firstTime = record(labId, uid, LearnerEvent.COMPLETE)
+        followUps.communityLabCompleted(labId, version, stars, firstTime)
+        CommunityCompletion(labId, firstTime)
+    }
 
     /**
      * Records [event] for [uid] on [labId] and says whether anything changed. A commit refused

@@ -1,5 +1,6 @@
 package com.wanadolabs.community
 
+import com.wanadolabs.RecordedFollowUps
 import com.wanadolabs.TestAuth
 import com.wanadolabs.community.CommunityFixtures.AUTHOR
 import com.wanadolabs.community.CommunityFixtures.LAB
@@ -44,7 +45,9 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 class CommunityRepositoryTest {
     private val firestore = FakeFirestore()
-    private val repository = CommunityRepositoryImpl(TestAuth.signedIn(UID), firestore.client)
+    private val followUps = RecordedFollowUps()
+    private val repository =
+        CommunityRepositoryImpl(TestAuth.signedIn(UID), firestore.client, followUps)
 
     private fun labDocument(id: String, lab: CommunityLabDocument) =
         firestore.document(CommunityPaths.lab(id), lab, CommunityLabDocument.serializer())
@@ -221,7 +224,7 @@ class CommunityRepositoryTest {
             CommunityPaths.learner(LAB, UID),
             LearnerDocument(UID, LearnerState.STARTED, starts = 1),
         )
-        assertTrue(repository.recordCompletion(LAB).getOrThrow().firstTime)
+        assertTrue(repository.recordCompletion(LAB, VERSION, STARS).getOrThrow().firstTime)
         val writes = firestore.commits.single()
         assertEquals(
             listOf("stats.completers: 1"),
@@ -232,8 +235,10 @@ class CommunityRepositoryTest {
             CommunityPaths.learner(LAB, UID),
             LearnerDocument(UID, LearnerState.COMPLETED, starts = 1),
         )
-        assertEquals(false, repository.recordCompletion(LAB).getOrThrow().firstTime)
+        assertEquals(false, repository.recordCompletion(LAB, VERSION, STARS).getOrThrow().firstTime)
         assertEquals(1, firestore.commits.size)
+        // Stars, streak and XP follow each completion; only the first one pays.
+        assertEquals(listOf(LAB to true, LAB to false), followUps.communityCompletions)
     }
 
     @Test
@@ -241,8 +246,9 @@ class CommunityRepositoryTest {
         firestore.put(CommunityPaths.lab(LAB), CommunityFixtures.lab(author = UID, version = 2))
         firestore.put(CommunityPaths.version(LAB, 2), CommunityFixtures.version())
         assertEquals(2, repository.start(LAB).getOrThrow().number)
-        assertEquals(false, repository.recordCompletion(LAB).getOrThrow().firstTime)
+        assertEquals(false, repository.recordCompletion(LAB, VERSION, STARS).getOrThrow().firstTime)
         assertTrue(firestore.commits.isEmpty())
+        assertTrue(followUps.communityCompletions.isEmpty())
     }
 
     @Test
@@ -305,7 +311,7 @@ class CommunityRepositoryTest {
             CommunityPaths.lab(LAB),
             CommunityFixtures.lab(visibility = LabVisibility.UNLISTED, approvedVersion = null),
         )
-        val repository = CommunityRepositoryImpl(TestAuth.signedOut, signedOut.client)
+        val repository = CommunityRepositoryImpl(TestAuth.signedOut, signedOut.client, followUps)
         val detail = repository.detail(LAB).getOrThrow()
         assertTrue(detail.viewer.permissions.isEmpty())
         assertEquals(CommunityProblem.SIGN_IN_FIRST, repository.like(LAB).communityProblem())
@@ -332,4 +338,10 @@ class CommunityRepositoryTest {
     }
 
     private fun JsonObject.firstOrder() = this["orderBy"]!!.jsonArray.first().jsonObject.fieldPath()
+
+    private companion object {
+        /** The version played and the stars earned when a test completes a lab. */
+        const val VERSION = 1
+        const val STARS = 3
+    }
 }

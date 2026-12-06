@@ -48,11 +48,16 @@ interface CommunityRepository {
     suspend fun start(labId: String): Result<CommunityLabVersion>
 
     /**
-     * Records that the signed-in learner completed [labId] and says whether it was their first
-     * completion (only that one counts in `completers`, and only that one may earn XP). Nothing is
-     * counted for the lab's author. Journey: finishing a community lab on the bench.
+     * Records that the signed-in learner completed [labId], playing its [version] for [stars], and
+     * says whether it was their first completion (only that one counts in `completers`, and only
+     * that one earns XP). The learner's stars, streak and XP follow in their own commits. Nothing
+     * is counted for the lab's author. Journey: finishing a community lab on the bench.
      */
-    suspend fun recordCompletion(labId: String): Result<CommunityCompletion>
+    suspend fun recordCompletion(
+        labId: String,
+        version: Int,
+        stars: Int,
+    ): Result<CommunityCompletion>
 
     /** Keeps [labId] in the learner's library. Saving a lab already saved succeeds unchanged. */
     suspend fun save(labId: String): Result<Unit>

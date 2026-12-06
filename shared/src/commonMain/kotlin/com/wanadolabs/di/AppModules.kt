@@ -2,26 +2,26 @@ package com.wanadolabs.di
 
 import com.wanadolabs.BuildKonfig
 import com.wanadolabs.core.field.FieldRegistry
-import com.wanadolabs.data.identity.ProfileRepository
-import com.wanadolabs.data.identity.ProfileRepositoryImpl
+import com.wanadolabs.data.activity.ActivityRepository
+import com.wanadolabs.data.activity.ActivityRepositoryImpl
 import com.wanadolabs.data.challenge.ChallengeInvitationRepository
 import com.wanadolabs.data.challenge.ChallengeInvitationRepositoryImpl
 import com.wanadolabs.data.challenge.ChallengeRepository
 import com.wanadolabs.data.challenge.ChallengeRepositoryImpl
-import com.wanadolabs.data.league.LeagueInvitationRepository
-import com.wanadolabs.data.league.LeagueInvitationRepositoryImpl
-import com.wanadolabs.data.league.LeagueRepository
-import com.wanadolabs.data.league.LeagueRepositoryImpl
-import com.wanadolabs.data.league.LeagueRoundRepository
-import com.wanadolabs.data.league.LeagueRoundRepositoryImpl
 import com.wanadolabs.data.community.CommunityRepository
 import com.wanadolabs.data.community.CommunityRepositoryImpl
 import com.wanadolabs.data.community.ModerationRepository
 import com.wanadolabs.data.community.ModerationRepositoryImpl
 import com.wanadolabs.data.community.PublishingRepository
 import com.wanadolabs.data.community.PublishingRepositoryImpl
-import com.wanadolabs.data.activity.ActivityRepository
-import com.wanadolabs.data.activity.ActivityRepositoryImpl
+import com.wanadolabs.data.identity.ProfileRepository
+import com.wanadolabs.data.identity.ProfileRepositoryImpl
+import com.wanadolabs.data.league.LeagueInvitationRepository
+import com.wanadolabs.data.league.LeagueInvitationRepositoryImpl
+import com.wanadolabs.data.league.LeagueRepository
+import com.wanadolabs.data.league.LeagueRepositoryImpl
+import com.wanadolabs.data.league.LeagueRoundRepository
+import com.wanadolabs.data.league.LeagueRoundRepositoryImpl
 import com.wanadolabs.data.link.PendingLinkStore
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.progression.ProgressionRepository
@@ -41,6 +41,8 @@ import com.wanadolabs.data.repository.UserLabsRepositoryImpl
 import com.wanadolabs.data.safety.AccountDeletion
 import com.wanadolabs.data.safety.SafetyRepository
 import com.wanadolabs.data.safety.SafetyRepositoryImpl
+import com.wanadolabs.data.social.FollowUps
+import com.wanadolabs.data.social.SocialFollowUps
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.electronics.render.ElectronicsRenderer
 import com.wanadolabs.fields.hardware.HardwareField
@@ -103,16 +105,25 @@ val socialModule = module {
         ProgressionRepositoryImpl(get(), get(), get(), get(), scope).apply { syncOnSignIn() }
     }
     // area A: end
+    // What one area's confirmed event sets off in the others (streak, XP, rank, activity). Made at
+    // start, so ranks reached through official labs are announced too.
+    single(createdAtStart = true) {
+        SocialFollowUps(get(), get()).apply {
+            announceRanksAfterSyncs(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+        }
+    } bind FollowUps::class
     // area B (challenges, invitations): begin
     // Their clock parameter has a default the app uses; tests pass their own.
-    single<ChallengeRepository> { ChallengeRepositoryImpl(get(), get(), get(), get()) }
-    single<ChallengeInvitationRepository> { ChallengeInvitationRepositoryImpl(get(), get()) }
+    single<ChallengeRepository> { ChallengeRepositoryImpl(get(), get(), get(), get(), get()) }
+    single<ChallengeInvitationRepository> {
+        ChallengeInvitationRepositoryImpl(get(), get(), get())
+    }
     // area B: end
     // area C (leagues): begin
     // Their last parameter, the clock, has a default the app uses; tests pass their own.
     single<LeagueRepository> { LeagueRepositoryImpl(get(), get()) }
-    single<LeagueInvitationRepository> { LeagueInvitationRepositoryImpl(get(), get()) }
-    single<LeagueRoundRepository> { LeagueRoundRepositoryImpl(get(), get(), get()) }
+    single<LeagueInvitationRepository> { LeagueInvitationRepositoryImpl(get(), get(), get()) }
+    single<LeagueRoundRepository> { LeagueRoundRepositoryImpl(get(), get(), get(), get()) }
     // area C: end
     // area D (community library): begin
     singleOf(::CommunityRepositoryImpl) bind CommunityRepository::class

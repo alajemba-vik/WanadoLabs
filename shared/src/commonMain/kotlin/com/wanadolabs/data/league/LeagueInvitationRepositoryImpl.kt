@@ -1,5 +1,6 @@
 package com.wanadolabs.data.league
 
+import com.wanadolabs.data.activity.ActivityNotice
 import com.wanadolabs.data.invitation.InvitationException
 import com.wanadolabs.data.invitation.InvitationProblem
 import com.wanadolabs.data.remote.firestore.Direction
@@ -18,6 +19,7 @@ import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.data.remote.firestore.Precondition
 import com.wanadolabs.data.remote.networkResult
 import com.wanadolabs.data.repository.AuthRepository
+import com.wanadolabs.data.social.FollowUps
 import kotlin.time.Clock
 
 /**
@@ -28,6 +30,7 @@ import kotlin.time.Clock
 class LeagueInvitationRepositoryImpl(
     private val auth: AuthRepository,
     private val firestore: FirestoreClient,
+    private val followUps: FollowUps,
     private val clock: Clock = Clock.System,
 ) : LeagueInvitationRepository {
     override suspend fun createLink(leagueId: String, maxUses: Int): Result<LeagueInvitation> =
@@ -78,6 +81,7 @@ class LeagueInvitationRepositoryImpl(
                 throw LeagueException(LeagueProblem.CANNOT_INVITE)
             throw refused
         }
+        followUps.notify(listOf(ActivityNotice.leagueInvitation(recipientId, leagueId)))
         invitationAt(id)
     }
 
@@ -90,11 +94,15 @@ class LeagueInvitationRepositoryImpl(
         val uid = auth.account?.uid ?: throw InvitationException(InvitationProblem.SIGN_IN_FIRST)
         val invitation = invitationAt(invitationId)
         val leagueId = invitation.leagueId
-        if (firestore.membershipOf(leagueId, uid) == null) {
+        val joining = firestore.membershipOf(leagueId, uid) == null
+        if (joining) {
             checkUsable(invitation, uid)
             join(invitation, uid)
         }
-        firestore.leagueOf(leagueId).toLeague()
+        val league = firestore.leagueOf(leagueId).toLeague()
+        if (joining)
+            followUps.notify(listOf(ActivityNotice.leagueMemberJoined(league.ownerId, leagueId)))
+        league
     }
 
     override suspend fun decline(invitationId: String): Result<Unit> = networkResult {

@@ -1,11 +1,15 @@
 package com.wanadolabs.data.challenge
 
 import com.wanadolabs.core.lab.LabRunner
+import com.wanadolabs.data.activity.ActivityNotice
 import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.progression.RewardClaim
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.remote.firestore.FirestoreDocument
 import com.wanadolabs.data.remote.firestore.FirestoreException
+import com.wanadolabs.data.remote.firestore.FirestoreQuery
+import com.wanadolabs.data.social.FollowUps
 import kotlin.time.Clock
 import kotlinx.serialization.builtins.ListSerializer
 
@@ -18,10 +22,14 @@ import kotlinx.serialization.builtins.ListSerializer
  *   the attempt as read again, and dropped as sent;
  * - a result that can never be taken (the challenge closed, the attempt finished or withdrawn, a
  *   gap before it) is dropped and the reason returned.
+ *
+ * Each confirmed result is followed up through [followUps]: the day counts in the streak, and the
+ * last one pays a ranked challenge's XP and tells the other participants.
  */
 internal class ChallengeResults(
     private val firestore: FirestoreClient,
     private val prefs: PreferencesManager,
+    private val followUps: FollowUps,
     private val clock: Clock,
 ) {
     /** [uid]'s results for [challengeId] not yet confirmed, in order. */
@@ -106,10 +114,33 @@ internal class ChallengeResults(
             val now = firestore.get<AttemptDocument>(attempt.path)
             if (now == null || now.data.stars.size <= result.position) throw refused
             forget(uid, listOf(result))
+            followUp(uid, challenge, now.data)
             return now
         }
         forget(uid, listOf(result))
-        return playing.copy(data = playing.data.withResult(result.stars, challenge.labCount))
+        val sent = playing.copy(data = playing.data.withResult(result.stars, challenge.labCount))
+        followUp(uid, challenge, sent.data)
+        return sent
+    }
+
+    /**
+     * After a result the server holds, leaving [attempt]: counts the day and, when it finished the
+     * attempt, pays a ranked challenge's XP and tells the other participants. Each is idempotent,
+     * so a result recognised again after a lost reply is safely followed up again.
+     */
+    private suspend fun followUp(uid: String, challenge: Challenge, attempt: AttemptDocument) {
+        val finished = attempt.state == AttemptState.FINISHED
+        val ranked = challenge.kind == ChallengeKind.RANKED
+        followUps.labPlayed(
+            RewardClaim.Challenge(challenge.id, challenge.labCount).takeIf { finished && ranked }
+        )
+        if (!finished) return
+        // At most ChallengePolicy.MAX_PARTICIPANTS attempts, so one page holds them all.
+        val query =
+            FirestoreQuery(ChallengePaths.ATTEMPTS, parent = ChallengePaths.challenge(challenge.id))
+        val others =
+            firestore.query<AttemptDocument>(query).items.map { it.id }.filter { it != uid }
+        followUps.notify(others.map { ActivityNotice.challengeCompleted(it, challenge.id) })
     }
 
     /** Why [result] can never be taken on [attempt], or null when it can be sent now. */

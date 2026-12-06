@@ -1,5 +1,6 @@
 package com.wanadolabs.challenge
 
+import com.wanadolabs.RecordedFollowUps
 import com.wanadolabs.TestAuth
 import com.wanadolabs.challenge.ChallengeFixtures.CHALLENGE
 import com.wanadolabs.challenge.ChallengeFixtures.CHALLENGE_PATH
@@ -29,11 +30,13 @@ import kotlinx.serialization.json.JsonPrimitive
 class ChallengeInvitationRepositoryTest {
     private val server = FakeFirestore()
     private val token = DocumentIds.newToken()
+    private val followUps = RecordedFollowUps()
 
     private fun repository(uid: String? = "u1") =
         ChallengeInvitationRepositoryImpl(
             uid?.let { TestAuth.signedIn(it) } ?: TestAuth.signedOut,
             server.client,
+            followUps,
             ChallengeFixtures.clockAt(FakeFirestore.NOW),
         )
 

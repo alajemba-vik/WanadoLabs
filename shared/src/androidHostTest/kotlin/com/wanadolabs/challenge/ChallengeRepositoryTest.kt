@@ -1,11 +1,13 @@
 package com.wanadolabs.challenge
 
 import com.russhwolf.settings.MapSettings
+import com.wanadolabs.RecordedFollowUps
 import com.wanadolabs.TestAuth
 import com.wanadolabs.challenge.ChallengeFixtures.CHALLENGE
 import com.wanadolabs.challenge.ChallengeFixtures.CHALLENGE_PATH
 import com.wanadolabs.challenge.ChallengeFixtures.attempt
 import com.wanadolabs.challenge.ChallengeFixtures.challenge
+import com.wanadolabs.data.activity.ActivityCategory
 import com.wanadolabs.data.challenge.AttemptState
 import com.wanadolabs.data.challenge.ChallengeException
 import com.wanadolabs.data.challenge.ChallengeKind
@@ -16,6 +18,7 @@ import com.wanadolabs.data.challenge.ChallengeStatus
 import com.wanadolabs.data.challenge.PendingResult
 import com.wanadolabs.data.challenge.RematchMode
 import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.progression.RewardClaim
 import com.wanadolabs.data.remote.NetworkException
 import com.wanadolabs.data.remote.firestore.RateWindow
 import kotlin.test.Test
@@ -34,6 +37,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class ChallengeRepositoryTest {
     private val server = FakeFirestore()
     private val prefs = PreferencesManager(MapSettings())
+    private val followUps = RecordedFollowUps()
 
     private fun repository(uid: String? = "u1") = runBlocking {
         ChallengeRepositoryImpl(
@@ -41,6 +45,7 @@ class ChallengeRepositoryTest {
             server.client,
             ChallengeFixtures.content(),
             prefs,
+            followUps,
             ChallengeFixtures.clockAt(FakeFirestore.NOW),
         )
     }
@@ -101,6 +106,8 @@ class ChallengeRepositoryTest {
     fun playingStartsAJoinedAttemptAndResultsFinishItInOrder() = runBlocking {
         server.put(CHALLENGE_PATH, challenge())
         server.put(mine, attempt("u1", AttemptState.JOINED))
+        server.put("$CHALLENGE_PATH/attempts/u2", attempt("u2", AttemptState.PLAYING, listOf(3)))
+        server.queryResult = listOf(mine, "$CHALLENGE_PATH/attempts/u2")
         val repository = repository()
 
         val play = repository.play(CHALLENGE).getOrThrow()
@@ -123,6 +130,13 @@ class ChallengeRepositoryTest {
         // Only the last result counts the finish on the challenge, in the same commit.
         assertEquals(listOf(1, 1, 1, 2), server.commits.map { it.size })
         assertTrue(repository.pendingResults(CHALLENGE).isEmpty())
+        // Every result counts the day; the ranked finish pays its XP and tells the other player.
+        assertEquals(
+            listOf<RewardClaim?>(null, null, RewardClaim.Challenge(CHALLENGE, 3)),
+            followUps.labsPlayed,
+        )
+        assertEquals(listOf("u2"), followUps.notices.map { it.recipientId })
+        assertEquals(ActivityCategory.CHALLENGE_COMPLETED, followUps.notices.single().category)
     }
 
     @Test

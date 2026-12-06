@@ -1,5 +1,6 @@
 package com.wanadolabs.community
 
+import com.wanadolabs.RecordedFollowUps
 import com.wanadolabs.TestAuth
 import com.wanadolabs.community.CommunityFixtures.LAB
 import com.wanadolabs.community.FakeFirestore.Companion.UID
@@ -22,7 +23,9 @@ import kotlinx.coroutines.runBlocking
  */
 class ModerationRepositoryTest {
     private val firestore = FakeFirestore()
-    private val repository = ModerationRepositoryImpl(TestAuth.signedIn(UID), firestore.client)
+    private val followUps = RecordedFollowUps()
+    private val repository =
+        ModerationRepositoryImpl(TestAuth.signedIn(UID), firestore.client, followUps)
 
     private fun waiting(approvedVersion: Int?) =
         firestore.put(
