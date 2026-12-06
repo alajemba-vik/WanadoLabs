@@ -28,6 +28,7 @@ import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.components.rememberIdleMotion
 import com.wanadolabs.ui.screens.pathway.components.ChapterCard
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -120,13 +121,16 @@ private fun WorkshopOverview(
     onOpenLab: (String) -> Unit,
 ) {
     val sideways = LocalSideways.current
-    PaddedCard(tint = look.tint, spacing = Space.lg) {
+    // Now and then the object does something small; when its light goes out, the card dims too.
+    val idle = rememberIdleMotion(workshop.id)
+    PaddedCard(tint = idle.cardTint(look.tint), spacing = Space.lg) {
         // A phone held sideways has little height to give, so the object is drawn smaller there.
         look.powered?.let { powered ->
             PoweredWorkshopArt(
                 powered,
                 workshop.id,
                 Modifier.fillMaxWidth().height(if (sideways) ART_SIDEWAYS else ART),
+                idle = idle,
             )
         }
         // The page title already names the workshop, so the card leads with what you do in it.

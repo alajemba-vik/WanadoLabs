@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -45,39 +46,78 @@ fun WorkshopArt(
 /**
  * The illustrations that can switch on, and how: the circuits' LED lights, the computer's case fan
  * spins up. Positions are shares of the picture's width and height, radii shares of its width, so
- * they hold at any size.
+ * they hold at any size. [idleAnimations] are what the picture does now and then on its workshop's
+ * page (see [IdleMotion]).
  */
-enum class PoweredIllustration(val illustration: Illustration, val effect: PowerOn) {
-    Circuit(Illustration.Circuit, PowerOn.LedGlow(led = Offset(.355f, .38f), radius = .19f)),
+enum class PoweredIllustration(
+    val illustration: Illustration,
+    val effect: PowerOn,
+    internal val idleAnimations: List<IdleAnimation> = emptyList(),
+) {
+    Circuit(
+        Illustration.Circuit,
+        PowerOn.LedGlow(
+            led = Offset(.355f, .38f),
+            radius = .19f,
+            glass = Rect(.295f, .24f, .41f, .49f),
+        ),
+    ),
     ElectronicsWorkshop(
         Illustration.ElectronicsWorkshop,
-        PowerOn.LedGlow(led = Offset(.36f, .27f), radius = .19f),
+        PowerOn.LedGlow(
+            led = Offset(.36f, .27f),
+            radius = .19f,
+            glass = Rect(.275f, .07f, .47f, .325f),
+        ),
+        listOf(IdleAnimation.LedSwell, IdleAnimation.LedBlink, IdleAnimation.LedBlowOut),
     ),
-    Computer(Illustration.Computer, PowerOn.FanSpin(hub = Offset(.326f, .524f), radius = .052f)),
+    Computer(
+        Illustration.Computer,
+        PowerOn.FanSpin(
+            hub = Offset(.326f, .524f),
+            radius = .052f,
+            processor = Offset(.5f, .49f),
+            processorRadius = .075f,
+        ),
+        listOf(IdleAnimation.FanTurn, IdleAnimation.FanRunsUp, IdleAnimation.ProcessorPulse),
+    ),
 }
 
-/** How a [PoweredIllustration] switches on. */
+/** How a [PoweredIllustration] switches on, and where the parts that light up or move are. */
 sealed interface PowerOn {
     /** How long after the picture is seen it switches on. */
     val delay: Duration
 
-    /** The LED lights: a warm halo centred on its glass. */
-    data class LedGlow(val led: Offset, val radius: Float) : PowerOn {
+    /**
+     * The LED lights: a warm halo centred on [led]. [glass] is the LED's dome, which shows dark
+     * when the LED is out and smokes when it blows.
+     */
+    data class LedGlow(
+        val led: Offset,
+        val radius: Float,
+        val glass: Rect,
+    ) : PowerOn {
         override val delay = 350.milliseconds
     }
 
     /**
-     * The case fan spins up and settles. It waits a little longer than an LED, so the computer
-     * reads as booting.
+     * The case fan, round [hub], spins up and settles. It waits a little longer than an LED, so the
+     * computer reads as booting. The [processor] is where the board glows when it is busy.
      */
-    data class FanSpin(val hub: Offset, val radius: Float) : PowerOn {
+    data class FanSpin(
+        val hub: Offset,
+        val radius: Float,
+        val processor: Offset,
+        val processorRadius: Float,
+    ) : PowerOn {
         override val delay = 650.milliseconds
     }
 }
 
 /**
  * A [PoweredIllustration] that switches on once it is seen, and again whenever [replayKey] changes
- * (a different lab or workshop). With reduced motion it is the still picture, without the effect.
+ * (a different lab or workshop). Given an [idle], it then plays the picture's idle animations now
+ * and then. With reduced motion it is the still picture, switched on, without either.
  */
 @Composable
 fun PoweredWorkshopArt(
@@ -85,6 +125,7 @@ fun PoweredWorkshopArt(
     replayKey: Any,
     modifier: Modifier = Modifier,
     description: String? = null,
+    idle: IdleMotion? = null,
 ) {
     val image = rememberIllustration(art.illustration.file)
     val playback = rememberPlayback()
@@ -95,58 +136,97 @@ fun PoweredWorkshopArt(
             return@LaunchedEffect
         }
         if (image == null || !playback.canPlay) return@LaunchedEffect
-        delay(art.effect.delay)
-        power.animateTo(1f, tweenOver(POWER_ON))
+        if (power.value < 1f) {
+            delay(art.effect.delay)
+            power.animateTo(1f, tweenOver(POWER_ON))
+        }
+        idle?.run(art.idleAnimations)
     }
     Box(modifier.then(playback.tracker)) {
         val bitmap = image ?: return@Box
         Image(bitmap, description, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
         if (Motion.reduced) return@Box
-        when (val effect = art.effect) {
-            is PowerOn.LedGlow ->
-                Canvas(Modifier.matchParentSize()) { drawLedGlow(bitmap, effect, power.value) }
-            is PowerOn.FanSpin -> {
-                // The picture already shows the fan at rest: the turning copy is drawn over it only
-                // while it moves.
-                val turning = power.value > 0f && power.value < 1f
-                if (turning)
-                    Canvas(Modifier.matchParentSize()) { drawFanSpin(bitmap, effect, power.value) }
+        Canvas(Modifier.matchParentSize()) {
+            val area = fitCentered(bitmap.size)
+            val frame = idle?.frame ?: IdleFrame.Rest
+            when (val effect = art.effect) {
+                is PowerOn.LedGlow -> drawLed(bitmap, area, effect, power.value, frame)
+                is PowerOn.FanSpin -> drawComputer(bitmap, area, effect, power.value, frame)
             }
         }
     }
 }
 
-private fun DrawScope.drawLedGlow(
+/**
+ * The LED at [power] (0 off, 1 switched on) as [frame] has it: its halo, larger and stronger when
+ * brighter than usual; its glass dulled when it is out; the flash and smoke when it blows.
+ */
+private fun DrawScope.drawLed(
     bitmap: ImageBitmap,
-    glow: PowerOn.LedGlow,
-    amount: Float,
+    area: Rect,
+    led: PowerOn.LedGlow,
+    power: Float,
+    frame: IdleFrame,
 ) {
-    val frame = fitCentered(bitmap.size)
-    drawLedHalo(frame.at(glow.led), frame.width * glow.radius, amount)
-}
-
-/** The fan, cut out of the picture and turned two eased turns as it powers on. */
-private fun DrawScope.drawFanSpin(
-    bitmap: ImageBitmap,
-    fan: PowerOn.FanSpin,
-    amount: Float,
-) {
-    val frame = fitCentered(bitmap.size)
-    val hub = frame.at(fan.hub)
-    clipPath(Path().apply { addOval(Rect(center = hub, radius = frame.width * fan.radius)) }) {
-        rotate(FAN_TURN_DEGREES * smoothstep(amount), hub) {
-            drawImage(
-                bitmap,
-                dstOffset = IntOffset(frame.left.roundToInt(), frame.top.roundToInt()),
-                dstSize = IntSize(frame.width.roundToInt(), frame.height.roundToInt()),
-            )
-        }
-    }
+    val center = area.at(led.led)
+    val radius = area.width * led.radius
+    val glass = Rect(area.at(led.glass.topLeft), area.at(led.glass.bottomRight))
+    val out = 1f - frame.ledLight.coerceAtMost(1f)
+    if (out > 0f) drawUnlitGlass(bitmap, area, glass, out)
+    val light = power * frame.ledLight
+    val overdrive = (light - 1f).coerceAtLeast(0f)
+    drawLedHalo(center, radius * (1f + HALO_GROWTH * overdrive), light.coerceAtMost(BRIGHTEST))
+    if (frame.flash > 0f) drawBlowFlash(center, radius, frame.flash)
+    if (frame.smoke > 0f && frame.smoke < 1f) drawSmoke(glass.topCenter, area.width, frame.smoke)
 }
 
 /**
- * A lit LED's warm halo, [light] from 0 (off) to 1. Shared by every illustrated circuit so an LED
- * glows the same everywhere.
+ * The computer at [power] as [frame] has it: the case fan, cut out of the picture and turned, and
+ * the processor's glow. The picture already shows the fan at rest, so the turning copy is drawn
+ * only while the fan is part of the way round a turn.
+ */
+private fun DrawScope.drawComputer(
+    bitmap: ImageBitmap,
+    area: Rect,
+    computer: PowerOn.FanSpin,
+    power: Float,
+    frame: IdleFrame,
+) {
+    val degrees = FAN_TURN_DEGREES * smoothstep(power) + frame.fanDegrees
+    if (degrees % FULL_TURN != 0f) {
+        val hub = area.at(computer.hub)
+        clipPath(
+            Path().apply { addOval(Rect(center = hub, radius = area.width * computer.radius)) }
+        ) {
+            rotate(degrees, hub) { drawPicture(bitmap, area) }
+        }
+    }
+    if (frame.processorGlow > 0f)
+        drawProcessorGlow(
+            area.at(computer.processor),
+            area.width * computer.processorRadius,
+            frame.processorGlow,
+        )
+}
+
+/** [bitmap] drawn into [area], as the Image under the canvas draws it. */
+internal fun DrawScope.drawPicture(
+    bitmap: ImageBitmap,
+    area: Rect,
+    alpha: Float = 1f,
+    colorFilter: ColorFilter? = null,
+) =
+    drawImage(
+        bitmap,
+        dstOffset = IntOffset(area.left.roundToInt(), area.top.roundToInt()),
+        dstSize = IntSize(area.width.roundToInt(), area.height.roundToInt()),
+        alpha = alpha,
+        colorFilter = colorFilter,
+    )
+
+/**
+ * A lit LED's warm halo, [light] from 0 (off) to 1 (its usual glow; up to [BRIGHTEST] when
+ * overdriven). Shared by every illustrated circuit so an LED glows the same everywhere.
  */
 internal fun DrawScope.drawLedHalo(
     center: Offset,
@@ -156,7 +236,7 @@ internal fun DrawScope.drawLedHalo(
     drawCircle(
         Brush.radialGradient(
             listOf(
-                LED_HALO.copy(alpha = .65f * light),
+                LED_HALO.copy(alpha = LED_HALO_STRENGTH * light),
                 Ink.glow.copy(alpha = .26f * light),
                 Color.Transparent,
             ),
@@ -170,13 +250,25 @@ internal fun DrawScope.drawLedHalo(
 }
 
 /** The point at shares [share] of this rectangle's width and height. */
-private fun Rect.at(share: Offset) = topLeft + Offset(width * share.x, height * share.y)
+internal fun Rect.at(share: Offset) = topLeft + Offset(width * share.x, height * share.y)
 
 private val ImageBitmap.size
     get() = Size(width.toFloat(), height.toFloat())
 
-private val POWER_ON = 1250.milliseconds
-private const val FAN_TURN_DEGREES = 720f
+/** How long a picture takes to switch on. */
+internal val POWER_ON = 1250.milliseconds
+internal const val FULL_TURN = 360f
+/** How far the case fan turns as the computer switches on: two whole turns. */
+internal const val FAN_TURN_DEGREES = 2 * FULL_TURN
+
+/** How much wider the halo grows for each unit of light above the LED's usual glow. */
+private const val HALO_GROWTH = .6f
+
+/** How strong the halo's inner layer is in an LED's usual glow. */
+private const val LED_HALO_STRENGTH = .65f
+
+/** The most light the halo shows: its strongest layer is fully opaque at this level. */
+private const val BRIGHTEST = 1f / LED_HALO_STRENGTH
 
 /** Lit LED glass, the illustrations' own colour. */
-private val LED_HALO = Color(0xFFFFF2AB)
+internal val LED_HALO = Color(0xFFFFF2AB)
