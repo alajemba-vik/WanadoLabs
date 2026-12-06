@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,44 +91,50 @@ fun AccountScreen(
     // Desktop and a phone held sideways: progress sits in the rail. On the desktop Settings is in
     // the sidebar.
     val rail = wide || LocalSideways.current
-    WorkshopPage(
-        maxWidth = if (wide) PROFILE_WIDTH_WIDE else PROFILE_WIDTH,
-        header = {
-            WorkshopHeader(
-                stringResource(
-                    if (overview) Res.string.account_title_profile else Res.string.account_title
-                ),
-                if (overview) onBack else closeForm,
-            ) {
-                if (!wide && overview)
-                    CircleButton(
-                        stringResource(Res.string.settings_title),
-                        Glyph.Settings,
-                        onOpenSettings,
-                        fill = Ink.surfaceMuted,
-                        outlined = true,
-                    )
+    // The overview and a form are two pages in one place: each starts at its own top. Sharing one
+    // scroll position left a form opened from far down the overview (a phone held sideways) with
+    // its header and mode switch above the screen.
+    key(overview) {
+        WorkshopPage(
+            maxWidth = if (wide) PROFILE_WIDTH_WIDE else PROFILE_WIDTH,
+            header = {
+                WorkshopHeader(
+                    stringResource(
+                        if (overview) Res.string.account_title_profile else Res.string.account_title
+                    ),
+                    if (overview) onBack else closeForm,
+                ) {
+                    if (!wide && overview)
+                        CircleButton(
+                            stringResource(Res.string.settings_title),
+                            Glyph.Settings,
+                            onOpenSettings,
+                            fill = Ink.surfaceMuted,
+                            outlined = true,
+                        )
+                }
+            },
+            aside =
+                if (rail && overview) ({ ProgressStats(progress.journey, progress.totalLabs) })
+                else null,
+        ) {
+            if (overview) {
+                WhoYouAre(account)
+                if (!rail) ProgressStats(progress.journey, progress.totalLabs)
+                if (progress.journey.labsDone > 0)
+                    WorkshopsProgress(state.workshops, progress.journey)
             }
-        },
-        aside =
-            if (rail && overview) ({ ProgressStats(progress.journey, progress.totalLabs) })
-            else null,
-    ) {
-        if (overview) {
-            WhoYouAre(account)
-            if (!rail) ProgressStats(progress.journey, progress.totalLabs)
-            if (progress.journey.labsDone > 0) WorkshopsProgress(state.workshops, progress.journey)
-        }
-        when {
-            // The same tiles as Home: a made lab is a lab, and here it opens like one.
-            account != null ->
-                MyLabsSection(
-                    state.myLabs,
-                    progress.stars,
-                    onOpenLab,
-                    Modifier.padding(top = Space.sm),
-                )
-            AppConfig.accountsEnabled -> AccountForms(form, state, viewModel) { form = it }
+            when {
+                // The same tiles as Home: a made lab is a lab, and here it opens like one.
+                account != null ->
+                    MyLabsSection(
+                        state.myLabs,
+                        progress.stars,
+                        onOpenLab,
+                        Modifier.padding(top = Space.sm),
+                    )
+                AppConfig.accountsEnabled -> AccountForms(form, state, viewModel) { form = it }
+            }
         }
     }
 }
