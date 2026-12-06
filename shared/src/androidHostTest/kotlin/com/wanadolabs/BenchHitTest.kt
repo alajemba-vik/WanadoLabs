@@ -154,4 +154,76 @@ class BenchHitTest {
             assertEquals(mapOf("a" to "PSU_PCIE", "b" to "GPU1_PWR"), cable.pins.toMap())
         }
     }
+
+    /** Fix 38a: a power cable comes out of the tray by its free end, its PSU end already in. */
+    @Test
+    fun aPowerCableComesOutOfTheTrayAnchoredAtThePsu() {
+        val lab = parseLab(TestPacks.current("hardware-p4", "labs/14.json"))
+        val version = lab.versions.first()
+        val solution = version.solution
+        val firstCable = solution.indexOfFirst { it.toString().contains("cpcie") }
+        val hand = BenchHand(lab, HardwareField, HardwareRenderer, reactions("hardware"), version)
+        assertNull(hand.play(solution, firstCable))
+        val cable = checkNotNull(hand.session.runner.scene.part("cpcie"))
+        assertTrue(cable.inTray)
+        assertNull(hand.plugEnd("cpcie", "b", "GPU1_PWR"))
+        assertEquals(mapOf("a" to "PSU_PCIE", "b" to "GPU1_PWR"), cable.pins.toMap())
+    }
+
+    /** Fix 39: cables plugged into a card go where the card goes. */
+    @Test
+    fun aCardMovedToAnotherSlotTakesItsCablesAlong() {
+        val lab = parseLab(TestPacks.current("hardware-p4", "labs/14.json"))
+        val version = lab.versions.first()
+        val solution = version.solution
+        val beforePower = solution.indexOfFirst { it.toString().contains("power") }
+        val hand = BenchHand(lab, HardwareField, HardwareRenderer, reactions("hardware"), version)
+        assertNull(hand.play(solution, beforePower))
+        val session = hand.session
+        val scene = session.runner.scene
+        assertTrue(session.place("gpu", "PCIE2"))
+        assertEquals("GPU2_PWR", scene.part("cpcie")?.pins?.get("b"))
+        assertEquals("GPU2_HDMI", scene.part("hdmi")?.pins?.get("b"))
+        assertTrue(session.toTray("gpu"))
+        assertNull(scene.part("cpcie")?.pins?.get("b"))
+        assertEquals("PSU_PCIE", scene.part("cpcie")?.pins?.get("a"))
+    }
+
+    /**
+     * The safety lab's step 3: the snap clipped onto the battery is lifted by a press anywhere on
+     * it as drawn, on a laptop screen as on the web (dpr 1.6), not panned past.
+     */
+    @Test
+    fun aClippedSnapIsLiftedFromWhereItIsDrawn() {
+        val lab = parseLab(TestPacks.current("electronics-p0", "labs/00.json"))
+        for ((dp, screen) in
+            listOf(1f to Size(1440f, 900f), 1.6f to Size(3456f, 2168f), 2f to Size(2560f, 1600f))) {
+            val hand =
+                BenchHand(
+                    lab,
+                    ElectronicsField,
+                    ElectronicsRenderer,
+                    reactions("electronics"),
+                    lab.versions.first(),
+                    dp,
+                    screen,
+                )
+            val lift = lab.solution.indexOfFirst { it.toString().contains("conn") }
+            assertNull(hand.play(lab.solution, lift))
+            val snap = hand.views().first { it.part.id == "conn" }
+            val cap = checkNotNull(snap.pins[Pin.CAP])
+            val w = (BenchCalibration.SNAP_W * snap.pxPerMm).toFloat()
+            val h = (BenchCalibration.SNAP_H * snap.pxPerMm).toFloat()
+            for (at in
+                listOf(cap, cap + Offset(-w * .4f, -h * .3f), cap + Offset(w * .4f, h * .3f))) {
+                val grab = hand.grabAt(at)
+                assertTrue(
+                    grab is Grab.Pin && grab.part.id == "conn" && grab.pin == Pin.CAP,
+                    "dp $dp: pressing the drawn snap at $at took $grab",
+                )
+            }
+            hand.dragBetween(cap, hand.emptySpot())
+            assertNull(snap.part.pins[Pin.CAP], "dp $dp: the snap stayed on the battery")
+        }
+    }
 }

@@ -145,6 +145,7 @@ class LabSession(
     private val tidy = TidyCheck(runner)
     private val safety = SafetyNotice(runner)
     internal val history = BenchHistory(runner)
+    private val cables = CarriedCables(runner, renderer)
     /**
      * The step, and pick round, whose start was last handled (its names, hints and reactions); null
      * before the first.
@@ -222,7 +223,7 @@ class LabSession(
     // ---- Events from the bench ---------------------------------------------------------------
 
     fun place(partId: String, anchor: String): Boolean =
-        moved(partId) { runner.place(partId, anchor) }
+        moved(partId) { cables.follow(partId) { runner.place(partId, anchor) } }
 
     fun setPin(
         partId: String,
@@ -231,7 +232,7 @@ class LabSession(
     ): Boolean = moved(partId) { runner.setPin(partId, pin, socket) }
 
     fun rest(partId: String, at: Map<String, PointMm>): Boolean =
-        moved(partId) { runner.rest(partId, at) }
+        moved(partId) { cables.follow(partId) { runner.rest(partId, at) } }
 
     /** Says [text] like one of Puff-Puff's reactions, until the lab says something new. */
     fun notice(text: UiText, kind: FeedbackKind) {
@@ -241,7 +242,7 @@ class LabSession(
 
     fun toTray(partId: String): Boolean =
         moved(partId) {
-            val stored = runner.toTray(partId)
+            val stored = cables.follow(partId) { runner.toTray(partId) }
             if (stored && selected == partId) {
                 selected = null
                 closeSpotlight()

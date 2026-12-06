@@ -134,6 +134,22 @@ object Case {
     val POWER_BUTTON = PointMm(-27.0, 62.0)
     val MONITOR = PointMm(-27.0, 19.0)
 
+    /**
+     * Where a cable of [kind] starts: the PSU, monitor, cooler or case connector its fixed end is
+     * wired to on a real build. Null for an unknown kind.
+     */
+    fun sourceOf(kind: String?): String? =
+        when (kind) {
+            CableKind.ATX24 -> PSU_24
+            CableKind.EPS8 -> PSU_EPS
+            CableKind.PCIE8,
+            CableKind.GPU16 -> PSU_PCIE
+            CableKind.FAN -> COOLER_FAN
+            CableKind.HDMI -> MON_HDMI
+            CableKind.FRONT_PANEL -> CASE_FP
+            else -> null
+        }
+
     /** What plugs into [socket]: a part type or a cable kind. */
     fun kindOf(socket: String): String? = SOCKETS[socket]?.kind
 

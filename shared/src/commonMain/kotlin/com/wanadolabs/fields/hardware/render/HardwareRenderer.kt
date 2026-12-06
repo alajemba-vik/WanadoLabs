@@ -156,6 +156,22 @@ object HardwareRenderer : FieldRenderer {
         )
     }
 
+    override fun anchoredEnd(part: Part): Pair<String, String>? =
+        if (part.type == PcPart.CABLE)
+            Case.sourceOf(part.texts[PcKey.KIND])?.let { PcPin.END_A to it }
+        else null
+
+    override fun carriedSockets(part: Part): List<String> =
+        when {
+            part.inTray -> emptyList()
+            part.type == PcPart.GPU ->
+                Case.expansionSlot(part.pins[PcPin.SLOT])?.let { listOf(it.power, it.display) }
+                    ?: emptyList()
+            part.type == PcPart.COOLER && part.pins[PcPin.MOUNT] == Case.COOLER ->
+                listOf(Case.COOLER_FAN)
+            else -> emptyList()
+        }
+
     override fun touches(
         part: Part,
         pins: Map<String, Offset>,

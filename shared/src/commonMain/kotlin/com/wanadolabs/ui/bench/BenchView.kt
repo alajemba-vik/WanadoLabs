@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.nudgeSelected
 import com.wanadolabs.ui.screens.lab.pickHighlight
 import com.wanadolabs.ui.screens.lab.setViewport
 import com.wanadolabs.ui.theme.Dim
@@ -192,17 +193,32 @@ fun BenchView(
     }
 }
 
-/** Ctrl+Z (Cmd+Z on a Mac) takes the last move on the bench back. */
+/** Keyboard nudges of a selected dial: Shift for the finest step. */
+private const val FINE_STEPS = 4
+
+/**
+ * Ctrl+Z (Cmd+Z on a Mac) takes the last move on the bench back; the arrow and plus/minus keys turn
+ * a selected dial in fine steps.
+ */
 private fun Modifier.benchKeys(session: LabSession, keys: FocusRequester): Modifier =
     focusRequester(keys)
         .onPreviewKeyEvent { event ->
-            val undo =
-                event.type == KeyEventType.KeyDown &&
-                    event.key == Key.Z &&
-                    (event.isCtrlPressed || event.isMetaPressed) &&
-                    !event.isShiftPressed
-            if (undo) session.undo()
-            undo
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            val command = event.isCtrlPressed || event.isMetaPressed
+            val fine = if (event.isShiftPressed) 1 else FINE_STEPS
+            when {
+                command && event.key == Key.Z && !event.isShiftPressed -> {
+                    session.undo()
+                    true
+                }
+                // A selected dial turns in fine steps, for a reading that has to be exact.
+                event.key == Key.DirectionRight ||
+                    event.key == Key.Plus ||
+                    event.key == Key.Equals -> session.nudgeSelected(fine)
+                event.key == Key.DirectionLeft || event.key == Key.Minus ->
+                    session.nudgeSelected(-fine)
+                else -> false
+            }
         }
         .focusable()
         .pointerInput(keys) {

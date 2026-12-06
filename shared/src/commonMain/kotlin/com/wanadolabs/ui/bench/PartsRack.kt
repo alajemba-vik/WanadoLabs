@@ -25,7 +25,6 @@ import com.wanadolabs.ui.screens.lab.arranging
 import com.wanadolabs.ui.screens.lab.pickHighlight
 import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
-import kotlin.math.min
 
 /** Whether the lab has a parts cabinet at all. */
 internal fun hasPartsStorage(session: LabSession): Boolean = homes(session).isNotEmpty()
@@ -137,7 +136,7 @@ internal fun DrawScope.drawPartsRack(
     if (carried == null && count > 0) drawHandle(tray.grip(count), tray.side, colors, dp)
     if (session.arranging && count > 0)
         drawResizeGrip(tray, count, drag.grab === Grab.TrayResize, colors, dp)
-    drawScrollbar(tray, count, rack, drag.trayScroll, colors, dp)
+    if (count > 0) drawOverflow(tray, count, rack, drag.trayScroll, colors, dp)
 }
 
 /**
@@ -326,8 +325,11 @@ private fun DrawScope.drawResizeGrip(
     }
 }
 
-/** A thin thumb along the organiser's edge when its drawers don't all fit. */
-private fun DrawScope.drawScrollbar(
+/**
+ * When the drawers don't all fit: on each end with more out of sight, the drawers fade into the
+ * organiser and a round button with a chevron pages along, so it is plain there is more.
+ */
+private fun DrawScope.drawOverflow(
     tray: Tray,
     count: Int,
     rack: Rect,
@@ -335,23 +337,46 @@ private fun DrawScope.drawScrollbar(
     colors: RackColors,
     dp: Float,
 ) {
-    val scrollLimit = tray.maxScroll(count)
-    if (scrollLimit <= 0f) return
-    val track = ((if (tray.side) rack.height else rack.width) - 2 * END_ROOM * dp).coerceAtLeast(1f)
-    val thumb = (track * track / (count * tray.slot)).coerceIn(min(16 * dp, track), track)
-    val at = END_ROOM * dp + (track - thumb) * (scroll / scrollLimit).coerceIn(0f, 1f)
-    if (tray.side)
-        drawRoundRect(
-            colors.rim,
-            Offset(rack.right - 3 * dp, rack.top + at),
-            Size(2 * dp, thumb),
-            CornerRadius(dp),
+    for (forward in listOf(true, false)) {
+        if (!tray.hasMore(count, scroll, forward)) continue
+        val fade = FADE_LENGTH * dp
+        val clear = colors.body.copy(alpha = 0f)
+        val (from, to) =
+            when {
+                tray.side && forward -> Offset(0f, rack.bottom - fade) to Offset(0f, rack.bottom)
+                tray.side -> Offset(0f, rack.top + fade) to Offset(0f, rack.top)
+                forward -> Offset(rack.right - fade, 0f) to Offset(rack.right, 0f)
+                else -> Offset(rack.left + fade, 0f) to Offset(rack.left, 0f)
+            }
+        val band =
+            when {
+                tray.side && forward -> Rect(rack.left, rack.bottom - fade, rack.right, rack.bottom)
+                tray.side -> Rect(rack.left, rack.top, rack.right, rack.top + fade)
+                forward -> Rect(rack.right - fade, rack.top, rack.right, rack.bottom)
+                else -> Rect(rack.left, rack.top, rack.left + fade, rack.bottom)
+            }
+        drawRect(
+            Brush.linearGradient(listOf(clear, colors.body), from, to),
+            band.topLeft,
+            band.size,
         )
-    else
-        drawRoundRect(
-            colors.rim,
-            Offset(rack.left + at, rack.bottom - 3 * dp),
-            Size(thumb, 2 * dp),
-            CornerRadius(dp),
-        )
+        val center = tray.pager(count, forward)
+        val radius = PAGER_RADIUS * dp
+        drawCircle(colors.body, radius, center)
+        drawCircle(colors.rim, radius, center, style = Stroke(1.2f * dp))
+        // The chevron points the way the hidden drawers lie.
+        val way =
+            when {
+                tray.side -> Offset(0f, if (forward) 1f else -1f)
+                else -> Offset(if (forward) 1f else -1f, 0f)
+            }
+        val across = Offset(-way.y, way.x)
+        val tip = center + way * (3.5f * dp)
+        val back = center - way * (2.5f * dp)
+        drawLine(colors.text, back + across * (5f * dp), tip, 1.8f * dp, StrokeCap.Round)
+        drawLine(colors.text, back - across * (5f * dp), tip, 1.8f * dp, StrokeCap.Round)
+    }
 }
+
+/** How far (dp) the drawers fade into the organiser's end where more are out of sight. */
+private const val FADE_LENGTH = 34f

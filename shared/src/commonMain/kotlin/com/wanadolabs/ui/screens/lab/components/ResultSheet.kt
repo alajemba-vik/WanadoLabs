@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.data.progression.RewardPolicy
 import com.wanadolabs.ui.components.Callout
@@ -92,11 +93,11 @@ import wanadolabs.shared.generated.resources.social_retry
  * offers the next step. Everything else (saving, how stars are earned when all three are already
  * won) stays out of the way.
  *
- * The card sits in the middle of the screen on every size of screen, phone and web alike, like
- * every other dialog. The veil is light, so the finished build (the lit LED, the booted PC) stays
- * in view around it: that is the reward. It starts at [veilTop], below the top bar, so the learner
- * can still leave the lab or open its options. In a short landscape window the card lays out in two
- * columns so nothing needs scrolling. Its main button, named for [finish], calls [onFinish].
+ * The card sits beside the finished build on a wide screen and below it on a tall one, and the
+ * bench frames the build in the space left, undimmed: the lit LED or the booted PC is the reward.
+ * It starts at [veilTop], below the top bar, so the learner can still leave the lab or open its
+ * options. In a short landscape window the card lays out in two columns so nothing needs scrolling.
+ * Its main button, named for [finish], calls [onFinish].
  */
 @Composable
 internal fun ResultSheet(
@@ -108,14 +109,17 @@ internal fun ResultSheet(
 ) {
     val entrance = rememberEntrance(ENTER)
     val expanded = LocalExpanded.current
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The card sits beside the finished work on a wide screen and below it on a tall one; the
+        // bench frames the work in the half left free, undimmed, so the result is in view.
+        val beside = maxWidth > maxHeight
+        LaunchedEffect(beside) { session.director.frameResult(beside) }
         Box(
-            Modifier.matchParentSize()
-                .padding(top = veilTop)
-                .background(Ink.ink.copy(alpha = if (expanded) VEIL_WIDE else VEIL))
-                .pointerInput(Unit) { detectTapGestures {} }
+            Modifier.matchParentSize().padding(top = veilTop).pointerInput(Unit) {
+                detectTapGestures {}
+            }
         )
-        val sideways = maxWidth > maxHeight && maxHeight < SIDEWAYS_HEIGHT
+        val sideways = beside && maxHeight < SIDEWAYS_HEIGHT && maxWidth >= SIDEWAYS_MIN_SCREEN
         val inner =
             Modifier.verticalScroll(rememberScrollState())
                 .padding(if (sideways) Space.lg else Space.xl)
@@ -128,19 +132,19 @@ internal fun ResultSheet(
                     style = Type.body,
                 )
             }
+        val cardWidth =
+            when {
+                sideways -> SIDEWAYS_WIDTH
+                expanded -> DIALOG_WIDTH_EXPANDED
+                else -> PHONE_WIDTH
+            }
         FloatingCard(
-            Modifier.safeDrawingPadding()
+            Modifier.align(if (beside) Alignment.CenterEnd else Alignment.BottomCenter)
+                .safeDrawingPadding()
                 .padding(Space.lg)
-                .widthIn(
-                    max =
-                        when {
-                            sideways -> SIDEWAYS_WIDTH
-                            expanded -> DIALOG_WIDTH_EXPANDED
-                            else -> PHONE_WIDTH
-                        }
-                )
+                .widthIn(max = if (beside) min(cardWidth, maxWidth * CARD_SHARE) else cardWidth)
                 .fillMaxWidth()
-                .heightIn(max = maxHeight),
+                .heightIn(max = if (beside) maxHeight else maxHeight * CARD_SHARE),
             sheet = true,
             tint = Ink.paper,
             entrance = entrance,
@@ -333,9 +337,11 @@ private fun Celebration(session: LabSession, compact: Boolean) {
 private val ENTER = 215.milliseconds
 private val XP_COUNT = 420.milliseconds
 private val STAR = 30.dp
-/** The veil over the bench: lighter on a wide screen, where more of the build shows around it. */
-private const val VEIL = .24f
-private const val VEIL_WIDE = .12f
+/**
+ * The most of the screen the card takes (its width beside the work, its height below it); the bench
+ * frames the finished work in the rest ([CameraDirector.frameResult]).
+ */
+private const val CARD_SHARE = .5f
 /**
  * A landscape window shorter than this lays the result out in two columns. Taller than the app's
  * sideways phone height, so a short tablet window gets the two columns too.
@@ -343,6 +349,8 @@ private const val VEIL_WIDE = .12f
 private val SIDEWAYS_HEIGHT = 560.dp
 private val SIDEWAYS_WIDTH = 760.dp
 private val PHONE_WIDTH = 470.dp
+/** The narrowest screen whose free half takes the two-column card. */
+private val SIDEWAYS_MIN_SCREEN = SIDEWAYS_WIDTH / CARD_SHARE
 private const val SIDEWAYS_SCORE_SHARE = .42f
 /** The badge, and the stage it stands on with Puff-Puff; smaller in the two-column layout. */
 private val BADGE = 106.dp

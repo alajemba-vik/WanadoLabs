@@ -359,8 +359,15 @@ class LabRunner(
     }
 
     /** Refreshes, then moves past every step that is now done, and checks the goal. */
+    /**
+     * True while the learner is still turning a dial: the bench is solved as it moves, but no step
+     * finishes on a reading passed on the way. The next update after it clears judges the bench.
+     */
+    var holdSteps = false
+
     private fun update(elapsed: Duration) {
         refresh(elapsed)
+        if (holdSteps) return
         if (stepsDone && !completed) idle += elapsed
         if (started) score.mistake(coach.reactToChanges(facts))
         fun context(state: MutableMap<Int, Double>) =

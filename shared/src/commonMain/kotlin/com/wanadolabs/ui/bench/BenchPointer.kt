@@ -7,12 +7,15 @@ import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.StepKind
+import com.wanadolabs.core.scene.Part
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.Panel
 import com.wanadolabs.ui.screens.lab.arranging
+import com.wanadolabs.ui.screens.lab.endTurn
 import com.wanadolabs.ui.screens.lab.hapticsOn
 import com.wanadolabs.ui.screens.lab.scaleTray
+import com.wanadolabs.ui.screens.lab.turning
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.bench_no_fit
 import wanadolabs.shared.generated.resources.bench_plug_keyed
@@ -38,7 +41,7 @@ private const val SETTLE_REACH = 1.7f
 private const val TAP_REACH = 25f
 
 /** A sideways drag this long turns a dial from one end to the other. */
-internal const val TURN_SPAN = 150f
+internal const val TURN_SPAN = 300f
 
 /** One press on the bench, from [down] to release. */
 internal class BenchPointer(
@@ -112,18 +115,37 @@ internal class BenchPointer(
             drag.endGesture()
             return
         }
+        if (grabbed is Grab.TrayPage) {
+            val count = homes(session).size
+            val step = tray.page(count) * if (grabbed.forward) 1 else -1
+            drag.trayScroll = (drag.trayScroll + step).coerceIn(0f, tray.maxScroll(count))
+            drag.endGesture()
+            return
+        }
         if (grabbed === Grab.TrayMove) {
             if (drag.moved) session.panelMoved()
             drag.endGesture()
             return
         }
         (grabbed as? Grab.Press)?.let { session.act(it.part.id, ActionKind.PRESS, 0.0) }
+        if (grabbed is Grab.Turn) session.endTurn()
         when {
             multi -> lifted?.putBack(session)
             !drag.moved -> tapAt(tray, grabbed)
-            !drag.trayScrolling -> drop(tray, grabbed)
+            !drag.trayScrolling -> {
+                drop(tray, grabbed)
+                if (grabbed is Grab.Pin && grabbed.fromTray) anchor(grabbed.part)
+            }
         }
         drag.endGesture()
+    }
+
+    /** Plugs a part's fixed end into its source once the part is out of the tray. */
+    private fun anchor(part: Part) {
+        if (part.inTray) return
+        val (end, source) = session.renderer.anchoredEnd(part) ?: return
+        if (part.pins[end] == null && session.runner.canSetPin(part.id, end, source))
+            session.setPin(part.id, end, source)
     }
 
     private fun liftLead(grab: Grab?): LiftedLead? {
@@ -301,6 +323,7 @@ private fun DragState.press(
     // Resizing belongs to Arrange workspace. Moving works in both modes: by the handle while
     // learning, and anywhere on the organiser while arranging, when its parts cannot be picked up.
     val arranging = session.arranging
+    val page = if (arranging) null else tray.pagerAt(at, count, trayScroll)
     val resizing = arranging && tray.onCorner(at, count)
     val carrying =
         !resizing &&
@@ -308,6 +331,7 @@ private fun DragState.press(
             (tray.onGrip(at, count) || arranging && tray.contains(at, count))
     grab =
         when {
+            page != null -> Grab.TrayPage(page)
             resizing -> Grab.TrayResize
             carrying -> Grab.TrayMove
             arranging -> null
@@ -374,9 +398,8 @@ private fun DragState.moveTo(
             candidatePins = listOfNotNull(near)
         }
         is Grab.Turn ->
-            session.act(
+            session.turning(
                 grabbed.part.id,
-                ActionKind.TURN,
                 (grabbed.start + (pos.x - down.x) / (TURN_SPAN * dp)).coerceIn(0.0, 1.0),
             )
         is Grab.Pan,

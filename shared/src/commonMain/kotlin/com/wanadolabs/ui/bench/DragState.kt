@@ -34,6 +34,9 @@ internal sealed interface Grab {
     /** The parts rack's contents, scrolled. */
     object TrayPan : Grab
 
+    /** One of the rack's page buttons: [forward] shows the drawers further along. */
+    class TrayPage(val forward: Boolean) : Grab
+
     /** The rack itself, carried by its handle to another edge of the bench. */
     object TrayMove : Grab
 

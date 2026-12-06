@@ -36,6 +36,13 @@ private const val BELOW_TOP_BAR = 16f
 /** A part sits this far above its drawer's middle, clear of the printed name. */
 private const val LABEL_ROOM = 10f
 
+/** How far (dp) a page button sits in from the organiser's end, and its radius. */
+internal const val PAGER_INSET = 18f
+internal const val PAGER_RADIUS = 13f
+
+/** How near (dp) a press must be to a page button to take it: a fingertip. */
+private const val PAGER_REACH = 22f
+
 /** Which way is into the organiser from its resize corner (bottom right). */
 internal val CORNER_INWARD = Offset(-1f, -1f)
 
@@ -178,6 +185,28 @@ internal class Tray(
 
     fun scrolled(atDown: Float, pos: Offset, down: Offset, count: Int) =
         (atDown - (along(pos) - along(down))).coerceIn(0f, maxScroll(count))
+
+    /** How far one page button moves the drawers: a screenful, less one drawer kept in view. */
+    fun page(count: Int) = max(slot, rackLength(count) - 2 * END_ROOM * dp - slot)
+
+    /** Whether there are drawers out of sight [forward] (further along) or back. */
+    fun hasMore(count: Int, scroll: Float, forward: Boolean) =
+        if (forward) scroll < maxScroll(count) - 1f else scroll > 1f
+
+    /** Where the page button for the drawers out of sight [forward] or back sits. */
+    fun pager(count: Int, forward: Boolean): Offset {
+        val rack = rackBounds(count)
+        val from = PAGER_INSET * dp
+        return if (side) Offset(rack.center.x, if (forward) rack.bottom - from else rack.top + from)
+        else Offset(if (forward) rack.right - from else rack.left + from, rack.center.y)
+    }
+
+    /** The page button under [point], if one shows: true forward, false back, null for none. */
+    fun pagerAt(point: Offset, count: Int, scroll: Float): Boolean? =
+        listOf(true, false).firstOrNull { forward ->
+            hasMore(count, scroll, forward) &&
+                (point - pager(count, forward)).getDistance() <= PAGER_REACH * dp
+        }
 
     /** The carrying handle, on the edge that faces the bench. */
     fun grip(count: Int): Offset {

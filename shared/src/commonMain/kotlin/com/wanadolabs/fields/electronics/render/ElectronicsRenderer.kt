@@ -37,6 +37,9 @@ import kotlinx.serialization.json.JsonElement
 object ElectronicsRenderer : FieldRenderer {
     override val workspaceBounds = RectMm(0.0, 0.0, Breadboard.WIDTH, Breadboard.HEIGHT)
 
+    /** How much of each leg (mm) shows past a resistor's body in its drawer. */
+    private const val TRAY_LEG = 1.2
+
     /** Room kept below where the probes rest, in mm, so their tips aren't on the frame's edge. */
     private const val PROBE_REST_ROOM = 6.0
 
@@ -72,6 +75,9 @@ object ElectronicsRenderer : FieldRenderer {
     // resistors and LEDs over them, and the taller controls (a trimmer, a switch) over those.
     override fun settledDepth(part: Part): Int =
         when (part.type) {
+            // The battery is the base the snap clips onto: under everything, so a press on the
+            // clipped snap takes the snap.
+            Type.BATTERY -> -1
             Type.JUMPER,
             Type.CONNECTOR -> 0
             Type.POT,
@@ -221,6 +227,15 @@ object ElectronicsRenderer : FieldRenderer {
     }
 
     // ---------------------------------------------------------------- layout
+
+    /** A resistor's legs fold in in its drawer, so it is drawn big enough to read its bands. */
+    override fun trayPins(part: Part): Map<String, PointMm> =
+        if (part.type == Type.RESISTOR) {
+            val half = Cal.RESISTOR_LENGTH / 2 + TRAY_LEG
+            mapOf(Pin.A to PointMm(-half, 0.0), Pin.B to PointMm(half, 0.0))
+        } else naturalPins(part)
+
+    override fun trayZoom(part: Part): Float = if (part.type == Type.RESISTOR) 2f else 1f
 
     override fun naturalPins(part: Part): Map<String, PointMm> {
         fun row(names: List<String>, step: Double): Map<String, PointMm> {

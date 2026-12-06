@@ -100,6 +100,15 @@ interface FieldRenderer {
 
     fun DrawScope.drawChip(spec: String, center: Offset, radius: Float, ctx: RenderCtx) {}
 
+    /**
+     * Connector positions for [part] lying in its drawer: by default as on the bench, but a part
+     * whose detail is small (a resistor's colour bands) can fold its legs in so it is drawn bigger.
+     */
+    fun trayPins(part: Part): Map<String, PointMm> = naturalPins(part)
+
+    /** How much bigger than the usual drawer size [part] may be drawn there. */
+    fun trayZoom(part: Part): Float = 1f
+
     /** Connector positions around the part's centre, for drawing it in the tray. */
     fun naturalPins(part: Part): Map<String, PointMm>
 
@@ -132,6 +141,20 @@ interface FieldRenderer {
      * dropped on: there it goes into that socket, not down on the part. Null by default.
      */
     fun socketCovering(part: Part, pin: String, at: PointMm): String? = null
+
+    /**
+     * The end of [part] that is fixed at its source, and that source's socket: a PC power cable's
+     * PSU end. The learner carries only the other end; the fixed end goes in by itself when the
+     * part comes out of the tray, and is never picked up on its own. Null by default.
+     */
+    fun anchoredEnd(part: Part): Pair<String, String>? = null
+
+    /**
+     * The sockets [part] carries where it sits now, such as a graphics card's power and display
+     * sockets, in a fixed order so the same socket can be found after a move. Cables plugged into
+     * them go where the part goes. None by default.
+     */
+    fun carriedSockets(part: Part): List<String> = emptyList()
 
     /**
      * The dial position a tap at [at] on a fixed part's printed range marks picks, or null for a
