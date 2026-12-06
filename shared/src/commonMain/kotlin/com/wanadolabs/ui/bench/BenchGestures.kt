@@ -98,7 +98,8 @@ internal fun Modifier.benchGestures(
                 val tray = trayFor(Size(size.width.toFloat(), size.height.toFloat()))
                 drag.press(session, tray, down, firstDown.type == PointerType.Touch, dp)
                 if (session.arranging && drag.grab == null) {
-                    // The experiment is set aside while arranging: a touch on the bench does nothing.
+                    // The experiment is set aside while arranging: a touch on the bench does
+                    // nothing.
                     do {
                         val event = awaitPointerEvent()
                         event.changes.forEach { it.consume() }
@@ -134,8 +135,12 @@ internal fun Modifier.benchGestures(
                                 continue
                             }
                             session.puffTarget =
-                                if (!session.arranging && (drag.grab.partForPlacement() != null ||
-                                        drag.grab is Grab.Turn || drag.grab is Grab.Press))
+                                if (
+                                    !session.arranging &&
+                                        (drag.grab.partForPlacement() != null ||
+                                            drag.grab is Grab.Turn ||
+                                            drag.grab is Grab.Press)
+                                )
                                     session.puffBenchOrigin + pos
                                 else null
                             drag.moveTo(session, tray, pos, down, last, dp)

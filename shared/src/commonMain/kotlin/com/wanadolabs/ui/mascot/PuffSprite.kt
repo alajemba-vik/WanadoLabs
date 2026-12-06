@@ -97,7 +97,10 @@ internal fun PuffSprite(
                     val slot = shown.ordinal
                     BitmapPainter(
                         atlas,
-                        IntOffset(cell.width * (slot % SHEET_SIDE), cell.height * (slot / SHEET_SIDE)),
+                        IntOffset(
+                            cell.width * (slot % SHEET_SIDE),
+                            cell.height * (slot / SHEET_SIDE),
+                        ),
                         cell,
                     )
                 }

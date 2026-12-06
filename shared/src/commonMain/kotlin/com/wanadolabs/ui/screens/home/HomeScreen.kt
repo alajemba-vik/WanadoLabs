@@ -83,7 +83,7 @@ fun HomeScreen(
                     ProgressStats(state.progress.journey, state.progress.totalLabs)
                     myLabs(Type.title)
                 })
-            else null
+            else null,
     ) {
         if (!wide)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

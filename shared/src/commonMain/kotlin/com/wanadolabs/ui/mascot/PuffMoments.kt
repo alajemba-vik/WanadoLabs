@@ -52,25 +52,26 @@ internal class PuffMomentPage(initiallyEnabled: Boolean) {
 
 internal fun Modifier.observePuffActivity(page: PuffMomentPage): Modifier =
     pointerInput(page) {
-        try {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val pressed = event.changes.any { it.pressed }
-                    if (pressed || page.touching || event.type == PointerEventType.Scroll) {
-                        page.markActivity()
+            try {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val pressed = event.changes.any { it.pressed }
+                        if (pressed || page.touching || event.type == PointerEventType.Scroll) {
+                            page.markActivity()
+                        }
+                        page.touching = pressed
                     }
-                    page.touching = pressed
                 }
+            } finally {
+                page.touching = false
+                page.markActivity()
             }
-        } finally {
-            page.touching = false
-            page.markActivity()
         }
-    }.onPreviewKeyEvent {
-        page.markActivity()
-        false
-    }
+        .onPreviewKeyEvent {
+            page.markActivity()
+            false
+        }
 
 internal class PuffMomentGate {
     private var owner: Any? = null
@@ -113,15 +114,17 @@ internal fun rememberPuffMoment(
     val page = LocalPuffMomentPage.current
     val window = LocalWindowInfo.current
     var fullyVisible by remember(anchorKey) { mutableStateOf(false) }
-    val tracker = remember(anchorKey) {
-        Modifier.onGloballyPositioned { coordinates ->
-            val bounds = coordinates.boundsInWindow()
-            fullyVisible =
-                coordinates.size.width > 0 && coordinates.size.height > 0 &&
-                    bounds.width >= coordinates.size.width - 1f &&
-                    bounds.height >= coordinates.size.height - 1f
+    val tracker =
+        remember(anchorKey) {
+            Modifier.onGloballyPositioned { coordinates ->
+                val bounds = coordinates.boundsInWindow()
+                fullyVisible =
+                    coordinates.size.width > 0 &&
+                        coordinates.size.height > 0 &&
+                        bounds.width >= coordinates.size.width - 1f &&
+                        bounds.height >= coordinates.size.height - 1f
+            }
         }
-    }
     val canPlay = page?.quiet == true && window.isWindowFocused && fullyVisible && eligible
     val activity = page?.activity ?: 0
     val cue by rememberUpdatedState(awaitCue)
@@ -138,9 +141,14 @@ internal fun rememberPuffMoment(
         }
         if (Random.nextFloat() > .78f) return@LaunchedEffect
         val synchronized = withTimeoutOrNull(12_000L) { cue() } == true
-        if (!synchronized || !page.quiet || page.activity != activity ||
-            !window.isWindowFocused || !fullyVisible
-        ) return@LaunchedEffect
+        if (
+            !synchronized ||
+                !page.quiet ||
+                page.activity != activity ||
+                !window.isWindowFocused ||
+                !fullyVisible
+        )
+            return@LaunchedEffect
         if (!gate.claim(token, MomentSession.now(), Random.nextLong(60_000L, 180_001L))) {
             return@LaunchedEffect
         }
@@ -176,8 +184,7 @@ internal fun puffBalanceFrame(phase: Float): PuffBalanceFrame {
     val entrance = span(0f, .20f)
     val exit = span(.83f, 1f)
     val jumps = .7f * hop(.24f, .36f) + .85f * hop(.39f, .51f) + hop(.54f, .75f)
-    val compression =
-        maxOf(hop(.20f, .24f), hop(.36f, .39f), hop(.51f, .54f), hop(.75f, .80f))
+    val compression = maxOf(hop(.20f, .24f), hop(.36f, .39f), hop(.51f, .54f), hop(.75f, .80f))
     return PuffBalanceFrame(
         rise = -1.0f * (1f - entrance) + jumps - .5f * exit,
         sideways = -.45f * (1f - entrance) + .22f * exit,

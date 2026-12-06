@@ -45,8 +45,8 @@ import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.resolve
-import com.wanadolabs.ui.playContinuityTone
 import com.wanadolabs.ui.mascot.LocalPuffTarget
+import com.wanadolabs.ui.playContinuityTone
 import com.wanadolabs.ui.screens.lab.components.FocusToolbar
 import com.wanadolabs.ui.screens.lab.components.InstrumentKind
 import com.wanadolabs.ui.screens.lab.components.InstrumentReadout

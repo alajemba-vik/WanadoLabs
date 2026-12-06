@@ -125,12 +125,15 @@ fun WorkshopPage(
         if (momentPage != null) Modifier.observePuffActivity(momentPage) else Modifier
     CompositionLocalProvider(LocalPuffMomentPage provides momentPage) {
         Box(Modifier.fillMaxSize().background(Ink.paper).then(activityModifier)) {
-            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            BoxWithConstraints(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
                 val wide = LocalExpanded.current
                 val sideways = LocalSideways.current
                 val side = aside != null && (this.maxWidth >= RAIL_BESIDE_WIDTH || sideways)
                 val asideWidth = if (sideways) SIDEWAYS_ASIDE_WIDTH else ASIDE_WIDTH
-                // On a wide screen the page breathes: bigger margins, and the content column caps at a
+                // On a wide screen the page breathes: bigger margins, and the content column caps
+                // at a
                 // readable width.
                 val margin = if (wide) Space.xxxl else Space.screen
                 Column(
@@ -142,7 +145,8 @@ fun WorkshopPage(
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // Every desktop page sits on the same grid: one page width, content starting at the
+                    // Every desktop page sits on the same grid: one page width, content starting at
+                    // the
                     // same left edge. A page with a narrower cap (a settings form) keeps that edge
                     // instead of floating in the middle of the window.
                     val pageWidth =
@@ -152,7 +156,8 @@ fun WorkshopPage(
                             else -> cap
                         }
                     val mainCap = if (side) Dp.Unspecified else cap
-                    // The header spans the page above both columns, so a title never ends up below the
+                    // The header spans the page above both columns, so a title never ends up below
+                    // the
                     // rail.
                     if (header != null)
                         Box(
@@ -164,7 +169,9 @@ fun WorkshopPage(
                         }
                     if (side) {
                         Row(
-                            Modifier.widthIn(max = pageWidth).fillMaxWidth().padding(bottom = Space.xl),
+                            Modifier.widthIn(max = pageWidth)
+                                .fillMaxWidth()
+                                .padding(bottom = Space.xl),
                             horizontalArrangement =
                                 Arrangement.spacedBy(if (sideways) Space.xl else Space.xxxl),
                         ) {

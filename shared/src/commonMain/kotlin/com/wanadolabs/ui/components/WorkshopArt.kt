@@ -162,11 +162,13 @@ fun PoweredWorkshopArt(
     }
     val atlas = if (puffMomentKey != null) rememberIllustration("puff-poses.png") else null
     val moment =
-        if (puffMomentKey != null) rememberPuffMoment(
-            anchorKey = "peek:$puffMomentKey",
-            durationMillis = 3800,
-            eligible = atlas != null && image != null && playback.canPlay && power.value >= 1f,
-        ) else null
+        if (puffMomentKey != null)
+            rememberPuffMoment(
+                anchorKey = "peek:$puffMomentKey",
+                durationMillis = 3800,
+                eligible = atlas != null && image != null && playback.canPlay && power.value >= 1f,
+            )
+        else null
     Box(modifier.then(playback.tracker).then(moment?.tracker ?: Modifier)) {
         val bitmap = image ?: return@Box
         Image(bitmap, description, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
@@ -194,19 +196,25 @@ private fun ArtworkPeek(bitmap: ImageBitmap, phase: Float, modifier: Modifier) {
         val sprite = (frameW * .16f).coerceIn(24.dp, 52.dp)
         val enter = smoothstep(phase / .25f)
         val leave = smoothstep((phase - .73f) / .27f)
-        val left = ((maxWidth + frameW) / 2 - sprite - frameW * .05f)
-            .coerceIn(0.dp, (maxWidth - sprite).coerceAtLeast(0.dp))
-        val top = ((maxHeight - frameH) / 2 + frameH * .77f -
-            sprite * .72f * enter * (1f - leave))
-            .coerceIn(0.dp, (maxHeight - sprite).coerceAtLeast(0.dp))
+        val left =
+            ((maxWidth + frameW) / 2 - sprite - frameW * .05f).coerceIn(
+                0.dp,
+                (maxWidth - sprite).coerceAtLeast(0.dp),
+            )
+        val top =
+            ((maxHeight - frameH) / 2 + frameH * .77f - sprite * .72f * enter * (1f - leave))
+                .coerceIn(0.dp, (maxHeight - sprite).coerceAtLeast(0.dp))
         PuffSprite(
             if (phase > .45f) PuffPose.Cheer else PuffPose.Calm,
-            Modifier.align(Alignment.TopStart).offset {
-                IntOffset(left.roundToPx(), top.roundToPx())
-            }.size(sprite).graphicsLayer {
-                alpha = smoothstep(phase / .15f) * (1f - smoothstep((phase - .86f) / .14f))
-                rotationZ = 11f * enter * (1f - leave)
-            },
+            Modifier.align(Alignment.TopStart)
+                .offset {
+                    IntOffset(left.roundToPx(), top.roundToPx())
+                }
+                .size(sprite)
+                .graphicsLayer {
+                    alpha = smoothstep(phase / .15f) * (1f - smoothstep((phase - .86f) / .14f))
+                    rotationZ = 11f * enter * (1f - leave)
+                },
         )
     }
 }

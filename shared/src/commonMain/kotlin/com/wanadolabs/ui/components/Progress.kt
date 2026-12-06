@@ -83,43 +83,57 @@ private fun BalanceProgress(
     modifier: Modifier,
 ) {
     val atlas = rememberIllustration("puff-poses.png")
-    val moment = rememberPuffMoment(
-        anchorKey = "balance:$anchorKey:$value",
-        durationMillis = 5600,
-        eligible = atlas != null,
-    )
+    val moment =
+        rememberPuffMoment(
+            anchorKey = "balance:$anchorKey:$value",
+            durationMillis = 5600,
+            eligible = atlas != null,
+        )
     BoxWithConstraints(
         modifier.height(BALANCE_HEIGHT).then(moment.tracker).progressSemantics(value)
     ) {
         val width = maxWidth
         val inset = BALANCE_INSET
         Canvas(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(horizontal = inset).height(BAR_HEIGHT)
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = inset)
+                .height(BAR_HEIGHT)
         ) {
-            val turn =
-                if (moment.canPlay) puffBalanceFrame(moment.phase.value).markerTurn else 0f
+            val turn = if (moment.canPlay) puffBalanceFrame(moment.phase.value).markerTurn else 0f
             drawWorkshopTrack(progress, turn)
         }
         if (moment.canPlay && moment.phase.value >= 0f) {
             val frame = puffBalanceFrame(moment.phase.value)
-            val centre = inset + MARKER_HALF +
-                (width - inset * 2 - MARKER_HALF * 2).coerceAtLeast(0.dp) * progress
+            val centre =
+                inset +
+                    MARKER_HALF +
+                    (width - inset * 2 - MARKER_HALF * 2).coerceAtLeast(0.dp) * progress
             PuffSprite(
                 if (frame.cheer) PuffPose.Cheer else PuffPose.Calm,
-                Modifier.align(Alignment.TopStart).offset {
-                    val left = (centre - BALANCE_PUFF / 2 + BALANCE_PUFF * frame.sideways)
-                        .coerceIn(0.dp, (width - BALANCE_PUFF).coerceAtLeast(0.dp))
-                    val top = BALANCE_HEIGHT - BAR_HEIGHT / 2 - MARKER_HALF -
-                        BALANCE_PUFF * .90f - 10.dp * frame.rise
-                    IntOffset(left.roundToPx(), top.roundToPx())
-                }.size(BALANCE_PUFF).graphicsLayer {
-                    alpha = frame.opacity
-                    rotationZ = frame.tilt
-                    scaleX = 1f + .10f * frame.squash
-                    scaleY = 1f - .12f * frame.squash
-                    transformOrigin = TransformOrigin(.5f, .90f)
-                },
+                Modifier.align(Alignment.TopStart)
+                    .offset {
+                        val left =
+                            (centre - BALANCE_PUFF / 2 + BALANCE_PUFF * frame.sideways).coerceIn(
+                                0.dp,
+                                (width - BALANCE_PUFF).coerceAtLeast(0.dp),
+                            )
+                        val top =
+                            BALANCE_HEIGHT -
+                                BAR_HEIGHT / 2 -
+                                MARKER_HALF -
+                                BALANCE_PUFF * .90f -
+                                10.dp * frame.rise
+                        IntOffset(left.roundToPx(), top.roundToPx())
+                    }
+                    .size(BALANCE_PUFF)
+                    .graphicsLayer {
+                        alpha = frame.opacity
+                        rotationZ = frame.tilt
+                        scaleX = 1f + .10f * frame.squash
+                        scaleY = 1f - .12f * frame.squash
+                        transformOrigin = TransformOrigin(.5f, .90f)
+                    },
             )
         }
     }
@@ -144,8 +158,7 @@ private fun DrawScope.drawWorkshopTrack(progress: Float, turn: Float = 0f) {
         Size(end - start + track, track),
         corner,
     )
-    if (x > start)
-        drawRoundRect(Ink.brand, trackTopLeft, Size(x - start + track, track), corner)
+    if (x > start) drawRoundRect(Ink.brand, trackTopLeft, Size(x - start + track, track), corner)
     val marker = Offset(x, y)
     rotate(turn, marker) { drawMarker(marker, half) }
 }

@@ -93,8 +93,9 @@ internal fun RiggedPuff(
 
     Canvas(
         modifier.onGloballyPositioned { coordinates ->
-            centre = coordinates.positionInRoot() +
-                Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
+            centre =
+                coordinates.positionInRoot() +
+                    Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
         }
     ) {
         val fit = minOf(size.width / CELL, size.height / CELL)
@@ -109,8 +110,8 @@ internal fun RiggedPuff(
                 val dx = gazeX.value
                 val dy = gazeY.value
                 val amount = blink.value
-                val gazeAlpha = (maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)) / .8f)
-                    .coerceIn(0f, 1f)
+                val gazeAlpha =
+                    (maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)) / .8f).coerceIn(0f, 1f)
                 eyeGeometry.forEachIndexed { index, eye ->
                     if (gazeAlpha > .01f) {
                         drawCell(rig, index * 2 + 1, row, tint, gazeAlpha)
@@ -128,12 +129,13 @@ internal fun RiggedPuff(
 }
 
 private val PuffPose.rigRow: Int?
-    get() = when (this) {
-        PuffPose.Calm -> 0
-        PuffPose.Focus -> 1
-        PuffPose.Cheer -> null
-        PuffPose.Concern -> 2
-    }
+    get() =
+        when (this) {
+            PuffPose.Calm -> 0
+            PuffPose.Focus -> 1
+            PuffPose.Cheer -> null
+            PuffPose.Concern -> 2
+        }
 
 private fun DrawScope.drawCell(
     image: ImageBitmap,
@@ -161,11 +163,12 @@ private class EyeGeometry(points: List<Offset>) {
     val bottom = points.maxOf { it.y } + 4f
     val middle = (left + right) / 2f
     val seam = (top + bottom) / 2f + 5f
-    val outline = Path().apply {
-        moveTo(points.first().x, points.first().y)
-        points.drop(1).forEach { lineTo(it.x, it.y) }
-        close()
-    }
+    val outline =
+        Path().apply {
+            moveTo(points.first().x, points.first().y)
+            points.drop(1).forEach { lineTo(it.x, it.y) }
+            close()
+        }
 }
 
 private fun DrawScope.drawLid(
@@ -178,24 +181,27 @@ private fun DrawScope.drawLid(
     val upper = eye.top + (eye.seam - eye.top) * amount
     val lower = eye.bottom - (eye.bottom - eye.seam) * amount
     val curve = 12f * amount * (1f - amount)
-    val topLid = Path().apply {
-        moveTo(eye.left, eye.top)
-        lineTo(eye.right, eye.top)
-        lineTo(eye.right, upper)
-        quadraticTo(eye.middle, upper + curve, eye.left, upper)
-        close()
-    }
-    val bottomLid = Path().apply {
-        moveTo(eye.left, eye.bottom)
-        lineTo(eye.right, eye.bottom)
-        lineTo(eye.right, lower)
-        quadraticTo(eye.middle, lower - curve, eye.left, lower)
-        close()
-    }
-    if (amount >= .98f) {
-        val closed = Path().apply {
-            addRect(Rect(eye.left, eye.top, eye.right, eye.bottom))
+    val topLid =
+        Path().apply {
+            moveTo(eye.left, eye.top)
+            lineTo(eye.right, eye.top)
+            lineTo(eye.right, upper)
+            quadraticTo(eye.middle, upper + curve, eye.left, upper)
+            close()
         }
+    val bottomLid =
+        Path().apply {
+            moveTo(eye.left, eye.bottom)
+            lineTo(eye.right, eye.bottom)
+            lineTo(eye.right, lower)
+            quadraticTo(eye.middle, lower - curve, eye.left, lower)
+            close()
+        }
+    if (amount >= .98f) {
+        val closed =
+            Path().apply {
+                addRect(Rect(eye.left, eye.top, eye.right, eye.bottom))
+            }
         clipPath(closed) { drawCell(rig, 0, row, tint) }
     } else {
         clipPath(topLid) { drawCell(rig, 0, row, tint) }
@@ -203,10 +209,11 @@ private fun DrawScope.drawLid(
     }
     val opacity = ((amount - .72f) / .28f).coerceIn(0f, 1f)
     if (opacity > 0f) {
-        val crease = Path().apply {
-            moveTo(eye.middle - 19f, eye.seam - 2f)
-            quadraticTo(eye.middle, eye.seam + 7f, eye.middle + 19f, eye.seam - 2f)
-        }
+        val crease =
+            Path().apply {
+                moveTo(eye.middle - 19f, eye.seam - 2f)
+                quadraticTo(eye.middle, eye.seam + 7f, eye.middle + 19f, eye.seam - 2f)
+            }
         drawPath(
             crease,
             CLOSED_LID.copy(alpha = opacity),
@@ -216,138 +223,142 @@ private fun DrawScope.drawLid(
     }
 }
 
-private fun geometry(pose: PuffPose): List<EyeGeometry> = when (pose) {
-    PuffPose.Calm -> listOf(
-        EyeGeometry(
+private fun geometry(pose: PuffPose): List<EyeGeometry> =
+    when (pose) {
+        PuffPose.Calm ->
             listOf(
-                Offset(92f, 161f),
-                Offset(94f, 149f),
-                Offset(100f, 141f),
-                Offset(108f, 136f),
-                Offset(117f, 134f),
-                Offset(125f, 136f),
-                Offset(133f, 141f),
-                Offset(139f, 150f),
-                Offset(141f, 160f),
-                Offset(140f, 171f),
-                Offset(137f, 182f),
-                Offset(132f, 189f),
-                Offset(125f, 193f),
-                Offset(118f, 193f),
-                Offset(110f, 189f),
-                Offset(100f, 187f),
-                Offset(95f, 181f),
-                Offset(92f, 173f),
-            ),
-        ),
-        EyeGeometry(
+                EyeGeometry(
+                    listOf(
+                        Offset(92f, 161f),
+                        Offset(94f, 149f),
+                        Offset(100f, 141f),
+                        Offset(108f, 136f),
+                        Offset(117f, 134f),
+                        Offset(125f, 136f),
+                        Offset(133f, 141f),
+                        Offset(139f, 150f),
+                        Offset(141f, 160f),
+                        Offset(140f, 171f),
+                        Offset(137f, 182f),
+                        Offset(132f, 189f),
+                        Offset(125f, 193f),
+                        Offset(118f, 193f),
+                        Offset(110f, 189f),
+                        Offset(100f, 187f),
+                        Offset(95f, 181f),
+                        Offset(92f, 173f),
+                    ),
+                ),
+                EyeGeometry(
+                    listOf(
+                        Offset(196f, 163f),
+                        Offset(198f, 151f),
+                        Offset(204f, 143f),
+                        Offset(213f, 139f),
+                        Offset(222f, 137f),
+                        Offset(231f, 139f),
+                        Offset(241f, 146f),
+                        Offset(247f, 156f),
+                        Offset(250f, 169f),
+                        Offset(248f, 181f),
+                        Offset(243f, 190f),
+                        Offset(235f, 195f),
+                        Offset(225f, 198f),
+                        Offset(216f, 197f),
+                        Offset(208f, 192f),
+                        Offset(202f, 185f),
+                        Offset(198f, 177f),
+                    ),
+                ),
+            )
+        PuffPose.Focus ->
             listOf(
-                Offset(196f, 163f),
-                Offset(198f, 151f),
-                Offset(204f, 143f),
-                Offset(213f, 139f),
-                Offset(222f, 137f),
-                Offset(231f, 139f),
-                Offset(241f, 146f),
-                Offset(247f, 156f),
-                Offset(250f, 169f),
-                Offset(248f, 181f),
-                Offset(243f, 190f),
-                Offset(235f, 195f),
-                Offset(225f, 198f),
-                Offset(216f, 197f),
-                Offset(208f, 192f),
-                Offset(202f, 185f),
-                Offset(198f, 177f),
-            ),
-        ),
-    )
-    PuffPose.Focus -> listOf(
-        EyeGeometry(
+                EyeGeometry(
+                    listOf(
+                        Offset(88f, 164f),
+                        Offset(90f, 152f),
+                        Offset(95f, 143f),
+                        Offset(101f, 140f),
+                        Offset(109f, 143f),
+                        Offset(121f, 148f),
+                        Offset(135f, 151f),
+                        Offset(136f, 161f),
+                        Offset(134f, 173f),
+                        Offset(130f, 185f),
+                        Offset(124f, 191f),
+                        Offset(116f, 195f),
+                        Offset(106f, 193f),
+                        Offset(97f, 188f),
+                        Offset(91f, 180f),
+                        Offset(88f, 173f),
+                    ),
+                ),
+                EyeGeometry(
+                    listOf(
+                        Offset(181f, 168f),
+                        Offset(183f, 157f),
+                        Offset(189f, 151f),
+                        Offset(204f, 148f),
+                        Offset(219f, 144f),
+                        Offset(229f, 143f),
+                        Offset(235f, 149f),
+                        Offset(238f, 160f),
+                        Offset(238f, 173f),
+                        Offset(235f, 185f),
+                        Offset(229f, 193f),
+                        Offset(220f, 199f),
+                        Offset(211f, 200f),
+                        Offset(201f, 197f),
+                        Offset(192f, 191f),
+                        Offset(186f, 182f),
+                        Offset(183f, 175f),
+                    ),
+                ),
+            )
+        PuffPose.Concern ->
             listOf(
-                Offset(88f, 164f),
-                Offset(90f, 152f),
-                Offset(95f, 143f),
-                Offset(101f, 140f),
-                Offset(109f, 143f),
-                Offset(121f, 148f),
-                Offset(135f, 151f),
-                Offset(136f, 161f),
-                Offset(134f, 173f),
-                Offset(130f, 185f),
-                Offset(124f, 191f),
-                Offset(116f, 195f),
-                Offset(106f, 193f),
-                Offset(97f, 188f),
-                Offset(91f, 180f),
-                Offset(88f, 173f),
-            ),
-        ),
-        EyeGeometry(
-            listOf(
-                Offset(181f, 168f),
-                Offset(183f, 157f),
-                Offset(189f, 151f),
-                Offset(204f, 148f),
-                Offset(219f, 144f),
-                Offset(229f, 143f),
-                Offset(235f, 149f),
-                Offset(238f, 160f),
-                Offset(238f, 173f),
-                Offset(235f, 185f),
-                Offset(229f, 193f),
-                Offset(220f, 199f),
-                Offset(211f, 200f),
-                Offset(201f, 197f),
-                Offset(192f, 191f),
-                Offset(186f, 182f),
-                Offset(183f, 175f),
-            ),
-        ),
-    )
-    PuffPose.Concern -> listOf(
-        EyeGeometry(
-            listOf(
-                Offset(88f, 163f),
-                Offset(90f, 151f),
-                Offset(96f, 142f),
-                Offset(103f, 138f),
-                Offset(110f, 135f),
-                Offset(119f, 136f),
-                Offset(128f, 141f),
-                Offset(135f, 149f),
-                Offset(137f, 159f),
-                Offset(136f, 173f),
-                Offset(132f, 184f),
-                Offset(125f, 191f),
-                Offset(118f, 195f),
-                Offset(109f, 192f),
-                Offset(100f, 187f),
-                Offset(94f, 181f),
-                Offset(89f, 173f),
-            ),
-        ),
-        EyeGeometry(
-            listOf(
-                Offset(190f, 167f),
-                Offset(192f, 154f),
-                Offset(198f, 144f),
-                Offset(206f, 141f),
-                Offset(215f, 141f),
-                Offset(225f, 145f),
-                Offset(232f, 151f),
-                Offset(240f, 162f),
-                Offset(244f, 172f),
-                Offset(242f, 184f),
-                Offset(237f, 191f),
-                Offset(229f, 197f),
-                Offset(218f, 199f),
-                Offset(208f, 198f),
-                Offset(201f, 194f),
-                Offset(195f, 187f),
-                Offset(191f, 178f),
-            ),
-        ),
-    )
-    PuffPose.Cheer -> emptyList()
-}
+                EyeGeometry(
+                    listOf(
+                        Offset(88f, 163f),
+                        Offset(90f, 151f),
+                        Offset(96f, 142f),
+                        Offset(103f, 138f),
+                        Offset(110f, 135f),
+                        Offset(119f, 136f),
+                        Offset(128f, 141f),
+                        Offset(135f, 149f),
+                        Offset(137f, 159f),
+                        Offset(136f, 173f),
+                        Offset(132f, 184f),
+                        Offset(125f, 191f),
+                        Offset(118f, 195f),
+                        Offset(109f, 192f),
+                        Offset(100f, 187f),
+                        Offset(94f, 181f),
+                        Offset(89f, 173f),
+                    ),
+                ),
+                EyeGeometry(
+                    listOf(
+                        Offset(190f, 167f),
+                        Offset(192f, 154f),
+                        Offset(198f, 144f),
+                        Offset(206f, 141f),
+                        Offset(215f, 141f),
+                        Offset(225f, 145f),
+                        Offset(232f, 151f),
+                        Offset(240f, 162f),
+                        Offset(244f, 172f),
+                        Offset(242f, 184f),
+                        Offset(237f, 191f),
+                        Offset(229f, 197f),
+                        Offset(218f, 199f),
+                        Offset(208f, 198f),
+                        Offset(201f, 194f),
+                        Offset(195f, 187f),
+                        Offset(191f, 178f),
+                    ),
+                ),
+            )
+        PuffPose.Cheer -> emptyList()
+    }
