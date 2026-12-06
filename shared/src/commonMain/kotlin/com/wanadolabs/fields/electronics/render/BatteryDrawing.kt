@@ -28,6 +28,30 @@ import kotlin.math.sin
  */
 
 /**
+ * A shorted battery heats up: a steady red-orange heat haze around it, drawn under the battery, so
+ * the short is seen where it does harm and not only read in the panel. It does not pulse, so it
+ * needs no still version.
+ */
+internal fun DrawScope.drawShortHeat(cam: Camera, s: Float) {
+    val tl = cam.toPx(Breadboard.BATTERY_X, Breadboard.BATTERY_Y)
+    val size = Size(Breadboard.BATTERY_W.toFloat() * s, Breadboard.BATTERY_H.toFloat() * s)
+    val c = tl + Offset(size.width / 2, size.height / 2)
+    val radius = maxOf(size.width, size.height) * .85f
+    drawCircle(
+        Brush.radialGradient(
+            listOf(SHORT_HEAT.copy(alpha = .55f), SHORT_HEAT.copy(alpha = .25f), Color.Transparent),
+            c,
+            radius,
+        ),
+        radius,
+        c,
+    )
+}
+
+/** The colour of a shorted battery's heat. */
+private val SHORT_HEAT = Color(0xFFFF4A1C)
+
+/**
  * A 9 V battery lying on the mat, terminals up the screen: the small round stud is + and the larger
  * hexagonal socket is −, exactly as on a real one, so learners can tell them apart on sight.
  */
