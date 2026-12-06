@@ -51,8 +51,6 @@
     <string name="guide_right">Right. %1$s</string>
     <string name="guide_not_quite">Not quite. %1$s</string>
     <string name="guide_about_part">About %1$s</string>
-    <string name="guide_answer_yours">Yours</string>
-    <string name="guide_answer_correct">Answer</string>
     <string name="guide_state_yours_correct">your answer, correct</string>
     <string name="guide_state_correct">correct answer</string>
     <string name="guide_state_yours_wrong">your answer, not correct</string>
@@ -123,7 +121,7 @@
     <string name="spotlight_cutaway">Inside a %1$s</string>
 
     <!-- The end of a lab -->
-    <string name="result_brilliant">Brilliant build!</string>
+    <string name="result_brilliant">Brilliant work!</string>
     <string name="result_xp">+%1$d XP</string>
     <string name="result_second_star">Finish without breaking a part for the second star.</string>
     <string name="result_third_star">Use no hints and guess right first time for the third star.</string>

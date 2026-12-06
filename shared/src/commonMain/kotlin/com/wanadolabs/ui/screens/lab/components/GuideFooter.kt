@@ -76,9 +76,10 @@ internal fun GuideFooter(actions: GuideActions, onContinue: () -> Unit) {
     val leading = if (actions.continues) actions.quiet else actions.quiet.dropLast(1)
     val trailing = if (actions.continues) null else actions.quiet.last()
     Row(
-        // The end padding keeps every action clear of the resize grip in the corner.
-        Modifier.fillMaxWidth()
-            .padding(start = Space.sm, end = GRIP_TOUCH, top = Space.xxs, bottom = Space.xxs),
+        // The card's content padding on both sides, so the first and last actions line up with
+        // the edges of the hint, the feedback and the divider above them. The resize grip only
+        // shows while the learner arranges the workspace, when no one is pressing Continue.
+        Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.xxs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {

@@ -201,8 +201,10 @@ class LabSession(
         val step = runner.stepIndex to runner.roundIndex
         if (step != lastStep) {
             // An answer's note belongs to its own step: on a new step or round, old news goes,
-            // and so does the old hint. News made by the move that finished the step stays.
-            if (lastStep != null && !news) reactions.clear()
+            // and so does the old hint. News made by the move that finished the step stays,
+            // except under a question, where it would read as a clue to the answer.
+            val asking = runner.currentStep?.kind == StepKind.PREDICT
+            if (lastStep != null && (!news || asking)) reactions.clear()
             lastStep = step
             if (runner.currentStep?.namesOn == true) namesOn = true
             hints.reset()
