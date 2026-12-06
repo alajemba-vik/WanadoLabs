@@ -1,6 +1,9 @@
 package com.wanadolabs.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -84,13 +87,15 @@ object Ink {
 
 /**
  * Typefaces. They start as system fonts and are replaced by InstallBundledFonts once the font files
- * are added.
+ * are added. They are snapshot state: on the web a bundled font arrives a moment after the first
+ * frame, and every text drawn before then has to redraw with it. As plain fields, the first visit
+ * showed shapes without words until something else happened to redraw the page.
  */
 object Fonts {
-    var display: FontFamily = FontFamily.Default
-    var body: FontFamily = FontFamily.Default
-    var readout: FontFamily = FontFamily.Monospace
-    var mono: FontFamily = FontFamily.Monospace
+    var display: FontFamily by mutableStateOf(FontFamily.Default)
+    var body: FontFamily by mutableStateOf(FontFamily.Default)
+    var readout: FontFamily by mutableStateOf(FontFamily.Monospace)
+    var mono: FontFamily by mutableStateOf(FontFamily.Monospace)
 }
 
 object Type {
