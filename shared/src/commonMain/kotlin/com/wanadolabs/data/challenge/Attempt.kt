@@ -1,6 +1,7 @@
 package com.wanadolabs.data.challenge
 
 import com.wanadolabs.data.remote.firestore.PageCursor
+import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -25,8 +26,7 @@ enum class ParticipantState {
  *
  * Results are reported by the learner's own app; the rules bound them (1 to 3 stars, in order, once
  * each) but can't verify them (docs/SOCIAL_BACKEND.md, "What the rules can't prove"). [startedAt]
- * and [finishedAt] are server times kept for the record. They are not active playing time, which
- * the app can't measure fairly, so standings never use them.
+ * and [finishedAt] are server times; the time between them breaks ties on stars ([ChallengeScore]).
  */
 data class Attempt(
     val challengeId: String,
@@ -46,8 +46,12 @@ data class Attempt(
     val totalStars: Int
         get() = stars.sum()
 
+    /** From starting to finishing, once finished; see [playTime]. */
+    val time: Duration?
+        get() = playTime(startedAt, finishedAt)
+
     val score: ChallengeScore
-        get() = ChallengeScore(completedLabs, totalStars)
+        get() = ChallengeScore(completedLabs, totalStars, time)
 
     /** The state at [now] in [challenge]. */
     fun participantState(challenge: Challenge, now: Instant): ParticipantState =

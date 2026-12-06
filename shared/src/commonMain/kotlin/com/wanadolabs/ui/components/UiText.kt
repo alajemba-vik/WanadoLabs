@@ -35,7 +35,9 @@ sealed interface UiText {
 @Composable
 fun UiText.resolve(): String =
     when (this) {
-        is UiText.Resource -> stringResource(id, *args)
+        // An argument may itself be words to resolve, such as a title inside "%1$s · rematch".
+        is UiText.Resource ->
+            stringResource(id, *args.map { if (it is UiText) it.resolve() else it }.toTypedArray())
         is UiText.Plural -> pluralStringResource(id, count, *args)
         is UiText.Plain -> text
     }

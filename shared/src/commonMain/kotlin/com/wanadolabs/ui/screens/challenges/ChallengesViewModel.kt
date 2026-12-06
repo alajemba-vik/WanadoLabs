@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.challenge.Attempt
 import com.wanadolabs.data.challenge.Challenge
 import com.wanadolabs.data.challenge.ChallengeEntry
+import com.wanadolabs.data.challenge.ChallengeException
 import com.wanadolabs.data.challenge.ChallengeInvitation
 import com.wanadolabs.data.challenge.ChallengeInvitationRepository
+import com.wanadolabs.data.challenge.ChallengeProblem
 import com.wanadolabs.data.challenge.ChallengeRepository
 import com.wanadolabs.data.challenge.RematchMode
 import com.wanadolabs.data.challenge.Standing
@@ -77,6 +79,7 @@ class ChallengesViewModel(
         challenges.syncPending().getOrThrow()
         val page = challenges.history(if (append) _state.value.next else null).getOrThrow()
         val pending = invites.pending().getOrThrow()
+        val inviters = profiles.learners(pending.items.map { it.inviterId }.toSet()).getOrThrow()
         _state.update {
             it.copy(
                 history =
@@ -84,6 +87,7 @@ class ChallengesViewModel(
                         entry.challenge.id
                     },
                 invitations = pending.items,
+                learners = it.learners + inviters,
                 next = page.next,
             )
         }
@@ -92,10 +96,7 @@ class ChallengesViewModel(
     /** Reads challenge [id], the learner's attempt and the first page of standings. */
     fun open(id: String) = actions.run {
         _state.update { it.copy(challenge = null, attempt = null, standings = emptyList()) }
-        val challenge = challenges.challenge(id).getOrThrow() ?: return@run
-        val attempt = challenges.myAttempt(id).getOrThrow()
-        _state.update { it.copy(challenge = challenge, attempt = attempt) }
-        readStandings(id, false)
+        reopen(id)
     }
 
     /** Reads the next page of standings. */
@@ -137,10 +138,42 @@ class ChallengesViewModel(
         _state.update { it.copy(link = ShareLink.Challenge(invitation.id).url) }
     }
 
-    /** Starts a rematch of challenge [id] with new labs and opens it. */
+    /**
+     * Starts a rematch of challenge [id] with new labs, invites everyone else who played it, and
+     * opens it. An opponent who turned rematch invitations off, or who blocked the reader, is
+     * skipped without a word; learners the reader blocked are not in the standings to invite.
+     */
     fun rematch(id: String, open: (String) -> Unit) = actions.run {
         val result = challenges.rematch(id, RematchMode.NEW_LABS).getOrThrow()
+        val opponents = _state.value.standings.map { it.attempt.uid }.filter { it != uid }
+        for (opponent in opponents) {
+            invites.invitePreviousOpponent(result.id, opponent).onFailure { failure ->
+                val skipped =
+                    (failure as? ChallengeException)?.problem ==
+                        ChallengeProblem.RECIPIENT_UNAVAILABLE
+                if (!skipped) throw failure
+            }
+        }
         open(result.id)
+    }
+
+    /** The creator cancels challenge [id] while nobody has finished; the page reads it again. */
+    fun cancel(id: String) = actions.run {
+        challenges.cancel(id).getOrThrow()
+        reopen(id)
+    }
+
+    /** The reader leaves challenge [id] before finishing; the page reads it again. */
+    fun withdraw(id: String) = actions.run {
+        challenges.withdraw(id).getOrThrow()
+        reopen(id)
+    }
+
+    private suspend fun reopen(id: String) {
+        val challenge = challenges.challenge(id).getOrThrow() ?: return
+        val attempt = challenges.myAttempt(id).getOrThrow()
+        _state.update { it.copy(challenge = challenge, attempt = attempt) }
+        readStandings(id, false)
     }
 
     /** Accepts invitation [id] and opens its challenge. */

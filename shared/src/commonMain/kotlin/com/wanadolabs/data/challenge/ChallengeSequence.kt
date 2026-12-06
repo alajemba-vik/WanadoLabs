@@ -3,6 +3,9 @@ package com.wanadolabs.data.challenge
 import com.wanadolabs.data.model.Catalog
 import com.wanadolabs.data.model.PackManifest
 import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -100,32 +103,65 @@ object ChallengeGenerator {
                     workshop.chapters.withIndex().flatMap { (index, chapter) ->
                         val level = index + 1
                         if (level in (difficulty - 1)..difficulty)
-                            chapter.labs.map { Candidate(it.id, chapter.pack, level, it.order) }
+                            chapter.labs.map {
+                                Candidate(it.id, workshop.id, chapter.pack, level, it.order)
+                            }
                         else emptyList()
                     }
                 }
         if (candidates.size < length) return null
         val chosen =
-            candidates
-                .shuffled(Random(seed))
+            everyWorkshopFirst(candidates.shuffled(Random(seed)))
                 .take(length)
                 .sortedWith(compareBy(Candidate::level, Candidate::order, Candidate::id))
         val labs = chosen.map { ChallengeLab(it.id, manifest.pack(it.pack)?.version ?: 1) }
         return ChallengeSequence(scope, difficulty, labs, seed)
     }
 
-    private class Candidate(val id: String, val pack: String, val level: Int, val order: Int)
+    /**
+     * [shuffled] with the first draw of each workshop moved to the front, so a mixed challenge
+     * always has a lab from every workshop it says it draws from. One workshop's draw is unchanged.
+     */
+    private fun everyWorkshopFirst(shuffled: List<Candidate>): List<Candidate> {
+        val firsts = shuffled.distinctBy(Candidate::workshop)
+        return firsts + (shuffled - firsts.toSet())
+    }
+
+    private class Candidate(
+        val id: String,
+        val workshop: String,
+        val pack: String,
+        val level: Int,
+        val order: Int,
+    )
 }
 
 /**
- * One participant's result as standings compare it: [completedLabs] first, then [totalStars]. Time
- * is not compared: the app can't measure it reliably, and ranking by speed would reward rushing.
+ * One participant's result as standings compare it: [completedLabs] first, then [totalStars], then
+ * [time], lower first. [time] is the whole attempt, from starting the first lab to finishing the
+ * last, measured between the server's own timestamps ([playTime]), so no device can report it; it
+ * is null until the attempt is finished, and only finished attempts can tie on labs and stars.
  */
-data class ChallengeScore(val completedLabs: Int, val totalStars: Int) :
-    Comparable<ChallengeScore> {
+data class ChallengeScore(
+    val completedLabs: Int,
+    val totalStars: Int,
+    val time: Duration? = null,
+) : Comparable<ChallengeScore> {
     override fun compareTo(other: ChallengeScore): Int =
         compareValuesBy(this, other, ChallengeScore::completedLabs, ChallengeScore::totalStars)
+            .takeIf { it != 0 }
+            // Faster is better, and any time beats none.
+            ?: compareValues(other.time ?: Duration.INFINITE, time ?: Duration.INFINITE)
 }
+
+/**
+ * The time a finished attempt took, from [startedAt] to [finishedAt] (both set by the server), in
+ * whole seconds as standings show it, so two results that read the same share a place. Null until
+ * both are known.
+ */
+fun playTime(startedAt: Instant?, finishedAt: Instant?): Duration? =
+    if (startedAt == null || finishedAt == null) null
+    else (finishedAt - startedAt).inWholeSeconds.coerceAtLeast(0).seconds
 
 /**
  * Places for [scores] sorted best first: equal scores share a place and the next place skips (1, 1,
