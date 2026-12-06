@@ -1,7 +1,11 @@
 package com.wanadolabs
 
+import com.wanadolabs.core.lab.LabRunner
+import com.wanadolabs.data.identity.DisplayNamePolicy
+import com.wanadolabs.data.identity.UsernamePolicy
 import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.progression.LeaguePointsPolicy
+import com.wanadolabs.data.progression.LearnerDay
 import com.wanadolabs.data.progression.RewardPolicy
 import com.wanadolabs.data.remote.firestore.RateLimits
 import java.io.File
@@ -31,6 +35,17 @@ class RulesMirrorTest {
                 "labPictureMax" to SavedLabPart.PICTURE.maxLength,
                 "labFileMax" to SavedLabPart.LAB_FILE.maxLength,
                 // area A (identity, progression): begin
+                "usernameMinLength" to UsernamePolicy.MIN_LENGTH,
+                "usernameMaxLength" to UsernamePolicy.MAX_LENGTH,
+                "usernameChangeDays" to UsernamePolicy.CHANGE_INTERVAL.inWholeDays.toInt(),
+                "displayNameMinLength" to DisplayNamePolicy.MIN_LENGTH,
+                "displayNameMaxLength" to DisplayNamePolicy.MAX_LENGTH,
+                "displayNameMaxDigitRun" to DisplayNamePolicy.MAX_DIGIT_RUN,
+                "progressOffsetMinMinutes" to LearnerDay.MIN_OFFSET.inWholeMinutes.toInt(),
+                "progressOffsetMaxMinutes" to LearnerDay.MAX_OFFSET.inWholeMinutes.toInt(),
+                "progressOffsetStepMinutes" to LearnerDay.OFFSET_STEP.inWholeMinutes.toInt(),
+                "progressOffsetChangeDays" to LearnerDay.OFFSET_CHANGE_INTERVAL.inWholeDays.toInt(),
+                "progressMaxStars" to LabRunner.MAX_STARS,
                 // area A: end
                 // area B (challenges, invitations): begin
                 // area B: end

@@ -226,6 +226,34 @@ profile create/update + (change) `usernames/{old}` delete. A taken name fails wi
 
 Identity setup is optional and comes after sign-in; nothing in the official labs needs it.
 
+### As built (area A, identity)
+
+- `data/identity/`: `ProfileRepository(+Impl)`, `OwnProfile`, `LearnerSummary`, `IdentityChoice`,
+  `Avatar`, `UsernamePolicy`, `DisplayNamePolicy` with `BlockedWords`, `ProfileProblem` /
+  `ProfileException`, documents (`IdentityDocuments.kt`). Words: `IdentityProblemWords.kt`.
+- Setup is one commit: `accounts/{uid}` (only when missing), `usernames/{u}`, `profiles/{uid}`,
+  `progress/{uid}`, each with `Precondition.Exists(false)`. The profile and progress rules read
+  the account with `getAfter`, since it is created in the same commit. A retry after an applied
+  setup finds the profile and returns it; a `CONFLICT` otherwise means `USERNAME_TAKEN`.
+- Shapes per visibility context: `OwnProfile` (owner) and `LearnerSummary` (community attribution,
+  league member, challenge participant). The three public contexts show the same fields, so they
+  share one shape; `ProfileRepository.learners(uids)` returns null for a deleted learner ("Former
+  learner"). Level and rank are computed properties from `xp`.
+- Avatars: the rules accept exactly the catalogue's ids (`avatarIds()`), not the pattern above, so
+  no unknown id can be stored. The catalogue is Puff-Puff (`puff-puff`) and six colour cousins
+  (`puff-orange` … `puff-red`), the hue turns the profile avatar already uses. Adding one means
+  adding it to `Avatar` and the rules, and deploying the rules first.
+- Display names: the rules check length, characters, a run of `displayNameMaxDigitRun() + 1`
+  digits and `http`/`www`; the app also refuses domain endings (`.com` …) and `BlockedWords`
+  (folded for look-alike digits; short words only as whole words, so "Scunthorpe" and "grape"
+  pass).
+- The first username change is free; after that one per `usernameChangeDays()`.
+- Mirrors: numbers in `RulesMirrorTest`; reserved names, avatar ids, character patterns, the
+  official lab key pattern, reward source names and rate-limit action names in
+  `IdentityRulesMirrorTest`.
+- No composite index: area A reads documents by id, and its one query (official lab stars,
+  `kind ==`) uses Firestore's automatic single-field index.
+
 ## 4. Progression (area A)
 
 ### Today's economy (before this work)
@@ -327,6 +355,53 @@ record; A's `ProgressionRepository` keeps an explicit outbox of completions not 
 flush is idempotent (deterministic ids, stars only rise). Screens show unsynced XP as pending,
 never as final. On first sign-in the outbox is seeded from the device's best stars, so existing
 progress is rewarded once.
+
+### As built (area A, progression)
+
+- `data/progression/`: `ProgressionRepository(+Impl)`, `Progression`, `Streak`, `LearnerDay` (the
+  day, the offset policy, `deviceUtcOffset()` per platform), `PendingCompletion` and its outbox
+  `PendingCompletions`, `RewardClaim`, `RewardOutcome`, `RewardSource`, `LabKind`, the writes
+  (`ProgressWrites`, `RewardLedger`), `CompletionSender`, `ProgressPaths`, documents.
+- API for other areas (call after your own commit is confirmed):
+  - `suspend fun recordActiveDay(): Result<Streak>`: idempotent, its own commit.
+  - `suspend fun reward(claim: RewardClaim): Result<RewardOutcome>` with
+    `RewardClaim.Challenge(challengeId, labCount)` or `RewardClaim.CommunityLab(communityLabId)`;
+    `GRANTED`, `ALREADY_GRANTED` or `DAILY_LIMIT_REACHED`.
+  - `fun submitCommunityCompletion(communityLabId, version, stars)`: the learner's stars in a
+    community lab (`c~{id}` document), through the outbox.
+  - `internal fun RewardLedger.contributionWrites(authorUid, communityLabId): List<DocumentWrite>`
+    for D's moderator approval commit.
+- Challenge and community rewards: the ledger rule checks the attempt is `finished` / the learner
+  entry `completed`, but not that it changed in the same commit, because the reward is its own
+  commit after B's or D's (as above). A reward still exists once: its id is deterministic and the
+  profile step requires `!exists(rewards/{id})`. The rules read B's `challenges/{cid}`
+  (`kind`, `sequence.labs`) and `attempts/{uid}.state`, and D's `communityLabs/{id}`
+  (`authorId`, `visibility`, `status`) and `learners/{uid}.state`, by the shapes in this file.
+- Two invariants beyond the text above: an official lab's stars rise only with the
+  `lab~{key}~{stars}` ledger entry in the same commit (so XP always equals stars × 10 for official
+  labs), and a day document is created only with the streak step (each needs the other). The
+  contribution reward also checks, with `getAfter`, that the lab is the author's and `published`.
+- Rule calls: the official-lab commit (lab + ledger + profile + day + streak) uses about 12 of the
+  20 allowed (accounts, the lab before and after, the ledger before and after, the profile after,
+  progress before and after, the day before and after); a reward commit about 10.
+- Outbox: one list per account (`progression.pending.account.{uid}`, kept by a reset) and one for
+  the device (`LearnerKeys.PENDING_ON_DEVICE`): completions made signed out, and the device's
+  stars seeded once (`LearnerKeys.PROGRESS_SEEDED`, once per device, not per account), go to the
+  next account that syncs. A completion counts today in the streak only if it was finished today
+  (`completedAt`); seeded progress never does. Entries for one lab merge (best stars, latest
+  version). Sends run on the main thread, in order, one at a time; a failure stops the sync,
+  keeps the rest waiting and sets `syncProblem`. Without identity setup they simply wait.
+- Sync starts when a lab is finished signed in and whenever someone signs in (`syncOnSignIn()`,
+  started by Koin); screens may call `sync()` to retry.
+- The day offset follows the device automatically (before sending, and in `recordActiveDay`) when
+  `LearnerDay.canMoveOffset` allows; a refusal there keeps the stored offset.
+- Rank promotion: `Progression.newRank` is the rank above the one last shown on this device
+  (`acknowledgeRank`); the activity entry is E's (`rank_promotion`, dedup id per rank).
+- Creator achievements are D's (section 7), not A's.
+- Reset WanadoLabs (`ProgressRepository.reset`) is about this device only: device stars, streak,
+  tips and the device outbox go; the server's stars, XP, rank and streak stay, since the rules only
+  let XP rise and only account deletion removes it. Completions already queued for an account are
+  still sent.
 
 ## 5. Challenges (area B)
 

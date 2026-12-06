@@ -228,6 +228,365 @@ service cloud.firestore {
     // =============================================================================================
     // area A (identity, progression): begin
     // Owns: profiles, usernames, progress/{uid} with labs, rewards and days.
+    // docs/SOCIAL_BACKEND.md sections 3 and 4.
+    //
+    // Policy numbers, each equal to its Kotlin twin (RulesMirrorTest): usernames in
+    // data/identity/UsernamePolicy.kt, display names in DisplayNamePolicy.kt, the day offset in
+    // data/progression/LearnerDay.kt, stars in core/lab/LabRunner.kt (MAX_STARS). The lists and the
+    // lab key pattern are checked by IdentityRulesMirrorTest.
+
+    function usernameMinLength() { return 3; }
+    function usernameMaxLength() { return 20; }
+    function usernameChangeDays() { return 30; }
+    function displayNameMinLength() { return 2; }
+    function displayNameMaxLength() { return 24; }
+    function displayNameMaxDigitRun() { return 4; }
+    function progressOffsetMinMinutes() { return -720; }
+    function progressOffsetMaxMinutes() { return 840; }
+    function progressOffsetStepMinutes() { return 15; }
+    function progressOffsetChangeDays() { return 7; }
+    function progressMaxStars() { return 3; }
+
+    // Names nobody may hold (UsernamePolicy.RESERVED).
+    function usernameReserved() {
+      return ['admin', 'administrator', 'moderator', 'mod', 'support', 'help', 'system',
+        'official', 'staff', 'root', 'wanadolabs', 'wanado', 'puffpuff', 'puff_puff', 'null',
+        'undefined'];
+    }
+
+    // The approved avatars (Avatar.kt): Puff-Puff and its cousins. No uploads.
+    function avatarIds() {
+      return ['puff-puff', 'puff-orange', 'puff-green', 'puff-yellow', 'puff-purple',
+        'puff-pink', 'puff-red'];
+    }
+
+    // An official lab's key: its id with '/' made '~' (ProgressPaths.OFFICIAL_LAB_KEY_PATTERN).
+    function progressOfficialLabKey() {
+      return '^(electronics|hardware)~p[0-9]+~[0-9]+$';
+    }
+
+    function profilePath(uid) {
+      return docPath('profiles/' + uid);
+    }
+
+    function usernamePath(username) {
+      return docPath('usernames/' + username);
+    }
+
+    function progressPath(uid) {
+      return docPath('progress/' + uid);
+    }
+
+    function progressLabPath(uid, labKey) {
+      return docPath('progress/' + uid + '/labs/' + labKey);
+    }
+
+    function progressRewardPath(uid, rewardId) {
+      return docPath('progress/' + uid + '/rewards/' + rewardId);
+    }
+
+    function progressDayPath(uid, day) {
+      return docPath('progress/' + uid + '/days/' + day);
+    }
+
+    // The account is active once this commit applies: identity setup creates it in the same
+    // commit as the profile and the progression record.
+    function identityActiveAfter(uid) {
+      return getAfter(docPath('accounts/' + uid)).data.status == 'active';
+    }
+
+    // Account deletion has started: from then on the learner may remove their own documents.
+    function identityDeleting(uid) {
+      return get(docPath('accounts/' + uid)).data.status == 'deleting';
+    }
+
+    // A normalised username: lower-case letters, digits and '_', not reserved.
+    function isUsername(name) {
+      return isStringBetween(name, usernameMinLength(), usernameMaxLength())
+        && name.matches('^[a-z0-9_]+$')
+        && !(name in usernameReserved());
+    }
+
+    // A display name: an alias starting with a letter or digit, with no run of digits long enough
+    // for a phone number and no web address. The word list is the app's (what rules can't prove).
+    function isDisplayName(name) {
+      return isStringBetween(name, displayNameMinLength(), displayNameMaxLength())
+        && name.matches("^[A-Za-z0-9][A-Za-z0-9 ._'-]*$")
+        && !name.matches('.*[0-9]{' + string(displayNameMaxDigitRun() + 1) + ',}.*')
+        && !name.lower().matches('.*(http|www).*');
+    }
+
+    // ---- Profiles ------------------------------------------------------------------------------
+
+    // A new profile: no XP, and its username reserved for this learner in the same commit.
+    function profileIsNew(uid, profile) {
+      return hasOnlyKeys(profile, ['username', 'displayName', 'avatarId', 'xp', 'createdAt'])
+        && isUsername(profile.username)
+        && isDisplayName(profile.displayName)
+        && profile.avatarId in avatarIds()
+        && profile.xp == 0
+        && isNow(profile.createdAt)
+        && getAfter(usernamePath(profile.username)).data.uid == uid;
+    }
+
+    // The learner edits their display name or avatar.
+    function profileIsIdentityEdit() {
+      return changesOnly(['displayName', 'avatarId'])
+        && isDisplayName(request.resource.data.displayName)
+        && request.resource.data.avatarId in avatarIds();
+    }
+
+    // A username change, at most once per usernameChangeDays(): the new name reserved for this
+    // learner and the old one released, both in the same commit.
+    function profileIsUsernameChange(uid) {
+      let before = resource.data;
+      let after = request.resource.data;
+      return changesOnly(['username', 'usernameChangedAt'])
+        && after.username != before.username
+        && isUsername(after.username)
+        && isNow(after.usernameChangedAt)
+        && (!('usernameChangedAt' in before)
+          || request.time >= before.usernameChangedAt
+            + duration.value(usernameChangeDays(), 'd'))
+        && getAfter(usernamePath(after.username)).data.uid == uid
+        && !existsAfter(usernamePath(before.username));
+    }
+
+    // XP rises by exactly the amount of the ledger entry this commit creates, which lastRewardId
+    // names; that entry's own rule recomputes the amount from its source. One reward per commit.
+    function profileIsRewardStep(uid) {
+      let rewardId = request.resource.data.lastRewardId;
+      return changesOnly(['xp', 'lastRewardId'])
+        && rewardId is string
+        && !exists(progressRewardPath(uid, rewardId))
+        && existsAfter(progressRewardPath(uid, rewardId))
+        && request.resource.data.xp
+          == resource.data.xp + getAfter(progressRewardPath(uid, rewardId)).data.xp;
+    }
+
+    // The public profile: anyone may read one by uid (signed-out library visitors see authors);
+    // nobody may list them, so there is no directory of learners.
+    match /profiles/{uid} {
+      allow get: if true;
+      allow create: if isOwner(uid)
+        && identityActiveAfter(uid)
+        && profileIsNew(uid, request.resource.data);
+      allow update: if isOwner(uid)
+        && isActiveLearner()
+        && (profileIsIdentityEdit() || profileIsUsernameChange(uid) || profileIsRewardStep(uid));
+      // A moderator's approval commit pays the author's contribution reward (area D).
+      allow update: if isAdmin()
+        && profileIsRewardStep(uid)
+        && getAfter(progressRewardPath(uid, request.resource.data.lastRewardId)).data.source
+          == 'contribution';
+      allow delete: if isOwner(uid) && identityDeleting(uid);
+    }
+
+    // ---- Username reservations -----------------------------------------------------------------
+
+    // usernames/{username} {uid, createdAt}: the id is the normalised name, so Firestore itself
+    // keeps it unique. Created and released only together with the profile that holds it.
+    match /usernames/{username} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && hasOnlyKeys(request.resource.data, ['uid', 'createdAt'])
+        && request.resource.data.uid == me()
+        && isNow(request.resource.data.createdAt)
+        && isUsername(username)
+        && getAfter(profilePath(me())).data.username == username;
+      allow delete: if signedIn()
+        && resource.data.uid == me()
+        && (!existsAfter(profilePath(me()))
+          || getAfter(profilePath(me())).data.username != username);
+    }
+
+    // ---- Progression ---------------------------------------------------------------------------
+
+    function progressIsOffset(minutes) {
+      return isIntBetween(minutes, progressOffsetMinMinutes(), progressOffsetMaxMinutes())
+        && minutes % progressOffsetStepMinutes() == 0;
+    }
+
+    // The day offset follows the device at most once per progressOffsetChangeDays(), and only to
+    // an offset that gives the same day now: daylight saving works, gaining a day doesn't.
+    function progressIsOffsetChange() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return changesOnly(['utcOffsetMinutes', 'offsetChangedAt'])
+        && progressIsOffset(after.utcOffsetMinutes)
+        && isNow(after.offsetChangedAt)
+        && request.time >= before.offsetChangedAt + duration.value(progressOffsetChangeDays(), 'd')
+        && dayOf(request.time, after.utcOffsetMinutes)
+          == dayOf(request.time, before.utcOffsetMinutes);
+    }
+
+    // The streak moves only in the commit that creates today's day document, so at most once a
+    // day: one more after yesterday, else a new run of 1; the longest kept.
+    function progressIsStreakStep(uid) {
+      let before = resource.data.streak;
+      let after = request.resource.data.streak;
+      let today = dayOf(request.time, resource.data.utcOffsetMinutes);
+      let current = before.lastDay == today - 1 ? before.current + 1 : 1;
+      return changesOnly(['streak'])
+        && hasOnlyKeys(after, ['current', 'longest', 'lastDay'])
+        && !exists(progressDayPath(uid, string(today)))
+        && existsAfter(progressDayPath(uid, string(today)))
+        && after.current == current
+        && after.longest == (before.longest > current ? before.longest : current)
+        && after.lastDay == today;
+    }
+
+    // Today's day document, created with the streak step (see progressIsStreakStep).
+    function progressIsToday(uid, day) {
+      let today = dayOf(request.time, get(progressPath(uid)).data.utcOffsetMinutes);
+      return hasOnlyKeys(request.resource.data, ['createdAt'])
+        && isNow(request.resource.data.createdAt)
+        && day == string(today)
+        && getAfter(progressPath(uid)).data.streak.lastDay == today;
+    }
+
+    // A lab's stars document, for its key: an official lab's id with '/' made '~', or 'c~' and a
+    // community lab's id.
+    function progressIsLab(labKey, lab) {
+      return (lab.kind == 'official'
+          ? labKey.matches(progressOfficialLabKey()) && lab.labId.replace('/', '~') == labKey
+          : lab.kind == 'community' && isDocumentId(lab.labId) && labKey == 'c~' + lab.labId)
+        && isIntBetween(lab.stars, 1, progressMaxStars())
+        && lab.version is int
+        && lab.version >= 1
+        && isNow(lab.lastCompletedAt);
+    }
+
+    // An official lab's stars rise only with the reward for them, created in the same commit and
+    // named after the new stars.
+    function progressStarsRewarded(uid, labKey, before, lab) {
+      return lab.kind != 'official'
+        || lab.stars <= before
+        || existsAfter(progressRewardPath(uid, 'lab~' + labKey + '~' + string(lab.stars)));
+    }
+
+    function progressIsFirstCompletion(uid, labKey) {
+      let lab = request.resource.data;
+      return hasOnlyKeys(lab,
+          ['labId', 'version', 'stars', 'kind', 'firstCompletedAt', 'lastCompletedAt'])
+        && progressIsLab(labKey, lab)
+        && isNow(lab.firstCompletedAt)
+        && progressStarsRewarded(uid, labKey, 0, lab);
+    }
+
+    // A later completion: stars never go down; fewer only move the time.
+    function progressIsReplay(uid, labKey) {
+      return changesOnly(['stars', 'version', 'lastCompletedAt'])
+        && progressIsLab(labKey, request.resource.data)
+        && request.resource.data.stars >= resource.data.stars
+        && progressStarsRewarded(uid, labKey, resource.data.stars, request.resource.data);
+    }
+
+    // ---- The reward ledger ---------------------------------------------------------------------
+    // Each entry's amount is recomputed here from its source, and its id is deterministic, so a
+    // reward exists once. The profile's XP moves with it (profileIsRewardStep).
+
+    // Stars newly earned in an official lab: (after - before) stars.
+    function progressIsLabReward(uid, rewardId, reward) {
+      let lab = progressLabPath(uid, reward.entityId);
+      let before = exists(lab) ? get(lab).data.stars : 0;
+      let after = getAfter(lab).data.stars;
+      return reward.entityId.matches(progressOfficialLabKey())
+        && rewardId == 'lab~' + reward.entityId + '~' + string(after)
+        && after > before
+        && reward.xp == (after - before) * xpPerStar();
+    }
+
+    // A ranked challenge the learner finished (area B's documents), once, within the daily limit.
+    function progressIsChallengeReward(uid, rewardId, reward) {
+      let challenge = get(docPath('challenges/' + reward.entityId)).data;
+      return rewardId == 'challenge~' + reward.entityId
+        && get(docPath('challenges/' + reward.entityId + '/attempts/' + uid)).data.state
+          == 'finished'
+        && challenge.kind == 'ranked'
+        && reward.xp == challenge.sequence.labs.size() * challengeXpPerLab()
+        && withinRateLimit('challengeXp', challengeRewardsPerDay());
+    }
+
+    // The first completion of a lab someone else shares (area D's documents), within the daily
+    // limit, while the lab is readable to others.
+    function progressIsCommunityReward(uid, rewardId, reward) {
+      let lab = get(docPath('communityLabs/' + reward.entityId)).data;
+      return rewardId == 'community~' + reward.entityId
+        && get(docPath('communityLabs/' + reward.entityId + '/learners/' + uid)).data.state
+          == 'completed'
+        && lab.authorId != uid
+        && lab.visibility in ['unlisted', 'public']
+        && !(lab.status in ['restricted', 'withdrawn'])
+        && reward.xp == communityLabXp()
+        && withinRateLimit('communityXp', communityRewardsPerDay());
+    }
+
+    // The author's lab approved for the public library, written by the moderator's commit.
+    function progressIsContributionReward(uid, rewardId, reward) {
+      let lab = getAfter(docPath('communityLabs/' + reward.entityId)).data;
+      return rewardId == 'contribution~' + reward.entityId
+        && lab.authorId == uid
+        && lab.status == 'published'
+        && reward.xp == contributionXp();
+    }
+
+    function progressIsReward(uid, rewardId) {
+      let reward = request.resource.data;
+      let byLearner = isOwner(uid) && isActiveLearner()
+        && ((reward.source == 'lab' && progressIsLabReward(uid, rewardId, reward))
+          || (reward.source == 'challenge' && progressIsChallengeReward(uid, rewardId, reward))
+          || (reward.source == 'community' && progressIsCommunityReward(uid, rewardId, reward)));
+      let byModerator = isAdmin()
+        && reward.source == 'contribution'
+        && progressIsContributionReward(uid, rewardId, reward);
+      return hasOnlyKeys(reward, ['source', 'entityId', 'xp', 'createdAt'])
+        && reward.entityId is string
+        && reward.xp is int
+        && isNow(reward.createdAt)
+        && getAfter(profilePath(uid)).data.lastRewardId == rewardId
+        && (byLearner || byModerator);
+    }
+
+    // progress/{uid}: {utcOffsetMinutes, offsetChangedAt, streak}, the owner's only. Created with
+    // identity setup.
+    match /progress/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && identityActiveAfter(uid)
+        && hasOnlyKeys(request.resource.data, ['utcOffsetMinutes', 'offsetChangedAt', 'streak'])
+        && progressIsOffset(request.resource.data.utcOffsetMinutes)
+        && isNow(request.resource.data.offsetChangedAt)
+        && request.resource.data.streak == {'current': 0, 'longest': 0, 'lastDay': 0};
+      allow update: if isOwner(uid)
+        && isActiveLearner()
+        && (progressIsOffsetChange() || progressIsStreakStep(uid));
+      allow delete: if isOwner(uid) && identityDeleting(uid);
+
+      // Best stars per lab. Challenge attempts never write here.
+      match /labs/{labKey} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && isActiveLearner()
+          && progressIsFirstCompletion(uid, labKey);
+        allow update: if isOwner(uid) && isActiveLearner() && progressIsReplay(uid, labKey);
+        allow delete: if isOwner(uid) && identityDeleting(uid);
+      }
+
+      // The reward ledger: immutable entries, created only with their XP.
+      match /rewards/{rewardId} {
+        allow read: if isOwner(uid);
+        allow create: if progressIsReward(uid, rewardId);
+        allow delete: if isOwner(uid) && identityDeleting(uid);
+      }
+
+      // One document per active day, created with the streak step.
+      match /days/{day} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isActiveLearner() && progressIsToday(uid, day);
+        allow delete: if isOwner(uid) && identityDeleting(uid);
+      }
+    }
     // area A: end
     // =============================================================================================
 
