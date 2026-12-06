@@ -53,8 +53,49 @@ internal fun arc(
     // Screen y grows downwards. Bowing down toward the bench (not up) keeps each lead's cut end
     // hidden by the socket rim, so the lead reads as pushed into the board.
     if (normal.y < 0 || (normal.y == 0f && normal.x < 0)) normal = Offset(-normal.x, -normal.y)
-    val lift = min(length * Cal.JUMPER_LIFT.toFloat(), 9f * s)
+    // A short jumper lies nearly flat, like a pre-bent staple; a full bow made it a crumpled V.
+    val flatness = (length / (FLAT_BELOW_MM * s)).coerceIn(FLATTEST, 1f)
+    val lift = min(length * Cal.JUMPER_LIFT.toFloat() * flatness, 9f * s)
     return Curve(from, from + span * 0.25f + normal * lift, from + span * 0.75f + normal * lift, to)
+}
+
+/** How far (mm) from its hole a seated lead's insulation collar starts: past the hole's rim. */
+internal const val SEATED_SHOULDER = 1.05f
+
+/** Where (mm) a loose lead's collar starts, past its bare tip. */
+internal const val LOOSE_SHOULDER = 1.7f
+
+/** How far (mm) from a lead's tip its wire's body starts. */
+internal fun shoulderOf(seated: Boolean): Float = if (seated) SEATED_SHOULDER else LOOSE_SHOULDER
+
+/** Spans shorter than this (mm) bow less, down to [FLATTEST] of the full bow. */
+private const val FLAT_BELOW_MM = 12f
+private const val FLATTEST = .25f
+
+/**
+ * [curve] with its ends drawn back [atStart] and [atEnd] pixels along their tangents, so the wire's
+ * body stops at a lead's collar and leaves the hole it goes into in view.
+ */
+internal fun trimmed(
+    curve: Curve,
+    atStart: Float,
+    atEnd: Float,
+): Curve {
+    fun back(
+        end: Offset,
+        toward: Offset,
+        by: Float,
+    ): Offset {
+        val delta = toward - end
+        val length = delta.getDistance()
+        return if (length < 1e-3f) end else end + delta * (min(by, length * .8f) / length)
+    }
+    return Curve(
+        back(curve.start, curve.c1, atStart),
+        curve.c1,
+        curve.c2,
+        back(curve.end, curve.c2, atEnd),
+    )
 }
 
 internal fun DrawScope.wire(
@@ -77,10 +118,12 @@ internal fun DrawScope.leadEnd(
 ) {
     val delta = along - at
     val axis = delta / delta.getDistance().coerceAtLeast(1f)
-    val shoulder = at + axis * (if (seated) .45f else 1.7f) * s
+    // Seated, the collar stops short of the hole, so the hole the lead is in stays readable.
+    val shoulder = at + axis * shoulderOf(seated) * s
     if (seated) drawCircle(Color.Black.copy(alpha = 0.45f), .70f * s, at)
     tube(at, shoulder, TIN, .62f * s, s, lift = .3f)
     tube(shoulder, shoulder + axis * (1.9f * s), jacket, 1.55f * s, s, lift = .6f)
+    if (seated) drawCircle(TIN, .34f * s, at)
 }
 
 /** A round body lit from above: light on top, the colour across the middle, shade underneath. */

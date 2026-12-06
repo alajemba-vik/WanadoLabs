@@ -296,6 +296,11 @@ object Dim {
     val row = 56.dp
     /** Depth of the bench's parts rack. */
     val tray = 80.dp
+    /**
+     * How much bigger the lab's floating chrome (the parts rack, the reading, the tucked Puff-Puff)
+     * is on a wide screen, where the default sizes read as tiny beside a big bench.
+     */
+    const val LAB_CHROME_WIDE = 1.15f
     /** Minimum hit target of any control (Apple HIG: 44pt). */
     val touch = 44.dp
     /** Minimum hit target for a standalone icon button (Material: 48dp). */

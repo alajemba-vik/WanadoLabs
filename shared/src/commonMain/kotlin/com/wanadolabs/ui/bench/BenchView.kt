@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.nudgeSelected
 import com.wanadolabs.ui.screens.lab.pickHighlight
@@ -96,8 +97,9 @@ fun BenchView(
     val keys = remember { FocusRequester() }
     LaunchedEffect(session) { runCatching { keys.requestFocus() } }
     val dp = density.density
-    val trayPx = with(density) { Dim.tray.toPx() }
-    val sidePx = with(density) { TRAY_SIDE_WIDTH.toPx() }
+    val chrome = if (LocalExpanded.current) Dim.LAB_CHROME_WIDE else 1f
+    val trayPx = with(density) { Dim.tray.toPx() } * chrome
+    val sidePx = with(density) { TRAY_SIDE_WIDTH.toPx() } * chrome
 
     // The bench fills the whole screen so parts can be dragged right to its edges, under the notch
     // and home indicator. Only the rack and the camera's framing stay inside the safe area.

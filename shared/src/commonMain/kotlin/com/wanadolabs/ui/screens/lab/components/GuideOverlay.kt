@@ -88,7 +88,9 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
             px(HEADER_START + PUFF_IN_CARD / 2),
             px(HEADER_TOP + HANDLE_STRIP + Dim.touch / 2),
         )
-    val bubbleRadius = px(PUFF_DISC) / 2f
+    val chrome = puffChrome()
+    val bubbleRadius = px(PUFF_DISC * chrome) / 2f
+    geometry.puffChrome = chrome
     val lift = px(homeLift)
     geometry.update(bounds, mascotInCard, bubbleRadius, lift)
     val roomWidth = with(density) { bounds.width.coerceAtLeast(0f).toDp() }
@@ -195,6 +197,8 @@ internal class GuideGeometry {
     /** Puff-Puff's centre this frame, in the overlay. */
     var mascotCentre = Offset.Zero
     var bubbleRadius = 0f
+    /** How much bigger the tucked Puff-Puff is drawn than [PUFF_TUCKED]. */
+    var puffChrome = 1f
     /** How far above the bottom the card's home sits, clear of the organiser's home. */
     var homeLift = 0f
 
@@ -283,7 +287,7 @@ private fun Placeable.PlacementScope.placeBubble(
         // Inside the card Puff-Puff is header-sized; tucked, a little bigger, with a swell as it
         // gulps.
         val scale =
-            (1f - (1f - PUFF_IN_CARD / PUFF_TUCKED) * progress) *
+            (1f - (1f - PUFF_IN_CARD / (PUFF_TUCKED * geometry.puffChrome)) * progress) *
                 (1f + GULP_SWELL * tuck.gulp.value)
         scaleX = scale
         scaleY = scale

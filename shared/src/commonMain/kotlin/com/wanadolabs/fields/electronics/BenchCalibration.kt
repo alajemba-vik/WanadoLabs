@@ -14,10 +14,12 @@ object BenchCalibration {
     const val METER_DIAL_RADIUS = 17.0
     /** How far outside the dial a tap still turns it. */
     const val METER_DIAL_TOUCH_MARGIN = 5.0
-    val METER_SOCKET_10A = PointMm(101.5, 79.0)
-    val METER_SOCKET_MA = PointMm(115.5, 79.0)
-    val METER_SOCKET_BLACK = PointMm(129.5, 79.0)
-    val METER_SOCKET_RED = PointMm(143.5, 79.0)
+    // The jack row sits high enough that the FUSED labels under the current jacks stay on the
+    // black face, as on a real meter.
+    val METER_SOCKET_10A = PointMm(101.5, 75.0)
+    val METER_SOCKET_MA = PointMm(115.5, 75.0)
+    val METER_SOCKET_BLACK = PointMm(129.5, 75.0)
+    val METER_SOCKET_RED = PointMm(143.5, 75.0)
     val PROBE_REST_RED = PointMm(146.0, 98.0)
     // Each probe hangs straight down from its own socket, so the black lead no longer crosses the
     // fused inputs.
