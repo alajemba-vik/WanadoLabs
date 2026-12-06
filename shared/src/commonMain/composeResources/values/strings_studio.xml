@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Words of Lab Studio: connecting an AI, the conversation, the lab card editor, the result and
-     My labs. The labs people make come from their AI, not from here. -->
+<!-- Words of Lab Studio: its two views, connecting an AI, the conversation, the lab preview and
+     its card editor, and My labs. The labs people make come from their AI, not from here. -->
 <resources>
+    <!-- The two views, and starting again -->
+    <string name="studio_conversation">Conversation</string>
+    <string name="studio_preview">Lab preview</string>
+    <string name="studio_new_lab">New lab</string>
+    <string name="studio_discard_title">Discard unsaved work?</string>
+    <string name="studio_discard_body">Your unsaved lab or prompt will be lost if you continue.</string>
+    <string name="studio_discard">Discard</string>
+    <string name="studio_keep_working">Keep working</string>
+
     <!-- AI setup -->
     <string name="ai_claude">Claude</string>
     <string name="ai_claude_note">Opus writes the best labs. Sonnet and Haiku are faster and cost less.</string>
@@ -20,10 +29,9 @@
     <string name="ai_other_model_hint">The model name from your provider</string>
     <string name="ai_other_note">Any service with an OpenAI-style chat API. Enter its address, ending in /v1 or similar.</string>
     <string name="studio_ai_setup">AI setup</string>
-    <string name="studio_ai_connected">%1$s · %2$s</string>
-    <string name="studio_ai_not_connected">Not connected yet. You’ll connect your own AI once.</string>
+    <string name="studio_ai_on">AI connected</string>
+    <string name="studio_ai_off">AI not connected</string>
     <string name="studio_change">Change</string>
-    <string name="studio_set_up">Set up</string>
     <string name="studio_setup_first">One-time step: connect an AI, and your lab starts building right after.</string>
     <string name="studio_setup_intro">Lab Studio uses an AI account you already have, or a free model on your computer. You pay your provider directly for what you use.</string>
     <string name="studio_step_key">Get an API key</string>
@@ -50,6 +58,8 @@
     <string name="studio_refine">Refine your experiment</string>
     <string name="studio_build_lead">Turn your curiosity into an experiment.</string>
     <string name="studio_working">Working…</string>
+    <!-- The request box's placeholder on a short screen, where there is no room for an example. -->
+    <string name="studio_hint_short">Describe a change…</string>
     <string name="studio_hint_refine">e.g. Make the fault harder to find, or add a question about why it happened.</string>
     <string name="studio_hint_hardware">e.g. A lab where the PC boots but there’s no picture, and the child has to find out why.</string>
     <string name="studio_hint_any">e.g. A lab where something is broken, and the child has to find out why.</string>
@@ -57,6 +67,10 @@
     <string name="studio_change_lab">Change the lab</string>
     <string name="studio_connect_to_create">Connect AI to create</string>
     <string name="studio_create">Create the lab</string>
+    <!-- The one-word send button beside the request box, and what it says before an AI is connected. -->
+    <string name="studio_send">Send</string>
+    <string name="studio_connect">Connect AI</string>
+    <string name="studio_lab_ready">Your lab is ready</string>
     <string name="studio_idea_hardware_1">Find out why the PC won’t boot</string>
     <string name="studio_idea_hardware_2">Choose memory for a gaming PC</string>
     <string name="studio_idea_hardware_3">Cool down an overheating CPU</string>
@@ -111,32 +125,30 @@
     <string name="studio_ai_request_failed">The AI request failed (%1$d).</string>
     <string name="studio_ai_no_working_lab">The AI couldn’t produce a working lab after %1$d tries. Last problems: %2$s</string>
 
-    <!-- The result -->
+    <!-- The lab preview -->
     <string name="studio_your_lab">Your lab</string>
+    <string name="studio_empty_title">Your experiment will appear here</string>
     <string name="studio_empty">Describe a lab and it will appear here. Every lab is tested on the bench before you see it.</string>
-    <string name="studio_how_1">Describe it</string>
-    <string name="studio_how_1_detail">Say what you want to teach, in your own words.</string>
-    <string name="studio_how_2">Your AI writes it</string>
-    <string name="studio_how_2_detail">Steps, parts and questions for the bench.</string>
-    <string name="studio_how_3">WanadoLabs tests it</string>
-    <string name="studio_how_3_detail">A simulated run checks it can be finished.</string>
-    <string name="studio_how_4">Play and share</string>
-    <string name="studio_how_4_detail">Try it, give it a picture, save it to your labs.</string>
     <plurals name="studio_step_count">
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
     </plurals>
-    <!-- One step of the lab: its name, then what Puff-Puff says in it. -->
-    <string name="studio_step_line">%1$s: %2$s</string>
+    <string name="studio_steps">Experiment steps</string>
+    <string name="studio_view_steps">View steps</string>
+    <string name="studio_overview">Overview</string>
+    <string name="studio_edit_card">Edit card</string>
+    <string name="studio_done">Done</string>
+    <string name="studio_updating">Updating your lab…</string>
+    <string name="studio_refine_in_chat">Refine in conversation</string>
     <string name="studio_tested">Tested: it can be finished</string>
     <string name="studio_example_tag">Example</string>
     <string name="studio_not_saved">Not saved</string>
     <string name="studio_try">Try it</string>
-    <string name="studio_save">Save to my labs</string>
+    <string name="studio_save">Save lab</string>
     <string name="studio_save_changes">Save changes</string>
     <string name="studio_saved">Saved</string>
-    <string name="studio_sign_in_to_save">Sign in to save it</string>
-    <string name="studio_start_over">Start a new lab</string>
+    <string name="studio_save_problem">Not saved. See details in the preview.</string>
+    <string name="studio_sign_in_to_save">Sign in to save</string>
 
     <!-- The lab card editor -->
     <string name="studio_picture">The lab’s picture</string>
@@ -162,5 +174,9 @@
     <string name="studio_play">Play</string>
     <string name="studio_edit">Edit</string>
     <string name="studio_delete">Delete</string>
-    <string name="studio_really_delete">Really delete?</string>
+    <string name="studio_lab_actions">Lab actions</string>
+    <string name="studio_delete_question">Delete this lab from your account?</string>
+    <string name="studio_delete_open_unsaved">Delete this saved lab and discard its unsaved changes?</string>
+    <string name="studio_delete_failed">Could not delete the lab. Please try again.</string>
+    <string name="studio_open_failed">This saved lab could not be opened.</string>
 </resources>

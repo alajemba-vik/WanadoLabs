@@ -67,6 +67,11 @@ class StudioSession(
     var lab by mutableStateOf<AuthoredLab?>(null)
         private set
 
+    /**
+     * Moves on whenever a different lab, or none, is on screen: one the AI wrote or changed, the
+     * recorded example, a saved lab opened, a fresh start. The screen shows each new one, and a
+     * picture chosen for an earlier one is dropped (see [usePicture]).
+     */
     var resultRevision by mutableStateOf(0L)
         private set
 
@@ -110,6 +115,13 @@ class StudioSession(
     var drawing by mutableStateOf(false)
         private set
 
+    /**
+     * Neither writing, saving nor drawing. Anything that replaces the lab on screen waits for this,
+     * so a late answer or picture can't land on a different lab.
+     */
+    val idle: Boolean
+        get() = !busy && !drawing
+
     var pictureError by mutableStateOf<UiText?>(null)
         private set
 
@@ -125,8 +137,16 @@ class StudioSession(
         changed()
     }
 
-    /** Uses a picture the person chose; null when they closed the picker without one. */
-    fun usePicture(base64: String?) {
+    /**
+     * Uses a picture the person chose while [revision] was on screen; null when they closed the
+     * picker without one. A picture that comes back after the lab changed, or while Studio is busy,
+     * was chosen for another lab and is dropped.
+     */
+    fun usePicture(base64: String?, revision: Long) {
+        if (revision == resultRevision && idle) showPicture(base64)
+    }
+
+    private fun showPicture(base64: String?) {
         if (base64 == null) return
         picture = base64
         pictureError = null
@@ -141,7 +161,7 @@ class StudioSession(
     /** Asks the person's own AI to draw the card picture from the title and description. */
     suspend fun drawPicture() {
         val authored = lab ?: return
-        if (drawing || busy) return
+        if (!idle) return
         drawing = true
         pictureError = null
         try {
@@ -152,7 +172,7 @@ class StudioSession(
                     blurb.ifBlank { authored.spec.learned },
                 )
             val model = connection.pictureModel.trim()
-            usePicture(shrinkPicture(ai.draw(connection.settings, model, prompt)))
+            showPicture(shrinkPicture(ai.draw(connection.settings, model, prompt)))
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             pictureError = error.problemWords(Res.string.studio_draw_failed)
@@ -167,7 +187,7 @@ class StudioSession(
      * is shown, so what appears is exactly what Studio would have accepted from an AI.
      */
     suspend fun playExample() {
-        if (busy || drawing) return
+        if (!idle) return
         startOver()
         example = true
         fieldId = ElectronicsField.ID
@@ -214,7 +234,7 @@ class StudioSession(
     suspend fun send() {
         val text = request.trim()
         val settings = connection.settings
-        if (text.isEmpty() || busy || drawing || !settings.ready) return
+        if (text.isEmpty() || !idle || !settings.ready) return
         busy = true
         saveMessage = null
         say(UiText.Plain(text), fromPerson = true)
@@ -244,51 +264,51 @@ class StudioSession(
         }
     }
 
-    /** Opens a saved lab for changes. A saved lab whose file no longer reads is left closed. */
+    /**
+     * Opens a saved lab for changes, and says whether it opened: not while Studio is busy, and not
+     * a saved lab whose file no longer reads.
+     */
     fun edit(saved: UserLab): Boolean {
-        if (busy || drawing) return false
+        if (!idle) return false
         val spec = runCatching { parseLab(saved.json) }.getOrNull() ?: return false
-        lab = AuthoredLab(spec, saved.json, "", 0)
-        savedId = saved.id
-        request = ""
-        example = false
+        replaceLab(AuthoredLab(spec, saved.json, "", 0), saved)
         fieldId = saved.field
-        unsaved = false
-        saveMessage = null
-        title = saved.title.ifBlank { spec.title }
-        blurb = saved.blurb.ifBlank { spec.learned }
-        picture = saved.picture
-        titleEdited = saved.title != spec.title
-        blurbEdited = saved.blurb.isNotBlank()
-        pictureError = null
-        _messages.clear()
         say(UiText.Resource(Res.string.studio_opened, title))
         publishDraft()
-        resultRevision += 1
         return true
     }
 
+    /** Clears the lab, the conversation and the card, for a new lab. Not while Studio is busy. */
     fun startOver() {
-        lab = null
-        savedId = ""
+        if (!idle) return
+        replaceLab(null, null)
+        userLabs.draft = null
+    }
+
+    /**
+     * Puts [authored] on screen in place of the lab there, with the card it was [saved] with (none
+     * for a new lab), and clears the conversation, the request and what was said about the old lab.
+     */
+    private fun replaceLab(authored: AuthoredLab?, saved: UserLab?) {
+        lab = authored
+        savedId = saved?.id.orEmpty()
+        title = saved?.title.orEmpty().ifBlank { authored?.spec?.title.orEmpty() }
+        blurb = saved?.blurb.orEmpty().ifBlank { authored?.spec?.learned.orEmpty() }
+        picture = saved?.picture.orEmpty()
+        titleEdited = saved != null && saved.title != authored?.spec?.title
+        blurbEdited = !saved?.blurb.isNullOrBlank()
         unsaved = false
         saveMessage = null
-        _messages.clear()
-        request = ""
-        title = ""
-        blurb = ""
-        picture = ""
-        titleEdited = false
-        blurbEdited = false
         pictureError = null
         example = false
-        userLabs.draft = null
+        request = ""
+        _messages.clear()
         resultRevision += 1
     }
 
     suspend fun save() {
         val authored = lab ?: return
-        if (busy || drawing) return
+        if (!idle) return
         busy = true
         saveMessage = null
         try {

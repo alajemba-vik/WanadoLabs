@@ -14,14 +14,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.studio_workspace_delete_failed
-import wanadolabs.shared.generated.resources.studio_workspace_open_failed
+import wanadolabs.shared.generated.resources.studio_delete_failed
+import wanadolabs.shared.generated.resources.studio_open_failed
 
 data class StudioUiState(
     val workshops: List<WorkshopInfo> = emptyList(),
     val myLabs: MyLabsState = MyLabsState(),
-    val deletingId: String? = null,
-    val deleteMessage: UiText? = null,
+    /** A saved lab is being deleted; Studio waits, so the lab on screen can't change meanwhile. */
+    val deleting: Boolean = false,
+    /** Why the last saved lab could not be opened or deleted, shown in My labs until the next. */
+    val myLabsProblem: UiText? = null,
 )
 
 /**
@@ -50,48 +52,47 @@ class StudioViewModel(
         viewModelScope.launch { if (auth.signedIn) userLabs.refresh() }
     }
 
-    fun send() = viewModelScope.launch {
-        if (_uiState.value.deletingId == null) session.send()
-    }
+    fun send() = unlessDeleting { session.send() }
 
-    fun playExample() = viewModelScope.launch {
-        if (_uiState.value.deletingId == null) session.playExample()
-    }
+    fun playExample() = unlessDeleting { session.playExample() }
 
-    fun drawPicture() = viewModelScope.launch {
-        if (_uiState.value.deletingId == null) session.drawPicture()
-    }
+    fun drawPicture() = unlessDeleting { session.drawPicture() }
 
-    fun save() = viewModelScope.launch {
-        if (_uiState.value.deletingId == null) session.save()
-    }
+    fun save() = unlessDeleting { session.save() }
 
-    fun reportOpenFailure() {
-        _uiState.update {
-            it.copy(deleteMessage = UiText.Resource(Res.string.studio_workspace_open_failed))
-        }
+    /**
+     * Opens a saved lab for changes and says whether it opened. One whose file no longer reads
+     * stays closed, and My labs says so.
+     */
+    fun open(saved: UserLab): Boolean {
+        if (_uiState.value.deleting || !session.idle) return false
+        val opened = session.edit(saved)
+        val problem = if (opened) null else UiText.Resource(Res.string.studio_open_failed)
+        _uiState.update { it.copy(myLabsProblem = problem) }
+        return opened
     }
 
     /** Deletes a saved lab; if it is the one open in Studio, Studio starts over. */
-    fun delete(lab: UserLab) = viewModelScope.launch {
-        if (_uiState.value.deletingId != null || session.busy || session.drawing) return@launch
-        _uiState.update { it.copy(deletingId = lab.id, deleteMessage = null) }
-        try {
-            userLabs
-                .delete(lab.id)
-                .onSuccess {
-                    if (session.savedId == lab.id) session.startOver()
-                }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            deleteMessage =
-                                UiText.of(error, Res.string.studio_workspace_delete_failed)
-                        )
+    fun delete(lab: UserLab) {
+        if (_uiState.value.deleting || !session.idle) return
+        _uiState.update { it.copy(deleting = true, myLabsProblem = null) }
+        viewModelScope.launch {
+            try {
+                userLabs
+                    .delete(lab.id)
+                    .onSuccess { if (session.savedId == lab.id) session.startOver() }
+                    .onFailure { error ->
+                        val problem = UiText.of(error, Res.string.studio_delete_failed)
+                        _uiState.update { it.copy(myLabsProblem = problem) }
                     }
-                }
-        } finally {
-            _uiState.update { it.copy(deletingId = null) }
+            } finally {
+                _uiState.update { it.copy(deleting = false) }
+            }
         }
+    }
+
+    /** Runs [action] unless a saved lab is being deleted, which could change the lab on screen. */
+    private fun unlessDeleting(action: suspend () -> Unit) = viewModelScope.launch {
+        if (!_uiState.value.deleting) action()
     }
 }

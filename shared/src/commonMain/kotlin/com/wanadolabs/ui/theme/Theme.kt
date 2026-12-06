@@ -24,8 +24,7 @@ import androidx.compose.ui.unit.sp
  *   `selectedFill` with a `selectedLine` edge.
  * - Lilac tint for panels and badges, including a chapter's up-next badge and Lab Studio's open
  *   saved lab: `brandLight`.
- * - `goodLight` says "done"; its one other use is the numbered steps in Lab Studio's "how it
- *   works".
+ * - `goodLight` says "done", including Lab Studio's note that a new lab is ready to preview.
  * - Error text: `bad`, except My labs' sync error, which is `brandDark` on Home and in Lab Studio.
  * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for PC Hardware, `surfaceMuted` for a
  *   workshop this app version doesn't know.

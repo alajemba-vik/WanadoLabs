@@ -48,10 +48,15 @@ import wanadolabs.shared.generated.resources.studio_title
 
 /**
  * The lab's card, made the person's own: a picture (a photo from the device, or one drawn by their
- * AI), a title and a short description. The card on Home and Profile shows exactly this.
+ * AI through [onDraw]), a title and a short description. The card on Home and Profile shows exactly
+ * this. Nothing changes while it is not [enabled].
  */
 @Composable
-fun LabCardEditor(session: StudioSession, onDraw: () -> Unit, enabled: Boolean) {
+fun LabCardEditor(
+    session: StudioSession,
+    onDraw: () -> Unit,
+    enabled: Boolean,
+) {
     val image = remember(session.picture) { pictureFrom(session.picture) }
     PictureRow(session, image, onDraw, enabled)
     if (enabled) PictureSource(session.connection)
@@ -75,7 +80,10 @@ fun LabCardEditor(session: StudioSession, onDraw: () -> Unit, enabled: Boolean) 
     )
 }
 
-/** The card picture beside its actions: a photo, a drawing by the AI, or no picture. */
+/**
+ * The card picture beside its actions: a photo, a drawing by the AI, or no picture. A photo is
+ * offered to the lab that was on screen when the picker opened, which drops it if that has changed.
+ */
 @Composable
 private fun PictureRow(
     session: StudioSession,
@@ -83,12 +91,8 @@ private fun PictureRow(
     onDraw: () -> Unit,
     enabled: Boolean,
 ) {
-    var pickRevision by remember { mutableStateOf<Long?>(null) }
-    val pick = rememberPicturePicker { picture ->
-        if (pickRevision == session.resultRevision && !session.busy && !session.drawing)
-            session.usePicture(picture)
-        pickRevision = null
-    }
+    var pickedFor by remember { mutableStateOf(session.resultRevision) }
+    val pick = rememberPicturePicker { session.usePicture(it, pickedFor) }
     Row(
         horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -107,7 +111,7 @@ private fun PictureRow(
                     else Res.string.studio_change_photo
                 ),
                 {
-                    pickRevision = session.resultRevision
+                    pickedFor = session.resultRevision
                     pick()
                 },
                 Modifier.fillMaxWidth(),
