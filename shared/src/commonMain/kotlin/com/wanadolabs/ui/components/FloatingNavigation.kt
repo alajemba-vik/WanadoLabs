@@ -77,7 +77,8 @@ private fun tabOf(route: NavDestinations): NavDestinations =
  * Profile; the sidebar's order, with Home listing the workshops; Lab Studio opens from Library's
  * Mine tab) when accounts are on, its highlight sliding to the open one. The page runs behind it,
  * and pads its scrolling end by [LocalBottomBarSpace] so it never covers the last item. Hidden on a
- * phone held sideways, on desktops (the sidebar does this) and on every other page.
+ * phone held sideways, while the keyboard is open, on desktops (the sidebar does this) and on every
+ * other page.
  */
 @Composable
 internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations) -> Unit) {

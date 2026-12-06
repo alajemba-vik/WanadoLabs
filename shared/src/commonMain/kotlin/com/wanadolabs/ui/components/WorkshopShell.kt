@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -80,14 +81,22 @@ fun WithSidebar(
             Box(Modifier.fillMaxSize().background(Ink.paper)) {
                     val density = LocalDensity.current
                     var barHeight by remember { mutableStateOf(0.dp) }
-                    CompositionLocalProvider(LocalBottomBarSpace provides barHeight) { content() }
-                    Box(
-                        Modifier.align(Alignment.BottomCenter).onSizeChanged {
-                            barHeight = with(density) { it.height.toDp() }
-                        }
+                    // While the keyboard is open (typing in a form) the capsule steps aside, so it
+                    // never rides up over the field or the form's button.
+                    val typing = WindowInsets.ime.getBottom(density) > 0
+                    CompositionLocalProvider(
+                        LocalBottomBarSpace provides if (typing) 0.dp else barHeight
                     ) {
-                        FloatingNavigation(current, goTo)
+                        content()
                     }
+                    if (!typing)
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).onSizeChanged {
+                                barHeight = with(density) { it.height.toDp() }
+                            }
+                        ) {
+                            FloatingNavigation(current, goTo)
+                        }
                 }
         }
         return
