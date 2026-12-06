@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -154,7 +153,7 @@ private fun HelloHop(
             scaleX = 1f + .13f * settle - .045f * helloHop + .08f * tap
             scaleY = 1f - .15f * settle + .055f * helloHop - .07f * tap + .02f * breathe
             rotationZ = -6f * helloHop + 4f * sin((greeting * 2 * PI).toFloat()) * (1f - greeting)
-            transformOrigin = TransformOrigin(.5f, .85f)
+            transformOrigin = PUFF_FEET
         }
     ) {
         PuffSprite(face, Modifier.fillMaxSize())
@@ -186,7 +185,7 @@ private fun AttentiveLean(
                     7f * sin((greeting * 2 * PI).toFloat()) * (1f - greeting)
             scaleY = 1f + .035f * attentive - .06f * tap
             scaleX = 1f - .02f * attentive + .07f * tap
-            transformOrigin = TransformOrigin(.5f, .85f)
+            transformOrigin = PUFF_FEET
         }
     ) {
         PuffSprite(face, Modifier.fillMaxSize())

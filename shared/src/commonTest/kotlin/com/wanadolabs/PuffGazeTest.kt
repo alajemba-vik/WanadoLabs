@@ -2,6 +2,7 @@ package com.wanadolabs
 
 import androidx.compose.ui.geometry.Offset
 import com.wanadolabs.ui.mascot.puffGaze
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -24,8 +25,8 @@ class PuffGazeTest {
         for (x in -2000..2000 step 200) {
             for (y in -2000..2000 step 200) {
                 val gaze = puffGaze(Offset(x.toFloat(), y.toFloat()), centre)
-                assertTrue(kotlin.math.abs(gaze.x) <= 3.8001f)
-                assertTrue(kotlin.math.abs(gaze.y) <= 2.8001f)
+                assertTrue(abs(gaze.x) <= 3.8001f)
+                assertTrue(abs(gaze.y) <= 2.8001f)
             }
         }
     }

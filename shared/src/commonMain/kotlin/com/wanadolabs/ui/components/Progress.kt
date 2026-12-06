@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,12 +33,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.lab.LabRunner
+import com.wanadolabs.ui.mascot.BALANCE_LENGTH
 import com.wanadolabs.ui.mascot.LocalPuffMomentPage
 import com.wanadolabs.ui.mascot.PuffPose
 import com.wanadolabs.ui.mascot.PuffSprite
+import com.wanadolabs.ui.mascot.keptWithin
+import com.wanadolabs.ui.mascot.placedAt
 import com.wanadolabs.ui.mascot.puffBalanceFrame
 import com.wanadolabs.ui.mascot.rememberPuffMoment
 import com.wanadolabs.ui.theme.Dim
@@ -57,101 +59,93 @@ import wanadolabs.shared.generated.resources.progress_star_rating
 /**
  * How far along something is, [fraction] from 0 to 1: a plum track filled from the start, with the
  * brand's amber diamond marking the point reached. The marker glides to a new value.
+ *
+ * With [puffBalances], on a page with Puff-Puff's moments, the bar stands on a taller stage where
+ * Puff-Puff now and then hops on the marker (see [puffBalanceFrame]). The stage keeps its height
+ * whether or not Puff-Puff is there, so nothing below it moves.
  */
 @Composable
 fun WorkshopProgress(
     fraction: Float,
     modifier: Modifier = Modifier,
-    puffMomentKey: String? = null,
+    puffBalances: Boolean = false,
 ) {
     val value = fraction.coerceIn(0f, 1f)
     val progress = animateFloatAsState(value, Motion.tween(PROGRESS_MOVE))
-    if (puffMomentKey != null && LocalPuffMomentPage.current?.enabled == true && !Motion.reduced) {
-        BalanceProgress(value, progress.value, puffMomentKey, modifier)
+    if (puffBalances && LocalPuffMomentPage.current?.enabled == true && !Motion.reduced) {
+        BalanceStage(value, progress, modifier)
     } else {
-        Canvas(modifier.height(BAR_HEIGHT).progressSemantics(value)) {
-            drawWorkshopTrack(progress.value)
-        }
+        Canvas(modifier.height(BAR_HEIGHT).progressSemantics(value)) { drawBar(progress.value) }
     }
 }
 
+/**
+ * [WorkshopProgress] on its stage: the bar along the bottom, inset so Puff-Puff fits beside the
+ * marker at 0% and at 100%, and room above it for Puff-Puff's jumps.
+ */
 @Composable
-private fun BalanceProgress(
+private fun BalanceStage(
     value: Float,
-    progress: Float,
-    anchorKey: String,
+    progress: State<Float>,
     modifier: Modifier,
 ) {
-    val atlas = rememberIllustration("puff-poses.png")
-    val moment =
-        rememberPuffMoment(
-            anchorKey = "balance:$anchorKey:$value",
-            durationMillis = 5600,
-            eligible = atlas != null,
-        )
+    val playback = rememberPlayback()
+    val puffAt = rememberPuffMoment(value, BALANCE_LENGTH, playback)
+    val frame = puffAt?.let(::puffBalanceFrame)
     BoxWithConstraints(
-        modifier.height(BALANCE_HEIGHT).then(moment.tracker).progressSemantics(value)
+        modifier.height(STAGE_HEIGHT).then(playback.tracker).progressSemantics(value)
     ) {
-        val width = maxWidth
-        val inset = BALANCE_INSET
         Canvas(
             Modifier.align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = inset)
+                .padding(horizontal = STAGE_INSET)
                 .height(BAR_HEIGHT)
         ) {
-            val turn = if (moment.canPlay) puffBalanceFrame(moment.phase.value).markerTurn else 0f
-            drawWorkshopTrack(progress, turn)
+            drawBar(progress.value, markerTurn = frame?.markerTurn ?: 0f)
         }
-        if (moment.canPlay && moment.phase.value >= 0f) {
-            val frame = puffBalanceFrame(moment.phase.value)
-            val centre =
-                inset +
+        if (frame != null) {
+            val marker =
+                STAGE_INSET +
                     MARKER_HALF +
-                    (width - inset * 2 - MARKER_HALF * 2).coerceAtLeast(0.dp) * progress
+                    (maxWidth - (STAGE_INSET + MARKER_HALF) * 2).coerceAtLeast(0.dp) *
+                        progress.value
+            val x = marker - BALANCE_PUFF / 2 + BALANCE_PUFF * frame.sideways
+            // Puff-Puff stands on the marker's top point, its feet a little into its own picture.
+            val y =
+                STAGE_HEIGHT -
+                    BAR_HEIGHT / 2 -
+                    MARKER_HALF -
+                    BALANCE_PUFF * BALANCE_FEET.pivotFractionY -
+                    BALANCE_JUMP * frame.rise
             PuffSprite(
                 if (frame.cheer) PuffPose.Cheer else PuffPose.Calm,
-                Modifier.align(Alignment.TopStart)
-                    .offset {
-                        val left =
-                            (centre - BALANCE_PUFF / 2 + BALANCE_PUFF * frame.sideways).coerceIn(
-                                0.dp,
-                                (width - BALANCE_PUFF).coerceAtLeast(0.dp),
-                            )
-                        val top =
-                            BALANCE_HEIGHT -
-                                BAR_HEIGHT / 2 -
-                                MARKER_HALF -
-                                BALANCE_PUFF * .90f -
-                                10.dp * frame.rise
-                        IntOffset(left.roundToPx(), top.roundToPx())
-                    }
-                    .size(BALANCE_PUFF)
+                Modifier.placedAt(x.keptWithin(maxWidth, BALANCE_PUFF), y, BALANCE_PUFF)
                     .graphicsLayer {
                         alpha = frame.opacity
                         rotationZ = frame.tilt
-                        scaleX = 1f + .10f * frame.squash
-                        scaleY = 1f - .12f * frame.squash
-                        transformOrigin = TransformOrigin(.5f, .90f)
+                        scaleX = 1f + BALANCE_SQUASH_WIDER * frame.squash
+                        scaleY = 1f - BALANCE_SQUASH_LOWER * frame.squash
+                        transformOrigin = BALANCE_FEET
                     },
             )
         }
     }
 }
 
-private val BALANCE_HEIGHT = 56.dp
-private val BALANCE_INSET = 20.dp
-private val BALANCE_PUFF = 30.dp
-
-private fun DrawScope.drawWorkshopTrack(progress: Float, turn: Float = 0f) {
+/** The track filled to [progress], and the marker there, turned by [markerTurn] degrees. */
+private fun DrawScope.drawBar(progress: Float, markerTurn: Float = 0f) {
     val y = size.height / 2f
     val track = TRACK.toPx()
+    // The track is inset by the marker's half width so the marker sits fully inside the bar at 0%
+    // and at 100%.
     val half = MARKER_HALF.toPx().coerceAtMost(size.width / 2f)
     val start = half
     val end = (size.width - half).coerceAtLeast(start)
     val x = start + (end - start) * progress
     val corner = CornerRadius(track / 2f, track / 2f)
     val trackTopLeft = Offset(start - track / 2f, y - track / 2f)
+    // A translucent plum track: Ink.line vanished on the lavender cards. It reads as "still to do"
+    // on every light surface.
     drawRoundRect(
         Ink.brand.copy(alpha = .32f),
         trackTopLeft,
@@ -160,8 +154,25 @@ private fun DrawScope.drawWorkshopTrack(progress: Float, turn: Float = 0f) {
     )
     if (x > start) drawRoundRect(Ink.brand, trackTopLeft, Size(x - start + track, track), corner)
     val marker = Offset(x, y)
-    rotate(turn, marker) { drawMarker(marker, half) }
+    rotate(markerTurn, marker) { drawMarker(marker, half) }
 }
+
+/** The stage's height: the bar and room above it for Puff-Puff's jumps. */
+private val STAGE_HEIGHT = 56.dp
+
+/** How far the bar on the stage is inset, so Puff-Puff beside the marker stays on the stage. */
+private val STAGE_INSET = Space.xl
+
+/** Puff-Puff's size on the stage, and how high a jump of height 1 takes it. */
+private val BALANCE_PUFF = 30.dp
+private val BALANCE_JUMP = 10.dp
+
+/** How much Puff-Puff widens and flattens as it crouches. */
+private const val BALANCE_SQUASH_WIDER = .10f
+private const val BALANCE_SQUASH_LOWER = .12f
+
+/** Where Puff-Puff's feet are in its picture: it stands, leans and squashes from there. */
+private val BALANCE_FEET = TransformOrigin(.5f, .90f)
 
 /**
  * The brand's amber diamond, the spark at the centre of the app icon. A pale halo separates it from
@@ -195,13 +206,16 @@ private val BAR_HEIGHT = 18.dp
 private val TRACK = 6.dp
 private val MARKER_HALF = 8.dp
 
-/** "4 of 12 labs complete" and the percentage above a [WorkshopProgress] bar. */
+/**
+ * "4 of 12 labs complete" and the percentage above a [WorkshopProgress] bar, which [puffBalances]
+ * passes on.
+ */
 @Composable
 fun LabCompletion(
     done: Int,
     total: Int,
     modifier: Modifier = Modifier,
-    puffMomentKey: String? = null,
+    puffBalances: Boolean = false,
 ) {
     val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -218,7 +232,7 @@ fun LabCompletion(
                 Ink.brand,
             )
         }
-        WorkshopProgress(fraction, Modifier.fillMaxWidth(), puffMomentKey)
+        WorkshopProgress(fraction, Modifier.fillMaxWidth(), puffBalances)
     }
 }
 

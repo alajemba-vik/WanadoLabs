@@ -1,12 +1,10 @@
 package com.wanadolabs.ui.mascot
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -19,179 +17,203 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalWindowInfo
-import com.wanadolabs.ui.components.smoothstep
-import com.wanadolabs.ui.theme.Motion
-import kotlin.math.PI
-import kotlin.math.sin
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.wanadolabs.data.repository.ProgressRepository
+import com.wanadolabs.ui.components.AnimationTurn
+import com.wanadolabs.ui.components.Playback
+import com.wanadolabs.ui.components.randomDuration
+import com.wanadolabs.ui.components.rememberIllustration
+import com.wanadolabs.ui.components.runFrames
 import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import org.koin.compose.koinInject
 
+/*
+ * Puff-Puff's moments: now and then, on a page left alone for a while, Puff-Puff appears at one
+ * place on it (Home's hero, a workshop's progress bar), does something small and goes. They are
+ * rare, one at a time across the app, and only for someone who is not busy with the page.
+ */
+
+/** The page whose moments the places on it take part in; null on a page without moments. */
 internal val LocalPuffMomentPage = compositionLocalOf<PuffMomentPage?> { null }
 
+/**
+ * A page where Puff-Puff has moments. A moment waits for the page to be [quiet]: Puff-Puff is
+ * switched on in Settings, the page is in the foreground, and no one is scrolling or touching it.
+ * Any input starts the wait again.
+ */
 @Stable
-internal class PuffMomentPage(initiallyEnabled: Boolean) {
-    var enabled by mutableStateOf(initiallyEnabled)
-    var foreground by mutableStateOf(false)
-    var scrolling by mutableStateOf(false)
-    var touching by mutableStateOf(false)
+internal class PuffMomentPage(enabled: Boolean) {
+    /** Whether Puff-Puff is switched on in Settings. */
+    var enabled by mutableStateOf(enabled)
+        private set
+
+    private var foreground by mutableStateOf(false)
+    private var scrolling by mutableStateOf(false)
+    private var touching by mutableStateOf(false)
+
+    /** Counts input on the page, so a moment waiting for quiet can start its wait again. */
     var activity by mutableIntStateOf(0)
         private set
 
     val quiet: Boolean
-        get() = enabled && foreground && !scrolling && !touching && !Motion.reduced
+        get() = enabled && foreground && !scrolling && !touching
 
-    fun markActivity() {
-        activity++
+    /**
+     * Watches the page's touches, clicks, wheel and keys, without taking any of them: it sees
+     * pointer events first and leaves them unconsumed for the page.
+     */
+    val inputWatcher: Modifier =
+        Modifier.pointerInput(Unit) {
+                try {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val pressed = event.changes.any { it.pressed }
+                            // A release counts too: it ends a touch.
+                            if (pressed || touching || event.type == PointerEventType.Scroll) {
+                                activity++
+                            }
+                            touching = pressed
+                        }
+                    }
+                } finally {
+                    touching = false
+                    activity++
+                }
+            }
+            .onPreviewKeyEvent {
+                activity++
+                false
+            }
+
+    fun update(
+        enabled: Boolean,
+        foreground: Boolean,
+        scrolling: Boolean,
+    ) {
+        this.enabled = enabled
+        this.foreground = foreground
+        this.scrolling = scrolling
     }
 }
 
-internal fun Modifier.observePuffActivity(page: PuffMomentPage): Modifier =
-    pointerInput(page) {
-            try {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val pressed = event.changes.any { it.pressed }
-                        if (pressed || page.touching || event.type == PointerEventType.Scroll) {
-                            page.markActivity()
-                        }
-                        page.touching = pressed
-                    }
-                }
-            } finally {
-                page.touching = false
-                page.markActivity()
-            }
-        }
-        .onPreviewKeyEvent {
-            page.markActivity()
-            false
-        }
+/**
+ * The [PuffMomentPage] for a page that is [scrolling] or not. Put its [PuffMomentPage.inputWatcher]
+ * round the page and provide it as [LocalPuffMomentPage].
+ */
+@Composable
+internal fun rememberPuffMomentPage(scrolling: Boolean): PuffMomentPage {
+    val progress = koinInject<ProgressRepository>()
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val page = remember { PuffMomentPage(progress.puffPuffOn) }
+    SideEffect {
+        page.update(
+            enabled = progress.puffPuffOn,
+            foreground = lifecycle.isAtLeast(Lifecycle.State.RESUMED),
+            scrolling = scrolling,
+        )
+    }
+    return page
+}
 
-internal class PuffMomentGate {
-    private var owner: Any? = null
-    private var nextAt = 0L
+/**
+ * After a moment, none for a while on any page, so Puff-Puff stays a surprise. Times are measured
+ * from the start of the app's session.
+ */
+internal class PuffMomentCooldown {
+    private var nextAllowed = Duration.ZERO
 
-    fun claim(token: Any, now: Long, cooldown: Long): Boolean {
-        if (owner != null || now < nextAt) return false
-        owner = token
-        nextAt = now + cooldown
+    /** How long from [now] until a moment may play. */
+    fun remaining(now: Duration): Duration = (nextAllowed - now).coerceAtLeast(Duration.ZERO)
+
+    /** Starts a moment at [now] if one may play, and the [cooldown] after it. */
+    fun claim(now: Duration, cooldown: Duration): Boolean {
+        if (now < nextAllowed) return false
+        nextAllowed = now + cooldown
         return true
     }
-
-    fun release(token: Any) {
-        if (owner === token) owner = null
-    }
-
-    fun waitMillis(now: Long): Long = (nextAt - now).coerceAtLeast(0L)
 }
 
+/** The app's one cooldown, and the clock it is measured on. */
 private object MomentSession {
-    val gate = PuffMomentGate()
-    private val origin = TimeSource.Monotonic.markNow()
+    val cooldown = PuffMomentCooldown()
+    private val start = TimeSource.Monotonic.markNow()
 
-    fun now(): Long = origin.elapsedNow().inWholeMilliseconds
+    fun now(): Duration = start.elapsedNow()
 }
 
-internal class PuffMomentRun(
-    val phase: State<Float>,
-    val tracker: Modifier,
-    val canPlay: Boolean,
-)
-
+/**
+ * A moment [length] long at one place on the [LocalPuffMomentPage]: how far into it Puff-Puff is,
+ * or null when it is not playing. [key] is the place (a moment starts afresh when it changes).
+ *
+ * It plays only while [playback] can (the place is on screen, the window has focus, motion is not
+ * reduced) with the whole place in sight, [ready] (its picture has loaded) and the page quiet. It
+ * then waits a random quiet while; any input, or any of those changing, starts the wait again. Even
+ * then it plays only by chance, after [awaitCue] (the place's own right moment, such as just before
+ * the hero's LED lights, given up after [CUE_TIMEOUT]), outside the cooldown, and in its
+ * [AnimationTurn], so never with another moment or a picture's idle animation.
+ */
 @Composable
 internal fun rememberPuffMoment(
-    anchorKey: Any,
-    durationMillis: Int,
-    eligible: Boolean = true,
-    awaitCue: suspend () -> Boolean = { true },
-): PuffMomentRun {
+    key: Any,
+    length: Duration,
+    playback: Playback,
+    ready: Boolean = true,
+    awaitCue: suspend () -> Unit = {},
+): Duration? {
     val page = LocalPuffMomentPage.current
-    val window = LocalWindowInfo.current
-    var fullyVisible by remember(anchorKey) { mutableStateOf(false) }
-    val tracker =
-        remember(anchorKey) {
-            Modifier.onGloballyPositioned { coordinates ->
-                val bounds = coordinates.boundsInWindow()
-                fullyVisible =
-                    coordinates.size.width > 0 &&
-                        coordinates.size.height > 0 &&
-                        bounds.width >= coordinates.size.width - 1f &&
-                        bounds.height >= coordinates.size.height - 1f
+    val posesLoaded = rememberIllustration(PUFF_POSES_FILE) != null
+    val canPlay =
+        page != null &&
+            page.quiet &&
+            playback.canPlay &&
+            playback.fullyShown &&
+            ready &&
+            posesLoaded
+    val cue by rememberUpdatedState(awaitCue)
+    var elapsed by remember(key) { mutableStateOf<Duration?>(null) }
+    LaunchedEffect(key, canPlay, page?.activity) {
+        if (!canPlay) return@LaunchedEffect
+        val cooldown = MomentSession.cooldown
+        delay(
+            maxOf(
+                randomDuration(QUIET_SHORTEST, QUIET_LONGEST),
+                cooldown.remaining(MomentSession.now()),
+            )
+        )
+        if (Random.nextFloat() > PLAY_CHANCE) return@LaunchedEffect
+        withTimeoutOrNull(CUE_TIMEOUT) { cue() } ?: return@LaunchedEffect
+        AnimationTurn.take {
+            val now = MomentSession.now()
+            if (!cooldown.claim(now, randomDuration(COOLDOWN_SHORTEST, COOLDOWN_LONGEST))) {
+                return@take
+            }
+            try {
+                runFrames(length) { elapsed = it }
+            } finally {
+                elapsed = null
             }
         }
-    val canPlay = page?.quiet == true && window.isWindowFocused && fullyVisible && eligible
-    val activity = page?.activity ?: 0
-    val cue by rememberUpdatedState(awaitCue)
-    val phase = remember(anchorKey) { Animatable(-1f) }
-    val token = remember(anchorKey) { Any() }
-    LaunchedEffect(page, canPlay, activity, anchorKey) {
-        phase.snapTo(-1f)
-        if (!canPlay || page == null) return@LaunchedEffect
-        val gate = MomentSession.gate
-        val quietDelay = Random.nextLong(15_000L, 30_001L)
-        delay(maxOf(quietDelay, gate.waitMillis(MomentSession.now())))
-        if (!page.quiet || page.activity != activity || !window.isWindowFocused) {
-            return@LaunchedEffect
-        }
-        if (Random.nextFloat() > .78f) return@LaunchedEffect
-        val synchronized = withTimeoutOrNull(12_000L) { cue() } == true
-        if (
-            !synchronized ||
-                !page.quiet ||
-                page.activity != activity ||
-                !window.isWindowFocused ||
-                !fullyVisible
-        )
-            return@LaunchedEffect
-        if (!gate.claim(token, MomentSession.now(), Random.nextLong(60_000L, 180_001L))) {
-            return@LaunchedEffect
-        }
-        try {
-            phase.snapTo(0f)
-            phase.animateTo(1f, tween(durationMillis, easing = LinearEasing))
-            phase.snapTo(-1f)
-        } finally {
-            gate.release(token)
-        }
     }
-    val state = phase.asState()
-    return PuffMomentRun(state, tracker, canPlay)
+    return if (canPlay) elapsed else null
 }
 
-internal data class PuffBalanceFrame(
-    val rise: Float,
-    val sideways: Float,
-    val tilt: Float,
-    val markerTurn: Float,
-    val opacity: Float,
-    val squash: Float,
-    val cheer: Boolean,
-)
+/** A moment first waits this long, at random, with the page quiet. */
+private val QUIET_SHORTEST = 15.seconds
+private val QUIET_LONGEST = 30.seconds
 
-internal fun puffBalanceFrame(phase: Float): PuffBalanceFrame {
-    val t = phase.coerceIn(0f, 1f)
-    fun span(start: Float, end: Float) = smoothstep((t - start) / (end - start))
-    fun hop(start: Float, end: Float): Float {
-        if (t <= start || t >= end) return 0f
-        return sin(((t - start) / (end - start)) * PI).toFloat().coerceAtLeast(0f)
-    }
-    val entrance = span(0f, .20f)
-    val exit = span(.83f, 1f)
-    val jumps = .7f * hop(.24f, .36f) + .85f * hop(.39f, .51f) + hop(.54f, .75f)
-    val compression = maxOf(hop(.20f, .24f), hop(.36f, .39f), hop(.51f, .54f), hop(.75f, .80f))
-    return PuffBalanceFrame(
-        rise = -1.0f * (1f - entrance) + jumps - .5f * exit,
-        sideways = -.45f * (1f - entrance) + .22f * exit,
-        tilt = 9f * hop(.54f, .75f) - 5f * hop(.39f, .51f),
-        markerTurn = 360f * span(.57f, .70f),
-        opacity = if (phase < 0f) 0f else span(0f, .12f) * (1f - span(.88f, 1f)),
-        squash = compression,
-        cheer = t in .76f..1f,
-    )
-}
+/** The chance a moment plays once the page has been quiet long enough. */
+private const val PLAY_CHANCE = .78f
+
+/** How long a moment waits for its cue before giving up. */
+private val CUE_TIMEOUT = 12.seconds
+
+/** After a moment, none plays anywhere for a random while from this to that. */
+private val COOLDOWN_SHORTEST = 60.seconds
+private val COOLDOWN_LONGEST = 180.seconds

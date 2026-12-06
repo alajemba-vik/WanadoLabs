@@ -70,7 +70,7 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
                 ElectronicsHero(modifier)
             }
             powered != null -> { modifier ->
-                PoweredWorkshopArt(powered, lab.id, modifier, puffMomentKey = lab.id)
+                PoweredWorkshopArt(powered, lab.id, modifier, puffPeeks = true)
             }
             else -> null
         }

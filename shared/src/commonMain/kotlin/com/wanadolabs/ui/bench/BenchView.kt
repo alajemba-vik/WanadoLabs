@@ -152,7 +152,7 @@ fun BenchView(
             .fillMaxSize()
             .clipToBounds()
             .onSizeChanged { canvasSize = it }
-            .onGloballyPositioned { session.puffBenchOrigin = it.positionInRoot() }
+            .onGloballyPositioned { session.benchInRoot = it.positionInRoot() }
             .benchWheel(session, drag, { trayFor(it) }, dp)
             .benchGestures(session, drag, { trayFor(it) }, dp, haptics)
     ) {

@@ -121,8 +121,14 @@ class LabSession(
      */
     var selectedScreenRect: Rect? = null
 
-    internal var puffTarget by mutableStateOf<Offset?>(null)
-    internal var puffBenchOrigin = Offset.Zero
+    /**
+     * Where Puff-Puff looks, in root coordinates: the part, lead end, dial or button being dragged,
+     * or null when nothing is. The bench sets it during a drag and clears it when the drag ends.
+     */
+    internal var puffGazeTarget by mutableStateOf<Offset?>(null)
+
+    /** Where the bench's top left is, in root coordinates, to turn a pointer into a gaze target. */
+    internal var benchInRoot = Offset.Zero
 
     private val reactions = GuideReactions(runner)
     private val tidy = TidyCheck(runner)
@@ -138,7 +144,7 @@ class LabSession(
 
     fun restart() {
         runner.start()
-        puffTarget = null
+        puffGazeTarget = null
         selected = null
         detailOpen = false
         showNets = false

@@ -116,7 +116,7 @@ internal fun Modifier.benchGestures(
                     val pressed = event.changes.filter { it.pressed }
                     if (pressed.isEmpty()) break
                     if (pressed.size >= 2) {
-                        session.puffTarget = null
+                        session.puffGazeTarget = null
                         multi = true
                         session.camera.zoomBy(event.calculateZoom(), event.calculateCentroid())
                         session.camera.panBy(event.calculatePan())
@@ -130,18 +130,13 @@ internal fun Modifier.benchGestures(
                             drag.pos = pos
                             // Scrolling the rack leaves the event unconsumed.
                             if (drag.scrollTray(tray, pos, down, homes(session).size)) {
-                                session.puffTarget = null
+                                session.puffGazeTarget = null
                                 last = pos
                                 continue
                             }
-                            session.puffTarget =
-                                if (
-                                    !session.arranging &&
-                                        (drag.grab.partForPlacement() != null ||
-                                            drag.grab is Grab.Turn ||
-                                            drag.grab is Grab.Press)
-                                )
-                                    session.puffBenchOrigin + pos
+                            session.puffGazeTarget =
+                                if (!session.arranging && drag.grab.catchesPuffsEye)
+                                    session.benchInRoot + pos
                                 else null
                             drag.moveTo(session, tray, pos, down, last, dp)
                         }
@@ -151,7 +146,8 @@ internal fun Modifier.benchGestures(
                 }
                 drag.release(session, tray, down, multi, lifted, dp, haptics)
             } finally {
-                session.puffTarget = null
+                // However the gesture ends (released, cancelled), Puff-Puff looks ahead again.
+                session.puffGazeTarget = null
             }
         }
     }

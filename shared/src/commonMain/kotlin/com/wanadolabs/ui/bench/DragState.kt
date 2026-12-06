@@ -100,3 +100,10 @@ internal fun Grab?.partForPlacement(): Part? =
         is Grab.Pin -> part
         else -> null
     }
+
+/**
+ * Whether Puff-Puff's eyes follow the grab as it is dragged: a part or lead end being carried, a
+ * dial being turned or a button held, but not the bench, the rack or a fixed part.
+ */
+internal val Grab?.catchesPuffsEye: Boolean
+    get() = partForPlacement() != null || this is Grab.Turn || this is Grab.Press

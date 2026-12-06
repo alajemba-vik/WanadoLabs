@@ -1,9 +1,7 @@
 package com.wanadolabs.ui.mascot
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
@@ -25,56 +22,97 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import kotlin.math.sqrt
+import com.wanadolabs.ui.components.rememberIllustration
+import com.wanadolabs.ui.theme.tweenOver
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
-internal val LocalPuffTarget = compositionLocalOf<() -> Offset?> { { null } }
+/*
+ * Puff-Puff's eye rig: layers drawn over a face of the sprite sheet so its eyes can blink and look
+ * about. The rig's atlas ([EYE_RIG_FILE]) has a row for each face with eyes (calm, focus, concern)
+ * and five columns: the skin the lids are cut from, then each eye's white and its iris, left eye
+ * first. Every cell is the size of a face in the sprite sheet, and lines up with it.
+ */
 
-internal const val PUFF_RIG_FILE = "puff-eye-rig.png"
-private const val CELL = 384
-private const val ATLAS_COLUMNS = 5
-private const val ATLAS_ROWS = 3
-private val CELL_SIZE = IntSize(CELL, CELL)
-private val CLOSED_LID = Color(0xFF2C2939)
+/**
+ * Where Puff-Puff looks, in root coordinates, or null to look ahead. A function, so a target that
+ * moves every frame (a part being dragged) recomposes only Puff-Puff, not the screen providing it.
+ */
+internal val LocalPuffGazeTarget = compositionLocalOf<() -> Offset?> { { null } }
 
-internal fun ImageBitmap.validPuffRig(): Boolean =
-    width == CELL * ATLAS_COLUMNS && height == CELL * ATLAS_ROWS
+/**
+ * The eye rig for [sheet], or null while it loads, or if it does not fit the sheet (a different
+ * sheet would put the eyes in the wrong place): Puff-Puff then keeps the sheet's still eyes.
+ */
+@Composable
+internal fun rememberEyeRig(sheet: ImageBitmap): ImageBitmap? {
+    if (sheet.width != CELL * SHEET_SIDE || sheet.height != CELL * SHEET_SIDE) return null
+    return rememberIllustration(EYE_RIG_FILE)?.takeIf {
+        it.width == CELL * RIG_COLUMNS && it.height == CELL * RIG_ROWS
+    }
+}
 
+/** Whether [this] face has open eyes the rig can move. */
+internal val PuffPose.hasRiggedEyes: Boolean
+    get() = rigRow != null
+
+private val PuffPose.rigRow: Int?
+    get() =
+        when (this) {
+            PuffPose.Calm -> 0
+            PuffPose.Focus -> 1
+            PuffPose.Concern -> 2
+            PuffPose.Cheer -> null
+        }
+
+/**
+ * How far the irises move to look from [centre] towards [target], in sheet pixels, both in root
+ * coordinates. A target close by moves them less, so the eyes don't dart about near the face.
+ */
 internal fun puffGaze(target: Offset?, centre: Offset?): Offset {
     if (target == null || centre == null) return Offset.Zero
     val delta = target - centre
     if (!delta.x.isFinite() || !delta.y.isFinite()) return Offset.Zero
-    val distance = sqrt(delta.x * delta.x + delta.y * delta.y)
-    if (!distance.isFinite() || distance < 1f) return Offset.Zero
-    val denominator = maxOf(distance, 64f)
-    return Offset(delta.x / denominator * 3.8f, delta.y / denominator * 2.8f)
+    val distance = delta.getDistance()
+    if (distance < GAZE_DEAD_ZONE) return Offset.Zero
+    val reach = distance.coerceAtLeast(GAZE_FULL_DISTANCE)
+    return Offset(delta.x / reach * GAZE_REACH_X, delta.y / reach * GAZE_REACH_Y)
 }
 
+/**
+ * How closed Puff-Puff's eyes are, from 0 (open) to 1 (shut). While [enabled] it blinks now and
+ * then, after pauses of uneven length so it doesn't look mechanical.
+ */
 @Composable
 internal fun rememberPuffBlink(enabled: Boolean): State<Float> {
     val blink = remember { Animatable(0f) }
     LaunchedEffect(enabled) {
         blink.snapTo(0f)
         if (!enabled) return@LaunchedEffect
-        val pauses = longArrayOf(3100L, 4700L, 3600L, 5200L)
-        var index = 0
         while (true) {
-            delay(pauses[index])
-            blink.animateTo(1f, tween(90, easing = FastOutSlowInEasing))
-            delay(35L)
-            blink.animateTo(0f, tween(125, easing = FastOutSlowInEasing))
-            index = (index + 1) % pauses.size
+            for (pause in BLINK_PAUSES) {
+                delay(pause)
+                blink.animateTo(1f, tweenOver(BLINK_CLOSES))
+                delay(BLINK_HOLD)
+                blink.animateTo(0f, tweenOver(BLINK_OPENS))
+            }
         }
     }
     return blink.asState()
 }
 
+/**
+ * [pose]'s face from [sheet] with its eyes drawn from [rig]: looking towards [LocalPuffGazeTarget]
+ * and closed [blink] of the way.
+ */
 @Composable
 internal fun RiggedPuff(
     pose: PuffPose,
@@ -84,71 +122,65 @@ internal fun RiggedPuff(
     tint: ColorFilter?,
     blink: State<Float>,
 ) {
-    val target = LocalPuffTarget.current
+    val target = LocalPuffGazeTarget.current
     var centre by remember { mutableStateOf<Offset?>(null) }
-    val desired = puffGaze(target(), centre)
-    val gazeX = animateFloatAsState(desired.x, tween(145), label = "Puff gaze X")
-    val gazeY = animateFloatAsState(desired.y, tween(145), label = "Puff gaze Y")
-    val eyeGeometry = remember(pose) { geometry(pose) }
-
+    val gaze by animateOffsetAsState(puffGaze(target(), centre), tweenOver(GAZE_MOVE))
+    val eyes = remember(pose) { eyesOf(pose) }
+    val row = requireNotNull(pose.rigRow) { "$pose has no eyes the rig can move" }
     Canvas(
-        modifier.onGloballyPositioned { coordinates ->
-            centre =
-                coordinates.positionInRoot() +
-                    Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
+        modifier.onGloballyPositioned {
+            centre = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
         }
     ) {
         val fit = minOf(size.width / CELL, size.height / CELL)
         if (fit <= 0f || !fit.isFinite()) return@Canvas
-        val left = (size.width - CELL * fit) / 2f
-        val top = (size.height - CELL * fit) / 2f
-        translate(left, top) {
+        translate((size.width - CELL * fit) / 2f, (size.height - CELL * fit) / 2f) {
             scale(fit, fit, pivot = Offset.Zero) {
-                val slot = pose.ordinal
-                drawCell(sheet, slot % 2, slot / 2, tint)
-                val row = pose.rigRow ?: return@scale
-                val dx = gazeX.value
-                val dy = gazeY.value
-                val amount = blink.value
-                val gazeAlpha =
-                    (maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)) / .8f).coerceIn(0f, 1f)
-                eyeGeometry.forEachIndexed { index, eye ->
-                    if (gazeAlpha > .01f) {
-                        drawCell(rig, index * 2 + 1, row, tint, gazeAlpha)
+                drawCell(sheet, CELL_SIZE.cellAt(pose), tint)
+                // The moved iris fades in with the distance it moves, so a tiny gaze never shows
+                // the rig's seams.
+                val shown = (maxOf(abs(gaze.x), abs(gaze.y)) / GAZE_SHOWN_FROM).coerceIn(0f, 1f)
+                eyes.forEachIndexed { index, eye ->
+                    if (shown > MIN_VISIBLE) {
+                        drawRigCell(rig, whiteColumn(index), row, tint, shown)
                         clipPath(eye.outline) {
-                            translate(dx, dy) {
-                                drawCell(rig, index * 2 + 2, row, tint, gazeAlpha)
+                            translate(gaze.x, gaze.y) {
+                                drawRigCell(rig, irisColumn(index), row, tint, shown)
                             }
                         }
                     }
-                    if (amount > .001f) drawLid(rig, row, eye, amount, tint)
+                    if (blink.value > MIN_VISIBLE) drawLids(rig, row, eye, blink.value, tint)
                 }
             }
         }
     }
 }
 
-private val PuffPose.rigRow: Int?
-    get() =
-        when (this) {
-            PuffPose.Calm -> 0
-            PuffPose.Focus -> 1
-            PuffPose.Cheer -> null
-            PuffPose.Concern -> 2
-        }
+private fun whiteColumn(eye: Int) = 1 + eye * 2
 
-private fun DrawScope.drawCell(
-    image: ImageBitmap,
+private fun irisColumn(eye: Int) = 2 + eye * 2
+
+private fun DrawScope.drawRigCell(
+    rig: ImageBitmap,
     column: Int,
     row: Int,
     tint: ColorFilter?,
     alpha: Float = 1f,
 ) {
+    drawCell(rig, IntOffset(column * CELL, row * CELL), tint, alpha)
+}
+
+/** Draws the face-sized cell of [image] at [cell] over the face. */
+private fun DrawScope.drawCell(
+    image: ImageBitmap,
+    cell: IntOffset,
+    tint: ColorFilter?,
+    alpha: Float = 1f,
+) {
     drawImage(
         image = image,
-        srcOffset = IntOffset(column * CELL, row * CELL),
+        srcOffset = cell,
         srcSize = CELL_SIZE,
-        dstOffset = IntOffset.Zero,
         dstSize = CELL_SIZE,
         alpha = alpha,
         colorFilter = tint,
@@ -156,209 +188,116 @@ private fun DrawScope.drawCell(
     )
 }
 
-private class EyeGeometry(points: List<Offset>) {
-    val left = points.minOf { it.x } - 4f
-    val right = points.maxOf { it.x } + 4f
-    val top = points.minOf { it.y } - 4f
-    val bottom = points.maxOf { it.y } + 4f
-    val middle = (left + right) / 2f
-    val seam = (top + bottom) / 2f + 5f
-    val outline =
-        Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
-            close()
-        }
-}
-
-private fun DrawScope.drawLid(
+/**
+ * The lids over [eye], [closed] of the way shut: the upper and lower lid, cut from the rig's skin,
+ * close towards the seam, bowing as they move, and a crease shows as they meet.
+ */
+private fun DrawScope.drawLids(
     rig: ImageBitmap,
     row: Int,
-    eye: EyeGeometry,
-    amount: Float,
+    eye: Eye,
+    closed: Float,
     tint: ColorFilter?,
 ) {
-    val upper = eye.top + (eye.seam - eye.top) * amount
-    val lower = eye.bottom - (eye.bottom - eye.seam) * amount
-    val curve = 12f * amount * (1f - amount)
-    val topLid =
-        Path().apply {
-            moveTo(eye.left, eye.top)
-            lineTo(eye.right, eye.top)
-            lineTo(eye.right, upper)
-            quadraticTo(eye.middle, upper + curve, eye.left, upper)
-            close()
+    if (closed >= SHUT) {
+        clipRect(eye.left, eye.top, eye.right, eye.bottom) {
+            drawRigCell(rig, SKIN_COLUMN, row, tint)
         }
-    val bottomLid =
-        Path().apply {
-            moveTo(eye.left, eye.bottom)
-            lineTo(eye.right, eye.bottom)
-            lineTo(eye.right, lower)
-            quadraticTo(eye.middle, lower - curve, eye.left, lower)
-            close()
-        }
-    if (amount >= .98f) {
-        val closed =
-            Path().apply {
-                addRect(Rect(eye.left, eye.top, eye.right, eye.bottom))
-            }
-        clipPath(closed) { drawCell(rig, 0, row, tint) }
     } else {
-        clipPath(topLid) { drawCell(rig, 0, row, tint) }
-        clipPath(bottomLid) { drawCell(rig, 0, row, tint) }
+        val upper = eye.top + (eye.seam - eye.top) * closed
+        val lower = eye.bottom - (eye.bottom - eye.seam) * closed
+        val bow = LID_BOW * closed * (1f - closed)
+        clipPath(lid(eye, edge = eye.top, reach = upper, bow = bow)) {
+            drawRigCell(rig, SKIN_COLUMN, row, tint)
+        }
+        clipPath(lid(eye, edge = eye.bottom, reach = lower, bow = -bow)) {
+            drawRigCell(rig, SKIN_COLUMN, row, tint)
+        }
     }
-    val opacity = ((amount - .72f) / .28f).coerceIn(0f, 1f)
-    if (opacity > 0f) {
-        val crease =
+    val crease = ((closed - CREASE_FROM) / (1f - CREASE_FROM)).coerceIn(0f, 1f)
+    if (crease > 0f) {
+        val line =
             Path().apply {
-                moveTo(eye.middle - 19f, eye.seam - 2f)
-                quadraticTo(eye.middle, eye.seam + 7f, eye.middle + 19f, eye.seam - 2f)
+                moveTo(eye.middle - CREASE_HALF_WIDTH, eye.seam - CREASE_LIFT)
+                quadraticTo(
+                    eye.middle,
+                    eye.seam + CREASE_SAG,
+                    eye.middle + CREASE_HALF_WIDTH,
+                    eye.seam - CREASE_LIFT,
+                )
             }
         drawPath(
-            crease,
-            CLOSED_LID.copy(alpha = opacity),
-            style = Stroke(width = 3.4f, cap = StrokeCap.Round),
+            line,
+            CLOSED_LID.copy(alpha = crease),
+            style = Stroke(width = CREASE_WIDTH, cap = StrokeCap.Round),
             colorFilter = tint,
         )
     }
 }
 
-private fun geometry(pose: PuffPose): List<EyeGeometry> =
-    when (pose) {
-        PuffPose.Calm ->
-            listOf(
-                EyeGeometry(
-                    listOf(
-                        Offset(92f, 161f),
-                        Offset(94f, 149f),
-                        Offset(100f, 141f),
-                        Offset(108f, 136f),
-                        Offset(117f, 134f),
-                        Offset(125f, 136f),
-                        Offset(133f, 141f),
-                        Offset(139f, 150f),
-                        Offset(141f, 160f),
-                        Offset(140f, 171f),
-                        Offset(137f, 182f),
-                        Offset(132f, 189f),
-                        Offset(125f, 193f),
-                        Offset(118f, 193f),
-                        Offset(110f, 189f),
-                        Offset(100f, 187f),
-                        Offset(95f, 181f),
-                        Offset(92f, 173f),
-                    ),
-                ),
-                EyeGeometry(
-                    listOf(
-                        Offset(196f, 163f),
-                        Offset(198f, 151f),
-                        Offset(204f, 143f),
-                        Offset(213f, 139f),
-                        Offset(222f, 137f),
-                        Offset(231f, 139f),
-                        Offset(241f, 146f),
-                        Offset(247f, 156f),
-                        Offset(250f, 169f),
-                        Offset(248f, 181f),
-                        Offset(243f, 190f),
-                        Offset(235f, 195f),
-                        Offset(225f, 198f),
-                        Offset(216f, 197f),
-                        Offset(208f, 192f),
-                        Offset(202f, 185f),
-                        Offset(198f, 177f),
-                    ),
-                ),
-            )
-        PuffPose.Focus ->
-            listOf(
-                EyeGeometry(
-                    listOf(
-                        Offset(88f, 164f),
-                        Offset(90f, 152f),
-                        Offset(95f, 143f),
-                        Offset(101f, 140f),
-                        Offset(109f, 143f),
-                        Offset(121f, 148f),
-                        Offset(135f, 151f),
-                        Offset(136f, 161f),
-                        Offset(134f, 173f),
-                        Offset(130f, 185f),
-                        Offset(124f, 191f),
-                        Offset(116f, 195f),
-                        Offset(106f, 193f),
-                        Offset(97f, 188f),
-                        Offset(91f, 180f),
-                        Offset(88f, 173f),
-                    ),
-                ),
-                EyeGeometry(
-                    listOf(
-                        Offset(181f, 168f),
-                        Offset(183f, 157f),
-                        Offset(189f, 151f),
-                        Offset(204f, 148f),
-                        Offset(219f, 144f),
-                        Offset(229f, 143f),
-                        Offset(235f, 149f),
-                        Offset(238f, 160f),
-                        Offset(238f, 173f),
-                        Offset(235f, 185f),
-                        Offset(229f, 193f),
-                        Offset(220f, 199f),
-                        Offset(211f, 200f),
-                        Offset(201f, 197f),
-                        Offset(192f, 191f),
-                        Offset(186f, 182f),
-                        Offset(183f, 175f),
-                    ),
-                ),
-            )
-        PuffPose.Concern ->
-            listOf(
-                EyeGeometry(
-                    listOf(
-                        Offset(88f, 163f),
-                        Offset(90f, 151f),
-                        Offset(96f, 142f),
-                        Offset(103f, 138f),
-                        Offset(110f, 135f),
-                        Offset(119f, 136f),
-                        Offset(128f, 141f),
-                        Offset(135f, 149f),
-                        Offset(137f, 159f),
-                        Offset(136f, 173f),
-                        Offset(132f, 184f),
-                        Offset(125f, 191f),
-                        Offset(118f, 195f),
-                        Offset(109f, 192f),
-                        Offset(100f, 187f),
-                        Offset(94f, 181f),
-                        Offset(89f, 173f),
-                    ),
-                ),
-                EyeGeometry(
-                    listOf(
-                        Offset(190f, 167f),
-                        Offset(192f, 154f),
-                        Offset(198f, 144f),
-                        Offset(206f, 141f),
-                        Offset(215f, 141f),
-                        Offset(225f, 145f),
-                        Offset(232f, 151f),
-                        Offset(240f, 162f),
-                        Offset(244f, 172f),
-                        Offset(242f, 184f),
-                        Offset(237f, 191f),
-                        Offset(229f, 197f),
-                        Offset(218f, 199f),
-                        Offset(208f, 198f),
-                        Offset(201f, 194f),
-                        Offset(195f, 187f),
-                        Offset(191f, 178f),
-                    ),
-                ),
-            )
-        PuffPose.Cheer -> emptyList()
+/** A lid from the box's [edge] (its top or bottom) to [reach], its free edge bowed by [bow]. */
+private fun lid(
+    eye: Eye,
+    edge: Float,
+    reach: Float,
+    bow: Float,
+): Path =
+    Path().apply {
+        moveTo(eye.left, edge)
+        lineTo(eye.right, edge)
+        lineTo(eye.right, reach)
+        quadraticTo(eye.middle, reach + bow, eye.left, reach)
+        close()
     }
+
+/** The rig's atlas, inside files/illustrations. */
+private const val EYE_RIG_FILE = "puff-eye-rig.png"
+
+/** The side of one face in the sprite sheet, and of one cell of the rig, in pixels. */
+private const val CELL = 384
+private val CELL_SIZE = IntSize(CELL, CELL)
+private const val RIG_COLUMNS = 5
+private const val RIG_ROWS = 3
+
+/** The rig's column of skin, which the lids are cut from. */
+private const val SKIN_COLUMN = 0
+
+/** Below this a layer would not be seen, so it isn't drawn. */
+private const val MIN_VISIBLE = .01f
+
+/** How far the irises can move across and up or down, in sheet pixels: inside the eye's outline. */
+private const val GAZE_REACH_X = 3.8f
+private const val GAZE_REACH_Y = 2.8f
+
+/** From this far away (in pixels) a target turns the eyes all the way; nearer, less. */
+private const val GAZE_FULL_DISTANCE = 64f
+
+/** A target nearer than this is where Puff-Puff already is: it looks ahead. */
+private const val GAZE_DEAD_ZONE = 1f
+
+/** The iris layer is fully shown once it has moved this far (in sheet pixels). */
+private const val GAZE_SHOWN_FROM = .8f
+
+private val GAZE_MOVE = 145.milliseconds
+
+/** The pauses between blinks, in turn. */
+private val BLINK_PAUSES = listOf(3100, 4700, 3600, 5200).map { it.milliseconds }
+private val BLINK_CLOSES = 90.milliseconds
+private val BLINK_HOLD = 35.milliseconds
+private val BLINK_OPENS = 125.milliseconds
+
+/** From this far shut the lids cover the whole eye, so no white shows at the seam. */
+private const val SHUT = .98f
+
+/** How much the lids' edges bow halfway through a blink, in sheet pixels. */
+private const val LID_BOW = 12f
+
+/** The crease between the lids shows from this far shut, and is strongest when they meet. */
+private const val CREASE_FROM = .72f
+private const val CREASE_HALF_WIDTH = 19f
+private const val CREASE_LIFT = 2f
+private const val CREASE_SAG = 7f
+private const val CREASE_WIDTH = 3.4f
+
+// The illustration's own colour: the line of a closed eye.
+private val CLOSED_LID = Color(0xFF2C2939)

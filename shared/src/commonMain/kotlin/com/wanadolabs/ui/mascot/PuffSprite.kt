@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.wanadolabs.ui.components.rememberIllustration
 import com.wanadolabs.ui.theme.Motion
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /** Puff-Puff's four faces, in reading order in the sprite sheet ([SHEET_SIDE] by [SHEET_SIDE]). */
@@ -44,7 +45,7 @@ enum class MascotPose(internal val face: PuffPose) {
     Burned(PuffPose.Concern),
 }
 
-/** Puff-Puff's calm face on its own, for an avatar or an icon tile. */
+/** Puff-Puff's calm face on its own, for an avatar or an icon tile. It stays still: no blinking. */
 @Composable
 fun PuffPortrait(modifier: Modifier, tint: ColorFilter? = null) {
     PuffSprite(PuffPose.Calm, modifier, tint, animated = false)
@@ -52,7 +53,9 @@ fun PuffPortrait(modifier: Modifier, tint: ColorFilter? = null) {
 
 /**
  * One face from the sprite sheet. A change of face cross-fades with a small squash-and-settle, so
- * Puff-Puff reacts instead of snapping from one expression to the next.
+ * Puff-Puff reacts instead of snapping from one expression to the next. While [animated] and motion
+ * is not reduced, the eyes come alive through the eye rig ([RiggedPuff]): they blink, and follow
+ * what [LocalPuffGazeTarget] points at. The cheering face keeps its closed, smiling eyes.
  */
 @Composable
 internal fun PuffSprite(
@@ -61,18 +64,16 @@ internal fun PuffSprite(
     tint: ColorFilter? = null,
     animated: Boolean = true,
 ) {
-    val atlas = rememberIllustration(SPRITE_SHEET) ?: return
+    val sheet = rememberIllustration(PUFF_POSES_FILE) ?: return
     val still = !animated || Motion.reduced
-    val rig =
-        if (still || atlas.width != 768 || atlas.height != 768) null
-        else rememberIllustration(PUFF_RIG_FILE)?.takeIf { it.validPuffRig() }
-    val blink = rememberPuffBlink(rig != null && !still)
+    val rig = if (still) null else rememberEyeRig(sheet)
+    val blink = rememberPuffBlink(rig != null)
     val squash = remember { Animatable(1f) }
     var lastPose by remember { mutableStateOf(pose) }
     LaunchedEffect(pose, still) {
         if (pose != lastPose && !still) {
-            squash.snapTo(.96f)
-            squash.animateTo(1f, spring(dampingRatio = .72f, stiffness = 420f))
+            squash.snapTo(FACE_SQUASH)
+            squash.animateTo(1f, FACE_SETTLE)
         } else {
             squash.snapTo(1f)
         }
@@ -83,26 +84,18 @@ internal fun PuffSprite(
         modifier.graphicsLayer {
             scaleX = 2f - squash.value
             scaleY = squash.value
-            transformOrigin = TransformOrigin(.5f, .85f)
+            transformOrigin = PUFF_FEET
         },
-        animationSpec = Motion.tween(if (still) 0.milliseconds else FACE_FADE),
+        animationSpec = Motion.tween(if (still) Duration.ZERO else FACE_FADE),
         label = "Puff face",
     ) { shown ->
-        if (rig != null && !still && shown != PuffPose.Cheer) {
-            RiggedPuff(shown, atlas, rig, Modifier.fillMaxSize(), tint, blink)
+        if (rig != null && shown.hasRiggedEyes) {
+            RiggedPuff(shown, sheet, rig, Modifier.fillMaxSize(), tint, blink)
         } else {
             val painter =
-                remember(atlas, shown) {
-                    val cell = IntSize(atlas.width / SHEET_SIDE, atlas.height / SHEET_SIDE)
-                    val slot = shown.ordinal
-                    BitmapPainter(
-                        atlas,
-                        IntOffset(
-                            cell.width * (slot % SHEET_SIDE),
-                            cell.height * (slot / SHEET_SIDE),
-                        ),
-                        cell,
-                    )
+                remember(sheet, shown) {
+                    val cell = IntSize(sheet.width / SHEET_SIDE, sheet.height / SHEET_SIDE)
+                    BitmapPainter(sheet, cell.cellAt(shown), cell)
                 }
             Image(
                 painter,
@@ -114,8 +107,21 @@ internal fun PuffSprite(
     }
 }
 
-private const val SPRITE_SHEET = "puff-poses.png"
+/** Where [pose]'s face starts in a sheet whose faces are this size. */
+internal fun IntSize.cellAt(pose: PuffPose): IntOffset =
+    IntOffset(width * (pose.ordinal % SHEET_SIDE), height * (pose.ordinal / SHEET_SIDE))
+
+/** The sprite sheet of Puff-Puff's faces, inside files/illustrations. */
+internal const val PUFF_POSES_FILE = "puff-poses.png"
 
 /** Faces across and down the sprite sheet. */
-private const val SHEET_SIDE = 2
+internal const val SHEET_SIDE = 2
+
+/** Where Puff-Puff stands: the point it squashes and leans from, low in the middle of a face. */
+internal val PUFF_FEET = TransformOrigin(.5f, .85f)
+
 private val FACE_FADE = 180.milliseconds
+
+/** A change of face squashes Puff-Puff to this height, then it springs back. Kept small: a nod. */
+private const val FACE_SQUASH = .96f
+private val FACE_SETTLE = spring<Float>(dampingRatio = .72f, stiffness = 420f)

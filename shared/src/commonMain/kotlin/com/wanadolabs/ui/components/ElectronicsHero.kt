@@ -5,18 +5,10 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -26,23 +18,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.withSaveLayer
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import com.wanadolabs.ui.mascot.LocalPuffTarget
-import com.wanadolabs.ui.mascot.PuffPose
-import com.wanadolabs.ui.mascot.PuffSprite
+import com.wanadolabs.ui.mascot.LED_LIGHTS_IN_WATCH
+import com.wanadolabs.ui.mascot.PuffWatchesLed
+import com.wanadolabs.ui.mascot.WATCHES_LED_LENGTH
 import com.wanadolabs.ui.mascot.rememberPuffMoment
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
@@ -119,21 +105,13 @@ fun ElectronicsHero(modifier: Modifier = Modifier) {
             clock.animateTo(Timeline.LOOP_END.toClock(), tweenOver(remaining, LinearEasing))
         }
     }
-    val atlas = rememberIllustration("puff-poses.png")
-    val moment =
-        rememberPuffMoment(
-            anchorKey = "hero-led",
-            durationMillis = 4400,
-            eligible = ready && atlas != null && playback.canPlay,
-            awaitCue = {
-                val cue =
-                    Timeline.LOOP.start + Timeline.LOOP.wiresFrom + Timeline.LED_LIGHTS.begin -
-                        PUFF_LEADS_LED
-                snapshotFlow { clock.time }.first { it in cue..(cue + PUFF_CUE_WINDOW) }
-                true
-            },
-        )
-    Box(modifier.then(playback.tracker).then(moment.tracker)) {
+    val puffAt =
+        rememberPuffMoment(Unit, WATCHES_LED_LENGTH, playback, ready) {
+            // Just before the LED lights in a pass of the loop, so Puff-Puff sees it come on.
+            val cue = Timeline.LOOP_LED_LIGHTS - LED_LIGHTS_IN_WATCH
+            snapshotFlow { clock.time }.first { it in cue..(cue + PUFF_CUE_WINDOW) }
+        }
+    Box(modifier.then(playback.tracker)) {
         if (picture == null) return@Box
         Canvas(Modifier.matchParentSize().semantics { contentDescription = description }) {
             val frame = fitCentered(Hero.SIZE)
@@ -151,66 +129,8 @@ fun ElectronicsHero(modifier: Modifier = Modifier) {
                 }
             }
         }
-        if (moment.canPlay && moment.phase.value >= 0f) {
-            HeroPuff(moment.phase.value, Modifier.matchParentSize())
-        }
-    }
-}
-
-@Composable
-private fun HeroPuff(phase: Float, modifier: Modifier) {
-    var target by remember { mutableStateOf<Offset?>(null) }
-    BoxWithConstraints(
-        modifier.onGloballyPositioned { coordinates ->
-            val w = coordinates.size.width.toFloat()
-            val h = coordinates.size.height.toFloat()
-            val fit = minOf(w / Hero.SIZE.width, h / Hero.SIZE.height)
-            target =
-                coordinates.positionInRoot() +
-                    Offset((w - Hero.SIZE.width * fit) / 2f, (h - Hero.SIZE.height * fit) / 2f) +
-                    Hero.HALO_CENTER * fit
-        }
-    ) {
-        val fit = minOf(maxWidth.value / Hero.SIZE.width, maxHeight.value / Hero.SIZE.height)
-        val frameW = (Hero.SIZE.width * fit).dp
-        val frameH = (Hero.SIZE.height * fit).dp
-        val sprite = (frameW * .145f).coerceIn(22.dp, 52.dp)
-        val entry = smoothstep(phase / .22f)
-        val exit = smoothstep((phase - .77f) / .23f)
-        val surprise =
-            if (phase in 0.37f..0.56f) sin(((phase - .37f) / .19f) * PI).toFloat().coerceAtLeast(0f)
-            else 0f
-        val left =
-            ((maxWidth - frameW) / 2 + frameW * (.015f + .10f * entry - .10f * exit)).coerceIn(
-                0.dp,
-                (maxWidth - sprite).coerceAtLeast(0.dp),
-            )
-        val top =
-            ((maxHeight - frameH) / 2 + frameH * .53f - 9.dp * surprise).coerceIn(
-                0.dp,
-                (maxHeight - sprite).coerceAtLeast(0.dp),
-            )
-        val pose =
-            when {
-                phase in 0.37f..0.57f -> PuffPose.Concern
-                phase > .57f -> PuffPose.Cheer
-                else -> PuffPose.Calm
-            }
-        CompositionLocalProvider(LocalPuffTarget provides { target }) {
-            PuffSprite(
-                pose,
-                Modifier.align(Alignment.TopStart)
-                    .offset {
-                        IntOffset(left.roundToPx(), top.roundToPx())
-                    }
-                    .size(sprite)
-                    .graphicsLayer {
-                        alpha = smoothstep(phase / .10f) * (1f - smoothstep((phase - .87f) / .13f))
-                        rotationZ = -9f * surprise + 4f * entry * (1f - exit)
-                        transformOrigin = TransformOrigin(.5f, .85f)
-                    },
-            )
-        }
+        if (puffAt != null)
+            PuffWatchesLed(puffAt, Hero.SIZE, Hero.HALO_CENTER, Modifier.matchParentSize())
     }
 }
 
@@ -374,6 +294,9 @@ private object Timeline {
             lightOff = Span(8.05.seconds, 8.3.seconds),
             reset = Span(8.3.seconds, 9.35.seconds),
         )
+
+    /** When the LED lights in every later loop, on the hero's clock. */
+    val LOOP_LED_LIGHTS = LOOP.start + LOOP.wiresFrom + LED_LIGHTS.begin
 }
 
 /** Places in the picture, in its own pixels. */
@@ -420,9 +343,6 @@ private const val LED_CORE_EDGE_STRENGTH = .6f
 
 // The illustration's own colour: the LED's lit core.
 private val LED_CORE = Color(0xFFFFFFE8)
-
-/** How long before the LED lights in the wiring loop Puff-Puff arrives to watch it. */
-private val PUFF_LEADS_LED = 1.6.seconds
 
 /** How late in the loop Puff-Puff can still start, so a missed frame doesn't skip the cue. */
 private val PUFF_CUE_WINDOW = 220.milliseconds

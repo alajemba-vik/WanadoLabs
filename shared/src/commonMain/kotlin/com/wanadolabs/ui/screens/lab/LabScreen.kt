@@ -45,7 +45,7 @@ import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.resolve
-import com.wanadolabs.ui.mascot.LocalPuffTarget
+import com.wanadolabs.ui.mascot.LocalPuffGazeTarget
 import com.wanadolabs.ui.playContinuityTone
 import com.wanadolabs.ui.screens.lab.components.FocusToolbar
 import com.wanadolabs.ui.screens.lab.components.InstrumentKind
@@ -119,7 +119,7 @@ private fun LabBench(
     val continuity = meter != null && ui.facts.meterBeeps(meter)
     BenchFeedback(session, ui, meter?.id, continuity)
     val layers = remember(session) { LabLayers() }
-    val puffTarget = remember(session) { { session.puffTarget } }
+    val puffGazeTarget = remember(session) { { session.puffGazeTarget } }
     // Only ask before leaving when there is something to lose.
     val requestLeave = {
         if (ui.completed || !session.touched) onBack() else layers.prompt = LabPrompt.Leave
@@ -153,7 +153,7 @@ private fun LabBench(
             safe = safe,
             topReserved = room.topReserved,
         )
-        CompositionLocalProvider(LocalPuffTarget provides puffTarget) {
+        CompositionLocalProvider(LocalPuffGazeTarget provides puffGazeTarget) {
             LabChrome(session, ui, layers, room, instrument, hasTools, requestLeave)
             LabOverlays(
                 session,
