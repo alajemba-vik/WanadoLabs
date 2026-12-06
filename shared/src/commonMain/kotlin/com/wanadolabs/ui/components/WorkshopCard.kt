@@ -3,11 +3,9 @@ package com.wanadolabs.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -15,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
@@ -63,37 +60,3 @@ fun PaddedCard(
         )
     }
 }
-
-/**
- * A [WorkshopCard] on top of a small deck: one backing card peeks out underneath for each lab still
- * waiting after this one ([behind]), up to [MAX_BEHIND], staggered toward the end edge. Fewer
- * layers appear as the learner finishes the workshop.
- */
-@Composable
-fun CardStack(
-    behind: Int,
-    modifier: Modifier = Modifier,
-    tint: Color = Ink.surface,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val layers = behind.coerceIn(0, MAX_BEHIND)
-    val shape = RoundedCornerShape(Dim.radiusCard)
-    Box(modifier.padding(bottom = Space.sm * layers)) {
-        for (layer in layers downTo 1) {
-            Box(
-                Modifier.matchParentSize()
-                    .offset(y = Space.sm * layer)
-                    .padding(start = Space.lg * layer, end = Space.xs * layer)
-                    .clip(shape)
-                    .background(lerp(tint, Ink.line, LAYER_SHADE * layer))
-                    .border(Border.hairline, Ink.line, shape)
-            )
-        }
-        WorkshopCard(Modifier.fillMaxWidth(), tint = tint, content = content)
-    }
-}
-
-private const val MAX_BEHIND = 2
-
-/** How much darker each card further down the deck is. */
-private const val LAYER_SHADE = .36f
