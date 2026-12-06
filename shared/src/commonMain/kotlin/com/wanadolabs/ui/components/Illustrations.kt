@@ -17,15 +17,16 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
  * The pictures bundled with the app: each workshop's object, the welcome pages' circuit and meter,
- * and the reward badge. [file] is the picture's path inside files/illustrations. They are drawn,
- * not live: the working circuits are on the bench. (Home's Electronics hero loads its own layers;
- * see ElectronicsHero.)
+ * and each workshop's reward badge. [file] is the picture's path inside files/illustrations. They
+ * are drawn, not live: the working circuits are on the bench. (Home's Electronics hero loads its
+ * own layers; see ElectronicsHero.)
  */
 enum class Illustration(val file: String) {
     Circuit("circuit.png"),
     Computer("computer.png"),
     Meter("meter.png"),
     Badge("badge.png"),
+    HardwareBadge("hardware-badge.png"),
     SafetyBadge("safety-badge.png"),
     SafetyGoggles("safety-goggles.png"),
     SafetyWristStrap("safety-wrist-strap.png"),

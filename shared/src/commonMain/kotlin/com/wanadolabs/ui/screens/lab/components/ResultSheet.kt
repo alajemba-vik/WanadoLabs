@@ -45,6 +45,7 @@ import com.wanadolabs.ui.components.StarRow
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.rememberEntrance
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.mascot.Mascot
@@ -317,7 +318,8 @@ private fun Celebration(session: LabSession, compact: Boolean) {
                 .background(Ink.glow.copy(alpha = GLOW_ALPHA))
         )
         WorkshopArt(
-            if (session.info.induction) Illustration.SafetyBadge else Illustration.Badge,
+            if (session.info.induction) Illustration.SafetyBadge
+            else WorkshopLook.forField(session.field.id).badge,
             Modifier.size(art).align(if (puffPuff) Alignment.CenterStart else Alignment.Center),
         )
         if (puffPuff)

@@ -45,6 +45,8 @@ enum class WorkshopLook(
     val studioIdeas: List<StringResource>,
     /** The picture on the workshop's Chapter 0 safety card; null for none. */
     val safetyArt: Illustration? = null,
+    /** The badge a finished lab in this workshop earns, on its result card. */
+    val badge: Illustration = Illustration.Badge,
 ) {
     Electronics(
         ElectronicsField.ID,
@@ -75,6 +77,7 @@ enum class WorkshopLook(
                 Res.string.studio_idea_hardware_3,
             ),
         safetyArt = Illustration.SafetyHardware,
+        badge = Illustration.HardwareBadge,
     ),
     /**
      * A workshop added on the server after this version of the app: its catalog title on a neutral
