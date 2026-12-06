@@ -82,14 +82,15 @@ internal class BenchPointer(
             drag.moved = true
             val held = drag.grab
             lifted = liftLead(held)
-            // A lead end the bench would not let go of (the circuit is live) stays where it is.
+            // A lead end the bench would not let go of (the circuit is live) stays where it is, and
+            // the drag that tried it moves nothing else: not the bench under it either.
             if (
                 held is Grab.Pin &&
                     !held.fromTray &&
                     held.part.pins[held.pin] != null &&
                     lifted == null
             )
-                drag.grab = null
+                drag.grab = Grab.Fixed(held.part)
         }
         if (!drag.moved) return
         drag.pos = pos
