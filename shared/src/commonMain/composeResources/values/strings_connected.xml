@@ -79,6 +79,7 @@
     <string name="social_mark_all">Mark all as read</string>
     <string name="social_mixed">Mixed</string>
     <string name="social_more">Load more</string>
+    <string name="social_more_actions">Report or block</string>
     <string name="social_my_challenges">My challenges</string>
     <string name="social_my_leagues">My leagues</string>
     <string name="social_nav_studio">Studio</string>

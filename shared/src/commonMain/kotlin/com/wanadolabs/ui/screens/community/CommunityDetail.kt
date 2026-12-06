@@ -49,6 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.social_about
 import wanadolabs.shared.generated.resources.social_custom_challenge
+import wanadolabs.shared.generated.resources.social_more_actions
 import wanadolabs.shared.generated.resources.social_no_description
 import wanadolabs.shared.generated.resources.social_objectives
 import wanadolabs.shared.generated.resources.social_report
@@ -72,19 +73,16 @@ internal fun ColumnScope.CommunityDetail(
     actions: CommunityActions,
 ) {
     var reporting by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
+    val canReport = LabPermission.REPORT in detail.viewer.permissions
     Column(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         DetailCard(detail, author)
-        Reactions(detail, state, model)
-        About(detail)
-        if (detail.canChallenge)
-            LinkButton(
-                stringResource(Res.string.social_custom_challenge),
-                { model.challenge(actions.onChallenge) },
-            )
-        if (LabPermission.REPORT in detail.viewer.permissions) {
+        Reactions(detail, state, model, onMore = if (canReport) ({ more = !more }) else null)
+        // Reporting and learner safety wait behind the More button, out of the page's way.
+        if (canReport && more) {
             LinkButton(
                 stringResource(Res.string.social_report),
                 { reporting = true },
@@ -95,6 +93,13 @@ internal fun ColumnScope.CommunityDetail(
                 model.select(detail.card.id, force = true)
             }
         }
+        About(detail)
+        if (detail.canChallenge)
+            QuietButton(
+                stringResource(Res.string.social_custom_challenge),
+                { model.challenge(actions.onChallenge) },
+                Modifier.fillMaxWidth(),
+            )
     }
     state.notice?.let { Txt(it.resolve(), Type.caption, Ink.ink2) }
     StartAndSave(detail, state, model, actions)
@@ -149,12 +154,13 @@ private fun DetailCard(detail: CommunityLabDetail, author: LearnerSummary?) {
     }
 }
 
-/** The like button, the save count and the share link. */
+/** The like button, the save count, the share button and the More button ([onMore]). */
 @Composable
 private fun Reactions(
     detail: CommunityLabDetail,
     state: CommunityUiState,
     model: CommunityViewModel,
+    onMore: (() -> Unit)?,
 ) {
     var sharing by remember { mutableStateOf(false) }
     val card = detail.card
@@ -179,6 +185,14 @@ private fun Reactions(
                 { sharing = true },
                 fill = Ink.surfaceMuted,
             )
+        onMore?.let {
+            CircleButton(
+                stringResource(Res.string.social_more_actions),
+                Glyph.More,
+                it,
+                fill = Ink.surfaceMuted,
+            )
+        }
     }
     if (sharing) ShareLinkDialog(ShareLink.Lab(card.id).url) { sharing = false }
 }
