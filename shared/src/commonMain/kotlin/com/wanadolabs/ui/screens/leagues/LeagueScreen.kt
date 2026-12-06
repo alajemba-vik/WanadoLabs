@@ -94,7 +94,10 @@ fun LeagueScreen(
     var opponent by remember { mutableStateOf<String?>(null) }
     var leaving by remember { mutableStateOf(false) }
     var board by rememberSaveable { mutableStateOf(LeagueBoard.LEAGUE) }
-    LaunchedEffect(id) { model.open(id) }
+    LaunchedEffect(id) {
+        model.open(id)
+        model.watch(id)
+    }
     WorkshopPage(header = { WorkshopHeader(stringResource(Res.string.social_leagues), onBack) }) {
         SocialProblem(state.problem, state.loading) { model.open(id) }
         val league = state.league ?: return@WorkshopPage

@@ -309,7 +309,13 @@ class LeagueInvitationRepositoryImpl(
                     else LeagueInvitationState.PENDING,
                 maxUses = maxUses,
                 uses = 0,
-                preview = InvitationPreview(league.data.name, league.data.emblemId),
+                preview =
+                    InvitationPreview(
+                        league.data.name,
+                        league.data.emblemId,
+                        league.data.description,
+                        league.data.memberCount,
+                    ),
                 recipientId = recipient?.uid,
                 viaChallengeId = recipient?.challengeId,
             ),

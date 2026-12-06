@@ -90,8 +90,7 @@ internal fun ColumnScope.CommunityDetail(
             )
             if (author != null)
                 LearnerSafetyLink(detail.card.authorId, author.displayName) {
-                    model.refresh()
-                    model.select(detail.card.id, force = true)
+                    model.authorBlocked(detail.card.authorId, author.displayName)
                 }
         }
         About(detail)

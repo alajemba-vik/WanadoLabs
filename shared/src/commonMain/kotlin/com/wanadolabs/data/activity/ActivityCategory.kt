@@ -37,6 +37,8 @@ enum class ActivityCategory(val resource: ResourceKind, val writer: ActivityWrit
     /** Every eligible member finished a round; the detail is the round's id. */
     @SerialName("league_round_completed")
     LEAGUE_ROUND_COMPLETED(ResourceKind.LEAGUE, ActivityWriter.PEER),
+    /** The owner left a league and it passed to the reader, its longest-standing member. */
+    @SerialName("league_ownership") LEAGUE_OWNERSHIP(ResourceKind.LEAGUE, ActivityWriter.PEER),
     /** Moderators approved the reader's lab; the detail is the version they approved. */
     @SerialName("publication_approved")
     PUBLICATION_APPROVED(ResourceKind.COMMUNITY_LAB, ActivityWriter.MODERATOR),

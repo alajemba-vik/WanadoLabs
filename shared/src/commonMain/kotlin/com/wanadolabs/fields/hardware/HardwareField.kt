@@ -28,12 +28,20 @@ object HardwareField : Field {
     override val safety: BenchSafety = HardwareSafety
 
     /**
-     * A part reported working is good news; the build's other statuses are steps, not mistakes.
-     * Every part's working status is named GOOD.
+     * A part reported working is good news. Two statuses are wrong placements, and cost like a
+     * hint: a CPU seated the wrong way round, and a graphics card put in the slow 4-lane slot. They
+     * count only when the learner's move makes them (a lab that starts that way doesn't), and a
+     * removal never does. The build's other statuses are steps the labs teach (no RAM yet, an
+     * overheat to watch), not mistakes. Every part's working status is named GOOD.
      */
     private val GOOD = GpuStatus.GOOD.name
 
-    override val statusScale = StatusScale(listOf(GOOD), emptySet(), setOf(GOOD))
+    override val statusScale =
+        StatusScale(
+            bySeverity = listOf(CpuStatus.ROTATED.name, GpuStatus.SLOW.name, GOOD),
+            mistakes = setOf(CpuStatus.ROTATED.name, GpuStatus.SLOW.name),
+            good = setOf(GOOD),
+        )
 
     override val partTypes: Map<String, PartType> =
         listOf(

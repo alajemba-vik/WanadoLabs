@@ -134,6 +134,7 @@
     <string name="activity_league_invitation">%1$s invited you to a league.</string>
     <string name="activity_league_member_joined">%1$s joined your league.</string>
     <string name="activity_league_round_started">%1$s started a new league round.</string>
+    <string name="activity_league_ownership">%1$s left your league, so it’s yours to run now.</string>
     <string name="activity_league_round_completed">Everyone finished the league round. See the results.</string>
     <string name="activity_publication_approved">Your lab is now listed in Explore.</string>
     <string name="activity_publication_rejected">Moderators didn’t list your lab in Explore.</string>

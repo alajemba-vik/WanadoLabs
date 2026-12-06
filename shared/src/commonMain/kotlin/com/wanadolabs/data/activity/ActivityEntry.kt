@@ -77,6 +77,10 @@ private constructor(
         fun leagueInvitation(recipientId: String, leagueId: String) =
             ActivityNotice(recipientId, ActivityCategory.LEAGUE_INVITATION, leagueId)
 
+        /** To [heirId]: you left [leagueId], which you owned, and it passed to them. */
+        fun leagueOwnership(heirId: String, leagueId: String) =
+            ActivityNotice(heirId, ActivityCategory.LEAGUE_OWNERSHIP, leagueId)
+
         /** To [ownerId], the league's owner: you joined [leagueId]. */
         fun leagueMemberJoined(ownerId: String, leagueId: String) =
             ActivityNotice(ownerId, ActivityCategory.LEAGUE_MEMBER_JOINED, leagueId)

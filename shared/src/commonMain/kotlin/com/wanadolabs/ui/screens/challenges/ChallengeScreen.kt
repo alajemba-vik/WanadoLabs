@@ -50,6 +50,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import kotlin.time.Clock
+import kotlin.time.Instant
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -150,12 +151,12 @@ private fun ChallengeSummary(
                 Modifier.fillMaxWidth(),
                 enabled = !state.loading,
             )
-        LeaveOrCancel(challenge, attempt, model, live && playing)
+        LeaveOrCancel(challenge, attempt, model)
     }
 }
 
 /** What ending one's part in the challenge means here: cancelling it or leaving it. */
-private enum class Ending(val label: StringResource, val note: StringResource) {
+internal enum class Ending(val label: StringResource, val note: StringResource) {
     CANCEL(Res.string.social_cancel_challenge, Res.string.social_cancel_challenge_note),
     WITHDRAW(Res.string.social_withdraw, Res.string.social_withdraw_note),
 }
@@ -169,7 +170,6 @@ private fun LeaveOrCancel(
     challenge: Challenge,
     attempt: Attempt?,
     model: ChallengesViewModel,
-    playing: Boolean,
 ) {
     val ended =
         when {
@@ -181,12 +181,7 @@ private fun LeaveOrCancel(
         Txt(stringResource(ended), Type.caption, Ink.ink2)
         return
     }
-    val ending =
-        when {
-            !playing -> null
-            model.uid == challenge.creatorId && challenge.finishedCount == 0 -> Ending.CANCEL
-            else -> Ending.WITHDRAW
-        } ?: return
+    val ending = endingFor(challenge, attempt, model.uid, Clock.System.now()) ?: return
     var asking by remember(challenge.id) { mutableStateOf(false) }
     LinkButton(
         stringResource(ending.label),
@@ -211,6 +206,26 @@ private fun LeaveOrCancel(
                 destructive = true,
             )
         }
+}
+
+/**
+ * Which ending learner [uid] is offered: none unless they have an attempt they are still playing in
+ * a live challenge (a reader who only opened the link has nothing to leave); the creator cancels
+ * while nobody has finished, everyone else leaves.
+ */
+internal fun endingFor(
+    challenge: Challenge,
+    attempt: Attempt?,
+    uid: String?,
+    now: Instant,
+): Ending? {
+    val state = attempt?.state ?: return null
+    return when {
+        state == AttemptState.FINISHED || state == AttemptState.WITHDRAWN -> null
+        !challenge.isLive(now) -> null
+        uid == challenge.creatorId && challenge.finishedCount == 0 -> Ending.CANCEL
+        else -> Ending.WITHDRAW
+    }
 }
 
 /** The challenge's labs in order, with the stars of each one the learner finished. */

@@ -54,6 +54,18 @@ class ChallengeRepositoryTest {
     private val mine = "$CHALLENGE_PATH/attempts/u1"
 
     @Test
+    fun aFriendlyChallengeDrawsOfficialLabsToo() = runBlocking {
+        val challenge =
+            repository()
+                .create(ChallengeScope.HARDWARE, 1, 3, 2, ChallengeKind.FRIENDLY)
+                .getOrThrow()
+
+        assertEquals(ChallengeKind.FRIENDLY, challenge.kind)
+        assertEquals(null, challenge.rematchOf)
+        assertTrue(challenge.sequence.labs.all { it.id.startsWith("hardware/") })
+    }
+
+    @Test
     fun creatingWritesTheChallengeTheCreatorsAttemptAndTheDailyCountInOneCommit() = runBlocking {
         val challenge =
             repository().create(ChallengeScope.ELECTRONICS, 2, 5, maxParticipants = 2).getOrThrow()
