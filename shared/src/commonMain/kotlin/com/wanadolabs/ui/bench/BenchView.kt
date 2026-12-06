@@ -212,9 +212,9 @@ private fun DrawScope.drawBench(
 
     val held = drag.grab.partForPlacement().takeIf { drag.moved && !drag.trayScrolling }
     val placed = all.filter { !it.inTray && it.part !== held }
-    // Scene order records when a part was added; it is not a physical z-index. Rendering by a
-    // field-defined layer keeps leads behind the things plugged into the same board holes.
-    val layered = placed.sortedBy { session.renderer.partRenderLayer(it.part) }
+    // Parts lie in the order the learner last moved them, within the field's fixed layers; touches
+    // take them in the reverse order, so what is drawn on top is what a press picks up.
+    val layered = session.stack.order(placed, session.renderer) { it.part }
     with(session.renderer) {
         for (view in layered) drawPart(view.part, view.pins, view.pxPerMm, cam, false, ctx)
         for (view in placed) drawEffects(view.part, view.pins, view.pxPerMm, ctx)

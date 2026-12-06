@@ -1,9 +1,7 @@
 package com.wanadolabs.ui.bench
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import com.wanadolabs.core.field.ActionKind
-import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.core.scene.Part
@@ -19,17 +17,8 @@ import wanadolabs.shared.generated.resources.labsession_wrong_drawer
 /** What the lab selects when the board itself is tapped. */
 internal const val BOARD_SELECTION = "breadboard"
 
-/** How near a touch must be to a lead end, or a tap to a hole while testing holes. */
-private const val PIN_REACH = 26f
+/** How near a tap must be to a hole while testing holes. */
 private const val PROBE_REACH = 18f
-
-/** Every part is at least this wide to touch, and has this much margin round it. */
-private const val FINGERTIP = 44f
-private const val BENCH_MARGIN = 6f
-private const val TRAY_MARGIN = 10f
-
-/** Held by its body, a lead picks up its nearest end if that end is within this distance. */
-private const val LEAD_BODY_REACH = 90f
 
 /** A wire laid down whole lies this many mm below where its held end was let go. */
 private const val LAID_DOWN_DROP_MM = 6.0
@@ -77,14 +66,20 @@ internal fun restWhole(session: LabSession, held: Grab.Whole, at: Offset) {
 
 /**
  * Lays a lead end down where it was dropped. A wire carried whole (from the cabinet, or picked up
- * off the bench) is laid down whole; a wire with another end still plugged in keeps that end where
- * it is.
+ * off the bench) is laid down whole; a wire with another end still plugged in, or one whose end was
+ * just pulled out of its hole ([wasPlugged]), keeps its other end where it is.
  */
-internal fun restLead(session: LabSession, held: Grab.Pin, at: Offset) {
+internal fun restLead(
+    session: LabSession,
+    held: Grab.Pin,
+    at: Offset,
+    wasPlugged: Boolean,
+) {
     val here = session.camera.toMm(at)
     val spots = LinkedHashMap<String, PointMm>()
     spots[held.pin] = here
-    if (held.part.inTray || held.part.pins.values.all { it == null }) {
+    // An end just pulled out of its hole is laid down alone: its other end stays where it was.
+    if (held.part.inTray || !wasPlugged && held.part.pins.values.all { it == null }) {
         val natural = session.renderer.naturalPins(held.part)
         val heldEnd = natural[held.pin]
         if (heldEnd != null)
@@ -187,74 +182,6 @@ internal fun nearestSocket(
     return best
 }
 
-/** Decides what a touch has landed on. Connectors win over bodies; bodies win over the bench. */
-internal fun hit(session: LabSession, views: List<PartView>, at: Offset, dp: Float): Grab {
-    val reach = PIN_REACH * dp
-    var best: Grab? = null
-    var bestDistance = Float.MAX_VALUE
-    for (view in views.asReversed()) {
-        val type = session.field.partTypes[view.part.type] ?: continue
-        if (view.part.fixed || view.inTray || !type.freePins) continue
-        for ((name, pos) in view.pins) {
-            // A meter probe hanging at the meter is held anywhere along the handle the renderer
-            // draws. Once it touches the circuit it is held by its tip, so it can't steal touches
-            // meant for the parts around it.
-            val handleEnd =
-                if (view.part.pins[name] == null)
-                    session.renderer.leadHandleEnd(
-                        view.part,
-                        name,
-                        pos,
-                        view.pxPerMm,
-                        session.camera,
-                    )
-                else null
-            val distance =
-                if (handleEnd != null) distanceToSegment(at, pos, handleEnd)
-                else (pos - at).getDistance()
-            if (distance < reach && distance < bestDistance) {
-                bestDistance = distance
-                best = Grab.Pin(view.part, name, false)
-            }
-        }
-    }
-    if (best != null) return best
-    for (view in views.asReversed()) {
-        val type = session.field.partTypes[view.part.type] ?: continue
-        // Every part is at least a fingertip (44dp) wide to touch, however far the bench is zoomed
-        // out: a placed LED is a few pixels on a phone, and a miss pans the whole bench instead.
-        val base = (if (view.inTray) TRAY_MARGIN else BENCH_MARGIN) * dp
-        val padX = maxOf(base, (FINGERTIP * dp - view.bounds.width) / 2)
-        val padY = maxOf(base, (FINGERTIP * dp - view.bounds.height) / 2)
-        val box =
-            Rect(
-                view.bounds.left - padX,
-                view.bounds.top - padY,
-                view.bounds.right + padX,
-                view.bounds.bottom + padY,
-            )
-        if (view.bounds.isEmpty || !box.contains(at)) continue
-        if (view.part.fixed || session.field.isInstrument(view.part)) return Grab.Fixed(view.part)
-        if (view.inTray) {
-            return if (type.freePins) Grab.Pin(view.part, type.pins.first(), true)
-            else Grab.Whole(view.part, type.pins.first(), Offset.Zero, true)
-        }
-        // A lead or probe held by its body (a probe's handle, a wire's middle) picks up its nearest
-        // end, the way a hand would, instead of letting the touch fall through to the bench.
-        if (type.freePins) {
-            val near = view.pins.minByOrNull { (_, pos) -> (pos - at).getDistance() } ?: continue
-            if ((near.value - at).getDistance() > LEAD_BODY_REACH * dp) continue
-            return Grab.Pin(view.part, near.key, false)
-        }
-        if (ActionKind.TURN in type.actions)
-            return Grab.Turn(view.part, session.field.dialPosition(view.part))
-        if (ActionKind.PRESS in type.actions) return Grab.Press(view.part)
-        val first = type.pins.first()
-        return Grab.Whole(view.part, first, (view.pins[first] ?: at) - at, false)
-    }
-    return Grab.Pan
-}
-
 /**
  * A tap on what [grab] hit: answers a pick step, tests a hole, flips a switch, or selects a part or
  * the board. Returns true when it clicked a fixed part's dial, for a haptic tick.
@@ -311,14 +238,4 @@ internal fun tap(session: LabSession, grab: Grab?, at: Offset, tray: Tray, dp: F
             )
     }
     return false
-}
-
-/** How far [point] is from the nearest point of the segment from [start] to [end]. */
-private fun distanceToSegment(point: Offset, start: Offset, end: Offset): Float {
-    val segment = end - start
-    val lengthSquared = segment.getDistanceSquared()
-    if (lengthSquared == 0f) return (point - start).getDistance()
-    val along = point - start
-    val share = ((along.x * segment.x + along.y * segment.y) / lengthSquared).coerceIn(0f, 1f)
-    return (point - (start + segment * share)).getDistance()
 }

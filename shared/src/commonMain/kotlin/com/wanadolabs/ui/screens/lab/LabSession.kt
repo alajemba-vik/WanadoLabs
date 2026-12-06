@@ -21,6 +21,7 @@ import com.wanadolabs.data.model.PartText
 import com.wanadolabs.data.model.isUserLabId
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.ui.bench.BOARD_SELECTION
+import com.wanadolabs.ui.bench.BenchStack
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
 import com.wanadolabs.ui.bench.clockSeconds
@@ -70,6 +71,9 @@ class LabSession(
                 else -> progress.record(info.id, stars)
             }
         }
+
+    /** The order parts lie on the bench; the bench draws and hit-tests by it. */
+    val stack = BenchStack()
 
     /** Smoke over burned parts and flashes of tested holes, for the bench to draw. */
     val smoke: List<Puff>
@@ -147,6 +151,12 @@ class LabSession(
      */
     internal var puffGazeTarget by mutableStateOf<Offset?>(null)
 
+    /**
+     * True while a finger or the mouse is down on the bench. The camera never reframes under a
+     * drag: it waits until the pointer lifts.
+     */
+    internal var gestureHeld = false
+
     /** Where the bench's top left is, in root coordinates, to turn a pointer into a gaze target. */
     internal var benchInRoot = Offset.Zero
 
@@ -176,6 +186,7 @@ class LabSession(
         hints.reset()
         touched = false
         effects.clear()
+        stack.clear()
         director.reset()
         lastStep = null
         namesOn = progress.namesOn || (runner.currentStep?.namesOn ?: false)
@@ -200,7 +211,7 @@ class LabSession(
             if (runner.currentStep?.namesOn == true) namesOn = true
             hints.reset()
         }
-        director.refocus()
+        if (!gestureHeld) director.refocus()
         if (tidy.update()) reactions.say(TIDY_DONE, time)
         ui = runner.toUi(lab, reactions.fresh(time), reactions.note, hints.open, tidy.left)
         frame++
@@ -208,19 +219,17 @@ class LabSession(
 
     // ---- Events from the bench ---------------------------------------------------------------
 
-    fun place(partId: String, anchor: String): Boolean = changed { runner.place(partId, anchor) }
+    fun place(partId: String, anchor: String): Boolean =
+        moved(partId) { runner.place(partId, anchor) }
 
     fun setPin(
         partId: String,
         pin: String,
         socket: String?,
-    ): Boolean = changed {
-        runner.setPin(partId, pin, socket)
-    }
+    ): Boolean = moved(partId) { runner.setPin(partId, pin, socket) }
 
-    fun rest(partId: String, at: Map<String, PointMm>): Boolean = changed {
-        runner.rest(partId, at)
-    }
+    fun rest(partId: String, at: Map<String, PointMm>): Boolean =
+        moved(partId) { runner.rest(partId, at) }
 
     /** Says [text] like one of Puff-Puff's reactions, until the lab says something new. */
     fun notice(text: UiText, kind: FeedbackKind) {
@@ -228,14 +237,15 @@ class LabSession(
         refresh()
     }
 
-    fun toTray(partId: String): Boolean = changed {
-        val stored = runner.toTray(partId)
-        if (stored && selected == partId) {
-            selected = null
-            closeSpotlight()
+    fun toTray(partId: String): Boolean =
+        moved(partId) {
+            val stored = runner.toTray(partId)
+            if (stored && selected == partId) {
+                selected = null
+                closeSpotlight()
+            }
+            stored
         }
-        stored
-    }
 
     /** Controls the simulated mains connection, without changing the camera or layout. */
     fun power(command: PowerCommand): Boolean = changed { runner.power(command) }
@@ -245,7 +255,7 @@ class LabSession(
         action: ActionKind,
         value: Double = 1.0,
     ) {
-        changed { runner.act(partId, action, value) }
+        moved(partId) { runner.act(partId, action, value) }
     }
 
     fun pick(target: String) {
@@ -265,6 +275,11 @@ class LabSession(
         selected = if (id == selected) null else id
         if (selected == null) closeSpotlight()
         refresh()
+    }
+
+    /** A change the learner made to [partId]: when the lab takes it, the part goes on top. */
+    private inline fun moved(partId: String, change: () -> Boolean): Boolean = changed {
+        change().also { if (it) stack.raise(partId) }
     }
 
     /** Runs a change the learner made, marks the run as touched, and publishes the result. */

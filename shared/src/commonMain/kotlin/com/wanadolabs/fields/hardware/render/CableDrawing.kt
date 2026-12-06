@@ -13,7 +13,9 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.fields.hardware.CableKind
 import com.wanadolabs.fields.hardware.PcKey
 import com.wanadolabs.fields.hardware.PcPin
+import com.wanadolabs.ui.bench.distanceToSegment
 import com.wanadolabs.ui.bench.tube
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -130,6 +132,42 @@ private fun sagRoute(
         )
     }
 }
+
+/**
+ * Whether [at] is on [part]'s plugs, or on the cable itself while it hangs loose. A seated cable is
+ * held by a plug, so its run across the board never takes a touch meant for the parts under it.
+ */
+internal fun cableTouched(
+    part: Part,
+    pins: Map<String, Offset>,
+    s: Float,
+    at: Offset,
+    slop: Float,
+): Boolean {
+    val endA = pins[PcPin.END_A] ?: return false
+    val endB = pins[PcPin.END_B] ?: return false
+    val look = cableLook(part.texts[PcKey.KIND])
+    val halfW = look.plugW * s / 2 + slop
+    val halfH = look.plugH * s / 2 + slop
+    for (end in listOf(endA, endB)) if (abs(at.x - end.x) <= halfW && abs(at.y - end.y) <= halfH)
+        return true
+    if (part.pins[PcPin.END_A] != null && part.pins[PcPin.END_B] != null) return false
+    val span = endB - endA
+    val sag = min(max(1f, span.getDistance()) * 0.18f, 14f * s)
+    var last = endA
+    for (i in 1..SAG_PIECES) {
+        val t = i.toFloat() / SAG_PIECES
+        val next = endA + span * t + Offset(0f, sag * SAG_SHAPE * t * (1 - t))
+        if (distanceToSegment(at, last, next) <= look.width * s / 2 + slop) return true
+        last = next
+    }
+    return false
+}
+
+/** A loose cable is checked as this many straight pieces, bowed like [sagRoute]'s curve. */
+private const val SAG_PIECES = 10
+/** The bow of [sagRoute]'s curve as a parabola: its control points give 3/4 of the sag at t=1/2. */
+private const val SAG_SHAPE = 3f
 
 /** A plug: a raised block with its contacts and the latch clip that snaps over the socket. */
 private fun DrawScope.drawPlug(

@@ -48,11 +48,32 @@ interface FieldRenderer {
     fun DrawScope.drawConnections(cam: Camera, scene: Scene, ctx: RenderCtx) {}
 
     /**
-     * Controls physical depth on the bench. Connection paths belong below components regardless of
-     * the order in which a learner happened to add them to the scene. Renderers that do not need
-     * depth can use the default single layer.
+     * A fixed layer that moving a part never changes: an instrument's probes lie over the circuit,
+     * a CPU stays under its cooler. Within a layer, parts lie in the order they were last moved
+     * (see [BenchStack]). Renderers that do not need fixed layers use the default single layer.
      */
     fun partRenderLayer(part: Part): Int = 1
+
+    /**
+     * Where a part nobody has moved yet lies within its layer: lower numbers lie under higher ones,
+     * so a lab's ready-made circuit starts with its leads under the parts beside them.
+     */
+    fun settledDepth(part: Part): Int = 0
+
+    /**
+     * Whether [at] (screen pixels) is on [part] as it is drawn, give or take [slop] pixels. A touch
+     * takes the topmost part it is on, so this follows the drawing, not a box round it. The default
+     * uses [bounds].
+     */
+    fun touches(
+        part: Part,
+        pins: Map<String, Offset>,
+        s: Float,
+        cam: Camera,
+        inTray: Boolean,
+        at: Offset,
+        slop: Float,
+    ): Boolean = bounds(part, pins, s, cam, inTray).inflate(slop).contains(at)
 
     /**
      * [pins] are screen positions of each connector; [s] is pixels per millimetre. [inTray] is true
@@ -105,6 +126,12 @@ interface FieldRenderer {
         pxPerMm: Float,
         cam: Camera,
     ): Offset? = null
+
+    /**
+     * The socket whose part covers [at] (mm) for [part]'s [pin], such as the battery a snap is
+     * dropped on: there it goes into that socket, not down on the part. Null by default.
+     */
+    fun socketCovering(part: Part, pin: String, at: PointMm): String? = null
 
     /** Whether [at] is on a fixed part's dial or switch, which a tap then clicks. */
     fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false

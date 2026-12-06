@@ -156,6 +156,18 @@ object HardwareRenderer : FieldRenderer {
         )
     }
 
+    override fun touches(
+        part: Part,
+        pins: Map<String, Offset>,
+        s: Float,
+        cam: Camera,
+        inTray: Boolean,
+        at: Offset,
+        slop: Float,
+    ): Boolean =
+        if (part.type == PcPart.CABLE && !inTray) cableTouched(part, pins, s, at, slop)
+        else bounds(part, pins, s, cam, inTray).inflate(slop).contains(at)
+
     override fun tagName(part: Part, hideValues: Boolean): String =
         HardwareField.label(part).replaceFirstChar { it.uppercase() }
 

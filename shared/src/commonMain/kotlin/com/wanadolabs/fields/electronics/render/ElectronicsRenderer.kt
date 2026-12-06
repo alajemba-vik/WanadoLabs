@@ -54,17 +54,35 @@ object ElectronicsRenderer : FieldRenderer {
     override val cardRect = Cal.CARD
     override val chipPos = Cal.CHIP
 
-    // A jumper is a lead resting on the board. Its insulated curve must pass behind LEDs, resistors
-    // and controls even when it was added to the scene after them. The connector also contains its
-    // two trailing battery leads. The multimeter sits beside the board and its probes share that
-    // layer.
-    override fun partRenderLayer(part: Part): Int =
+    // The multimeter's probes lie over the circuit they test, so the meter is a layer above the
+    // board's parts. On the board, parts lie in the order the learner moved them.
+    override fun partRenderLayer(part: Part): Int = if (part.type == Type.METER) 1 else 0
+
+    // A lab's ready-made circuit starts with its jumpers and battery leads lying on the board, the
+    // resistors and LEDs over them, and the taller controls (a trimmer, a switch) over those.
+    override fun settledDepth(part: Part): Int =
         when (part.type) {
             Type.JUMPER,
-            Type.CONNECTOR,
-            Type.METER -> 0
+            Type.CONNECTOR -> 0
+            Type.POT,
+            Type.SWITCH,
+            Type.BUTTON -> 2
             else -> 1
         }
+
+    override fun touches(
+        part: Part,
+        pins: Map<String, Offset>,
+        s: Float,
+        cam: Camera,
+        inTray: Boolean,
+        at: Offset,
+        slop: Float,
+    ): Boolean {
+        val box = bounds(part, pins, s, cam, inTray)
+        return if (inTray) box.inflate(slop).contains(at)
+        else touchesPart(part, pins, s, cam, at, slop, box)
+    }
 
     // ---------------------------------------------------------------- workspace
 
@@ -320,6 +338,15 @@ object ElectronicsRenderer : FieldRenderer {
         pxPerMm: Float,
         cam: Camera,
     ): Offset? = if (part.type == Type.METER) probeHandleEnd(part, pin, tip, cam, pxPerMm) else null
+
+    /** A snap dropped anywhere on the battery clips onto its two studs. */
+    override fun socketCovering(part: Part, pin: String, at: PointMm): String? =
+        Breadboard.BATTERY.takeIf {
+            part.type == Type.CONNECTOR &&
+                pin == Pin.CAP &&
+                at.x in Breadboard.BATTERY_X..(Breadboard.BATTERY_X + Breadboard.BATTERY_W) &&
+                at.y in Breadboard.BATTERY_Y..(Breadboard.BATTERY_Y + Breadboard.BATTERY_H)
+        }
 
     override fun hitsFixedDial(
         part: Part,
