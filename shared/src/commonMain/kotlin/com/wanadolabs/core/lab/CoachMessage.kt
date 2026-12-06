@@ -48,4 +48,20 @@ sealed interface CoachMessage {
 
     /** A fresh [part] went into the circuit that broke the last one, so it broke too. */
     data class SameFault(val part: String) : CoachMessage
+
+    /**
+     * The learner has done nothing on a step for a while: Puff-Puff says once, gently, what would
+     * help, as [kind] says.
+     */
+    data class Nudge(val kind: NudgeKind) : CoachMessage
+}
+
+/** What a [CoachMessage.Nudge] suggests. */
+enum class NudgeKind {
+    /** The step is read or answered: Continue goes on. */
+    CONTINUE,
+    /** The step has hints: one is there when wanted. */
+    HINT,
+    /** The step has no hints: try it, a step at a time. */
+    STEP,
 }

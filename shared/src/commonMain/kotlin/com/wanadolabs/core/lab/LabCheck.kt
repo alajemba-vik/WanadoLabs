@@ -114,13 +114,14 @@ object LabCheck {
 
     /**
      * Replays the recorded solution of one of the lab's [versions][LabSpec.versions]. Returns null
-     * on success or a description of what went wrong.
+     * on success or a description of what went wrong. [finished] sees the run once it completed.
      */
     fun runSolution(
         lab: LabSpec,
         field: Field,
         reactions: Map<String, String> = emptyMap(),
         version: Variant = lab.versions.first(),
+        finished: (LabRunner) -> Unit = {},
     ): String? {
         if (version.solution.isEmpty()) return "No solution block"
         val runner = LabRunner(lab, field, reactions)
@@ -134,6 +135,7 @@ object LabCheck {
             return "Solution ran but the goal was not met " +
                 "(lab step ${runner.stepIndex} of ${lab.steps.size}; " +
                 "facts ${keyFacts(runner, withBrightness = true)})"
+        finished(runner)
         return null
     }
 

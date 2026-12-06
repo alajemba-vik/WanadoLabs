@@ -28,6 +28,9 @@
     <string name="coach_other_half">That’s the other half of the board: the %1$s is in %2$s, but the gap in the middle splits the board, so nothing joins across it. Put it in %3$s.</string>
     <string name="coach_wrong_removal">That was the %1$s, which this step needs in place. Put it back where it was, then take out the %2$s.</string>
     <string name="coach_same_fault">The new %1$s went into the same circuit that broke the last one, so it broke too. Fix the cause first (check the resistor), then fit another.</string>
+    <string name="coach_nudge_continue">Take your time. When you’re ready, press Continue.</string>
+    <string name="coach_nudge_hint">Take your time. If you’re stuck, tap me or Hint for a clue.</string>
+    <string name="coach_nudge_step">Take your time. Read the step again and try one small part of it.</string>
 
     <!-- The guide card -->
     <string name="guide_step">Step %1$d</string>

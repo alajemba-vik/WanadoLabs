@@ -65,6 +65,31 @@ class LabFilesTest {
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 
+    /**
+     * T144: wrong moves now cost stars, so every Electronics lab's recorded solution, played as
+     * written, must make none and earn every star.
+     */
+    @Test
+    fun everyElectronicsSolutionEarnsEveryStar() {
+        val problems = ArrayList<String>()
+        for (labFile in TestPacks.labFiles()) {
+            val lab = parseLab(labFile.readText())
+            if (lab.field != ElectronicsField.id) continue
+            for (version in lab.versions) LabCheck.runSolution(
+                lab,
+                ElectronicsField,
+                reactions(lab.field),
+                version,
+            ) {
+                if (it.stars != LabRunner.MAX_STARS)
+                    problems.add(
+                        "${lab.id} '${version.name}': ${it.stars} stars, ${it.mistakes} mistakes"
+                    )
+            }
+        }
+        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+    }
+
     @Test
     fun everyLabCanBeCompleted() {
         val problems = ArrayList<String>()
