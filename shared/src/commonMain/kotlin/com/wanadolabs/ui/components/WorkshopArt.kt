@@ -167,7 +167,8 @@ fun PoweredWorkshopArt(
 
 /**
  * The LED at [power] (0 off, 1 switched on) as [frame] has it: its halo, larger and stronger when
- * brighter than usual; its glass dulled when it is out; the flash and smoke when it blows.
+ * brighter than usual; its glass dulled while it is off or out, so switching on is seen as the LED
+ * lighting, as the fan is seen to turn; the flash and smoke when it blows.
  */
 private fun DrawScope.drawLed(
     bitmap: ImageBitmap,
@@ -179,9 +180,9 @@ private fun DrawScope.drawLed(
     val center = area.at(glow.led)
     val radius = area.width * glow.radius
     val glass = Rect(area.at(glow.glass.topLeft), area.at(glow.glass.bottomRight))
-    val out = 1f - frame.ledLight.coerceAtMost(1f)
-    if (out > 0f) drawUnlitGlass(bitmap, area, glass, out)
     val light = power * frame.ledLight
+    val out = 1f - light.coerceAtMost(1f)
+    if (out > 0f) drawUnlitGlass(bitmap, area, glass, out)
     val overdrive = (light - 1f).coerceAtLeast(0f)
     drawLedHalo(center, radius * (1f + HALO_GROWTH * overdrive), light.coerceAtMost(BRIGHTEST))
     if (frame.flash > 0f) drawBlowFlash(center, radius, frame.flash)
