@@ -113,8 +113,10 @@ service cloud.firestore {
 
     // The calendar day (days since 1970) of `time` for a learner whose clock is offsetMinutes ahead
     // of UTC. Rules know no time zones, so a learner keeps a fixed offset (docs: "Streaks").
+    // A whole number: the division gives a float, and a day ends up in a document id
+    // (string(20793.0) is '20793.0') and is compared with the int the app stores.
     function dayOf(time, offsetMinutes) {
-      return math.floor((time.toMillis() + offsetMinutes * 60000) / 86400000);
+      return int(math.floor((time.toMillis() + offsetMinutes * 60000) / 86400000));
     }
 
     // A counter moved by exactly `by` (+1 or -1) from before to after; absent counts as 0.
