@@ -3,7 +3,7 @@
 While the parts drop in, the hero used to show them on bare paper and only switched to the
 finished scene (lilac table, shadows) as the leads appeared, so the table popped in with the leads.
 These layers let the table and each part's shadow arrive with the part that casts it:
-- table.webp: the scene with every part taken out; around the battery, plain table.
+- table.webp: the scene with every part taken out, and the battery's shadow smoothed away.
 - battery-shadow.webp: the table around the battery as the scene has it, shadow and all.
 Drawn in that order under the parts, they add up to the scene's table.
 Run from the repository root (needs Pillow, NumPy and SciPy): python3 tools/make_hero_table.py
@@ -22,9 +22,8 @@ PARTS = ("board", "led", "resistor", "battery")
 EDGE_GROWTH_PX = 2
 # How far round a part to look for its own colours that its picture leaves out of its outline.
 STRAY_REACH_PX = 12
-# How far the battery's shadow reaches across the table, and how softly its zone ends.
+# How far the battery's shadow reaches across the table.
 BATTERY_SHADOW_REACH_PX = 110
-BATTERY_SHADOW_FEATHER_PX = 12.0
 
 
 def load(name: str) -> np.ndarray:
@@ -79,30 +78,19 @@ def harmonic_fill(image: np.ndarray, hole: np.ndarray) -> np.ndarray:
     return filled
 
 
-def plain_table(scene: np.ndarray, hole: np.ndarray) -> np.ndarray:
-    """The table's colour where nothing shades it: the median of its lightest quarter."""
-    opaque = (scene[..., 3] > 0.99) & ~hole
-    lightness = scene[..., :3].sum(axis=-1)
-    lit = opaque & (lightness >= np.percentile(lightness[opaque], 75))
-    return np.median(scene[lit][:, :3], axis=0)
-
-
 def battery_zone(scene: np.ndarray) -> np.ndarray:
-    """0 to 1: how much of a pixel's table is the battery's shadow; soft edged, opaque table only."""
+    """The table round the battery that its shadow can reach, on opaque table only."""
     reach = ndimage.binary_dilation(covered("battery"), iterations=BATTERY_SHADOW_REACH_PX)
-    zone = ndimage.gaussian_filter(reach.astype(np.float64), BATTERY_SHADOW_FEATHER_PX)
-    return zone * (scene[..., 3] > 0.99)
+    return reach & (scene[..., 3] > 0.99)
 
 
 def main() -> None:
     scene = load("scene")
     premultiplied = np.concatenate([scene[..., :3] * scene[..., 3:], scene[..., 3:]], axis=-1)
-    hole = parts_hole(scene)
-    table = harmonic_fill(premultiplied, hole)
-    zone = battery_zone(scene)[..., None]
-    plain = np.concatenate([plain_table(scene, hole), [1.0]])
-    save(table * (1 - zone) + plain * zone, "table")
-    save(table * (zone > 0), "battery-shadow")
+    table = harmonic_fill(premultiplied, parts_hole(scene))
+    zone = battery_zone(scene)
+    save(harmonic_fill(table, zone), "table")
+    save(table * zone[..., None], "battery-shadow")
 
 
 if __name__ == "__main__":
