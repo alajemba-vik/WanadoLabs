@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.ui.components.Pill
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
@@ -27,6 +28,8 @@ import com.wanadolabs.utils.megabytes
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.action_back
+import wanadolabs.shared.generated.resources.lab_outdated_tag
+import wanadolabs.shared.generated.resources.lab_outdated_title
 import wanadolabs.shared.generated.resources.preparing_cancel
 import wanadolabs.shared.generated.resources.preparing_downloading
 import wanadolabs.shared.generated.resources.preparing_failed
@@ -63,8 +66,8 @@ internal fun PreparingLab(
         ) = Txt(text, style, color, textColumn, align = TextAlign.Center)
         when {
             error != null -> {
-                Line(stringResource(Res.string.preparing_failed), Type.title, Ink.ink)
-                Line(error, Type.body, Ink.ink2)
+                Line(stringResource(Res.string.preparing_failed), Type.title, Ink.paper)
+                Line(error, Type.body, BENCH_TEXT_SOFT)
                 Column(textColumn, verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     PushButton(
                         stringResource(Res.string.preparing_try_again),
@@ -79,8 +82,8 @@ internal fun PreparingLab(
                 }
             }
             total > 0 -> {
-                Line(stringResource(Res.string.preparing_downloading), Type.title, Ink.ink)
-                Line(stringResource(Res.string.preparing_offline), Type.body, Ink.ink2)
+                Line(stringResource(Res.string.preparing_downloading), Type.title, Ink.paper)
+                Line(stringResource(Res.string.preparing_offline), Type.body, BENCH_TEXT_SOFT)
                 WorkshopProgress(done.toFloat() / total, textColumn)
                 Line(
                     stringResource(
@@ -89,14 +92,43 @@ internal fun PreparingLab(
                         megabytes(total),
                     ),
                     Type.caption,
-                    Ink.ink2,
+                    BENCH_TEXT_SOFT,
                 )
                 QuietButton(stringResource(Res.string.preparing_cancel), onCancel, textColumn)
             }
-            else -> Line(stringResource(Res.string.preparing_getting_ready), Type.body, Ink.ink)
+            else -> Line(stringResource(Res.string.preparing_getting_ready), Type.body, Ink.paper)
         }
     }
 }
 
+/**
+ * A lab or challenge made for an older version, which this version can't play: labelled as such,
+ * with [message] saying which and a way back, but no retry, since trying again can't help.
+ */
+@Composable
+internal fun OutdatedLab(message: String, onBack: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(Space.xxl),
+        verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val textColumn = Modifier.widthIn(max = TEXT_WIDTH).fillMaxWidth()
+        Mascot(MascotPose.Thinking, PUFF)
+        Pill(stringResource(Res.string.lab_outdated_tag))
+        Txt(
+            stringResource(Res.string.lab_outdated_title),
+            Type.title,
+            Ink.paper,
+            textColumn,
+            align = TextAlign.Center,
+        )
+        Txt(message, Type.body, BENCH_TEXT_SOFT, textColumn, align = TextAlign.Center)
+        PushButton(stringResource(Res.string.action_back), onBack, textColumn)
+    }
+}
+
 private val PUFF = 96.dp
+
+/** Secondary text on the dark bench: the bench's light ink, a little quieter than the title. */
+private val BENCH_TEXT_SOFT = Ink.paper.copy(alpha = 0.78f)
 private val TEXT_WIDTH = 360.dp

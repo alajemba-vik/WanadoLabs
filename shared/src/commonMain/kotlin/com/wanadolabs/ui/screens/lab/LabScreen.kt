@@ -53,6 +53,7 @@ import com.wanadolabs.ui.screens.lab.components.InstrumentReadout
 import com.wanadolabs.ui.screens.lab.components.LabGuideOverlay
 import com.wanadolabs.ui.screens.lab.components.LabPrompt
 import com.wanadolabs.ui.screens.lab.components.LabToolbar
+import com.wanadolabs.ui.screens.lab.components.OutdatedLab
 import com.wanadolabs.ui.screens.lab.components.PreparingLab
 import com.wanadolabs.ui.screens.lab.components.RotateHint
 import com.wanadolabs.ui.screens.lab.components.SafetyRail
@@ -107,13 +108,16 @@ fun LabScreen(
             Box(Modifier.fillMaxSize()) {
                 BenchSurface(Modifier.matchParentSize())
                 val loading = state as? LabUiState.Loading
-                PreparingLab(
-                    (state as? LabUiState.Failed)?.message?.resolve(),
-                    loading?.done ?: 0L,
-                    loading?.total ?: 0L,
-                    onCancel = onBack,
-                    onRetry = viewModel::retry,
-                )
+                val outdated = state as? LabUiState.Outdated
+                if (outdated != null) OutdatedLab(outdated.message.resolve(), onBack)
+                else
+                    PreparingLab(
+                        (state as? LabUiState.Failed)?.message?.resolve(),
+                        loading?.done ?: 0L,
+                        loading?.total ?: 0L,
+                        onCancel = onBack,
+                        onRetry = viewModel::retry,
+                    )
             }
         }
     }

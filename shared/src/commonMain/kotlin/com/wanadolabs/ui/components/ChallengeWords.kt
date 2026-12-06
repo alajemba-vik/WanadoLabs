@@ -25,6 +25,7 @@ import wanadolabs.shared.generated.resources.challenge_science_gauntlet_descript
 import wanadolabs.shared.generated.resources.challenge_science_gauntlet_mission
 import wanadolabs.shared.generated.resources.challenge_science_gauntlet_summary
 import wanadolabs.shared.generated.resources.challenge_science_gauntlet_title
+import wanadolabs.shared.generated.resources.lab_outdated_challenge
 import wanadolabs.shared.generated.resources.problem_challenge_already_finished
 import wanadolabs.shared.generated.resources.problem_challenge_already_invited
 import wanadolabs.shared.generated.resources.problem_challenge_already_joined
@@ -151,6 +152,7 @@ internal fun ChallengeException.words(): UiText =
                 Res.string.problem_challenge_recipient_unavailable
             ChallengeProblem.OUT_OF_ORDER -> Res.string.problem_challenge_out_of_order
             ChallengeProblem.WRONG_LAB_VERSION -> Res.string.problem_challenge_wrong_lab_version
+            ChallengeProblem.OLDER_LAB_VERSION -> Res.string.lab_outdated_challenge
             ChallengeProblem.ALREADY_FINISHED -> Res.string.problem_challenge_already_finished
             ChallengeProblem.WITHDRAWN -> Res.string.problem_challenge_withdrawn
         }

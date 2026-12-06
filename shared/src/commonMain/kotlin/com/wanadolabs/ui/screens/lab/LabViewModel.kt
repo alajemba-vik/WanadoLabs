@@ -8,6 +8,8 @@ import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
+import com.wanadolabs.data.challenge.ChallengeException
+import com.wanadolabs.data.challenge.ChallengeProblem
 import com.wanadolabs.data.challenge.ChallengeRepository
 import com.wanadolabs.data.community.CommunityRepository
 import com.wanadolabs.data.community.ModerationRepository
@@ -22,13 +24,17 @@ import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.ui.bench.RendererRegistry
 import com.wanadolabs.ui.components.UiText
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.lab_outdated_challenge
+import wanadolabs.shared.generated.resources.lab_outdated_lab
 import wanadolabs.shared.generated.resources.labload_failed
 import wanadolabs.shared.generated.resources.labload_missing_field
 import wanadolabs.shared.generated.resources.labload_no_renderer
@@ -36,7 +42,6 @@ import wanadolabs.shared.generated.resources.labload_not_in_catalog
 import wanadolabs.shared.generated.resources.labload_not_on_device
 import wanadolabs.shared.generated.resources.labload_problem
 import wanadolabs.shared.generated.resources.safety_intro_missing
-import wanadolabs.shared.generated.resources.safety_lab_needs_update
 
 sealed interface LabUiState {
     /**
@@ -47,6 +52,12 @@ sealed interface LabUiState {
 
     /** The lab could not be opened, and [message] says why. */
     data class Failed(val message: UiText) : LabUiState
+
+    /**
+     * The lab or challenge was made for an older version and can't be played in this one; [message]
+     * says which. Trying again can't help, so the screen offers only a way back.
+     */
+    data class Outdated(val message: UiText) : LabUiState
 
     /** The lab is on the bench; [finish] is where the result's main button leads. */
     data class Ready(val session: LabSession, val finish: LabFinish) : LabUiState
@@ -123,6 +134,12 @@ class LabViewModel(
                     LabUiState.Ready(session, finishOf(session))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (old: OutdatedLabException) {
+                    LabUiState.Outdated(UiText.Resource(Res.string.lab_outdated_lab))
+                } catch (problem: ChallengeException) {
+                    if (problem.problem == ChallengeProblem.OLDER_LAB_VERSION)
+                        LabUiState.Outdated(UiText.Resource(Res.string.lab_outdated_challenge))
+                    else LabUiState.Failed(UiText.of(problem, Res.string.labload_failed))
                 } catch (problem: LabOpenException) {
                     LabUiState.Failed(UiText.Resource(problem.reason, problem.detail))
                 } catch (error: Exception) {
@@ -200,8 +217,12 @@ class LabViewModel(
             throw LabOpenException(Res.string.labload_problem, problems.first())
         val reactions = content.reactions(field.id)
         if (!info.induction && (savedLabIdOf(info.id) != null || info.pack == CORE_PACK)) {
-            if (spec.versions.any { LabCheck.runSolution(spec, field, reactions, it) != null })
-                throw LabOpenException(Res.string.safety_lab_needs_update)
+            // Replaying every variant is heavy, so it runs off the main thread.
+            val playable =
+                withContext(Dispatchers.Default) {
+                    spec.versions.all { LabCheck.runSolution(spec, field, reactions, it) == null }
+                }
+            if (!playable) throw OutdatedLabException()
         }
         // The pictures the opening bench draws, keyed "pack/path".
         val opening =
@@ -275,3 +296,6 @@ class LabViewModel(
 
 /** Why a lab could not be opened, in the app's own words: [reason] with [detail] filled in. */
 private class LabOpenException(val reason: StringResource, val detail: String = "") : Exception()
+
+/** The lab's solution no longer works under the bench safety rules: it is from an older version. */
+private class OutdatedLabException : Exception()

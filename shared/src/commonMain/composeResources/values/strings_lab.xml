@@ -149,4 +149,8 @@
     <string name="labload_missing_field">This app version does not include the ‘%1$s’ field.</string>
     <string name="labload_no_renderer">No renderer for ‘%1$s’.</string>
     <string name="labload_problem">This lab file has a problem: %1$s</string>
+    <string name="lab_outdated_tag">Older version</string>
+    <string name="lab_outdated_title">Made for an older version</string>
+    <string name="lab_outdated_lab">This lab was made before the bench safety rules, so it can’t be played in this version of WanadoLabs.</string>
+    <string name="lab_outdated_challenge">This challenge used an older version of the labs, so it can’t be played in this version of WanadoLabs. Results already earned are kept.</string>
 </resources>

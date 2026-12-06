@@ -228,8 +228,11 @@ internal class SocialRunLoader(
     ): Pair<LabInfo, LabSpec> {
         val info =
             content.catalog?.lab(id) ?: throw ChallengeException(ChallengeProblem.WRONG_LAB_VERSION)
-        if (content.pack(info.pack)?.version != version)
-            throw ChallengeException(ChallengeProblem.WRONG_LAB_VERSION)
+        val current = content.pack(info.pack)?.version
+        // Only the current version is published: an older pin is labelled, not loaded.
+        if (current != null && version < current)
+            throw ChallengeException(ChallengeProblem.OLDER_LAB_VERSION)
+        if (current != version) throw ChallengeException(ChallengeProblem.WRONG_LAB_VERSION)
         content.ensure(info.pack, download)
         if (content.pack(info.pack)?.version != version)
             throw ChallengeException(ChallengeProblem.WRONG_LAB_VERSION)

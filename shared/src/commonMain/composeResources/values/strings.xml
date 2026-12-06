@@ -62,5 +62,4 @@
     <string name="safety_intro_continue">Continue to experiment</string>
     <string name="safety_intro_required">Complete your safety lab before starting this workshop.</string>
     <string name="safety_intro_missing">The safety lab is not available. Update the workshop content and try again.</string>
-    <string name="safety_lab_needs_update">This experiment needs an update to work with the new safety rules.</string>
 </resources>

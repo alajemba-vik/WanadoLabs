@@ -40,6 +40,8 @@ enum class ChallengeProblem {
     OUT_OF_ORDER,
     /** The lab on this device is not the version the challenge pinned. */
     WRONG_LAB_VERSION,
+    /** The challenge pinned a lab version older than the current one, so it can't be played. */
+    OLDER_LAB_VERSION,
     /** The learner finished every lab; nothing more can change. */
     ALREADY_FINISHED,
     /** The learner left the challenge. */
