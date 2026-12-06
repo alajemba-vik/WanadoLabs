@@ -125,6 +125,14 @@ class LabRunner(
     /** How long the bench has gone unchanged since the last accepted move. */
     private var idle = Duration.ZERO
 
+    /**
+     * How long the learner has done nothing at all on the current step: no move, answer or hint.
+     */
+    private var quiet = Duration.ZERO
+
+    /** The step Puff-Puff last nudged the learner on, so a step is nudged at most once. */
+    private var nudgedStep = -1
+
     /** The words of [guidance] when the lab wrote them, otherwise empty. */
     val instruction: String
         get() = (guidance as? CoachMessage.Text)?.text.orEmpty()
@@ -151,6 +159,8 @@ class LabRunner(
         score.reset()
         coach.reset()
         idle = Duration.ZERO
+        quiet = Duration.ZERO
+        nudgedStep = -1
         started = false
     }
 
@@ -213,6 +223,7 @@ class LabRunner(
      * Submitting a listed prediction shows its explanation; the learner chooses when to continue.
      */
     fun answer(option: Int): Boolean {
+        quiet = Duration.ZERO
         val right = answers.answer(option, deferPredictionAdvance) ?: return false
         update(Duration.ZERO)
         return right
@@ -220,6 +231,7 @@ class LabRunner(
 
     /** Continues past a say step, or past an answered prediction when the UI waits for that. */
     fun next(): Boolean {
+        quiet = Duration.ZERO
         if (!answers.next(deferPredictionAdvance)) return false
         update(Duration.ZERO)
         return true
@@ -229,6 +241,7 @@ class LabRunner(
      * Taps a candidate in a pick step. [target] is a part id or a card item such as "symbol:led".
      */
     fun pick(target: String): Boolean {
+        quiet = Duration.ZERO
         val right = answers.pick(target)
         if (right) update(Duration.ZERO)
         return right
@@ -238,6 +251,7 @@ class LabRunner(
      * Taps a socket in a probe step. Returns whether it is live, or null if the tap did not count.
      */
     fun tapSocket(socket: String): Boolean? {
+        quiet = Duration.ZERO
         val live = answers.tapSocket(socket, probes) ?: return null
         update(Duration.ZERO)
         return live
@@ -248,6 +262,7 @@ class LabRunner(
      * task itself.
      */
     fun takeHint(): CoachMessage {
+        quiet = Duration.ZERO
         score.takeHint(stepIndex)
         val index = progress.takeHint(::followed)
         return hintsForCurrentStep().getOrNull(index)?.let(CoachMessage::Text) ?: guidance
@@ -324,6 +339,7 @@ class LabRunner(
     private fun changed(done: Boolean): Boolean {
         if (done) {
             idle = Duration.ZERO
+            quiet = Duration.ZERO
             safetyGate.accepted()
             update(Duration.ZERO)
         }
@@ -348,7 +364,11 @@ class LabRunner(
         return done
     }
 
-    private fun sayWrong(message: CoachMessage) = coach.say(message, FeedbackKind.BAD)
+    /** Says what was wrong with a move; like every slip Puff-Puff points out, it is a mistake. */
+    private fun sayWrong(message: CoachMessage) {
+        coach.say(message, FeedbackKind.BAD)
+        score.mistake()
+    }
 
     /** Whether part [id] is on the bench and broken, as the field judges it. */
     private fun isDamaged(id: String): Boolean = scene.part(id)?.let(field::isDamaged) == true
@@ -382,6 +402,7 @@ class LabRunner(
         if (started) score.mistake(coach.reactToChanges(facts))
         fun context(state: MutableMap<Int, Double>) =
             ConditionContext(facts, scene, field, eventsAll, state, elapsed)
+        val before = stepIndex
         var guard = 0
         while (guard++ < MAX_STEPS_PER_UPDATE) {
             val step = currentStep ?: break
@@ -394,6 +415,7 @@ class LabRunner(
             if (!done) break
             progress.advance()
         }
+        if (stepIndex != before) quiet = Duration.ZERO else nudgeIfQuiet(elapsed)
         if (!completed && stepsDone && (lab.goal?.eval(context(progress.goalState)) ?: true)) {
             completed = true
             pendingEvents.add(LAB_COMPLETED)
@@ -404,6 +426,31 @@ class LabRunner(
                     goal.eval(context(progress.goalState))
             }
         }
+    }
+
+    /**
+     * Once the learner has done nothing on a step for [NUDGE_AFTER], Puff-Puff says once, gently,
+     * that help is there; never again on the same step, and never over news of a fault.
+     */
+    private fun nudgeIfQuiet(elapsed: Duration) {
+        val step = currentStep ?: return
+        if (!started || completed) return
+        quiet += elapsed
+        // A hint already showing is help enough.
+        if (quiet < NUDGE_AFTER || nudgedStep == stepIndex || progress.hintShown >= 0) return
+        if (coach.faultStanding(facts)) return
+        nudgedStep = stepIndex
+        val nudge =
+            when {
+                step.kind == StepKind.SAY -> CoachMessage.Nudge(NudgeKind.CONTINUE)
+                step.kind == StepKind.PREDICT && predictionAnswered ->
+                    CoachMessage.Nudge(NudgeKind.CONTINUE)
+                progress.hints().isNotEmpty() -> CoachMessage.Nudge(NudgeKind.HINT)
+                else -> CoachMessage.Nudge(NudgeKind.STEP)
+            }
+        coach.say(nudge, FeedbackKind.INFO)
+        // It stays up until the learner does something.
+        coach.standUntilFixed { quiet >= NUDGE_AFTER }
     }
 
     companion object {
@@ -418,5 +465,8 @@ class LabRunner(
          * the learner to check their work.
          */
         private val STALLED = 30.seconds
+
+        /** How long a step may go untouched before Puff-Puff offers help, once. */
+        val NUDGE_AFTER = 30.seconds
     }
 }

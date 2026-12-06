@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import com.wanadolabs.core.scene.Part
@@ -46,6 +47,13 @@ internal fun ledDome(
 private fun domeLift(s: Float, inTray: Boolean) =
     Offset(0f, (if (inTray) -Cal.LED_LIFT / 2 else -Cal.LED_LIFT).toFloat() * s)
 
+/** How much further an LED's long leg reaches in the tray, where its legs hang loose. */
+private fun longLeg(s: Float, inTray: Boolean) =
+    if (inTray) Offset(0f, LONG_LEG_EXTRA * s) else Offset.Zero
+
+/** The long leg's extra length, in millimetres: on a real 5 mm LED it is about 1.5 mm longer. */
+private const val LONG_LEG_EXTRA = 1.5f
+
 /** In the tray the whole part is centred on its tile; on the bench the legs end in the holes. */
 private fun trayShift(s: Float, inTray: Boolean) =
     if (inTray) Offset(0f, (Cal.LED_LIFT / 2).toFloat() * s) else Offset.Zero
@@ -59,7 +67,8 @@ internal fun DrawScope.drawLed(
     inTray: Boolean,
 ) {
     val shift = trayShift(s, inTray)
-    val anode = anodePin + shift
+    // Loose in the tray, the long leg shows its extra length; on the board it carries a bend.
+    val anode = anodePin + shift + longLeg(s, inTray)
     val cathode = cathodePin + shift
     val dead = part.flag(PartKey.DEAD)
     val base = if (dead) Color(0xFF4A302A) else ledColor(LedColor.of(part.texts[PartKey.COLOR]))
@@ -76,12 +85,57 @@ internal fun DrawScope.drawLed(
     val knee = bentLeg(Offset(c.x - side * r * 0.42f, rimY), anode, side, s)
     leg(Offset(c.x + side * r * 0.42f, rimY), cathode, s)
 
-    val lit = if (dead || inTray) 0f else fact(ctx, Facts.brightness(part.id)).coerceIn(0f, 1f)
+    val lit =
+        if (dead || inTray) 0f
+        else seenBrightness(fact(ctx, Facts.brightness(part.id))).coerceIn(0f, 1f)
     ledEpoxy(c, r, s, base, side, lit, showLeadFrame = true, dead = dead)
+    if (dead && !inTray) scorch(c, r, s)
 
     // A small + beside the long leg once the bench is large enough to read it.
     if (!inTray && s > READABLE_PRINT_SCALE)
         benchText(ctx, "+", Offset(knee.x - side * 1.3f * s, knee.y), 2.2f * s, RAIL_RED)
+}
+
+/**
+ * How bright a lit LED looks: the eye reads a dim LED as brighter than its share of the current, so
+ * the drawing follows the square root of the solver's [brightness]. A barely glowing LED (under 1
+ * mA) still shows a glow, as Puff-Puff says it does.
+ */
+internal fun seenBrightness(brightness: Float): Float =
+    if (brightness <= 0f) 0f else sqrt(brightness)
+
+/**
+ * A burned-out LED: a black, charred chip, a crack across the dome and a smudge of soot at its top,
+ * so it reads as broken rather than off.
+ */
+private fun DrawScope.scorch(c: Offset, r: Float, s: Float) {
+    val soot = Color(0xFF1A1210)
+    drawCircle(
+        Brush.radialGradient(
+            listOf(soot.copy(alpha = .85f), soot.copy(alpha = .35f), Color.Transparent),
+            c,
+            r * .7f,
+        ),
+        r * .7f,
+        c,
+    )
+    val crack =
+        Path().apply {
+            moveTo(c.x - r * .55f, c.y - r * .55f)
+            lineTo(c.x - r * .15f, c.y - r * .15f)
+            lineTo(c.x - r * .30f, c.y + r * .10f)
+            lineTo(c.x + r * .20f, c.y + r * .40f)
+        }
+    drawPath(
+        crack,
+        Color.Black.copy(alpha = .75f),
+        style = Stroke(.35f * s, cap = StrokeCap.Round),
+    )
+    drawPath(
+        crack,
+        Color.White.copy(alpha = .30f),
+        style = Stroke(.12f * s, cap = StrokeCap.Round),
+    )
 }
 
 /**
@@ -237,7 +291,8 @@ internal fun DrawScope.drawRgb(
     if (!inTray) feet.forEach { seat(it, s) }
     feet.forEachIndexed { i, foot ->
         val top = Offset(c.x + (i - 1.5f) * bodyWidth * .22f, rimY)
-        if (Pin.RGB[i] == Pin.CATHODE) bentLeg(top, foot, side = 1f, s) else leg(top, foot, s)
+        if (Pin.RGB[i] == Pin.CATHODE) bentLeg(top, foot + longLeg(s, inTray), side = 1f, s)
+        else leg(top, foot, s)
     }
     val (red, green, blue) = rgbBrightness(ctx, part)
     val lit = if (inTray) 0f else maxOf(red, green, blue).coerceIn(0f, 1f)

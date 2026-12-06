@@ -109,6 +109,7 @@ object ElectronicsRenderer : FieldRenderer {
         ctx: RenderCtx,
     ) {
         val s = cam.scale
+        if (Facts.shorted(ctx.facts)) drawShortHeat(cam, s)
         drawBattery(cam, ctx, s)
         drawBoard(cam, ctx, s)
     }
@@ -181,7 +182,7 @@ object ElectronicsRenderer : FieldRenderer {
             Type.LED -> {
                 val anode = pins[Pin.ANODE] ?: return
                 val cathode = pins[Pin.CATHODE] ?: return
-                var brightness = fact(ctx, Facts.brightness(part.id))
+                var brightness = seenBrightness(fact(ctx, Facts.brightness(part.id)))
                 if (ctx.facts[Facts.status(part.id)] == LedStatus.BURNING.name)
                     brightness *= 1f + 0.5f * sin(ctx.timeSec * 36f)
                 glow(

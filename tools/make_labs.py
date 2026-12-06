@@ -733,7 +733,8 @@ lab(
     "Two LEDs side by side",
     "build",
     "Side-by-side paths each get the full voltage, and their currents add up.",
-    preplaced=[BATTERY, CONN, FEED, R1, LED1, RET],
+    # The first loop's return slants right to the rail, clear of where the second path is built.
+    preplaced=[BATTERY, CONN, FEED, R1, LED1, jumper("ret", "black", "B:13", "B-:18")],
     tray=[jumper("j1", "yellow"), resistor(470, "r2"), led("led2"), jumper("j2", "black")],
     instrument=readout("ammeter", "battery.mA", "Estimated battery current"),
     steps=[
@@ -1518,7 +1519,10 @@ REACTIONS = {
     "event:*.burned": "{peakmA} mA is {peakTimes} times the LED's 20 mA limit, so it overheated. Fit a new one and use more ohms.",
     status_reaction(
         "*", "REVERSED"
-    ): "The LED is in backwards, so no current flows. Its longer leg must face the + side.",
+    ): f"The LED is in backwards, so no current flows. Its longer leg must face the + side: unclip the battery, then {TURN_ROUND}.",
+    status_reaction(
+        "*", "BRIDGED"
+    ): "Something joins both legs of the LED, so the current goes round it and it stays dark. With the battery unclipped, move the wire that bridges it.",
     status_reaction(
         "*", "BYPASSED"
     ): "Something joins both legs of the resistor, so the current goes round it instead of through it. With the battery unclipped, move the wire that bridges it.",

@@ -37,8 +37,8 @@ object ElectronicsField : Field {
     override val safety: BenchSafety = ElectronicsSafety
 
     /**
-     * A short is the worst news, then a burning or reversed LED or a bypassed resistor; a dim LED
-     * is the mildest.
+     * A short is the worst news, then a burning, reversed or bridged LED or a bypassed resistor; a
+     * dim LED is the mildest.
      */
     override val statusScale =
         StatusScale(
@@ -47,6 +47,7 @@ object ElectronicsField : Field {
                         CircuitStatus.SHORT,
                         LedStatus.BURNING,
                         LedStatus.REVERSED,
+                        LedStatus.BRIDGED,
                         ResistorStatus.BYPASSED,
                         LedStatus.OVER,
                         LedStatus.GOOD,
@@ -59,6 +60,7 @@ object ElectronicsField : Field {
                     CircuitStatus.SHORT.name,
                     LedStatus.BURNING.name,
                     LedStatus.REVERSED.name,
+                    LedStatus.BRIDGED.name,
                     ResistorStatus.BYPASSED.name,
                 ),
             good = setOf(LedStatus.GOOD.name),

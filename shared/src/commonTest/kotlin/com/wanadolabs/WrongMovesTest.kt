@@ -2,6 +2,7 @@ package com.wanadolabs
 
 import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.LabRunner
+import com.wanadolabs.core.lab.NudgeKind
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.fields.electronics.ElectronicsField
 import kotlin.test.Test
@@ -55,6 +56,48 @@ class WrongMovesTest {
         val run = run(ledStep)
         assertTrue(run.place("led1", "C:13"))
         assertEquals(CoachMessage.WrongSpot("LED", "C13", "C12"), run.coachMessage)
+    }
+
+    /** T144: a move Puff-Puff calls wrong costs like any other mistake. */
+    @Test
+    fun aWrongMoveCountsAsAMistake() {
+        val run = run(ledStep)
+        assertTrue(run.place("led1", "C:13"))
+        assertEquals(1, run.mistakes)
+        assertTrue(run.toTray("led1"))
+        assertTrue(run.place("led1", "C:12"))
+        assertEquals(1, run.mistakes)
+    }
+
+    /** T142: a step left untouched gets one gentle nudge, which goes once the learner acts. */
+    @Test
+    fun aQuietStepIsNudgedOnceAndTheNudgeGoesOnTheNextMove() {
+        val run =
+            run(
+                """{"id":"led","kind":"do","say":"LED in C12 and C13.","hints":["Drag the LED."],
+                    "doneWhen":{"all":[{"placed":"led1","at":["C:12","C:13"]},{"fact":"led1.status","is":"GOOD"}]}}"""
+            )
+        repeat(29) { run.tick(1.seconds) }
+        assertEquals(null, run.coachMessage)
+        run.tick(1.seconds)
+        assertEquals(CoachMessage.Nudge(NudgeKind.HINT), run.coachMessage)
+        assertTrue(run.faultStanding, "the nudge stays up while the learner waits")
+        val said = run.messageSeq
+        repeat(120) { run.tick(1.seconds) }
+        assertEquals(said, run.messageSeq, "a step is nudged only once")
+        assertTrue(run.place("led1", "C:13"))
+        assertFalse(run.coachMessage is CoachMessage.Nudge)
+        assertEquals(0, run.hintsUsed)
+        assertEquals(1, run.mistakes)
+    }
+
+    @Test
+    fun aReadStepIsNudgedTowardContinue() {
+        val run = run("""{"id":"intro","kind":"say","say":"Build it."}""")
+        repeat(31) { run.tick(1.seconds) }
+        assertEquals(CoachMessage.Nudge(NudgeKind.CONTINUE), run.coachMessage)
+        assertTrue(run.next())
+        assertFalse(run.faultStanding)
     }
 
     @Test

@@ -2,10 +2,14 @@ package com.wanadolabs.ui.screens.lab
 
 import androidx.compose.runtime.Composable
 import com.wanadolabs.core.lab.CoachMessage
+import com.wanadolabs.core.lab.NudgeKind
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.coach_goal
 import wanadolabs.shared.generated.resources.coach_goal_not_met
+import wanadolabs.shared.generated.resources.coach_nudge_continue
+import wanadolabs.shared.generated.resources.coach_nudge_hint
+import wanadolabs.shared.generated.resources.coach_nudge_step
 import wanadolabs.shared.generated.resources.coach_other_half
 import wanadolabs.shared.generated.resources.coach_pick_right
 import wanadolabs.shared.generated.resources.coach_pick_right_named
@@ -41,6 +45,14 @@ internal fun CoachMessage.words(): String =
         is CoachMessage.WrongRemoval ->
             stringResource(Res.string.coach_wrong_removal, removed, wanted)
         is CoachMessage.SameFault -> stringResource(Res.string.coach_same_fault, part)
+        is CoachMessage.Nudge ->
+            stringResource(
+                when (kind) {
+                    NudgeKind.CONTINUE -> Res.string.coach_nudge_continue
+                    NudgeKind.HINT -> Res.string.coach_nudge_hint
+                    NudgeKind.STEP -> Res.string.coach_nudge_step
+                }
+            )
     }
 
 /** True when there is nothing to say: finished words that are blank. */
