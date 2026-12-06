@@ -621,14 +621,15 @@ lab(
     9,
     "Seat the graphics card",
     "build",
-    "The top PCIe slot has 16 lanes straight to the CPU; that is where the graphics card goes.",
+    "The top PCIe slot has 16 lanes straight to the CPU; that is where the graphics card goes. The screen stays dark until the card has its own power and the screen plugs into it: the next two labs.",
     preplaced=FULL_NO_GPU,
     tray=[in_tray(GPU)],
     reactions={
         status_reaction("pc", "NO_DISPLAY"): "",
+        status_reaction("display", "ONBOARD_PORT"): "",
         status_reaction(
             "gpu", "NO_POWER"
-        ): "In its slot. It has no power cable yet; that is the next lab.",
+        ): "In its slot. The screen goes dark for now: with a card fitted, the picture comes from the card, and it has no power cable yet. The next two labs connect its power and the screen.",
     },
     steps=[
         say(
@@ -817,9 +818,6 @@ lab(
     preplaced=SLOW,
     tray=[],
     instrument=FPS,
-    reactions={
-        status_reaction("pc", "NO_DISPLAY"): "The card moved, so its cables need to follow it."
-    },
     steps=[
         say(
             "intro",
@@ -1150,6 +1148,22 @@ REACTIONS = {
     status_reaction(
         "pc", "NO_DISPLAY"
     ): "The PC is running but the screen gets no picture. Check where the screen cable goes, and that the graphics card has power.",
+    # Why there is no picture: said instead of the line above, so the learner knows where to look.
+    status_reaction(
+        "display", "NO_CABLE"
+    ): "No signal, and the VGA light is lit: the monitor has no display cable. Run one from the monitor to the port where the picture comes from: the graphics card's bracket, or the board's HDMI port if there is no card.",
+    status_reaction(
+        "display", "CABLE_LOOSE"
+    ): f"No signal, and the VGA light is lit: the display cable comes from the monitor, but its other end is not plugged in. Drag that end onto {GPU_DISPLAY_PORT}, until it snaps in.",
+    status_reaction(
+        "display", "ONBOARD_PORT"
+    ): "No signal, and the VGA light is lit: the screen is plugged into the board's own HDMI port. With a graphics card fitted, the picture comes out of the card, so move the cable to the card's port.",
+    status_reaction(
+        "display", "CARD_UNPOWERED"
+    ): f"No signal, and the VGA light is lit: the screen is plugged into the graphics card, but the card has no power. Run the {GPU_POWER_CABLE} from the power supply to the {GPU_POWER_SOCKET}.",
+    status_reaction(
+        "display", "WRONG_PORT"
+    ): "No signal, and the VGA light is lit: the display cable is not in the port that makes the picture. Plug it into the graphics card's port, or the board's HDMI port if there is no card.",
     status_reaction(
         "gpu", "NO_POWER"
     ): "The graphics card has no power cable. The slot alone cannot feed it.",

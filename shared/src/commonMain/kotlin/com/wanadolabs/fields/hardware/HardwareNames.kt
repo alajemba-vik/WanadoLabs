@@ -135,6 +135,21 @@ enum class GpuStatus {
     GOOD,
 }
 
+/**
+ * Why a running PC shows no picture, so Puff-Puff can say where to look: no display cable at the
+ * monitor, its far end not plugged in, plugged into the board's port while a card makes the
+ * picture, plugged into a card with no power, or in some other port. [NONE] when the PC is off or
+ * the picture works.
+ */
+enum class DisplayStatus {
+    NONE,
+    NO_CABLE,
+    CABLE_LOOSE,
+    ONBOARD_PORT,
+    CARD_UNPOWERED,
+    WRONG_PORT,
+}
+
 /** The power supply against what the parts draw. */
 enum class PsuStatus {
     NONE,
@@ -176,5 +191,6 @@ object PcFacts {
     const val PSU_WATTS = "psu.watts"
     const val PSU_LOAD = "psu.load"
     const val DISPLAY_OK = "display.ok"
+    const val DISPLAY_STATUS = "display.status"
     const val SSD_PRESENT = "ssd.present"
 }

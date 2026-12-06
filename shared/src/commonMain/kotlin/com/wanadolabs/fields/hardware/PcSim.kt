@@ -149,6 +149,9 @@ object PcSim : Simulator {
         facts[PcFacts.PSU_WATTS] = psuWatts
         facts[PcFacts.PSU_LOAD] = load
         facts[PcFacts.DISPLAY_OK] = display
+        facts[PcFacts.DISPLAY_STATUS] =
+            (if (status == PcStatus.NO_DISPLAY) noPicture(pc, hdmiTo, gpu) else DisplayStatus.NONE)
+                .name
         facts[PcFacts.SSD_PRESENT] = ssd
         return SimResult(facts)
     }
@@ -167,6 +170,12 @@ object PcSim : Simulator {
             to: String,
         ): Boolean =
             scene.parts.any { it.texts[PcKey.KIND] == kind && !it.inTray && joins(it, from, to) }
+
+        /** Whether a [kind] cable has an end in [socket]. */
+        fun cableAt(kind: String, socket: String): Boolean =
+            scene.parts.any {
+                it.texts[PcKey.KIND] == kind && !it.inTray && socket in it.pins.values
+            }
 
         /** The socket at the other end of the monitor's display cable, if there is one. */
         fun hdmiTarget(): String? =
@@ -228,8 +237,9 @@ object PcSim : Simulator {
             get() =
                 when {
                     card == null -> GpuStatus.NONE
-                    !powered -> GpuStatus.NO_POWER
+                    // The wrong slot is said first: it is the placement to fix, power or not.
                     lanes < Case.FULL_LANES -> GpuStatus.SLOW
+                    !powered -> GpuStatus.NO_POWER
                     else -> GpuStatus.GOOD
                 }
     }
@@ -259,6 +269,17 @@ object PcSim : Simulator {
             hdmiTo == Case.MB_HDMI -> gpu.card == null
             hdmiTo == gpu.slot?.display -> gpu.powered
             else -> false
+        }
+
+    /** Why the screen has no picture, for a PC that stopped at [PcStatus.NO_DISPLAY]. */
+    private fun noPicture(pc: Build, hdmiTo: String?, gpu: Graphics): DisplayStatus =
+        when {
+            hdmiTo == null ->
+                if (pc.cableAt(CableKind.HDMI, Case.MON_HDMI)) DisplayStatus.CABLE_LOOSE
+                else DisplayStatus.NO_CABLE
+            hdmiTo == Case.MB_HDMI -> DisplayStatus.ONBOARD_PORT
+            hdmiTo == gpu.slot?.display -> DisplayStatus.CARD_UNPOWERED
+            else -> DisplayStatus.WRONG_PORT
         }
 
     private fun psuStatus(present: Boolean, load: Double): PsuStatus =

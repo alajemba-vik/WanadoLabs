@@ -1,0 +1,179 @@
+package com.wanadolabs
+
+import androidx.compose.ui.geometry.Size
+import com.wanadolabs.core.field.PowerCommand
+import com.wanadolabs.core.json.members
+import com.wanadolabs.core.json.parseJson
+import com.wanadolabs.core.json.str
+import com.wanadolabs.core.lab.CoachMessage
+import com.wanadolabs.core.lab.LabSpec
+import com.wanadolabs.core.lab.parseLab
+import com.wanadolabs.fields.hardware.DisplayStatus
+import com.wanadolabs.fields.hardware.GpuStatus
+import com.wanadolabs.fields.hardware.HardwareField
+import com.wanadolabs.fields.hardware.PcFacts
+import com.wanadolabs.fields.hardware.PcStatus
+import com.wanadolabs.fields.hardware.render.HardwareRenderer
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonElement
+
+/**
+ * PC Hardware labs as a learner with a mouse plays them: where a cable dropped near a graphics card
+ * goes, what the empty slot's sockets take, and what Puff-Puff says when the screen stays dark.
+ */
+class HardwareBenchTest {
+    private val reactions =
+        parseJson(TestPacks.current("core", "fields/hardware/reactions.json")).members.mapValues {
+            it.value.str()
+        }
+
+    private val buildIt = parseLab(TestPacks.current("hardware-p4", "labs/14.json"))
+
+    private fun hand(
+        lab: LabSpec = buildIt,
+        dp: Float = 1f,
+        screen: Size = Size(1440f, 900f),
+    ) = BenchHand(lab, HardwareField, HardwareRenderer, reactions, lab.versions.first(), dp, screen)
+
+    private val solution: List<JsonElement>
+        get() = buildIt.versions.first().solution
+
+    /** Lab 14's solution up to its first power cable: the board, the card and the PSU are in. */
+    private fun builtToCables(hand: BenchHand) {
+        val firstCable = solution.indexOfFirst { it.toString().contains("c24") }
+        assertNull(hand.play(solution, firstCable))
+    }
+
+    /** Lab 14's solution steps that don't touch [cables], from the first power cable on. */
+    private fun restWithout(vararg cables: String): List<JsonElement> =
+        solution.drop(solution.indexOfFirst { it.toString().contains("c24") }).filterNot { op ->
+            cables.any { op.toString().contains("\"$it\"") }
+        }
+
+    /**
+     * T065: the 16-pin cable let go on the card's top edge and the display cable on its bracket,
+     * away from the drawn sockets, went down on the card unplugged, so the finished PC showed No
+     * signal. Each now goes into the card's socket for it, and the build reaches its goal.
+     */
+    @Test
+    fun cablesLetGoOnTheCardGoIntoItsSockets() {
+        for ((dp, screen) in
+            listOf(1f to Size(1440f, 900f), 2f to Size(2560f, 1600f), 1f to Size(800f, 700f))) {
+            for ((dx, dy) in listOf(-30.0 to 0.0, -15.0 to 3.0, -60.0 to 6.0)) {
+                val hand = hand(dp = dp, screen = screen)
+                builtToCables(hand)
+                hand.dropFromTray("cpcie", hand.onScreen("GPU1_PWR", dx, dy))
+                hand.dropFromTray("hdmi", hand.onScreen("GPU1_HDMI", 0.0, dy - 12))
+                val scene = hand.session.runner.scene
+                val where = "dp $dp $screen, dropped ($dx, $dy) mm off"
+                assertEquals("GPU1_PWR", scene.part("cpcie")?.pins?.get("b"), where)
+                assertEquals("PSU_PCIE", scene.part("cpcie")?.pins?.get("a"), where)
+                assertEquals("GPU1_HDMI", scene.part("hdmi")?.pins?.get("b"), where)
+                assertEquals("MON_HDMI", scene.part("hdmi")?.pins?.get("a"), where)
+                assertNull(hand.play(restWithout("cpcie", "hdmi")), where)
+            }
+        }
+    }
+
+    /**
+     * T065: a graphics card's sockets are on the card. With the card in the top slot, a cable
+     * dropped right on the empty lower slot's power or display socket does not go into it.
+     */
+    @Test
+    fun theEmptySlotsSocketsTakeNothing() {
+        val hand = hand()
+        val runner = hand.session.runner
+        val beforeCard = solution.indexOfFirst { it.toString().contains("\"gpu\"") }
+        assertNull(hand.play(solution, beforeCard))
+        for (socket in listOf("GPU1_PWR", "GPU2_PWR")) assertFalse(
+            runner.canSetPin("cpcie", "b", socket),
+            "$socket with no card",
+        )
+        val firstCable = solution.indexOfFirst { it.toString().contains("c24") }
+        val wait = parseJson("""{"wait": 16}""")
+        assertNull(
+            hand.play(solution.subList(beforeCard, firstCable) + wait, firstCable - beforeCard)
+        )
+        assertTrue(runner.canSetPin("cpcie", "b", "GPU1_PWR"))
+        assertFalse(runner.canSetPin("cpcie", "b", "GPU2_PWR"))
+        assertFalse(runner.canSetPin("hdmi", "b", "GPU2_HDMI"))
+        hand.dropFromTray("cpcie", hand.onScreen("GPU2_PWR"))
+        hand.dropFromTray("hdmi", hand.onScreen("GPU2_HDMI"))
+        val scene = runner.scene
+        assertFalse("GPU2_PWR" in scene.part("cpcie")!!.pins.values)
+        assertFalse("GPU2_HDMI" in scene.part("hdmi")!!.pins.values)
+    }
+
+    /** A card lifted out and put back in the same slot takes the plugs lying on its sockets. */
+    @Test
+    fun aCardPutBackTakesItsCablesAgain() {
+        val hand = hand()
+        val beforePower = solution.indexOfFirst { it.toString().contains("power") }
+        assertNull(hand.play(solution, beforePower))
+        val session = hand.session
+        val scene = session.runner.scene
+        assertTrue(session.toTray("gpu"))
+        assertNull(scene.part("cpcie")?.pins?.get("b"))
+        assertTrue(session.place("gpu", "PCIE1"))
+        assertEquals("GPU1_PWR", scene.part("cpcie")?.pins?.get("b"))
+        assertEquals("GPU1_HDMI", scene.part("hdmi")?.pins?.get("b"))
+    }
+
+    /**
+     * T065: with the display cable's far end lying unplugged, the PC runs with No signal. Puff-Puff
+     * says why: the cable's other end is not in, not only that there is no picture.
+     */
+    @Test
+    fun noSignalSaysWhy() {
+        val hand = hand()
+        builtToCables(hand)
+        hand.dropFromTray("hdmi", hand.emptySpot())
+        val runner = hand.session.runner
+        assertEquals("MON_HDMI", runner.scene.part("hdmi")?.pins?.get("a"))
+        assertNull(runner.scene.part("hdmi")?.pins?.get("b"))
+        // Played as part of a longer run, so the unfinished lab is not a failure.
+        val rest = restWithout("hdmi")
+        assertNull(hand.play(rest + parseJson("""{"wait": 16}"""), rest.size))
+        val facts = hand.session.ui.facts
+        assertEquals(PcStatus.NO_DISPLAY.name, facts[PcFacts.STATUS])
+        assertEquals(DisplayStatus.CABLE_LOOSE.name, facts[PcFacts.DISPLAY_STATUS])
+        val said = (runner.coachMessage as? CoachMessage.Text)?.text.orEmpty()
+        assertTrue("other end is not plugged in" in said, "Puff-Puff said: $said")
+    }
+
+    /**
+     * T058: in "Seat the graphics card" the card could go in while the question waited, and the
+     * 4-lane slot said nothing. The bench waits for the answer; then the lower slot is named.
+     */
+    @Test
+    fun theCardWaitsForTheAnswerAndTheSlowSlotIsNamed() {
+        val lab = parseLab(TestPacks.current("hardware-p3", "labs/09.json"))
+        val hand = hand(lab)
+        val session = hand.session
+        val runner = session.runner
+        session.continueStep(runner.stepIndex)
+        assertFalse(session.place("gpu", "PCIE2"), "placed while the question waited")
+        assertEquals(CoachMessage.AnswerFirst, runner.coachMessage)
+        session.answer(runner.stepIndex, 0)
+        if (runner.predictionAnswered) session.continueStep(runner.stepIndex)
+        // The safety step: the PC is shut down and unplugged before the card goes in.
+        assertTrue(session.power(PowerCommand.SHUT_DOWN))
+        assertTrue(session.power(PowerCommand.DISCONNECT))
+        assertTrue(
+            session.place("gpu", "PCIE2"),
+            "step ${runner.stepIndex}: ${runner.coachMessage}, ${runner.facts}",
+        )
+        assertEquals(GpuStatus.SLOW.name, runner.facts[PcFacts.GPU_STATUS])
+        assertEquals(
+            CoachMessage.WrongSpot("RX-320 graphics card", "PCIe x4", "PCIe x16"),
+            runner.coachMessage,
+        )
+        assertTrue(session.place("gpu", "PCIE1"))
+        val seated = (runner.coachMessage as? CoachMessage.Text)?.text.orEmpty()
+        assertTrue("no power cable yet" in seated, "Puff-Puff said: $seated")
+    }
+}

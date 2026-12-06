@@ -7,6 +7,7 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.core.scene.Scene
+import com.wanadolabs.fields.hardware.CableKind
 import com.wanadolabs.fields.hardware.Case
 import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.fields.hardware.PcFacts
@@ -161,6 +162,31 @@ object HardwareRenderer : FieldRenderer {
             Case.sourceOf(part.texts[PcKey.KIND])?.let { PcPin.END_A to it }
         else null
 
+    /**
+     * A power or display cable let go anywhere on a graphics card (its top edge, its bracket) goes
+     * into the card's socket for it, not down on the card looking plugged in. Over an empty slot it
+     * names that slot's socket, which takes nothing while no card is there.
+     */
+    override fun socketCovering(part: Part, pin: String, at: PointMm): String? {
+        if (part.type != PcPart.CABLE) return null
+        val (w, h) = sizeOf(PcPart.GPU)
+        val body = bodyOffset(PcPart.GPU)
+        val slot =
+            Case.EXPANSION_SLOTS.firstOrNull {
+                val c = Case.at(it.socket)
+                val x = c.x + body.x
+                val y = c.y + body.y
+                at.x in x - w / 2 - BRACKET_MM..x + w / 2 &&
+                    at.y in y - h / 2 - BRACKET_MM..y + h / 2 + BRACKET_MM
+            } ?: return null
+        return when (part.texts[PcKey.KIND]) {
+            CableKind.HDMI -> slot.display
+            CableKind.PCIE8,
+            CableKind.GPU16 -> slot.power
+            else -> null
+        }
+    }
+
     override fun carriedSockets(part: Part): List<String> =
         when {
             part.inTray -> emptyList()
@@ -202,6 +228,9 @@ object HardwareRenderer : FieldRenderer {
             PcPart.PSU -> "power supplies"
             else -> type + "s"
         }
+
+    /** How far (mm) a graphics card's bracket reaches past its shroud. */
+    private const val BRACKET_MM = 2.0
 
     /** The invisible guide pins that size a one-piece part in the tray. */
     private const val GUIDE_LEFT = "_l"

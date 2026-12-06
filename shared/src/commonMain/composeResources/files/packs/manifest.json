@@ -5,7 +5,7 @@
    "id": "core",
    "version": 2,
    "requires": [],
-   "bytes": 797976,
+   "bytes": 799183,
    "files": [
     {
      "path": "bench/wood.jpg",
@@ -44,8 +44,8 @@
     },
     {
      "path": "fields/hardware/reactions.json",
-     "bytes": 2189,
-     "sha256": "5b2504f921a54117cc2571ace3be5aa02081d673841b7703b1ca9c820910ab85"
+     "bytes": 3396,
+     "sha256": "87d89211a36b60c39150b7117f3591c9eb6d23eaa3915dc5459175bace60eda3"
     }
    ]
   },
@@ -325,12 +325,12 @@
    "requires": [
     "core"
    ],
-   "bytes": 20186,
+   "bytes": 20347,
    "files": [
     {
      "path": "labs/09.json",
-     "bytes": 3496,
-     "sha256": "5448fa1a26cb58e6fd9d275dc8447249096f3e0b698f2b765479654aed22c710"
+     "bytes": 3754,
+     "sha256": "3defd408a136286e8f3805285835df672acae69e63fa348b910aa2e5bb5d9499"
     },
     {
      "path": "labs/10.json",
@@ -349,8 +349,8 @@
     },
     {
      "path": "labs/13.json",
-     "bytes": 4227,
-     "sha256": "508b81cfdb89bc8c2e67866fbaf42497a1f752ecbd152cf877a9e072dd7e5581"
+     "bytes": 4130,
+     "sha256": "ee779986413f744257ab47a76be200a03f055bebfa5de600ec7a00db656d6e76"
     }
    ]
   },
