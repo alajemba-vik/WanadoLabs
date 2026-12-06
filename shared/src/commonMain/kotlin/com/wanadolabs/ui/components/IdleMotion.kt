@@ -7,12 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
 import com.wanadolabs.ui.bench.shade
-import kotlin.random.Random
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -20,7 +17,8 @@ import kotlinx.coroutines.delay
  * A workshop page's idle animations: now and then its picture does something small (see
  * [IdleAnimation]). Animations that never stop tire the eye on a page people read, so they are
  * rare: one at a time, picked at random but never the same twice in a row, the first a few seconds
- * after the picture has switched on and the rest after long random gaps.
+ * after the picture has switched on and the rest after long random gaps. Each waits its
+ * [AnimationTurn], so none plays while Puff-Puff is having a moment on the page.
  *
  * Pass it to [PoweredWorkshopArt], which plays them only while the picture is on screen and the
  * window has focus, and never with reduced motion; the card around the picture takes [cardTint].
@@ -56,8 +54,8 @@ class IdleMotion internal constructor() {
             val next = choices.filter { it != lastPlayed }.ifEmpty { choices }.random()
             // Counted before it plays: one cut short by leaving the page still counts.
             lastPlayed = next
-            play(next)
-            delay(randomGap())
+            AnimationTurn.take { play(next) }
+            delay(randomDuration(IDLE_GAP_SHORTEST, IDLE_GAP_LONGEST))
         }
     }
 
@@ -67,8 +65,7 @@ class IdleMotion internal constructor() {
     private suspend fun play(animation: IdleAnimation) {
         playing = animation
         try {
-            val start = withFrameNanos { it }
-            while (elapsed < animation.length) elapsed = (withFrameNanos { it } - start).nanoseconds
+            runFrames(animation.length) { elapsed = it }
         } finally {
             playing = null
             elapsed = Duration.ZERO
@@ -85,9 +82,6 @@ private val FIRST_IDLE = 4.seconds
 /** The quiet between two idle animations: a random length between these. */
 private val IDLE_GAP_SHORTEST = 12.seconds
 private val IDLE_GAP_LONGEST = 25.seconds
-
-private fun randomGap(): Duration =
-    IDLE_GAP_SHORTEST + (IDLE_GAP_LONGEST - IDLE_GAP_SHORTEST) * Random.nextDouble()
 
 /** How much darker the card is with the LED out: enough to notice, not enough to read as gloom. */
 private const val UNLIT_CARD_SHADE = .12f

@@ -61,11 +61,11 @@ internal fun rememberIllustration(file: String): ImageBitmap? {
 }
 
 /** Where a picture of [content] size sits when fitted inside the canvas, centred. */
-internal fun DrawScope.fitCentered(content: Size): Rect {
-    val fit = minOf(size.width / content.width, size.height / content.height)
+internal fun DrawScope.fitCentered(content: Size): Rect = fitCentered(content, size)
+
+/** Where a picture of [content] size sits when fitted inside a [box] of this size, centred. */
+internal fun fitCentered(content: Size, box: Size): Rect {
+    val fit = minOf(box.width / content.width, box.height / content.height)
     val fitted = content * fit
-    return Rect(
-        Offset((size.width - fitted.width) / 2f, (size.height - fitted.height) / 2f),
-        fitted,
-    )
+    return Rect(Offset((box.width - fitted.width) / 2f, (box.height - fitted.height) / 2f), fitted)
 }
