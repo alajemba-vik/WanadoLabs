@@ -114,6 +114,15 @@ internal class BenchHand(
     fun plugEnd(partId: String, pin: String, socket: String): String? =
         plug(part(partId), pin, socket)
 
+    /** Presses at [from], drags to [to] in small mouse moves, and lets go. */
+    fun dragBetween(from: Offset, to: Offset) {
+        carry(press(from), from, to)
+        settle()
+    }
+
+    /** Somewhere on the bench with nothing on it. */
+    fun emptySpot(): Offset = freeSpot()
+
     /** Every part on the bench as drawn now. */
     fun views(): List<PartView> = buildViews(session, tray, dp, drag).filter { !it.inTray }
 
@@ -278,7 +287,7 @@ internal class BenchHand(
         }
         if (socket != null && target.pins[pin] == socket) return null
         val start =
-            takeHold(target) { it is Grab.Pin && it.part === target && it.pin == pin }
+            takeHold(target, pin) { it is Grab.Pin && it.part === target && it.pin == pin }
                 ?: return "can't take hold of ${target.id}.$pin"
         carry(press(start), start, if (socket != null) socketPx(socket) else freeSpot())
         return if (target.pins[pin] == socket) null
@@ -356,10 +365,28 @@ internal class BenchHand(
      * A point on [target] as drawn, where a press takes what [wanted] accepts: its pin if asked
      * for, otherwise as near its middle as can be found uncovered.
      */
-    private fun takeHold(target: Part, wanted: (Grab) -> Boolean): Offset? {
+    /**
+     * Where a learner would press to take [target]: for one of its ends ([pin]), only where that
+     * end is drawn; for the whole part, its drawn middle first. A part that can only be taken from
+     * some odd corner of its outline would pass a looser search but not a learner.
+     */
+    private fun takeHold(
+        target: Part,
+        pin: String? = null,
+        wanted: (Grab) -> Boolean,
+    ): Offset? {
         val views = buildViews(session, tray, dp, drag).filter { !it.inTray }
         val view = views.firstOrNull { it.part === target } ?: return null
-        val candidates = pressPoints(view)
+        val end = pin?.let { view.pins[it] }
+        // An end hidden under another movable part drawn on top of it (a jumper end under an LED)
+        // is taken by its wire instead; under the battery or the meter's body it must not be.
+        val hidden =
+            end != null &&
+                hit(session, views, end, dp).let { grab ->
+                    val other = grabbed(grab)
+                    other != null && other !== target && !other.fixed
+                }
+        val candidates = if (end != null && !hidden) around(end) else pressPoints(view)
         for (at in candidates) {
             lastProbe = at
             if (tray.contains(at, homes(session).size)) continue
@@ -368,7 +395,23 @@ internal class BenchHand(
         return null
     }
 
-    /** Points to try on a part: each end, then a grid over its outline, middle first. */
+    /** Points within a fingertip of [point], the point itself first. */
+    private fun around(point: Offset): List<Offset> {
+        val near = ArrayList<Offset>()
+        for (r in listOf(0f, 3f, 6f)) for (k in 0 until 8) {
+            val angle = k * Math.PI / 4
+            near.add(
+                point +
+                    Offset(
+                        (r * dp * kotlin.math.cos(angle)).toFloat(),
+                        (r * dp * kotlin.math.sin(angle)).toFloat(),
+                    )
+            )
+        }
+        return near
+    }
+
+    /** Points to try on a part: its drawn middle, each end, then a grid over its outline. */
     private fun pressPoints(view: PartView): List<Offset> {
         val box = view.bounds
         val grid = ArrayList<Offset>()
@@ -389,7 +432,7 @@ internal class BenchHand(
                     )
             )
         }
-        return near + grid.sortedBy { (it - box.center).getDistance() }
+        return listOf(box.center) + near + grid.sortedBy { (it - box.center).getDistance() }
     }
 
     /** The middle of [target]'s drawer, scrolling the tray to it first. */

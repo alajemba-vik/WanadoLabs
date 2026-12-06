@@ -75,6 +75,9 @@ object ElectronicsRenderer : FieldRenderer {
     // resistors and LEDs over them, and the taller controls (a trimmer, a switch) over those.
     override fun settledDepth(part: Part): Int =
         when (part.type) {
+            // The battery is the base the snap clips onto: under everything, so a press on the
+            // clipped snap takes the snap.
+            Type.BATTERY -> -1
             Type.JUMPER,
             Type.CONNECTOR -> 0
             Type.POT,
