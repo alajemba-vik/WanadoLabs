@@ -183,21 +183,6 @@ internal class CameraDirector(
         spotlightPart = null
     }
 
-    /**
-     * Frames the finished work in the share of the bench the result card leaves free: the left of a
-     * wide screen ([beside]) or the top of a tall one, so the result is seen beside the card.
-     */
-    fun frameResult(beside: Boolean) {
-        if (viewWidth <= 0f) return
-        spotlightPart = null
-        entryOverview = false
-        framed = currentStep
-        val w = if (beside) viewWidth * RESULT_BENCH_SHARE else viewWidth
-        val h = if (beside) viewHeight else viewHeight * RESULT_BENCH_SHARE
-        camera.fitInto(focusRect(), viewLeft, viewTop, w, h, padding, Motion.reduced)
-        movesAtFraming = camera.moves
-    }
-
     /** Moves the camera on by [seconds] of the session's clock. */
     fun step(seconds: Float) {
         camera.step(seconds)
@@ -278,9 +263,6 @@ internal class CameraDirector(
         const val SPOTLIGHT_MARGIN = .12
         /** A viewport this much wider than tall puts the description beside the part. */
         const val BESIDE_ASPECT = 1.05f
-
-        /** The share of the bench the finished work is framed in while the result is up. */
-        const val RESULT_BENCH_SHARE = .5f
     }
 }
 
