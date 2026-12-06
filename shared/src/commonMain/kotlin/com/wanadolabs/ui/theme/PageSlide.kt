@@ -44,6 +44,12 @@ object PageSlide {
     val backExit: ExitTransition = slideOutHorizontally(move) { it }
 
     /**
+     * Content giving way to its neighbour fades as it slides, so the two never sit side by side in
+     * full: under a switch, and between the phone capsule's pages.
+     */
+    val fadeLeaving: ExitTransition = fadeOut(tweenOver(DURATION))
+
+    /**
      * The same move for an `AnimatedContent`. Going back, the content that leaves stays on top as
      * it slides away, the way navigation stacks a page that is popped.
      */
@@ -67,7 +73,7 @@ fun AnimatedContentTransitionScope<*>.switchContent(forward: Boolean): ContentTr
         PageSlide.transform(forward).let {
             ContentTransform(
                     it.targetContentEnter,
-                    it.initialContentExit + fadeOut(tweenOver(PageSlide.DURATION)),
+                    it.initialContentExit + PageSlide.fadeLeaving,
                     it.targetContentZIndex,
                 )
                 .using(SizeTransform { _, _ -> tweenOver(PageSlide.DURATION) })

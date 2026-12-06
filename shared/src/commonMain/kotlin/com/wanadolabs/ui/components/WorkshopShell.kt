@@ -62,9 +62,8 @@ val LocalTopLevel = compositionLocalOf { false }
 /**
  * A page in the app's frame. On a desktop: the sidebar on the left (collapsible to a rail of
  * pictures, and a rail by itself below [FULL_SIDEBAR_FROM] until the learner chooses), and a top
- * bar with [actions] over the page. On a phone held upright, the main pages sit above
- * [FloatingNavigation] when accounts are on, and their headers carry [actions]. Every other page
- * has the whole screen.
+ * bar with [actions] over the page. On a phone the page has the whole screen; Home and Profile
+ * carry [actions] in their headers, and the main pages run behind [WithBottomBar]'s capsule.
  */
 @Composable
 fun WithSidebar(
@@ -83,30 +82,8 @@ fun WithSidebar(
             LocalShellActions provides actions.takeIf { bell },
             LocalTopLevel provides (primary && AppConfig.accountsEnabled && !LocalSideways.current),
         ) {
-            if (!AppConfig.accountsEnabled || LocalSideways.current || !primary) content()
-            else
-            // The capsule floats over the page: the page runs the full height behind it, and
-            // its scrolling content ends [LocalBottomBarSpace] higher so nothing stays hidden.
-            Box(Modifier.fillMaxSize().background(Ink.paper)) {
-                    val density = LocalDensity.current
-                    var barHeight by remember { mutableStateOf(0.dp) }
-                    // While the keyboard is open (typing in a form) the capsule steps aside, so it
-                    // never rides up over the field or the form's button.
-                    val typing = WindowInsets.ime.getBottom(density) > 0
-                    CompositionLocalProvider(
-                        LocalBottomBarSpace provides if (typing) 0.dp else barHeight
-                    ) {
-                        content()
-                    }
-                    if (!typing)
-                        Box(
-                            Modifier.align(Alignment.BottomCenter).onSizeChanged {
-                                barHeight = with(density) { it.height.toDp() }
-                            }
-                        ) {
-                            FloatingNavigation(current, goTo)
-                        }
-                }
+            // The capsule itself is drawn once, above every page, by [WithBottomBar].
+            content()
         }
         return
     }
@@ -153,3 +130,41 @@ private val FULL_SIDEBAR_FROM = 1200.dp
 
 /** The learner's choice of a collapsed (true) or full (false) sidebar, kept between visits. */
 private const val SIDEBAR_RAIL_KEY = "shell.sidebar.rail"
+
+/**
+ * The phone's floating capsule, drawn once above every page rather than inside each, so moving
+ * between its pages leaves it still and only the page beneath changes, as music and social apps do.
+ * It shows on the capsule's pages ([current], null on any other) when accounts are on, and steps
+ * aside sideways and while the keyboard is open. Pages run behind it and end their scrolling
+ * content [LocalBottomBarSpace] higher.
+ */
+@Composable
+fun WithBottomBar(
+    current: NavDestinations?,
+    goTo: (NavDestinations) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    var barHeight by remember { mutableStateOf(0.dp) }
+    val typing = WindowInsets.ime.getBottom(density) > 0
+    val show =
+        current != null &&
+            AppConfig.accountsEnabled &&
+            !LocalExpanded.current &&
+            !LocalSideways.current &&
+            !typing &&
+            isPrimaryDestination(current)
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalBottomBarSpace provides if (show) barHeight else 0.dp) {
+            content()
+        }
+        if (show && current != null)
+            Box(
+                Modifier.align(Alignment.BottomCenter).onSizeChanged {
+                    barHeight = with(density) { it.height.toDp() }
+                }
+            ) {
+                FloatingNavigation(current, goTo)
+            }
+    }
+}

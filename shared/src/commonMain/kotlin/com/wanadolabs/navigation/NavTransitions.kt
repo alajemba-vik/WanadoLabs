@@ -10,6 +10,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
+import com.wanadolabs.ui.components.tabIndex
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.PageSlide
 import com.wanadolabs.ui.theme.tweenOver
@@ -31,6 +32,25 @@ internal class NavTransitions(private val desktop: Boolean) {
             destination.hasRoute<NavDestinations.CommunityBench>() ||
             destination.hasRoute<NavDestinations.ReviewBench>()
 
+    /**
+     * Whether a move between two of the phone capsule's pages goes rightwards along it; null when
+     * either page isn't one of them. The capsule stays put above both: the page slides in from the
+     * side it lies on, and the page leaving fades as it goes, as content under a switch does.
+     */
+    private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabRightwards(): Boolean? {
+        val to = targetState.tabDestination() ?: return null
+        val from = initialState.tabDestination() ?: return null
+        return tabIndex(to) >= tabIndex(from)
+    }
+
+    private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabEnter(): EnterTransition? =
+        tabRightwards()?.let { if (it) PageSlide.forwardEnter else PageSlide.backEnter }
+
+    private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabExit(): ExitTransition? =
+        tabRightwards()?.let {
+            (if (it) PageSlide.forwardExit else PageSlide.backExit) + PageSlide.fadeLeaving
+        }
+
     /** "Next lab": one lab replacing another. */
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.labToLab() =
         targetState.isLab() && initialState.isLab()
@@ -41,7 +61,7 @@ internal class NavTransitions(private val desktop: Boolean) {
             labToLab() -> fadeIn(tweenOver(LAB_TO_LAB))
             targetState.isLab() -> slideInVertically(PageSlide.move) { it }
             desktop -> fadeIn(tweenOver(DESKTOP_FADE))
-            else -> PageSlide.forwardEnter
+            else -> tabEnter() ?: PageSlide.forwardEnter
         }
     }
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
@@ -57,7 +77,7 @@ internal class NavTransitions(private val desktop: Boolean) {
                         delayMillis = DESKTOP_FADE.inWholeMilliseconds.toInt(),
                     )
                 )
-            else -> PageSlide.forwardExit
+            else -> tabExit() ?: PageSlide.forwardExit
         }
     }
     val popEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
@@ -65,7 +85,7 @@ internal class NavTransitions(private val desktop: Boolean) {
             Motion.reduced -> EnterTransition.None
             initialState.isLab() -> slideInVertically(PageSlide.move) { -it / LAB_DRIFT_DIVISOR }
             desktop -> fadeIn(tweenOver(DESKTOP_FADE))
-            else -> PageSlide.backEnter
+            else -> tabEnter() ?: PageSlide.backEnter
         }
     }
     val popExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
@@ -73,7 +93,7 @@ internal class NavTransitions(private val desktop: Boolean) {
             Motion.reduced -> ExitTransition.None
             initialState.isLab() -> slideOutVertically(PageSlide.move) { it }
             desktop -> fadeOut(tweenOver(DESKTOP_FADE))
-            else -> PageSlide.backExit
+            else -> tabExit() ?: PageSlide.backExit
         }
     }
 }

@@ -64,6 +64,11 @@ internal fun isPrimaryDestination(route: NavDestinations): Boolean = destination
     it.route == tabOf(route)
 }
 
+/** Where [route] sits in the capsule, left to right, or -1 when it isn't one of its pages. */
+internal fun tabIndex(route: NavDestinations): Int = destinations.indexOfFirst {
+    it.route == tabOf(route)
+}
+
 /** The capsule's page for [route]: Library's Mine and Saved tabs belong to Library. */
 private fun tabOf(route: NavDestinations): NavDestinations =
     when (route) {

@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.identity.Avatar
 import com.wanadolabs.data.model.Account
@@ -158,7 +159,13 @@ fun ScientificIdentity(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 RankPromotionArt(rank)
             }
-            Txt(stringResource(rank.label()), Type.displayLg)
+            // The new rank sits centred under its badge.
+            Txt(
+                stringResource(rank.label()),
+                Type.displayLg,
+                modifier = Modifier.fillMaxWidth(),
+                align = TextAlign.Center,
+            )
             PushButton(
                 stringResource(Res.string.social_done),
                 { model.acknowledge(rank) },
