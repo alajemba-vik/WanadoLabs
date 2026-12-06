@@ -83,7 +83,7 @@ private fun WorkshopRow(workshop: WorkshopInfo, progress: LabProgress) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.xs),
             ) {
-                Txt(stringResource(look.title), Type.bodyStrong, modifier = Modifier.weight(1f))
+                Txt(look.title(workshop.title), Type.bodyStrong, modifier = Modifier.weight(1f))
                 Txt(
                     stringResource(
                         Res.string.account_stars_of,

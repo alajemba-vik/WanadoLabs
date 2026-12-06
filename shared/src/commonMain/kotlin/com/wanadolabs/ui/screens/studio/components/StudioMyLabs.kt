@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.model.labId
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.LinkButton
@@ -40,12 +41,14 @@ import wanadolabs.shared.generated.resources.tile_my_labs
 
 /**
  * The person's saved labs as Studio's workbench sees them: each one to play, open for changes, or
- * delete (asked twice). The lab open in Studio is highlighted.
+ * delete (asked twice). The lab open in Studio is highlighted. [workshops] name the workshops this
+ * app version doesn't know.
  */
 @Composable
 fun StudioMyLabs(
     session: StudioSession,
     myLabs: MyLabsState,
+    workshops: List<WorkshopInfo>,
     onDelete: (UserLab) -> Unit,
     onOpenLab: (String) -> Unit,
     onOpenAccount: () -> Unit,
@@ -77,6 +80,7 @@ fun StudioMyLabs(
         myLabs.labs.forEach { lab ->
             SavedLabRow(
                 lab,
+                workshops.firstOrNull { it.id == lab.field }?.title.orEmpty(),
                 open = lab.id == session.savedId,
                 confirming = confirmingDelete == lab.id,
                 onPlay = { onOpenLab(lab.labId) },
@@ -93,10 +97,14 @@ fun StudioMyLabs(
     }
 }
 
-/** One saved lab: its title and workshop, then Play, Edit and Delete. */
+/**
+ * One saved lab: its title and workshop, then Play, Edit and Delete. [catalogTitle] is its
+ * workshop's title in the catalog, blank when the catalog doesn't list it.
+ */
 @Composable
 private fun SavedLabRow(
     lab: UserLab,
+    catalogTitle: String,
     open: Boolean,
     confirming: Boolean,
     onPlay: () -> Unit,
@@ -109,7 +117,8 @@ private fun SavedLabRow(
     ) {
         Column(Modifier.fillMaxWidth()) {
             Txt(savedLabTitle(lab), Type.bodyStrong, Ink.ink)
-            Eyebrow(stringResource(WorkshopLook.forField(lab.field).title))
+            val workshop = WorkshopLook.forField(lab.field).title(catalogTitle)
+            if (workshop.isNotEmpty()) Eyebrow(workshop)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             LinkButton(stringResource(Res.string.studio_play), onPlay, style = Type.caption)

@@ -44,7 +44,10 @@ fun SavedLabTile(
     val id = lab.labId
     val title = savedLabTitle(lab)
     val openLabel = stringResource(Res.string.tile_open_lab, title)
-    val place = stringResource(Res.string.tile_saved_lab_place, stringResource(look.title))
+    // A made lab carries only its workshop's id, so an unknown workshop has no name to give here.
+    val workshop = look.title(catalogTitle = "")
+    val place =
+        if (workshop.isEmpty()) "" else stringResource(Res.string.tile_saved_lab_place, workshop)
     WorkshopCard(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth()
@@ -59,7 +62,8 @@ fun SavedLabTile(
             ArtThumb(look, Modifier.size(ART_THUMB), picture)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 Txt(title, Type.bodyStrong, maxLines = 2)
-                Txt(lab.blurb.ifBlank { place }, Type.caption, Ink.ink2, maxLines = 2)
+                val about = lab.blurb.ifBlank { place }
+                if (about.isNotEmpty()) Txt(about, Type.caption, Ink.ink2, maxLines = 2)
                 StarRow(stars, STARS, Modifier.padding(top = Space.xxs))
             }
             GlyphIcon(Glyph.ChevronRight, Dim.icon, Ink.brand)

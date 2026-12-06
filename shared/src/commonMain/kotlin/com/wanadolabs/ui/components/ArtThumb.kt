@@ -23,8 +23,9 @@ val ART_THUMB = DpSize(64.dp, 56.dp)
 
 /**
  * A workshop's object on its tint in a rounded frame: the picture beside a workshop or a made lab.
- * When [picture] is given (a lab's own photo or drawing) it fills the frame instead. The frame's
- * size comes from [modifier]; [art] can move or scale the object, e.g. with [lifted].
+ * A workshop without an object (one this app version doesn't know) leaves the tint plain. When
+ * [picture] is given (a lab's own photo or drawing) it fills the frame instead. The frame's size
+ * comes from [modifier]; [art] can move or scale the object, e.g. with [lifted].
  */
 @Composable
 fun ArtThumb(
@@ -41,6 +42,6 @@ fun ArtThumb(
     ) {
         if (picture != null)
             Image(picture, pictureLabel, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else WorkshopArt(look.illustration, art.fillMaxSize().padding(inset))
+        else look.illustration?.let { WorkshopArt(it, art.fillMaxSize().padding(inset)) }
     }
 }

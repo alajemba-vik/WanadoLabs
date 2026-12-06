@@ -115,7 +115,7 @@ fun HomeScreen(
                 stringResource(
                     Res.string.home_chapter,
                     chapter.number,
-                    stringResource(WorkshopLook.forField(next.workshop.id).title),
+                    WorkshopLook.forField(next.workshop.id).title(next.workshop.title),
                 ),
                 chapter.info.title,
                 chapter.labs,

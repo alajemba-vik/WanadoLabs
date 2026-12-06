@@ -74,7 +74,7 @@ fun StudioConversation(session: StudioSession, workshops: List<WorkshopInfo>) {
             ) {
                 workshops.forEach { workshop ->
                     Chip(
-                        stringResource(WorkshopLook.forField(workshop.id).title),
+                        WorkshopLook.forField(workshop.id).title(workshop.title),
                         session.fieldId == workshop.id,
                         { session.fieldId = workshop.id },
                     )

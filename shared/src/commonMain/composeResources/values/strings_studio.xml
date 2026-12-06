@@ -52,6 +52,7 @@
     <string name="studio_working">Working…</string>
     <string name="studio_hint_refine">e.g. Make the fault harder to find, or add a question about why it happened.</string>
     <string name="studio_hint_hardware">e.g. A lab where the PC boots but there’s no picture, and the child has to find out why.</string>
+    <string name="studio_hint_any">e.g. A lab where something is broken, and the child has to find out why.</string>
     <string name="studio_hint_electronics">e.g. A lab about why two LEDs in a row are dimmer than one.</string>
     <string name="studio_change_lab">Change the lab</string>
     <string name="studio_connect_to_create">Connect AI to create</string>

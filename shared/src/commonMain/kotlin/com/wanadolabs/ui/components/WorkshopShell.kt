@@ -79,12 +79,12 @@ private fun WorkshopSidebar(
         fields.forEach { field ->
             val look = WorkshopLook.forField(field.id)
             SidebarItem(
-                stringResource(look.title),
+                look.title(field.title),
                 (current as? NavDestinations.Workshop)?.fieldId == field.id,
                 { goTo(NavDestinations.Workshop(field.id)) },
             ) {
                 SidebarTile(look.tint) {
-                    WorkshopArt(look.illustration, Modifier.size(SIDEBAR_ART))
+                    look.illustration?.let { WorkshopArt(it, Modifier.size(SIDEBAR_ART)) }
                 }
             }
         }

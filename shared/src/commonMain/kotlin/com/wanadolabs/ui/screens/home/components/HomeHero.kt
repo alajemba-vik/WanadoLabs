@@ -56,12 +56,24 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
     val heroTint = look.heroTint
     val open = { onOpenLab(lab.id) }
     val eyebrow =
-        stringResource(Res.string.home_next_lab, twoDigits(lab.order), stringResource(look.title))
+        stringResource(
+            Res.string.home_next_lab,
+            twoDigits(lab.order),
+            look.title(workshop.title),
+        )
     val blurb = next.chapter?.info?.let { it.blurb.ifBlank { it.title } }.orEmpty()
-    val art: @Composable (Modifier) -> Unit = { modifier ->
-        if (look.heroScene) ElectronicsHero(modifier)
-        else PoweredWorkshopArt(look.powered, lab.id, modifier)
-    }
+    // A workshop without a picture (one this app version doesn't know) shows the words alone.
+    val powered = look.powered
+    val art: (@Composable (Modifier) -> Unit)? =
+        when {
+            look.heroScene -> { modifier ->
+                ElectronicsHero(modifier)
+            }
+            powered != null -> { modifier ->
+                PoweredWorkshopArt(powered, lab.id, modifier)
+            }
+            else -> null
+        }
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         // A quieter, lighter hero surface gives the working illustration enough contrast without
         // adding generic product-card shadow everywhere else in the app.
@@ -83,7 +95,7 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
                             open,
                             Modifier.weight(1f).padding(Space.xxxl),
                         )
-                        art(Modifier.weight(ART_WEIGHT).height(SIDE_ART).padding(Space.lg))
+                        art?.invoke(Modifier.weight(ART_WEIGHT).height(SIDE_ART).padding(Space.lg))
                     }
                 else
                     HeroStacked(eyebrow, art) { modifier ->
@@ -111,7 +123,7 @@ private val STACKED_ART_WIDE = 250.dp
 @Composable
 private fun HeroStacked(
     eyebrow: String,
-    art: @Composable (Modifier) -> Unit,
+    art: (@Composable (Modifier) -> Unit)?,
     copy: @Composable (Modifier) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
@@ -122,7 +134,7 @@ private fun HeroStacked(
         )
         // A desktop column beside the rail can be narrow, and still deserves a generous
         // illustration rather than the phone's compressed one.
-        art(
+        art?.invoke(
             Modifier.fillMaxWidth()
                 .height(if (LocalExpanded.current) STACKED_ART_WIDE else STACKED_ART)
                 .padding(horizontal = Space.lg, vertical = Space.sm)

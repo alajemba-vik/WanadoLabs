@@ -33,7 +33,14 @@ fun StudioScreen(
     val aiSetup = @Composable { StudioAiSetup(session) }
     val myLabs =
         @Composable {
-            StudioMyLabs(session, state.myLabs, viewModel::delete, onOpenLab, onOpenAccount)
+            StudioMyLabs(
+                session,
+                state.myLabs,
+                state.workshops,
+                viewModel::delete,
+                onOpenLab,
+                onOpenAccount,
+            )
         }
     // Desktop: the lab being made is the page's centre (request, then the lab itself as a large
     // stage), and the AI connection and saved labs sit in the rail, like the inspector of an

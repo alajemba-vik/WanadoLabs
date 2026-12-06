@@ -161,21 +161,23 @@ private fun WorkshopShowcase(
     val look = WorkshopLook.forField(workshop.id)
     val interaction = remember { MutableInteractionSource() }
     val lift = rememberLift(interaction)
-    val name = stringResource(look.title)
+    val name = look.title(workshop.title)
     WorkshopCard(modifier) {
         Column(Modifier.fillMaxWidth().opensWorkshop(interaction, name, onClick)) {
-            Box(
-                Modifier.fillMaxWidth().height(SHOWCASE_STAGE).background(look.tint),
-                contentAlignment = Alignment.Center,
-            ) {
-                PoweredWorkshopArt(
-                    look.powered,
-                    workshop.id,
-                    Modifier.fillMaxWidth()
-                        .height(SHOWCASE_ART)
-                        .padding(horizontal = Space.xl)
-                        .lifted(lift, rise = SHOWCASE_RISE, grow = SHOWCASE_GROW),
-                )
+            look.powered?.let { powered ->
+                Box(
+                    Modifier.fillMaxWidth().height(SHOWCASE_STAGE).background(look.tint),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PoweredWorkshopArt(
+                        powered,
+                        workshop.id,
+                        Modifier.fillMaxWidth()
+                            .height(SHOWCASE_ART)
+                            .padding(horizontal = Space.xl)
+                            .lifted(lift, rise = SHOWCASE_RISE, grow = SHOWCASE_GROW),
+                    )
+                }
             }
             Column(
                 Modifier.fillMaxWidth().padding(Space.cardLg),
@@ -216,18 +218,20 @@ private fun WorkshopCompactCard(
 ) {
     val look = WorkshopLook.forField(workshop.id)
     val interaction = remember { MutableInteractionSource() }
-    val name = stringResource(look.title)
+    val name = look.title(workshop.title)
     val total = workshop.labs.size
     WorkshopCard(modifier.lifted(rememberLift(interaction)), tint = look.tint) {
         Column(
             Modifier.fillMaxWidth().opensWorkshop(interaction, name, onClick).padding(Space.md),
             verticalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
-            PoweredWorkshopArt(
-                look.powered,
-                workshop.id,
-                Modifier.fillMaxWidth().height(COMPACT_ART).padding(horizontal = Space.xs),
-            )
+            look.powered?.let { powered ->
+                PoweredWorkshopArt(
+                    powered,
+                    workshop.id,
+                    Modifier.fillMaxWidth().height(COMPACT_ART).padding(horizontal = Space.xs),
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.xxs),
@@ -266,7 +270,7 @@ private fun WorkshopTile(
     val focused by interaction.collectIsFocusedAsState()
     val pressed by interaction.collectIsPressedAsState()
     val lift = rememberLift(interaction, sinkOnPress = true)
-    val name = stringResource(look.title)
+    val name = look.title(workshop.title)
     WorkshopCard(modifier) {
         Row(
             Modifier.fillMaxWidth()

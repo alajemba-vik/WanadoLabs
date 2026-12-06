@@ -63,7 +63,7 @@ fun PathwayScreen(
     val look = WorkshopLook.forField(fieldId)
     // The workshop card is beside the chapters when there is room, above them on a phone.
     WorkshopPage(
-        header = { WorkshopHeader(stringResource(look.title), onBack) },
+        header = { WorkshopHeader(look.title(workshop?.title.orEmpty()), onBack) },
         aside =
             if (workshop != null && state.labs.isNotEmpty())
                 ({ WorkshopOverview(workshop, look, state.done, next, onOpenLab) })
@@ -122,11 +122,13 @@ private fun WorkshopOverview(
     val sideways = LocalSideways.current
     PaddedCard(tint = look.tint, spacing = Space.lg) {
         // A phone held sideways has little height to give, so the object is drawn smaller there.
-        PoweredWorkshopArt(
-            look.powered,
-            workshop.id,
-            Modifier.fillMaxWidth().height(if (sideways) ART_SIDEWAYS else ART),
-        )
+        look.powered?.let { powered ->
+            PoweredWorkshopArt(
+                powered,
+                workshop.id,
+                Modifier.fillMaxWidth().height(if (sideways) ART_SIDEWAYS else ART),
+            )
+        }
         // The page title already names the workshop, so the card leads with what you do in it.
         Txt(workshop.blurb, Type.body, Ink.ink2)
         LabCompletion(done, workshop.labs.size, Modifier.fillMaxWidth())
