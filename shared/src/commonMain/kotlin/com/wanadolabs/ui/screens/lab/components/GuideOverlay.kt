@@ -215,9 +215,18 @@ internal class GuideGeometry {
     }
 
     fun cardTopLeft(pin: Offset?): Offset {
+        // The top of the organiser at home, along the bottom; the card keeps above it unless the
+        // learner put the card on it.
+        val floor = bounds.bottom - homeLift
         val raw =
-            if (pin == null) Offset(bounds.left, bounds.bottom - homeLift - cardSize.height)
-            else pin - mascotInCard
+            when {
+                pin == null -> Offset(bounds.left, floor - cardSize.height)
+                // A card above the organiser grows upwards when its step says more, not down over
+                // the parts.
+                homeLift > 0f && (pin - mascotInCard).y < floor ->
+                    (pin - mascotInCard).let { Offset(it.x, minOf(it.y, floor - cardSize.height)) }
+                else -> pin - mascotInCard
+            }
         return Offset(
             raw.x.coerceIn(bounds.left, max(bounds.left, bounds.right - cardSize.width)),
             raw.y.coerceIn(bounds.top, max(bounds.top, bounds.bottom - cardSize.height)),

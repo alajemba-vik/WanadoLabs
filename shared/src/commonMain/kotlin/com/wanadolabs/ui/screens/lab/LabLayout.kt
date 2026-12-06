@@ -13,13 +13,19 @@ import com.wanadolabs.ui.theme.Space
  * home is, and how much of the bench the camera must keep clear of it. Worked out from the room
  * below the safe area ([width] by [height]); none of it depends on where the learner has moved a
  * panel, so moving one never moves the equipment. [extraRoom] is set while the card holds more than
- * the step's words: a question's answers, or a hint the learner asked for.
+ * the step's words: a question's answers, or a hint the learner asked for. [trayDepth] is how deep
+ * the organiser is drawn at home, and [fontScale] the system's text size: bigger text gets a taller
+ * card, so a question's answers still fit.
  */
 internal data class LabLayout(
     val width: Dp,
     val height: Dp,
     val extraRoom: Boolean,
     val hasStorage: Boolean,
+    val trayDepth: Dp = Dim.tray,
+    val fontScale: Float = 1f,
+    /** How much bigger the learner made the organiser; only where the card's home sits uses it. */
+    val trayScale: Float = 1f,
 ) {
     /** A phone-width bench: the guide sits along the bottom instead of down the side. */
     val narrow = width < NARROW_WIDTH
@@ -37,9 +43,11 @@ internal data class LabLayout(
      * the room.
      */
     private val guideHeight =
-        ((height - (if (trayAtBottom) Dim.tray else 0.dp) - GUIDE_CLEARANCE) *
+        ((height - (if (trayAtBottom) trayDepth else 0.dp) - GUIDE_CLEARANCE) *
                 ((if (narrow) GUIDE_SHARE_NARROW else GUIDE_SHARE_WIDE) +
-                    (if (extraRoom) GUIDE_SHARE_EXTRA else 0f)))
+                        (if (extraRoom) GUIDE_SHARE_EXTRA else 0f) +
+                        (fontScale - 1f).coerceAtLeast(0f) * GUIDE_SHARE_PER_TEXT_SIZE)
+                    .coerceAtMost(GUIDE_SHARE_MOST))
             .coerceAtLeast(GUIDE_MIN_HEIGHT)
 
     val maxCardWidth: Dp =
@@ -53,8 +61,11 @@ internal data class LabLayout(
         if (sideways) (height - GUIDE_MARGIN * 2).coerceAtLeast(SIDE_GUIDE_MIN_HEIGHT)
         else guideHeight
 
-    /** The card's home sits clear of the organiser's home; once moved, it may overlap anything. */
-    val homeLift: Dp = if (trayAtBottom) Dim.tray + Space.sm else 0.dp
+    /**
+     * The card's home sits clear of the organiser's home, and a card moved above the organiser
+     * stays above it as its step grows.
+     */
+    val homeLift: Dp = if (trayAtBottom) trayDepth * trayScale + Space.sm else 0.dp
 
     /** The strip along the bottom the camera keeps clear while the guide is open there. */
     fun guideBottomReserved(guideOpen: Boolean): Dp =
@@ -77,8 +88,8 @@ internal data class LabLayout(
         val DESKTOP_GUIDE_WIDTH = 380.dp
         val NARROW_GUIDE_WIDTH = 440.dp
         /** On a phone held sideways the guide takes this share of the width, up to the most. */
-        val SIDE_GUIDE_MAX = 280.dp
-        const val SIDE_GUIDE_SHARE = .34f
+        val SIDE_GUIDE_MAX = 320.dp
+        const val SIDE_GUIDE_SHARE = .38f
         val SIDE_GUIDE_MIN_HEIGHT = 120.dp
         /** The top bar and its margins, which the guide's share of the height leaves out. */
         val GUIDE_CLEARANCE = 96.dp
@@ -90,6 +101,9 @@ internal data class LabLayout(
         const val GUIDE_SHARE_NARROW = .37f
         const val GUIDE_SHARE_WIDE = .62f
         const val GUIDE_SHARE_EXTRA = .10f
+        /** More of the height for each step up in the system's text size, up to the most. */
+        const val GUIDE_SHARE_PER_TEXT_SIZE = .15f
+        const val GUIDE_SHARE_MOST = .72f
     }
 }
 

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.ui.components.Glyph
@@ -72,6 +73,7 @@ internal fun InstrumentReadout(
     modifier: Modifier = Modifier,
     scale: Float = 1f,
     onScale: ((scale: Float, save: Boolean) -> Unit)? = null,
+    onFoldedHeight: (Dp) -> Unit = {},
 ) {
     // Made bigger by drawing everything inside at a larger density, so it is laid out (and kept on
     // screen) at its real size.
@@ -79,7 +81,7 @@ internal fun InstrumentReadout(
     CompositionLocalProvider(
         LocalDensity provides Density(outer.density * scale, outer.fontScale)
     ) {
-        ReadoutBody(instrument, facts, completed, modifier, scale, onScale)
+        ReadoutBody(instrument, facts, completed, modifier, scale, onScale, onFoldedHeight)
     }
 }
 
@@ -91,8 +93,10 @@ private fun ReadoutBody(
     modifier: Modifier,
     scale: Float,
     onScale: ((scale: Float, save: Boolean) -> Unit)?,
+    onFoldedHeight: (Dp) -> Unit,
 ) {
     val reading = reading(instrument, facts, completed)
+    val density = LocalDensity.current
     var tucked by remember(instrument) { mutableStateOf(true) }
     // An instrument, not a card: a dark casing in the lab's chrome colour around a backlit display.
     val shape = RoundedCornerShape(Dim.radiusMd)
@@ -101,7 +105,11 @@ private fun ReadoutBody(
         modifier
             .overBench()
             .widthIn(max = READOUT_MAX_WIDTH)
-            .onSizeChanged { casingWidth = it.width.coerceAtLeast(1) }
+            .onSizeChanged {
+                casingWidth = it.width.coerceAtLeast(1)
+                // Folded, at its standard size (this is drawn [scale] times bigger).
+                if (tucked) onFoldedHeight(with(density) { it.height.toDp() })
+            }
             .clip(shape)
             .background(Ink.night)
             .then(

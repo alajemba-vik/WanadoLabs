@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -229,6 +230,8 @@ private class BenchRoom {
      * the options still work.
      */
     var chromeBottom by mutableStateOf(0.dp)
+    /** How tall the reading is folded to one row, at its standard size. */
+    var readoutFolded by mutableStateOf(0.dp)
 }
 
 /** Advances the lab by the time since the last frame, every frame. */
@@ -283,12 +286,16 @@ private fun LabChrome(
 ) {
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+        val chrome = if (LocalExpanded.current) Dim.LAB_CHROME_WIDE else 1f
         val layout =
             LabLayout(
                 maxWidth,
                 maxHeight,
                 extraRoom = ui.options.isNotEmpty() || session.hints.open,
                 hasStorage = hasPartsStorage(session),
+                trayDepth = Dim.tray * chrome,
+                fontScale = density.fontScale,
+                trayScale = session.trayScale,
             )
         // Each shape of screen keeps its own arrangement; turning the phone brings back the
         // one made for it.
@@ -297,8 +304,10 @@ private fun LabChrome(
         val showGuide = !session.detailOpen && !ui.text.isBlank && !session.resultOpen
         // The reading is given a fixed strip under the top bar when the camera frames the
         // bench, whether it is collapsed, expanded or moved: expanding it never rescales the
-        // experiment.
-        val readoutReserve = if (hasTools) Dim.touch + Space.sm * 2 else 0.dp
+        // experiment. The strip is as tall as the folded reading, which grows with the system's
+        // text size.
+        val readoutReserve =
+            if (hasTools) maxOf(Dim.touch, room.readoutFolded) + Space.sm * 2 else 0.dp
         SideEffect {
             val guideOpen = showGuide && !session.guideTucked
             room.guideBottomReserved = layout.guideBottomReserved(guideOpen)
@@ -339,6 +348,7 @@ private fun LabChrome(
                 ui,
                 instrument,
                 Modifier.padding(top = room.toolbarHeight).zIndex(zFor(session, Panel.Readout)),
+                onFoldedHeight = { room.readoutFolded = it },
             )
         BoxWithConstraints(
             Modifier.fillMaxSize()
@@ -369,6 +379,7 @@ private fun LabTools(
     ui: LabUi,
     instrument: Instrument?,
     modifier: Modifier = Modifier,
+    onFoldedHeight: (Dp) -> Unit = {},
 ) {
     FlowRow(
         modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
@@ -393,6 +404,7 @@ private fun LabTools(
                 session.workspace.readoutScale *
                     (if (LocalExpanded.current) Dim.LAB_CHROME_WIDE else 1f),
                 onScale = session.workspace::scaleReadout.takeIf { session.arranging },
+                onFoldedHeight = onFoldedHeight,
             )
         }
         // These float over the bench, not on a card: full width would cover the circuit.
