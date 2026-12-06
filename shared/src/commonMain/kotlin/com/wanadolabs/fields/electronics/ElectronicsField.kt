@@ -37,7 +37,10 @@ object ElectronicsField : Field {
     override val simulator: Simulator = CircuitSolver
     override val safety: BenchSafety = ElectronicsSafety
 
-    /** A short is the worst news, then a burning or reversed LED; a dim LED is the mildest. */
+    /**
+     * A short is the worst news, then a burning or reversed LED or a bypassed resistor; a dim LED
+     * is the mildest.
+     */
     override val statusScale =
         StatusScale(
             bySeverity =
@@ -45,6 +48,7 @@ object ElectronicsField : Field {
                         CircuitStatus.SHORT,
                         LedStatus.BURNING,
                         LedStatus.REVERSED,
+                        ResistorStatus.BYPASSED,
                         LedStatus.OVER,
                         LedStatus.GOOD,
                         LedStatus.DIM,
@@ -52,7 +56,12 @@ object ElectronicsField : Field {
                     )
                     .map { it.name },
             mistakes =
-                setOf(CircuitStatus.SHORT.name, LedStatus.BURNING.name, LedStatus.REVERSED.name),
+                setOf(
+                    CircuitStatus.SHORT.name,
+                    LedStatus.BURNING.name,
+                    LedStatus.REVERSED.name,
+                    ResistorStatus.BYPASSED.name,
+                ),
             good = setOf(LedStatus.GOOD.name),
         )
 

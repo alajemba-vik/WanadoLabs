@@ -5,7 +5,7 @@
    "id": "core",
    "version": 2,
    "requires": [],
-   "bytes": 797765,
+   "bytes": 797976,
    "files": [
     {
      "path": "bench/wood.jpg",
@@ -34,8 +34,8 @@
     },
     {
      "path": "fields/electronics/reactions.json",
-     "bytes": 989,
-     "sha256": "bfc573ca6979dee20afa0f940d20afd7b389fb1033a51719428396172dea02f0"
+     "bytes": 1200,
+     "sha256": "a7ceda7562a513e5ccb09336d4dcfdbb8da004d578380b598027c54fe3ca6120"
     },
     {
      "path": "fields/hardware/parts.json",

@@ -1507,6 +1507,32 @@ CUTAWAYS = {
 }
 """The cutaway picture of each part that has one, shown with its long explanation."""
 
+REACTIONS = {
+    status_reaction("*", GOOD): "Lit and safe. The LED's limit is 20 mA.",
+    status_reaction("*", DIM): "Safe but dim. Fewer ohms would let more current through.",
+    status_reaction("*", FAINT): "Barely glowing. This resistance is far too large.",
+    status_reaction(
+        "*", "OVER"
+    ): "It works, but that is above the LED's 20 mA limit. Use more ohms.",
+    status_reaction("*", "BURNING"): "Far too much current!",
+    "event:*.burned": "{peakmA} mA is {peakTimes} times the LED's 20 mA limit, so it overheated. Fit a new one and use more ohms.",
+    status_reaction(
+        "*", "REVERSED"
+    ): "The LED is in backwards, so no current flows. Its longer leg must face the + side.",
+    status_reaction(
+        "*", "BYPASSED"
+    ): "Something joins both legs of the resistor, so the current goes round it instead of through it. With the battery unclipped, move the wire that bridges it.",
+    status_reaction(
+        "circuit", "SHORT"
+    ): "Short circuit! That joins + straight to −, so the battery heats up. Unclip the battery, then move that wire.",
+    "event:fuse.blown": "The meter's fuse just blew. In mA mode the meter is almost a bare wire, so never put it straight across a battery.",
+    status_reaction(
+        "meter", "NEG"
+    ): "The minus sign means your probes are the other way round. Nothing is harmed.",
+    status_reaction("meter", "BEEP"): "Beep. Those two points are joined.",
+}
+"""What Puff-Puff says, in every Electronics lab, when the bench shows each of these."""
+
 
 def main() -> None:
     stage_pack_versions()
@@ -1530,6 +1556,7 @@ def main() -> None:
         for part_type, (name, short, long_text) in PARTS.items()
     }
     write_json(ELECTRONICS.parts_dir() / "parts.json", part_texts)
+    write_json(ELECTRONICS.parts_dir() / "reactions.json", REACTIONS)
     print(f"wrote catalog and {len(part_texts)} part texts")
 
 
