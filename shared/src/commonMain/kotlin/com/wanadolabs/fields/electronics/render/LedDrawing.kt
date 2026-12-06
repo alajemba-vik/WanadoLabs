@@ -47,6 +47,13 @@ internal fun ledDome(
 private fun domeLift(s: Float, inTray: Boolean) =
     Offset(0f, (if (inTray) -Cal.LED_LIFT / 2 else -Cal.LED_LIFT).toFloat() * s)
 
+/** How much further an LED's long leg reaches in the tray, where its legs hang loose. */
+private fun longLeg(s: Float, inTray: Boolean) =
+    if (inTray) Offset(0f, LONG_LEG_EXTRA * s) else Offset.Zero
+
+/** The long leg's extra length, in millimetres: on a real 5 mm LED it is about 1.5 mm longer. */
+private const val LONG_LEG_EXTRA = 1.5f
+
 /** In the tray the whole part is centred on its tile; on the bench the legs end in the holes. */
 private fun trayShift(s: Float, inTray: Boolean) =
     if (inTray) Offset(0f, (Cal.LED_LIFT / 2).toFloat() * s) else Offset.Zero
@@ -60,7 +67,8 @@ internal fun DrawScope.drawLed(
     inTray: Boolean,
 ) {
     val shift = trayShift(s, inTray)
-    val anode = anodePin + shift
+    // Loose in the tray, the long leg shows its extra length; on the board it carries a bend.
+    val anode = anodePin + shift + longLeg(s, inTray)
     val cathode = cathodePin + shift
     val dead = part.flag(PartKey.DEAD)
     val base = if (dead) Color(0xFF4A302A) else ledColor(LedColor.of(part.texts[PartKey.COLOR]))
@@ -283,7 +291,8 @@ internal fun DrawScope.drawRgb(
     if (!inTray) feet.forEach { seat(it, s) }
     feet.forEachIndexed { i, foot ->
         val top = Offset(c.x + (i - 1.5f) * bodyWidth * .22f, rimY)
-        if (Pin.RGB[i] == Pin.CATHODE) bentLeg(top, foot, side = 1f, s) else leg(top, foot, s)
+        if (Pin.RGB[i] == Pin.CATHODE) bentLeg(top, foot + longLeg(s, inTray), side = 1f, s)
+        else leg(top, foot, s)
     }
     val (red, green, blue) = rgbBrightness(ctx, part)
     val lit = if (inTray) 0f else maxOf(red, green, blue).coerceIn(0f, 1f)
