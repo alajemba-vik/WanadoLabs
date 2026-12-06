@@ -124,6 +124,15 @@ enum class AiPreset(
         note = Res.string.ai_other_note,
         canDraw = true,
     ),
+    ;
+
+    companion object {
+        /**
+         * The services Lab Studio offers. OpenRouter and Ollama are hidden until they have been
+         * tested end to end; their presets stay so they can come back by editing this list.
+         */
+        val offered: List<AiPreset> = entries - setOf(OPENROUTER, OLLAMA)
+    }
 }
 
 /**
@@ -163,7 +172,8 @@ data class AiSettings(
         /** The saved connection; a first visit starts on Claude with its first suggested model. */
         fun load(prefs: PreferencesManager): AiSettings {
             val savedPreset = prefs.getString(PREF_PRESET)
-            val preset = AiPreset.entries.firstOrNull { it.name == savedPreset } ?: AiPreset.CLAUDE
+            val preset = AiPreset.offered.firstOrNull { it.name == savedPreset }
+            if (preset == null) return fresh(AiPreset.CLAUDE)
             return AiSettings(
                 preset,
                 prefs.getString(PREF_KEY).orEmpty(),
@@ -172,6 +182,10 @@ data class AiSettings(
                 prefs.getString(PREF_BASE_URL)?.takeIf { it.isNotBlank() } ?: preset.baseUrl,
             )
         }
+
+        /** A new connection to [preset] with nothing typed yet. */
+        private fun fresh(preset: AiPreset) =
+            AiSettings(preset, "", preset.models.firstOrNull().orEmpty(), preset.baseUrl)
 
         /** Removes the saved key and keeps the rest of the connection. */
         fun forget(prefs: PreferencesManager) {

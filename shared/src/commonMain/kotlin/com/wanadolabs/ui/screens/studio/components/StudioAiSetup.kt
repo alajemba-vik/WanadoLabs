@@ -211,7 +211,7 @@ private fun PresetChoice(preset: AiPreset, onChoose: (AiPreset) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         // Ollama runs on a computer; a phone has no local model to reach.
-        AiPreset.entries
+        AiPreset.offered
             .filter { isWeb || it != AiPreset.OLLAMA }
             .forEach { option ->
                 Chip(

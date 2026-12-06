@@ -33,7 +33,7 @@
     <string name="studio_ai_off">AI not connected</string>
     <string name="studio_change">Change</string>
     <string name="studio_setup_first">One-time step: connect an AI, and your lab starts building right after.</string>
-    <string name="studio_setup_intro">Lab Studio uses an AI account you already have, or a free model on your computer. You pay your provider directly for what you use.</string>
+    <string name="studio_setup_intro">Lab Studio uses an AI account you already have. You pay your provider directly for what you use.</string>
     <string name="studio_step_key">Get an API key</string>
     <string name="studio_step_key_detail">Sign in (or sign up) on %1$s’s site, create a key, and copy it. New accounts may need to add a little credit first.</string>
     <string name="studio_step_key_detail_generic">Create a key in your provider’s dashboard and copy it.</string>
