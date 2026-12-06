@@ -11,8 +11,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import com.wanadolabs.data.link.ShareLink
 import com.wanadolabs.navigation.ProfileMode
+import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.InputKind
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PushButton
@@ -44,6 +48,7 @@ import wanadolabs.shared.generated.resources.account_sign_in
 import wanadolabs.shared.generated.resources.account_sign_in_lead
 import wanadolabs.shared.generated.resources.account_sign_up_lead
 import wanadolabs.shared.generated.resources.account_welcome_back
+import wanadolabs.shared.generated.resources.settings_privacy
 
 /**
  * Creating an account or signing in. The mode switch heads the card and stays put; switching turns
@@ -186,6 +191,18 @@ private fun FormFields(
             Modifier.fillMaxWidth(),
             enabled = !busy,
         )
+        // An account keeps the learner's name and email, so the form says where to read how.
+        if (signUp) {
+            val uris = LocalUriHandler.current
+            LinkButton(
+                stringResource(Res.string.settings_privacy),
+                { uris.openUri(ShareLink.PRIVACY_POLICY) },
+                Modifier.align(Alignment.CenterHorizontally),
+                color = Ink.electricDark,
+                style = Type.caption,
+                trailing = Glyph.External,
+            )
+        }
     }
 }
 
