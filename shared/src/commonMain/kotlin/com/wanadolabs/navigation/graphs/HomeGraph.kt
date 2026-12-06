@@ -86,7 +86,6 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
                 mode = route.mode,
                 onOpenLab = ::openLab,
-                onLibrary = { navController.navigate(NavDestinations.LibraryMine) },
                 onRanks = { navController.navigate(NavDestinations.Ranks) },
                 onActivity = { navController.navigate(NavDestinations.Activity) },
                 onModeration = { navController.navigate(NavDestinations.Moderation) },

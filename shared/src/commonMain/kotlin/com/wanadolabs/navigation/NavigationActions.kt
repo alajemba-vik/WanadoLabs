@@ -3,17 +3,16 @@ package com.wanadolabs.navigation
 import androidx.navigation.NavController
 
 /**
- * Jumps to a top-level page from the desktop sidebar: Home alone, or Home with that one page on
- * top, so back always leads home rather than through every page visited.
+ * Jumps to a top-level page from the desktop sidebar or the phone's capsule: Home alone, or Home
+ * with that one page on top, so back always leads home rather than through every page visited. Like
+ * other apps' tab bars, each top-level page keeps its state while another is shown, its scroll
+ * position above all: the page left is saved, and the page chosen comes back as it was.
  */
 fun NavController.goToTopLevel(destination: NavDestinations) {
-    if (destination == NavDestinations.Home) {
-        goHome()
-        return
-    }
     navigate(destination) {
-        popUpTo(NavDestinations.Home)
+        popUpTo(NavDestinations.Home) { saveState = true }
         launchSingleTop = true
+        restoreState = destination != NavDestinations.Home
     }
 }
 

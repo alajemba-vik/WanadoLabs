@@ -5,18 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.wanadolabs.data.community.CreatorSummary
-import com.wanadolabs.ui.components.Glyph
-import com.wanadolabs.ui.components.IconTile
-import com.wanadolabs.ui.components.NavigationRow
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.Pill
 import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
-import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -33,7 +28,6 @@ import wanadolabs.shared.generated.resources.social_creator_labs
 import wanadolabs.shared.generated.resources.social_creator_learners
 import wanadolabs.shared.generated.resources.social_creator_saves
 import wanadolabs.shared.generated.resources.social_creator_stats
-import wanadolabs.shared.generated.resources.social_library
 import wanadolabs.shared.generated.resources.social_publish_approved
 import wanadolabs.shared.generated.resources.social_publish_pending
 import wanadolabs.shared.generated.resources.social_publish_rejected
@@ -94,21 +88,9 @@ fun MineChips(
     }
 }
 
-/** Profile's way into the Library's Mine tab. */
-@Composable
-fun LibraryEntry(onOpen: () -> Unit) {
-    WorkshopCard(Modifier.fillMaxWidth()) {
-        NavigationRow(
-            stringResource(Res.string.social_library),
-            onOpen,
-            leading = { IconTile(Glyph.Bookmark, Ink.brand) },
-        )
-    }
-}
-
 /**
  * What the learner's shared labs have done: real counts from the server, nothing invented. The labs
- * themselves are one row away, under My labs.
+ * themselves are in the Library, under Mine.
  */
 @Composable
 fun CreatorSummaryCard(summary: CreatorSummary) {

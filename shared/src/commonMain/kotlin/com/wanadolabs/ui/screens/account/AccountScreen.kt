@@ -42,7 +42,6 @@ import com.wanadolabs.ui.screens.account.components.WarmTextInput
 import com.wanadolabs.ui.screens.account.components.WorkshopsProgress
 import com.wanadolabs.ui.screens.home.withConfirmed
 import com.wanadolabs.ui.screens.library.CreatorSummaryCard
-import com.wanadolabs.ui.screens.library.LibraryEntry
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -72,7 +71,6 @@ fun AccountScreen(
     onOpenSettings: () -> Unit,
     mode: ProfileMode,
     onOpenLab: (String) -> Unit,
-    onLibrary: () -> Unit,
     onRanks: () -> Unit,
     onActivity: () -> Unit,
     onModeration: () -> Unit,
@@ -181,7 +179,6 @@ fun AccountScreen(
                 // The same tiles as Home: a made lab is a lab, and here it opens like one.
                 account != null ->
                     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                        LibraryEntry(onLibrary)
                         identity.contributions?.let { CreatorSummaryCard(it) }
                         ProfileLinks(onActivity, onModeration)
                     }
