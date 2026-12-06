@@ -151,11 +151,11 @@
     <string name="settings_signed_in_as">Signed in as %1$s</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_group_start_over">Start over</string>
-    <string name="settings_reset">Reset WanadoLabs</string>
-    <string name="settings_reset_detail">Clear your progress and see the welcome again. Your own labs stay.</string>
-    <string name="settings_reset_title">Reset WanadoLabs?</string>
-    <string name="settings_reset_body">This clears your stars in every lab, including the labs you made, your daily streak, the tips Puff-Puff has already shown you and where you moved the bench’s panels. You’ll start again from the welcome, like a new learner.</string>
-    <string name="settings_reset_keeps">Your own labs, your account and your settings stay. This can’t be undone.</string>
+    <string name="settings_reset">Reset learning progress</string>
+    <string name="settings_reset_detail">Clear progress stored on this device and see the welcome again.</string>
+    <string name="settings_reset_title">Reset learning progress on this device?</string>
+    <string name="settings_reset_body">This clears local stars, the local streak, tips Puff-Puff has shown and bench layouts. You’ll see the welcome again.</string>
+    <string name="settings_reset_keeps">Your account, saved labs, shared results and progress already synced to your account stay. This can’t be undone.</string>
     <string name="settings_reset_confirm">Reset</string>
     <string name="settings_reset_cancel">Keep my progress</string>
     <string name="settings_reset_failed">WanadoLabs couldn’t clear your progress. Try again.</string>

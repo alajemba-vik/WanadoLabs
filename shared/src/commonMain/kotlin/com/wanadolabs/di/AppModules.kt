@@ -50,11 +50,20 @@ import com.wanadolabs.fields.hardware.render.HardwareRenderer
 import com.wanadolabs.studio.AiClient
 import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.ui.bench.RendererRegistry
+import com.wanadolabs.ui.components.LearnerSafetyViewModel
 import com.wanadolabs.ui.screens.account.AccountViewModel
+import com.wanadolabs.ui.screens.account.IdentityViewModel
+import com.wanadolabs.ui.screens.activity.ActivityViewModel
+import com.wanadolabs.ui.screens.activity.InvitationViewModel
+import com.wanadolabs.ui.screens.challenges.ChallengesViewModel
+import com.wanadolabs.ui.screens.community.CommunityViewModel
 import com.wanadolabs.ui.screens.home.HomeViewModel
 import com.wanadolabs.ui.screens.lab.LabViewModel
+import com.wanadolabs.ui.screens.leagues.LeagueViewModel
+import com.wanadolabs.ui.screens.library.LibraryViewModel
 import com.wanadolabs.ui.screens.pathway.PathwayViewModel
 import com.wanadolabs.ui.screens.settings.SettingsViewModel
+import com.wanadolabs.ui.screens.settings.SocialSettingsViewModel
 import com.wanadolabs.ui.screens.splash.SplashViewModel
 import com.wanadolabs.ui.screens.studio.StudioPublishing
 import com.wanadolabs.ui.screens.studio.StudioSession
@@ -160,6 +169,15 @@ val viewModelModule = module {
     viewModelOf(::SettingsViewModel)
     viewModelOf(::AccountViewModel)
     viewModelOf(::StudioViewModel)
+    viewModelOf(::CommunityViewModel)
+    viewModelOf(::IdentityViewModel)
+    viewModelOf(::LibraryViewModel)
+    viewModelOf(::ChallengesViewModel)
+    viewModelOf(::LeagueViewModel)
+    viewModelOf(::ActivityViewModel)
+    viewModelOf(::InvitationViewModel)
+    viewModelOf(::SocialSettingsViewModel)
+    viewModelOf(::LearnerSafetyViewModel)
 }
 
 /** The subjects the bench can teach. To add a workshop, register its field and renderer here. */

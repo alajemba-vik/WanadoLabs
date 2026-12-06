@@ -27,6 +27,12 @@ enum class Illustration(val file: String) {
     Meter("meter.png"),
     Badge("badge.png"),
     ElectronicsWorkshop("electronics-workshop.webp"),
+    LibraryCreated("library-created.png"),
+    LibrarySaved("library-saved.png"),
+    LibraryPublished("library-published.png"),
+    Challenge("challenge-trophy.png"),
+    League("league-banner.png"),
+    Community("community-globe.png"),
 }
 
 /** The folder of bundled illustrations, under composeResources. */

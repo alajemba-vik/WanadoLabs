@@ -36,12 +36,54 @@ sealed interface NavDestinations {
 
     @Serializable @SerialName("studio") data object Studio : NavDestinations
 
+    @Serializable @SerialName("studio-edit") data class StudioEdit(val id: String) : NavDestinations
+
     /** The profile page, opened on [mode]. */
     @Serializable
     @SerialName("profile")
     data class Profile(val mode: ProfileMode = ProfileMode.OVERVIEW) : NavDestinations
 
     @Serializable @SerialName("settings") data object Settings : NavDestinations
+
+    @Serializable @SerialName("community") data object Community : NavDestinations
+
+    @Serializable
+    @SerialName("community-lab")
+    data class CommunityLab(val id: String) : NavDestinations
+
+    @Serializable @SerialName("challenges") data object Challenges : NavDestinations
+
+    @Serializable @SerialName("challenge") data class Challenge(val id: String) : NavDestinations
+
+    @Serializable @SerialName("leagues") data object Leagues : NavDestinations
+
+    @Serializable @SerialName("league") data class League(val id: String) : NavDestinations
+
+    @Serializable @SerialName("activity") data object Activity : NavDestinations
+
+    @Serializable @SerialName("library") data object Library : NavDestinations
+
+    @Serializable @SerialName("ranks") data object Ranks : NavDestinations
+
+    @Serializable
+    @SerialName("join-challenge")
+    data class JoinChallenge(val token: String) : NavDestinations
+
+    @Serializable
+    @SerialName("join-league")
+    data class JoinLeague(val token: String) : NavDestinations
+
+    @Serializable
+    @SerialName("community-bench")
+    data class CommunityBench(val id: String) : NavDestinations
+
+    @Serializable
+    @SerialName("challenge-bench")
+    data class ChallengeBench(val id: String) : NavDestinations
+
+    @Serializable
+    @SerialName("round-bench")
+    data class RoundBench(val leagueId: String, val roundId: String) : NavDestinations
 }
 
 /**

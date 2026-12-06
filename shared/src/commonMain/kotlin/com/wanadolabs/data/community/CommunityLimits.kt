@@ -17,7 +17,7 @@ object CommunityLimits {
     const val SUMMARY_MAX = 160
 
     /** The full description on the detail page: long, with paragraphs, never cut to fit a card. */
-    const val DESCRIPTION_MAX = 5_000
+    const val DESCRIPTION_MAX = com.wanadolabs.data.model.LAB_DESCRIPTION_MAX
 
     const val OBJECTIVES_MAX = 6
 

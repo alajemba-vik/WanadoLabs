@@ -32,6 +32,7 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.studio_description
 import wanadolabs.shared.generated.resources.studio_empty
 import wanadolabs.shared.generated.resources.studio_empty_title
 import wanadolabs.shared.generated.resources.studio_example_tag
@@ -52,22 +53,27 @@ internal fun LabSummary(
 ) {
     val look = WorkshopLook.forField(session.fieldId)
     val picture = remember(session.picture) { pictureFrom(session.picture) }
-    Row(
+    Column(
         Modifier.fillMaxWidth().studioPanel(look.tint),
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            val workshop = look.title("")
-            if (workshop.isNotEmpty()) Eyebrow(workshop)
-            Txt(session.title.ifBlank { lab.spec.title }, Type.title)
-            Txt(session.blurb.ifBlank { lab.spec.learned }, Type.caption, Ink.ink2)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                val workshop = look.title("")
+                if (workshop.isNotEmpty()) Eyebrow(workshop)
+                Txt(session.title.ifBlank { lab.spec.title }, Type.title)
+            }
+            ArtThumb(
+                look,
+                Modifier.size(if (fit.short) SUMMARY_ART_SHORT else SUMMARY_ART),
+                picture = picture,
+            )
         }
-        ArtThumb(
-            look,
-            Modifier.size(if (fit.short) SUMMARY_ART_SHORT else SUMMARY_ART),
-            picture = picture,
-        )
+        Txt(stringResource(Res.string.studio_description), Type.bodyStrong)
+        Txt(session.blurb.ifBlank { lab.spec.learned }, Type.body, Ink.ink2)
     }
 }
 

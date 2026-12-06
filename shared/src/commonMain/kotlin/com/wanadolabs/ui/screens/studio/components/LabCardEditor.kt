@@ -74,7 +74,8 @@ fun LabCardEditor(
         session.blurb,
         session::describe,
         Modifier.fillMaxWidth(),
-        minLines = 2,
+        minLines = 4,
+        maxLines = 12,
         placeholder = stringResource(Res.string.studio_description_hint),
         enabled = enabled,
     )

@@ -61,6 +61,7 @@ fun StudioPreview(
     onSignIn: () -> Unit,
     onRefine: () -> Unit,
     onDraw: () -> Unit,
+    publishing: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val lab = session.lab
@@ -110,7 +111,10 @@ fun StudioPreview(
                     SaveMessage(session)
                     StudioSteps(lab, heading = false)
                 }
-                else -> LabDetails(session, lab, fit, editing, locked, onDraw, onRefine)
+                else -> {
+                    LabDetails(session, lab, fit, editing, locked, onDraw, onRefine)
+                    publishing()
+                }
             }
         }
         if (lab != null) {

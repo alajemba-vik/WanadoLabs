@@ -82,9 +82,11 @@ internal fun LabOverlays(
             onFinish = {
                 when (finish) {
                     is LabFinish.NextLab -> onOpenLab(finish.lab.id)
+                    is LabFinish.NextSocial -> onOpenLab(finish.id)
                     LabFinish.Home -> onGoHome()
                     LabFinish.BackToWorkshop,
-                    LabFinish.BackToStudio -> onBack()
+                    LabFinish.BackToStudio,
+                    is LabFinish.BackToSocial -> onBack()
                 }
             },
             veilTop = chromeBottom,

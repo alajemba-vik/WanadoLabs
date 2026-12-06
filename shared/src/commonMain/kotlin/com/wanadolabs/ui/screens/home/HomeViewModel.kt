@@ -71,9 +71,12 @@ class HomeViewModel(
     private val progress: ProgressRepository,
     private val auth: AuthRepository,
     private val userLabs: UserLabsRepository,
+    private val progression: com.wanadolabs.data.progression.ProgressionRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    private var confirmed: com.wanadolabs.data.progression.Progression? = null
+    private var confirmedJob: kotlinx.coroutines.Job? = null
 
     init {
         refresh()
@@ -94,11 +97,24 @@ class HomeViewModel(
 
     /** Reads progress again, e.g. when the learner comes back from a lab. */
     fun refresh() {
+        if (!auth.signedIn) confirmed = null
         _uiState.update {
             it.copy(
                 workshops = content.catalog?.activeFields.orEmpty(),
-                progress = progress.summary(content, userLabs),
+                progress = progress.summary(content, userLabs).withConfirmed(confirmed),
             )
         }
+        confirmedJob?.cancel()
+        if (auth.signedIn)
+            confirmedJob = viewModelScope.launch {
+                val uid = auth.account?.uid
+                progression.progression().onSuccess { value ->
+                    if (auth.account?.uid != uid) return@onSuccess
+                    confirmed = value
+                    _uiState.update {
+                        it.copy(progress = progress.summary(content, userLabs).withConfirmed(value))
+                    }
+                }
+            }
     }
 }

@@ -39,17 +39,20 @@ import com.wanadolabs.ui.components.DIALOG_WIDTH_EXPANDED
 import com.wanadolabs.ui.components.FloatingCard
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.StarRow
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.rememberEntrance
+import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.screens.lab.LabFinish
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
+import com.wanadolabs.ui.screens.lab.ResultSubmission
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
@@ -71,6 +74,8 @@ import wanadolabs.shared.generated.resources.result_second_star
 import wanadolabs.shared.generated.resources.result_takeaway
 import wanadolabs.shared.generated.resources.result_third_star
 import wanadolabs.shared.generated.resources.result_xp
+import wanadolabs.shared.generated.resources.social_pending
+import wanadolabs.shared.generated.resources.social_retry
 
 /**
  * The end of a lab. It says one thing worth keeping (the lab's takeaway), shows the stars, and
@@ -142,7 +147,11 @@ internal fun ResultSheet(
                         verticalArrangement = Arrangement.spacedBy(Space.sm),
                     ) {
                         Celebration(session.puffPuffOn, compact = true)
-                        ResultScore(ui)
+                        ResultScore(
+                            ui,
+                            session.socialCompletion == null &&
+                                !com.wanadolabs.data.model.isUserLabId(session.info.id),
+                        )
                     }
                     Column(
                         Modifier.weight(1f - SIDEWAYS_SCORE_SHARE),
@@ -159,7 +168,11 @@ internal fun ResultSheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Celebration(session.puffPuffOn, compact = false)
-                    ResultScore(ui)
+                    ResultScore(
+                        ui,
+                        session.socialCompletion == null &&
+                            !com.wanadolabs.data.model.isUserLabId(session.info.id),
+                    )
                     takeaway()
                     actions()
                 }
@@ -169,7 +182,7 @@ internal fun ResultSheet(
 
 /** The headline, the stars with the XP counting up, and which star was missed, if one was. */
 @Composable
-private fun ResultScore(ui: LabUi) {
+private fun ResultScore(ui: LabUi, showXp: Boolean) {
     var counting by remember { mutableStateOf(Motion.reduced) }
     LaunchedEffect(Unit) { counting = true }
     val allStars = ui.stars == LabRunner.MAX_STARS
@@ -190,7 +203,7 @@ private fun ResultScore(ui: LabUi) {
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         StarRow(ui.stars, STAR, reveal = true)
-        Txt(stringResource(Res.string.result_xp, xp), Type.number, Ink.glowDark)
+        if (showXp) Txt(stringResource(Res.string.result_xp, xp), Type.number, Ink.glowDark)
     }
     // Only say how stars are earned when one was missed, and say which one.
     if (!allStars)
@@ -217,13 +230,28 @@ private fun ResultActions(
     onFinish: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        WorkshopAction(stringResource(finish.label), onFinish, Modifier.fillMaxWidth())
+        val submission = session.socialCompletion
+        when (val state = submission?.state) {
+            ResultSubmission.Sending,
+            ResultSubmission.NotStarted ->
+                Txt(stringResource(Res.string.social_pending), Type.caption, Ink.ink2)
+            is ResultSubmission.Failed -> {
+                Txt(state.problem.resolve(), Type.caption, Ink.bad)
+                PushButton(
+                    stringResource(Res.string.social_retry),
+                    { submission?.retry() },
+                    Modifier.fillMaxWidth(),
+                )
+            }
+            else -> WorkshopAction(stringResource(finish.label), onFinish, Modifier.fillMaxWidth())
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            QuietButton(
-                stringResource(Res.string.result_replay),
-                session::restart,
-                Modifier.weight(1f),
-            )
+            if (submission == null)
+                QuietButton(
+                    stringResource(Res.string.result_replay),
+                    session::restart,
+                    Modifier.weight(1f),
+                )
             QuietButton(
                 stringResource(
                     if ((ui.tidyLeft ?: 0) > 0) Res.string.guide_tidy_up
@@ -244,6 +272,8 @@ private val LabFinish.label: StringResource
             LabFinish.BackToWorkshop -> Res.string.result_back_to_workshop
             LabFinish.Home -> Res.string.result_back_home
             LabFinish.BackToStudio -> Res.string.result_back_to_studio
+            is LabFinish.BackToSocial -> action
+            is LabFinish.NextSocial -> Res.string.result_next_lab
         }
 
 /** The earned badge on a quiet glow, with Puff-Puff cheering beside it. */

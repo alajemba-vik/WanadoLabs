@@ -103,6 +103,13 @@ class CommunityRepositoryImpl(
         version
     }
 
+    override suspend fun pinnedVersion(labId: String, version: Int): Result<CommunityLabVersion> =
+        networkResult {
+            signedIn()
+            readableLab(labId)
+            readVersion(firestore, labId, version)
+        }
+
     override suspend fun recordCompletion(
         labId: String,
         version: Int,

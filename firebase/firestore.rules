@@ -28,7 +28,7 @@ service cloud.firestore {
     function leaguePointsPerStar() { return 1; }
     function rateWindowHours() { return 24; }
     function labTitleMax() { return 200; }
-    function labBlurbMax() { return 600; }
+    function labBlurbMax() { return 5000; }
     function labPictureMax() { return 400000; }
     function labFileMax() { return 300000; }
 

@@ -44,6 +44,9 @@ import wanadolabs.shared.generated.resources.settings_title
 import wanadolabs.shared.generated.resources.sidebar_home
 import wanadolabs.shared.generated.resources.sidebar_profile
 import wanadolabs.shared.generated.resources.sidebar_studio
+import wanadolabs.shared.generated.resources.social_activity
+import wanadolabs.shared.generated.resources.social_challenges
+import wanadolabs.shared.generated.resources.social_community
 
 /** Width of the desktop sidebar. */
 private val SIDEBAR_WIDTH = 248.dp
@@ -86,6 +89,32 @@ private fun WorkshopSidebar(
                 SidebarTile(look.tint) {
                     look.illustration?.let { WorkshopArt(it, Modifier.size(SIDEBAR_ART)) }
                 }
+            }
+        }
+        if (com.wanadolabs.AppConfig.accountsEnabled) {
+            SidebarItem(
+                stringResource(Res.string.social_activity),
+                current is NavDestinations.Activity,
+                { goTo(NavDestinations.Activity) },
+            ) {
+                SidebarGlyph(Glyph.Bell, Ink.surfaceMuted)
+            }
+            SidebarItem(
+                stringResource(Res.string.social_community),
+                current is NavDestinations.Community || current is NavDestinations.CommunityLab,
+                { goTo(NavDestinations.Community) },
+            ) {
+                SidebarGlyph(Glyph.Community, Ink.mintLight)
+            }
+            SidebarItem(
+                stringResource(Res.string.social_challenges),
+                current is NavDestinations.Challenges ||
+                    current is NavDestinations.Challenge ||
+                    current is NavDestinations.Leagues ||
+                    current is NavDestinations.League,
+                { goTo(NavDestinations.Challenges) },
+            ) {
+                SidebarGlyph(Glyph.Trophy, Ink.canvasWarm)
             }
         }
         SidebarItem(
@@ -182,7 +211,19 @@ fun WithSidebar(
     goTo: (NavDestinations) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    if (!LocalExpanded.current) return content()
+    if (!LocalExpanded.current) {
+        if (
+            !com.wanadolabs.AppConfig.accountsEnabled ||
+                LocalSideways.current ||
+                !isPrimaryDestination(current)
+        )
+            return content()
+        Column(Modifier.fillMaxSize().background(Ink.paper)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            FloatingNavigation(current, goTo)
+        }
+        return
+    }
     Row(Modifier.fillMaxSize()) {
         WorkshopSidebar(current, fields, goTo)
         SidebarDivider()

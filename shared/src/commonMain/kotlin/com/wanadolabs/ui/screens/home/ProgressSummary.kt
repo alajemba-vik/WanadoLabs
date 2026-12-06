@@ -2,6 +2,7 @@ package com.wanadolabs.ui.screens.home
 
 import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.data.model.labId
+import com.wanadolabs.data.progression.Progression
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
@@ -14,6 +15,8 @@ data class ProgressSummary(
     val journey: LabProgress = LabProgress(),
     /** How many labs the catalog has. */
     val totalLabs: Int = 0,
+    val confirmedXp: Int? = null,
+    val pendingXp: Int = 0,
 )
 
 /**
@@ -30,5 +33,20 @@ fun ProgressRepository.summary(
         stars = snapshot(catalogIds + ownIds),
         journey = snapshot(catalogIds),
         totalLabs = catalogIds.size,
+    )
+}
+
+/** The server owns XP; a locally finished official lab may still be waiting to sync. */
+fun ProgressSummary.withConfirmed(confirmed: Progression?): ProgressSummary {
+    if (confirmed == null) return this
+    val official =
+        (journey.starsByLab.keys + confirmed.officialStars.keys).associateWith { id ->
+            maxOf(journey.stars(id), confirmed.officialStars[id] ?: 0)
+        }
+    return copy(
+        stars = LabProgress(stars.starsByLab + official, confirmed.streak),
+        journey = LabProgress(official, confirmed.streak),
+        confirmedXp = confirmed.xp,
+        pendingXp = confirmed.pendingXp,
     )
 }

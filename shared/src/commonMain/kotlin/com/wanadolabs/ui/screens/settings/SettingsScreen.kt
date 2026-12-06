@@ -136,7 +136,10 @@ fun SettingsScreen(
         }
         // Signing out changes where a learner's saved labs live, so it belongs with account
         // preferences rather than beside the profile summary.
-        state.signedInAs?.let { email -> AccountGroup(email, viewModel::signOut) }
+        state.signedInAs?.let { email ->
+            AccountGroup(email, viewModel::signOut)
+            SocialSettings(email, onDeleted = onBack)
+        }
         StartOverGroup(viewModel::askToReset)
         if (!aboutInRail) AboutCard()
     }
@@ -170,8 +173,8 @@ private fun StartOverGroup(askToReset: () -> Unit) {
             stringResource(Res.string.settings_reset),
             askToReset,
             detail = stringResource(Res.string.settings_reset_detail),
-            color = Ink.brandDark,
-            leading = { IconTile(Glyph.Restart, Ink.brandDark) },
+            color = Ink.bad,
+            leading = { IconTile(Glyph.Restart, Ink.bad) },
         )
     }
 }

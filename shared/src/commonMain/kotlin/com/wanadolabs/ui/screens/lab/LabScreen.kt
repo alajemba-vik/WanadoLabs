@@ -75,7 +75,8 @@ fun LabScreen(
     onBack: () -> Unit,
     onOpenLab: (String) -> Unit,
     onGoHome: () -> Unit,
-    viewModel: LabViewModel = koinViewModel(key = labId) { parametersOf(labId) },
+    request: LabRequest = LabRequest.Ordinary(labId),
+    viewModel: LabViewModel = koinViewModel(key = request.toString()) { parametersOf(request) },
 ) {
     // The bench is dark, so the clock and battery icons above it are drawn light.
     LightSystemBarIcons()

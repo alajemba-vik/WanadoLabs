@@ -15,7 +15,9 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import com.wanadolabs.data.identity.Avatar
 import com.wanadolabs.ui.mascot.PuffPortrait
+import com.wanadolabs.ui.theme.AvatarPalette
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.utils.radians
@@ -37,8 +39,13 @@ fun PuffAvatar(
     size: Dp,
     modifier: Modifier = Modifier,
     seed: String? = null,
+    avatar: Avatar? = null,
 ) {
-    val tint = remember(seed) { seed?.let { ColorFilter.colorMatrix(puffColour(puffHue(it))) } }
+    val tint =
+        remember(seed, avatar) {
+            val shift = avatar?.hueTurnDegrees ?: seed?.let(::puffHue)
+            shift?.takeIf { it != 0f }?.let { ColorFilter.colorMatrix(puffColour(it)) }
+        }
     val description =
         if (name != null) stringResource(Res.string.account_avatar_named, name)
         else stringResource(Res.string.account_avatar_yours)
@@ -46,7 +53,7 @@ fun PuffAvatar(
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(AVATAR_FILL)
+            .background(avatar?.let { AvatarPalette.forAvatar(it).surface } ?: AVATAR_FILL)
             .border(Border.outline, Ink.surface, CircleShape)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,

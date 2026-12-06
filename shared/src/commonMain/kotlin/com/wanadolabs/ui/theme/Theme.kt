@@ -144,7 +144,7 @@ object Type {
                 fontFamily = Fonts.body,
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
             )
 
     val bubble
@@ -153,7 +153,7 @@ object Type {
                 fontFamily = Fonts.body,
                 fontSize = 15.sp,
                 lineHeight = 20.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Normal,
             )
 
     val caption
@@ -176,6 +176,15 @@ object Type {
                 fontSize = 13.sp,
                 lineHeight = 22.sp,
                 fontWeight = FontWeight.SemiBold,
+            )
+
+    val navLabel
+        get() =
+            TextStyle(
+                fontFamily = Fonts.body,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
             )
 
     val label

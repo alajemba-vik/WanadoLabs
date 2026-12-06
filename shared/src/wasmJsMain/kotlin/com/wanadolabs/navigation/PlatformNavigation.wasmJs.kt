@@ -19,7 +19,9 @@ import org.w3c.dom.events.Event
  */
 @OptIn(ExperimentalBrowserHistoryApi::class)
 actual suspend fun NavController.bindToPlatformNavigation() {
-    openAddressBar()
+    val shared = com.wanadolabs.data.link.ShareLink.parse(window.location.href)
+    if (shared != null && window.location.hash.isEmpty()) IncomingLinks.receive(shared.url)
+    else openAddressBar()
     val typedByHand: (Event) -> Unit = { event ->
         if ((event as PopStateEvent).state == null) openAddressBar()
     }
@@ -53,6 +55,26 @@ private fun NavController.openAddressBar() {
 private fun address(entry: NavBackStackEntry): String {
     val destination = entry.destination
     return when {
+        destination.hasRoute<NavDestinations.CommunityLab>() ->
+            "community-lab/${entry.toRoute<NavDestinations.CommunityLab>().id}"
+        destination.hasRoute<NavDestinations.Challenge>() ->
+            "challenge/${entry.toRoute<NavDestinations.Challenge>().id}"
+        destination.hasRoute<NavDestinations.League>() ->
+            "league/${entry.toRoute<NavDestinations.League>().id}"
+        destination.hasRoute<NavDestinations.JoinChallenge>() ->
+            "join-challenge/${entry.toRoute<NavDestinations.JoinChallenge>().token}"
+        destination.hasRoute<NavDestinations.JoinLeague>() ->
+            "join-league/${entry.toRoute<NavDestinations.JoinLeague>().token}"
+        destination.hasRoute<NavDestinations.StudioEdit>() ->
+            "studio-edit/${entry.toRoute<NavDestinations.StudioEdit>().id}"
+        destination.hasRoute<NavDestinations.CommunityBench>() ->
+            "community-bench/${entry.toRoute<NavDestinations.CommunityBench>().id}"
+        destination.hasRoute<NavDestinations.ChallengeBench>() ->
+            "challenge-bench/${entry.toRoute<NavDestinations.ChallengeBench>().id}"
+        destination.hasRoute<NavDestinations.RoundBench>() -> {
+            val route = entry.toRoute<NavDestinations.RoundBench>()
+            "round-bench/${route.leagueId}/${route.roundId}"
+        }
         destination.hasRoute<NavDestinations.Lab>() ->
             routeName<NavDestinations.Lab>() +
                 "/" +

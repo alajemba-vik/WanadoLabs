@@ -23,13 +23,16 @@ data class UserLab(
     val communityLabId: String? = null,
 )
 
+/** Maximum editable description, shared with the community publication metadata. */
+const val LAB_DESCRIPTION_MAX = 5000
+
 /**
  * The parts of a saved lab the labs database limits in length, in characters. These values must
  * stay identical to `isValidLab` in firebase/firestore.rules, which refuses a longer lab outright.
  */
 enum class SavedLabPart(val maxLength: Int) {
     TITLE(200),
-    BLURB(600),
+    BLURB(LAB_DESCRIPTION_MAX),
     PICTURE(400_000),
     LAB_FILE(300_000);
 
