@@ -71,7 +71,9 @@ internal class NavTransitions(private val desktop: Boolean) {
     }
 }
 
-/** The page under a lab moves this fraction of its height as a lab rises over it or drops away. */
+/**
+ * The page under a lab moves 1/[LAB_DRIFT_DIVISOR] of its height as the lab rises or drops away.
+ */
 private const val LAB_DRIFT_DIVISOR = 10
 private val LAB_TO_LAB = 180.milliseconds
 private val DESKTOP_FADE = 160.milliseconds

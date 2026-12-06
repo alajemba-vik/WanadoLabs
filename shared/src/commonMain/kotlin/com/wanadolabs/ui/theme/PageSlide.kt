@@ -23,7 +23,9 @@ object PageSlide {
      */
     val DURATION = 280.milliseconds
 
-    /** The covered page moves this fraction of its width: a hint of depth, not a second slide. */
+    /**
+     * The covered page moves 1/[DRIFT_DIVISOR] of its width: a hint of depth, not a second slide.
+     */
     private const val DRIFT_DIVISOR = 4
 
     /** Drawn under the content that is leaving, so a page going back slides off over it. */

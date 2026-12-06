@@ -214,12 +214,13 @@ private val FORM_TABS =
 
 /**
  * Whether this form's tab sits to the right of [other]'s in the mode switch, so a change of form
- * can move the same way the switch did.
+ * can move the same way the switch did. Both must be forms: the overview has no tab.
  */
-internal fun ProfileMode.isRightOf(other: ProfileMode): Boolean {
-    fun tab(mode: ProfileMode) = FORM_TABS.indexOfFirst { (tabMode, _) -> tabMode == mode }
-    return tab(this) > tab(other)
-}
+internal fun ProfileMode.isRightOf(other: ProfileMode): Boolean = tabIndex(this) > tabIndex(other)
+
+private fun tabIndex(form: ProfileMode): Int =
+    FORM_TABS.indexOfFirst { (mode, _) -> mode == form }
+        .also { require(it >= 0) { "$form has no tab" } }
 
 /** The unchosen mode's label: quieter than any caption, still readable. */
 private val INACTIVE = Ink.muted.copy(alpha = .65f)
