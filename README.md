@@ -114,7 +114,7 @@ Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewMod
 | `iosApp` | Xcode project for iOS. |
 | `webApp` | WebAssembly entry point for the browser. |
 | `firebase` | Hosting for the web app and content packs, and the Firestore rules. |
-| `tools` | Python scripts that generate the labs and build the packs (`labkit.py` holds their shared builders), draw the map and cover art with Pillow (`art_kit.py`), and deploy the site. |
+| `tools` | Python scripts that generate the labs and build the packs (`labkit.py` holds their shared builders), draw the PC Hardware cover with Pillow (`make_hardware_cover.py`, using `art_kit.py`), and deploy the site. |
 
 ## Licence
 
