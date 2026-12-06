@@ -1,7 +1,10 @@
 package com.wanadolabs.ui.screens.lab
 
+import com.wanadolabs.core.field.ActionKind
+import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.data.model.PartText
+import kotlin.time.Duration
 
 // What the lab screen reads off a session, kept apart from the session's own state and events.
 
@@ -66,3 +69,35 @@ val LabSession.hapticsOn: Boolean
 /** True when there is a move on the bench that Undo can take back. */
 val LabSession.canUndo: Boolean
     get() = history.canUndo
+
+/**
+ * A dial turned by a drag: the bench and the meter follow it, but no step finishes on a reading
+ * passed on the way; [endTurn] judges where it was let go.
+ */
+fun LabSession.turning(partId: String, value: Double) {
+    runner.holdSteps = true
+    act(partId, ActionKind.TURN, value)
+}
+
+/** The dial was let go: the steps judge the bench as it is now. */
+fun LabSession.endTurn() {
+    if (!runner.holdSteps) return
+    runner.holdSteps = false
+    tick(Duration.ZERO)
+}
+
+/**
+ * Nudges the selected dial by [steps] fine steps (negative turns it back), for the keyboard's arrow
+ * and plus/minus keys. False when nothing turnable is selected.
+ */
+fun LabSession.nudgeSelected(steps: Int): Boolean {
+    val part = selected?.let(runner.scene::part) ?: return false
+    val type = field.partTypes[part.type] ?: return false
+    if (ActionKind.TURN !in type.actions || field.isInstrument(part)) return false
+    val next = (field.dialPosition(part) + steps * DIAL_NUDGE).coerceIn(0.0, 1.0)
+    act(part.id, ActionKind.TURN, next)
+    return true
+}
+
+/** One keyboard nudge of a dial, as a share of its full turn. */
+private const val DIAL_NUDGE = 0.005

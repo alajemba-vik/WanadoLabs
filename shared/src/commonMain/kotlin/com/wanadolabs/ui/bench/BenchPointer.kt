@@ -12,8 +12,10 @@ import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.Panel
 import com.wanadolabs.ui.screens.lab.arranging
+import com.wanadolabs.ui.screens.lab.endTurn
 import com.wanadolabs.ui.screens.lab.hapticsOn
 import com.wanadolabs.ui.screens.lab.scaleTray
+import com.wanadolabs.ui.screens.lab.turning
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.bench_no_fit
 import wanadolabs.shared.generated.resources.bench_plug_keyed
@@ -39,7 +41,7 @@ private const val SETTLE_REACH = 1.7f
 private const val TAP_REACH = 25f
 
 /** A sideways drag this long turns a dial from one end to the other. */
-internal const val TURN_SPAN = 150f
+internal const val TURN_SPAN = 300f
 
 /** One press on the bench, from [down] to release. */
 internal class BenchPointer(
@@ -119,6 +121,7 @@ internal class BenchPointer(
             return
         }
         (grabbed as? Grab.Press)?.let { session.act(it.part.id, ActionKind.PRESS, 0.0) }
+        if (grabbed is Grab.Turn) session.endTurn()
         when {
             multi -> lifted?.putBack(session)
             !drag.moved -> tapAt(tray, grabbed)
@@ -386,9 +389,8 @@ private fun DragState.moveTo(
             candidatePins = listOfNotNull(near)
         }
         is Grab.Turn ->
-            session.act(
+            session.turning(
                 grabbed.part.id,
-                ActionKind.TURN,
                 (grabbed.start + (pos.x - down.x) / (TURN_SPAN * dp)).coerceIn(0.0, 1.0),
             )
         is Grab.Pan,

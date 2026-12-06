@@ -1,12 +1,18 @@
 package com.wanadolabs
 
+import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.members
+import com.wanadolabs.core.json.num
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.electronics.render.ElectronicsRenderer
+import com.wanadolabs.ui.screens.lab.endTurn
+import com.wanadolabs.ui.screens.lab.turning
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -44,5 +50,27 @@ class LabFlowTest {
             session.runner.completed,
             "step ${session.runner.stepIndex}, ${session.ui.facts}",
         )
+    }
+
+    /**
+     * Fix 13: Lab 9 completed mid-drag on a reading the dial only passed through. While the dial is
+     * held no step finishes; letting go where the reading is right does.
+     */
+    @Test
+    fun aDialPassingThroughTheTargetFinishesNothingUntilLetGo() {
+        val lab = parseLab(TestPacks.current("electronics-p2", "labs/09.json"))
+        val version = lab.versions.first()
+        val hand =
+            BenchHand(lab, ElectronicsField, ElectronicsRenderer, reactions("electronics"), version)
+        val session = hand.session
+        val turn = version.solution.indexOfFirst { it["turn"] != null }
+        val target = version.solution[turn]["to"].num()
+        assertNull(hand.play(version.solution, turn))
+        session.turning("pot", target)
+        repeat(150) { session.tick(16.milliseconds) }
+        assertFalse(session.runner.completed, "a held dial finishes nothing")
+        session.endTurn()
+        repeat(150) { session.tick(16.milliseconds) }
+        assertTrue(session.runner.completed, "step ${session.runner.stepIndex}")
     }
 }
