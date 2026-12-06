@@ -40,7 +40,7 @@
 
     <!-- Workshops and their pictures -->
     <string name="workshop_electronics">Electronics</string>
-    <string name="workshop_hardware">Build a PC</string>
+    <string name="workshop_hardware">PC Hardware</string>
     <string name="artwork_hero_description">Illustration of a breadboard, resistor, LED and battery</string>
 
     <!-- Puff-Puff -->

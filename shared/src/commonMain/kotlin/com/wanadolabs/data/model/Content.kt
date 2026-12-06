@@ -42,7 +42,7 @@ data class Catalog(val fields: List<WorkshopInfo> = emptyList()) {
 }
 
 /**
- * A workshop, such as Electronics or Build a PC. In code and in the lab files a workshop is a
+ * A workshop, such as Electronics or PC Hardware. In code and in the lab files a workshop is a
  * "field". The catalog's JSON key for [chapters] keeps its first name, "projects".
  */
 @Serializable
