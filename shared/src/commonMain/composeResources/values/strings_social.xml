@@ -23,5 +23,26 @@
     <!-- area D (community library): begin -->
     <!-- area D: end -->
     <!-- area E (activity, safety, links): begin -->
+    <!-- Why an activity or safety call failed (ActivityProblem, SafetyProblem). -->
+    <string name="problem_activity_sign_in">Sign in to see your activity.</string>
+    <string name="problem_safety_sign_in">Sign in to manage blocking, reports and your account.</string>
+    <string name="problem_already_reported">You’ve already reported this. Our moderators will look at it.</string>
+    <string name="problem_report_limit">You’ve sent a lot of reports today. Try again tomorrow.</string>
+    <string name="problem_report_note_too_long">Keep the note under %1$d characters.</string>
+    <!-- One line per activity category (ActivityCategory); %1$s is the other learner’s name. -->
+    <string name="activity_challenge_invitation">%1$s challenged you.</string>
+    <string name="activity_challenge_accepted">%1$s accepted your challenge.</string>
+    <string name="activity_challenge_declined">%1$s declined your challenge.</string>
+    <string name="activity_challenge_completed">%1$s finished your challenge.</string>
+    <string name="activity_league_invitation">%1$s invited you to a league.</string>
+    <string name="activity_league_member_joined">%1$s joined your league.</string>
+    <string name="activity_league_round_started">%1$s started a new league round.</string>
+    <string name="activity_league_round_completed">Everyone finished the league round. See the results.</string>
+    <string name="activity_publication_approved">Your lab is now in the community library.</string>
+    <string name="activity_publication_rejected">Moderators didn’t add your lab to the library.</string>
+    <!-- %1$s is the rank’s name. -->
+    <string name="activity_rank_promotion">You reached a new rank: %1$s.</string>
+    <!-- %1$s is the achievement’s name. -->
+    <string name="activity_creator_achievement">Creator achievement unlocked: %1$s.</string>
     <!-- area E: end -->
 </resources>

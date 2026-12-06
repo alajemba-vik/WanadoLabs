@@ -87,6 +87,8 @@ object TestAuth {
 
         override fun signOut() = Unit
 
+        override suspend fun deleteAccount() = me().map {}
+
         override suspend fun token() = me().map(Account::idToken)
 
         private fun me(): Result<Account> =

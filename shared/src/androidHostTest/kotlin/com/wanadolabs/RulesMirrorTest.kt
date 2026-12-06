@@ -4,6 +4,7 @@ import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.progression.LeaguePointsPolicy
 import com.wanadolabs.data.progression.RewardPolicy
 import com.wanadolabs.data.remote.firestore.RateLimits
+import com.wanadolabs.data.safety.SafetyPolicy
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,6 +40,8 @@ class RulesMirrorTest {
                 // area D (community library): begin
                 // area D: end
                 // area E (activity, safety, links): begin
+                "reportsPerDay" to SafetyPolicy.REPORTS_PER_DAY,
+                "reportNoteMax" to SafetyPolicy.REPORT_NOTE_MAX,
                 // area E: end
             )
             .mapValues { (_, value) -> value.toLong() }
