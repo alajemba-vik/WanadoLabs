@@ -19,9 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.social_error
 
 /** The Activity page: the reader's own feed, page by page, and how many entries are unread. */
 data class ActivityUiState(
@@ -45,6 +42,7 @@ class ActivityViewModel(
     private val challenges: ChallengeInvitationRepository,
     private val leagues: LeagueInvitationRepository,
     private val auth: AuthRepository,
+    private val unreadActivity: UnreadActivity,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivityUiState(signedIn = auth.signedIn))
     val state: StateFlow<ActivityUiState> = _state.asStateFlow()
@@ -61,6 +59,7 @@ class ActivityViewModel(
         val names =
             profiles.learners(page.entries.mapNotNull { it.actorId }.distinct()).getOrThrow()
         val unread = activity.unreadCount().getOrThrow()
+        unreadActivity.set(unread)
         _state.update {
             it.copy(
                 entries =
@@ -74,22 +73,10 @@ class ActivityViewModel(
         }
     }
 
-    /** Reads only the unread count, for the bell on Home. A failure keeps the last count. */
-    fun count() {
-        if (!auth.signedIn) return
-        viewModelScope.launch {
-            activity
-                .unreadCount()
-                .onSuccess { unread -> _state.update { it.copy(unread = unread) } }
-                .onFailure { error ->
-                    _state.update { it.copy(problem = UiText.of(error, Res.string.social_error)) }
-                }
-        }
-    }
-
     /** Marks every entry read. */
     fun markAll() = whenSignedIn {
         activity.markAllRead().getOrThrow()
+        unreadActivity.set(0)
         _state.update {
             it.copy(entries = it.entries.map { entry -> entry.copy(read = true) }, unread = 0)
         }
@@ -133,6 +120,7 @@ class ActivityViewModel(
                 unread = (current.unread - if (entry.read) 0 else 1).coerceAtLeast(0),
             )
         }
+        unreadActivity.set(_state.value.unread)
     }
 
     private fun whenSignedIn(action: suspend () -> Unit) {

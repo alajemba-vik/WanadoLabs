@@ -9,6 +9,7 @@ import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.navigation.NavDestinations
 import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.navigation.ProfileModeNavType
+import com.wanadolabs.navigation.ShellActions
 import com.wanadolabs.navigation.goToTopLevel
 import com.wanadolabs.navigation.startAfresh
 import com.wanadolabs.ui.components.WithSidebar
@@ -24,7 +25,13 @@ import kotlin.reflect.typeOf
 fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<WorkshopInfo>) {
     @Composable
     fun Page(current: NavDestinations, content: @Composable () -> Unit) =
-        WithSidebar(current, workshops, { navController.goToTopLevel(it) }, content)
+        WithSidebar(
+            current,
+            workshops,
+            { navController.goToTopLevel(it) },
+            { ShellActions(navController) },
+            content,
+        )
     fun openLab(id: String) = navController.navigate(NavDestinations.Lab(id))
     val back: () -> Unit = { navController.popBackStack() }
 
@@ -36,7 +43,6 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
                 onOpenProfile = { navController.navigate(NavDestinations.Profile(it)) },
                 onOpenStudio = { navController.navigate(NavDestinations.Studio) },
-                onOpenActivity = { navController.navigate(NavDestinations.Activity) },
                 onOpenCommunity = { navController.navigate(NavDestinations.Community) },
                 onOpenChallenges = { navController.navigate(NavDestinations.Challenges) },
             )
@@ -70,6 +76,8 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenLab = ::openLab,
                 onLibrary = { navController.navigate(NavDestinations.Library) },
                 onRanks = { navController.navigate(NavDestinations.Ranks) },
+                onActivity = { navController.navigate(NavDestinations.Activity) },
+                onModeration = { navController.navigate(NavDestinations.Moderation) },
             )
         }
     }

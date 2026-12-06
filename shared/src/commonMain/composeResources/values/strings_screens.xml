@@ -37,6 +37,9 @@
     <string name="sidebar_home">Home</string>
     <string name="sidebar_studio">Lab Studio</string>
     <string name="sidebar_profile">Profile</string>
+    <string name="sidebar_collapse">Collapse sidebar</string>
+    <string name="sidebar_expand">Expand sidebar</string>
+    <string name="shell_account_menu">Your account</string>
 
     <!-- Workshops and their pictures -->
     <string name="workshop_electronics">Electronics</string>
@@ -81,6 +84,7 @@
     <string name="account_create">Create account</string>
     <string name="account_sign_in">Sign in</string>
     <string name="account_workshop_progress">Workshop progress</string>
+    <string name="account_more">More</string>
     <string name="account_stars_of">%1$d of %2$d</string>
     <string name="account_welcome_back">Welcome back</string>
     <string name="account_sign_up_lead">Save and revisit your own experiments.</string>
