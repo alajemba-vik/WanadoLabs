@@ -74,10 +74,12 @@ object HardwareRenderer : FieldRenderer {
         }
         val c = centerOf(part, pins, s, cam, inTray) ?: return
         when (part.type) {
-            PcPart.CPU -> drawCpu(c, s, part.flag(PcKey.ROTATED), ctx)
+            PcPart.CPU -> drawCpu(c, s, part.flag(PcKey.ROTATED), ctx, inTray)
             PcPart.PASTE -> if (part.inTray) drawPasteTube(c, s) else drawPasteDot(c, s)
             PcPart.COOLER -> drawCooler(c, s, running(ctx), ctx)
-            PcPart.RAM -> drawRam(c, s, runningInPlace(part, ctx), ctx)
+            // In the tray a stick lies flat, chips up; in its slot it stands on its edge.
+            PcPart.RAM ->
+                if (inTray) drawRamFlat(c, s) else drawRam(c, s, runningInPlace(part, ctx), ctx)
             PcPart.GPU ->
                 drawGpu(
                     part,
@@ -148,7 +150,9 @@ object HardwareRenderer : FieldRenderer {
             )
         }
         val center = centerOf(part, pins, s, cam, inTray) ?: return Rect.Zero
-        val (w, h) = sizeOf(part.type)
+        val (w, h) =
+            if (inTray && part.type == PcPart.RAM) sizeOf(part.type).second to RAM_FLAT_H
+            else sizeOf(part.type)
         return Rect(
             center.x - (w * s / 2).toFloat(),
             center.y - (h * s / 2).toFloat(),

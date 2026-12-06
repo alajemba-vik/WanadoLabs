@@ -60,6 +60,37 @@ internal fun DrawScope.drawRam(
         )
 }
 
+/** How tall (mm) a RAM stick is lying flat in the tray; it is as long as it is in its slot. */
+internal const val RAM_FLAT_H = 11.0
+
+/**
+ * A RAM stick lying flat, as it waits in the tray: its board, a row of memory chips under a heat
+ * spreader stripe, and the gold contacts along its lower edge with the off-centre key notch.
+ */
+internal fun DrawScope.drawRamFlat(c: Offset, s: Float) {
+    val w = 44f * s
+    val h = RAM_FLAT_H.toFloat() * s
+    block(c, w, h, Color(0xFF2E3338), 0.7f * s, s, depth = .4f, height = 1.2f)
+    for (i in 0 until RAM_CHIPS) drawRoundRect(
+        Color(0xFF15171A),
+        c + Offset((-19.6f + i * 5f) * s, -3.6f * s),
+        Size(4.2f * s, 4.6f * s),
+        CornerRadius(.3f * s),
+    )
+    drawRoundRect(
+        Color(0xFFE9ECEF).copy(alpha = .55f),
+        c + Offset(-20f * s, -4.6f * s),
+        Size(40f * s, .7f * s),
+        CornerRadius(.3f * s),
+    )
+    drawRect(GOLD, c + Offset(-20.5f * s, 3.4f * s), Size(41f * s, 1.6f * s))
+    // The key notch, a little left of centre, so a stick only goes in one way round.
+    drawRect(Color(0xFF2E3338), c + Offset(-4.4f * s, 3.0f * s), Size(1.2f * s, 2.5f * s))
+}
+
+/** Memory chips along one side of a RAM stick. */
+private const val RAM_CHIPS = 8
+
 /**
  * A graphics card seen from above: the slot bracket with its display port, the fan shroud and its
  * power socket. Drawn as if in the first slot; both slots place their plugs the same way.

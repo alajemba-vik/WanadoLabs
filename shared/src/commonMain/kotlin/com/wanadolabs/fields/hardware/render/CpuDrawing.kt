@@ -24,13 +24,15 @@ import com.wanadolabs.ui.bench.tint
 
 /**
  * A desktop CPU: green carrier board, nickel-plated heat spreader, and the gold triangle that marks
- * pin 1.
+ * pin 1. In the tray ([inTray]) the triangle is drawn bigger and outlined, so which way round the
+ * CPU is can be seen before it goes in.
  */
 internal fun DrawScope.drawCpu(
     c: Offset,
     s: Float,
     rotated: Boolean,
     ctx: RenderCtx,
+    inTray: Boolean = false,
 ) {
     block(c, 18 * s, 18 * s, SUBSTRATE, 1.0f * s, s, depth = .5f, height = 1.5f)
     for (i in 0 until 6) drawRect(
@@ -58,16 +60,21 @@ internal fun DrawScope.drawCpu(
     // Pin 1's triangle sits top left; turned round, it ends up bottom right, pointing back.
     val corner = if (rotated) c + Offset(8.6f * s, 8.6f * s) else c + Offset(-8.6f * s, -8.6f * s)
     val inward = if (rotated) -1f else 1f
-    drawPath(
+    val side = (if (inTray) TRAY_MARK_MM else MARK_MM) * s
+    val mark =
         Path().apply {
             moveTo(corner.x, corner.y)
-            lineTo(corner.x + inward * 3.4f * s, corner.y)
-            lineTo(corner.x, corner.y + inward * 3.4f * s)
+            lineTo(corner.x + inward * side, corner.y)
+            lineTo(corner.x, corner.y + inward * side)
             close()
-        },
-        GOLD,
-    )
+        }
+    drawPath(mark, GOLD)
+    if (inTray) drawPath(mark, METAL_DARK.shade(.4f), style = Stroke(.35f * s))
 }
+
+/** The side (mm) of the pin-1 triangle on a CPU, and on one waiting in the tray. */
+private const val MARK_MM = 3.4f
+private const val TRAY_MARK_MM = 6f
 
 /** A syringe of thermal paste: clear barrel, grey paste, white plunger. */
 internal fun DrawScope.drawPasteTube(c: Offset, s: Float) {
