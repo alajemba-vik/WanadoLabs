@@ -139,13 +139,29 @@
    ]
   },
   {
-   "id": "hold",
+   "id": "press",
    "kind": "do",
-   "label": "Hold",
-   "say": "Now hold the button down.",
+   "label": "Press",
+   "say": "Hold the button down and watch the LED, then let go. Do it twice.",
    "doneWhen": {
-    "fact": "led1.status",
-    "is": "GOOD"
+    "seq": [
+     {
+      "fact": "led1.status",
+      "is": "GOOD"
+     },
+     {
+      "fact": "led1.status",
+      "is": "OFF"
+     },
+     {
+      "fact": "led1.status",
+      "is": "GOOD"
+     },
+     {
+      "fact": "led1.status",
+      "is": "OFF"
+     }
+    ]
    },
    "focus": {
     "x": 4,
@@ -154,7 +170,7 @@
     "h": 30
    },
    "hints": [
-    "Press and hold the push button on the board."
+    "Press and hold the push button on the board: the LED lights only while you hold it. Let go, then press and let go once more."
    ]
   }
  ],
@@ -180,10 +196,7 @@
   ],
   "say": "Reconnect the battery only after checking the completed wiring."
  },
- "goalSay": "Let go, then press it once more.",
- "hints": [
-  "Let go of the push button, press and hold it again, then let go once more."
- ],
+ "hints": [],
  "solution": [
   {
    "pin": [

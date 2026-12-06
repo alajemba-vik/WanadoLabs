@@ -93,7 +93,8 @@
   }
  ],
  "reactions": {
-  "board.power=GOOD": ""
+  "board.power=GOOD": "",
+  "psu.status=OVERSIZED": ""
  },
  "steps": [
   {

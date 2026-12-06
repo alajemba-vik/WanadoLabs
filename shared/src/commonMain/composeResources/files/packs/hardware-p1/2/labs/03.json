@@ -163,9 +163,10 @@
    "id": "paste",
    "kind": "do",
    "label": "Paste",
-   "say": "Put a pea-sized dot of paste on the middle of the CPU.",
+   "say": "Put a pea-sized dot of paste on the middle of the CPU, before the cooler goes on.",
    "doneWhen": {
-    "placed": "paste"
+    "fact": "paste.status",
+    "is": "GOOD"
    },
    "focus": {
     "x": 14,
@@ -182,9 +183,10 @@
    "id": "cooler",
    "kind": "do",
    "label": "Cooler",
-   "say": "Now set the cooler on top of the CPU.",
+   "say": "Now set the cooler on top of the CPU, over the paste.",
    "doneWhen": {
-    "placed": "cooler"
+    "fact": "cooler.status",
+    "is": "GOOD"
    },
    "focus": {
     "x": 14,

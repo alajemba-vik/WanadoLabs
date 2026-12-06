@@ -143,6 +143,55 @@
    "hints": [
     "Which part makes the picture once a graphics card is fitted?"
    ]
+  },
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation."
+   ]
+  },
+  {
+   "id": "move",
+   "kind": "do",
+   "label": "Display",
+   "say": "Move the display cable's end from the board's HDMI port to the graphics card's port.",
+   "doneWhen": {
+    "joined": [
+     "MON_HDMI",
+     "GPU1_HDMI"
+    ]
+   },
+   "focus": {
+    "x": -2,
+    "y": 56,
+    "w": 104,
+    "h": 60
+   },
+   "pointAt": "GPU1_HDMI",
+   "hints": [
+    "Follow the display cable from the monitor: it ends in the HDMI port on the board's left edge.",
+    "Drag that end out of the board's HDMI port and drop it in the graphics card's port, on its metal bracket at the left end."
+   ]
+  },
+  {
+   "id": "safety-reconnect-0",
+   "kind": "do",
+   "label": "Reconnect power",
+   "say": "Inspect the connections, then use Reconnect power.",
+   "doneWhen": {
+    "fact": "safety.power",
+    "is": "CONNECTED"
+   },
+   "hints": [
+    "Inspect the connections, then use Reconnect power."
+   ]
   }
  ],
  "goal": {
@@ -153,13 +202,9 @@
     "is": "BOOTS"
    }
   ],
-  "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation. Inspect the connections, then use Reconnect power. Press the case power button to test your work."
+  "say": "Inspect the connections, then use Reconnect power. Press the case power button to test your work."
  },
- "goalSay": "Move the display cable to the right port.",
- "hints": [
-  "Follow the display cable from the monitor: it ends in the HDMI port on the board's left edge.",
-  "Drag that end out of the board's HDMI port and drop it in the graphics card's port, on its metal bracket at the left end."
- ],
+ "hints": [],
  "solution": [
   {
    "next": 1

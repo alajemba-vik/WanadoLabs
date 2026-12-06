@@ -141,6 +141,15 @@ enum class LedStatus {
     OFF,
 }
 
+/**
+ * Whether a resistor is in the circuit, or bypassed: something joins both its legs, so the current
+ * goes round it instead of through it.
+ */
+enum class ResistorStatus {
+    IN_CIRCUIT,
+    BYPASSED,
+}
+
 /** Whether the battery is shorted, feeding a closed circuit, or not. */
 enum class CircuitStatus {
     SHORT,

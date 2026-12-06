@@ -89,14 +89,14 @@
   {
    "id": "pot",
    "kind": "do",
-   "label": "Dial",
-   "say": "The potentiometer, a dial, goes in C7, C8 and C9.",
+   "label": "Trimmer",
+   "say": "This is a trimmer potentiometer: a resistor you change by turning the white rotor on top. Its three legs go in E7, E8 and E9.",
    "doneWhen": {
     "placed": "pot",
     "at": [
-     "C:7",
-     "C:8",
-     "C:9"
+     "E:7",
+     "E:8",
+     "E:9"
     ]
    },
    "focus": {
@@ -105,20 +105,20 @@
     "w": 30,
     "h": 20
    },
-   "pointAt": "C:7",
+   "pointAt": "E:7",
    "hints": [
-    "Drag the potentiometer from the parts tray so its legs land in the glowing C7 ring, C8 and C9."
+    "Drag the trimmer potentiometer from the parts tray so its legs land in the glowing E7 ring, E8 and E9."
    ]
   },
   {
    "id": "link",
    "kind": "do",
    "label": "Link",
-   "say": "Connect the dial's middle leg to the resistor with the green jumper, from E8 to E10.",
+   "say": "Connect the trimmer's middle leg to the resistor with the green jumper, from A8 to A10.",
    "doneWhen": {
     "joined": [
-     "E:8",
-     "E:10"
+     "A:8",
+     "A:10"
     ]
    },
    "focus": {
@@ -127,9 +127,10 @@
     "w": 30,
     "h": 20
    },
-   "pointAt": "E:8",
+   "pointAt": "A:8",
    "hints": [
-    "Pick up the green jumper from the parts tray, plug one end into the glowing E8 ring and the other into E10."
+    "The middle leg is in column 8. Any hole above it in that column is joined to it.",
+    "Pick up the green jumper from the parts tray, plug one end into the glowing A8 ring and the other into A10."
    ]
   },
   {
@@ -149,7 +150,7 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Turning the dial up adds resistance. What happens to the LED?",
+   "ask": "Turning the rotor up adds resistance. What happens to the LED?",
    "options": [
     "It gets brighter",
     "It gets dimmer",
@@ -162,14 +163,14 @@
    "id": "tune",
    "kind": "do",
    "label": "Tune",
-   "say": "Turn the dial until the readings panel shows 5 mA.",
+   "say": "Turn the trimmer's rotor until the readings panel shows about 5 mA, and leave it there.",
    "doneWhen": {
     "hold": {
      "fact": "led1.mA",
-     "min": 4.5,
-     "max": 5.5
+     "min": 4.2,
+     "max": 5.8
     },
-    "ms": 1000
+    "ms": 1500
    },
    "focus": {
     "x": 8,
@@ -178,8 +179,8 @@
     "h": 20
    },
    "hints": [
-    "Drag sideways across the dial to turn it, slowly, and watch the readings panel.",
-    "5 mA is about a fifth of the way round from where the dial starts."
+    "Turn the white rotor a little at a time and watch the readings panel after each turn.",
+    "5 mA is about a fifth of the way round from where the rotor starts. Stop as soon as the reading is near 5 mA."
    ]
   }
  ],
@@ -188,8 +189,8 @@
   "all": [
    {
     "fact": "led1.mA",
-    "min": 4.5,
-    "max": 5.5
+    "min": 4.2,
+    "max": 5.8
    }
   ],
   "say": "Reconnect the battery only after checking the completed wiring."
@@ -216,20 +217,20 @@
   },
   {
    "place": "pot",
-   "at": "C:7"
+   "at": "E:7"
   },
   {
    "pin": [
     "j1",
     "a",
-    "E:8"
+    "A:8"
    ]
   },
   {
    "pin": [
     "j1",
     "b",
-    "E:10"
+    "A:10"
    ]
   },
   {
@@ -247,7 +248,7 @@
    "to": 0.186
   },
   {
-   "wait": 1200
+   "wait": 1700
   }
  ]
 }

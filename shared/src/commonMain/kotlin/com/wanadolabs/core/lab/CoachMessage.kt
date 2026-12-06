@@ -25,6 +25,27 @@ sealed interface CoachMessage {
     /** A tap outside the probe step's [column]. */
     data class StayInColumn(val column: String) : CoachMessage
 
-    /** Every step is done but the bench does not show the lab's [goal] yet. */
+    /** Every step is done; the bench should now show the lab's [goal]. */
+    data class Goal(val goal: String) : CoachMessage
+
+    /** Every step is done but the bench has not shown the lab's [goal] for a while. */
     data class GoalNotMet(val goal: String) : CoachMessage
+
+    /**
+     * A part ([part]) went in at [placed], but the step wants it at [wanted]; both are hole names
+     * as the bench prints them.
+     */
+    data class WrongSpot(val part: String, val placed: String, val wanted: String) : CoachMessage
+
+    /**
+     * A part ([part]) went in at [placed], the mirror of [wanted] across the board's centre gap,
+     * which nothing crosses on its own.
+     */
+    data class OtherHalf(val part: String, val placed: String, val wanted: String) : CoachMessage
+
+    /** The learner took out the [removed] part, but the step asks for the [wanted] one. */
+    data class WrongRemoval(val removed: String, val wanted: String) : CoachMessage
+
+    /** A fresh [part] went into the circuit that broke the last one, so it broke too. */
+    data class SameFault(val part: String) : CoachMessage
 }

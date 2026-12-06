@@ -21,6 +21,7 @@ from labkit import (
     fact_is,
     flip,
     goal,
+    hinted,
     hold,
     joined,
     part,
@@ -178,7 +179,11 @@ def dial_to(screen_shows: str) -> str:
     return f"Tap the multimeter's round dial until its screen shows {screen_shows}."
 
 SWITCH_HOLES = ["C:5", "C:6", "C:7"]
-POT_HOLES = ["C:7", "C:8", "C:9"]
+POT_HOLES = ["E:7", "E:8", "E:9"]
+"""The trimmer's legs in Lab 9, in row E so its body (which covers the three rows above its legs)
+leaves row A free for the wires."""
+TRIMMER = "trimmer potentiometer"
+"""What the labs' potentiometer is: a small square trimmer turned by its rotor, made for boards."""
 
 # ---------------------------------------------------------------- Project 1: Light an LED
 lab(
@@ -303,7 +308,7 @@ lab(
             "led",
             "LED",
             f"Put the LED in holes C12 and C13. Tap it {IN_TRAY} first if you need to turn it round.",
-            led_good(),
+            all_of(placed("led1", ["C:12", "C:13"]), led_good()),
             (22, 9, 22, 20),
             "C:12",
             hints=[
@@ -394,15 +399,16 @@ lab(
         do(
             "slide",
             "Slide",
-            "Slide the switch and watch the LED.",
-            led_good(),
+            "Slide the switch on, then off, then on again, and watch the LED each time.",
+            sequence(led_good(), led_off(), led_good()),
             (4, 9, 44, 20),
-            hints=["Tap the switch on the board to slide it to the other side."],
+            hints=[
+                "Tap the switch on the board to slide it to the other side. Each tap slides it once: on, off, then on again."
+            ],
         ),
     ],
     goal=goal("On, off, on", sequence(led_good(), led_off(), led_good())),
-    goalSay="Slide it off and on again.",
-    hints=["Tap the switch on the board to slide it off, then tap it again to slide it on."],
+    hints=[],
     solution=[
         place("sw", "C:5"),
         pin("j1", "a", "T+:6"),
@@ -432,22 +438,36 @@ lab(
         led(),
     ],
     instrument=AMMETER,
-    card=CIRCUIT_DIAGRAM,
     steps=[
-        say("intro", "No steps this time. Build the circuit on the card. Tap me if you get stuck.")
+        say(
+            "intro",
+            "No steps this time. Build Lab 5's circuit from an empty board: one loop from the battery's + through the switch, the safe resistor and the LED, and back to −. Tap me if you get stuck.",
+        )
     ],
     goal=goal(
         "Lit through the switch",
         sequence(led_good(), all_of(led_off(), fact_is("sw.placed", True)), led_good()),
     ),
-    goalSay="Build the loop on the card, then switch it off and on.",
+    goalSay="Build the loop, then switch it off and on.",
     recover=[NEW_LED],
-    hints=[
-        f"Start with power: drag the snap connector {FROM_TRAY} onto the battery, then its red lead into {TOP_RAIL} and its black lead into {BOTTOM_RAIL}.",
-        "Put the switch in C5, C6 and C7, then run the yellow jumper from the top + rail to A6, in line with the switch's middle leg.",
-        "Next, the 470 Ω resistor from D7 to D12, then the LED with its long leg in C12 and its short leg in C13.",
-        "Close the loop: run the black jumper from B13, beside the LED's short leg, to the bottom − rail. Then tap the switch off and on.",
-    ],
+    **hinted(
+        (
+            f"Start with power: plug the snap connector's red lead into {TOP_RAIL} and its black lead into {BOTTOM_RAIL}. Leave its clip off the battery until the loop is finished.",
+            all_of(fact_is("conn.at.red", "T+"), fact_is("conn.at.black", "B-")),
+        ),
+        (
+            "Put the switch in C5, C6 and C7, then run the yellow jumper from the top + rail to A6, in line with the switch's middle leg.",
+            all_of(placed("sw", SWITCH_HOLES), joined("T+:2", "A:6")),
+        ),
+        (
+            "Next, the 470 Ω resistor from D7 to D12, then the LED with its long leg in C12 and its short leg in C13.",
+            all_of(placed("r470", ["D:7", "D:12"]), placed("led1", ["C:12", "C:13"])),
+        ),
+        (
+            "Close the loop: run the black jumper from B13, beside the LED's short leg, to the bottom − rail. Then clip the battery on and tap the switch off and on.",
+            None,
+        ),
+    ),
     solution=[
         NEXT,
         CLIP_BATTERY,
@@ -493,14 +513,14 @@ lab(
         pick_step(
             "find",
             "Find",
-            "Find the resistors.",
+            f"Tap each resistor {IN_TRAY} when you find it.",
             [
                 pick_round(
-                    "Find the 470 Ω resistor. Yellow is 4, violet is 7, brown adds one zero.",
+                    f"Tap the 470 Ω resistor {IN_TRAY}. Yellow is 4, violet is 7, brown adds one zero.",
                     ["r470"],
                 ),
-                pick_round("Now find the 10 kΩ. That is 1, 0 and three zeros.", ["r10k"]),
-                pick_round("Last one: the 220 Ω.", ["r220"]),
+                pick_round("Now tap the 10 kΩ. That is 1, 0 and three zeros.", ["r10k"]),
+                pick_round("Last one: tap the 220 Ω.", ["r220"]),
             ],
             hints=[
                 f"Tap the resistor {IN_TRAY} whose stripes match. Black 0, brown 1, red 2, orange 3, yellow 4, green 5, blue 6, violet 7, grey 8, white 9.",
@@ -562,17 +582,18 @@ lab(
             ],
         ),
         do(
-            "hold",
-            "Hold",
-            "Now hold the button down.",
-            led_good(),
+            "press",
+            "Press",
+            "Hold the button down and watch the LED, then let go. Do it twice.",
+            sequence(led_good(), led_off(), led_good(), led_off()),
             (4, 9, 44, 30),
-            hints=["Press and hold the push button on the board."],
+            hints=[
+                "Press and hold the push button on the board: the LED lights only while you hold it. Let go, then press and let go once more."
+            ],
         ),
     ],
     goal=goal("Press twice", sequence(led_good(), led_off(), led_good(), led_off())),
-    goalSay="Let go, then press it once more.",
-    hints=["Let go of the push button, press and hold it again, then let go once more."],
+    hints=[],
     solution=[
         place("btn", "E:5"),
         pin("j1", "a", "T+:5"),
@@ -603,25 +624,28 @@ lab(
     steps=[
         do(
             "pot",
-            "Dial",
-            "The potentiometer, a dial, goes in C7, C8 and C9.",
+            "Trimmer",
+            "This is a trimmer potentiometer: a resistor you change by turning the white rotor on top. Its three legs go in E7, E8 and E9.",
             placed("pot", POT_HOLES),
             (8, 9, 30, 20),
-            "C:7",
-            hints=[drag_from_tray("potentiometer", legs_in(POT_HOLES))],
+            "E:7",
+            hints=[drag_from_tray(TRIMMER, legs_in(POT_HOLES))],
         ),
         do(
             "link",
             "Link",
-            "Connect the dial's middle leg to the resistor with the green jumper, from E8 to E10.",
-            joined("E:8", "E:10"),
+            "Connect the trimmer's middle leg to the resistor with the green jumper, from A8 to A10.",
+            joined("A:8", "A:10"),
             (8, 9, 30, 20),
-            "E:8",
-            hints=[run_from_tray("green jumper", ring("E:8"), hole("E:10"))],
+            "A:8",
+            hints=[
+                "The middle leg is in column 8. Any hole above it in that column is joined to it.",
+                run_from_tray("green jumper", ring("A:8"), hole("A:10")),
+            ],
         ),
         predict(
             "guess",
-            "Turning the dial up adds resistance. What happens to the LED?",
+            "Turning the rotor up adds resistance. What happens to the LED?",
             ["It gets brighter", "It gets dimmer", "Nothing"],
             1,
             "More resistance means less current, so less light.",
@@ -629,27 +653,27 @@ lab(
         do(
             "tune",
             "Tune",
-            "Turn the dial until the readings panel shows 5 mA.",
-            hold(fact("led1.mA", min=4.5, max=5.5), 1000),
+            "Turn the trimmer's rotor until the readings panel shows about 5 mA, and leave it there.",
+            hold(fact("led1.mA", min=4.2, max=5.8), 1500),
             (8, 9, 44, 20),
             hints=[
-                "Drag sideways across the dial to turn it, slowly, and watch the readings panel.",
-                "5 mA is about a fifth of the way round from where the dial starts.",
+                "Turn the white rotor a little at a time and watch the readings panel after each turn.",
+                "5 mA is about a fifth of the way round from where the rotor starts. Stop as soon as the reading is near 5 mA.",
             ],
         ),
     ],
-    goal=goal("5 mA", all_of(fact("led1.mA", min=4.5, max=5.5))),
+    goal=goal("5 mA", all_of(fact("led1.mA", min=4.2, max=5.8))),
     reactions={status_reaction("led1", DIM): "", status_reaction("led1", GOOD): ""},
     recover=[NEW_LED],
     whatIf="The 470 Ω is the LED's bodyguard. Swap it for a plain wire and turn the dial right down.",
     hints=[],
     solution=[
-        place("pot", "C:7"),
-        pin("j1", "a", "E:8"),
-        pin("j1", "b", "E:10"),
+        place("pot", "E:7"),
+        pin("j1", "a", "A:8"),
+        pin("j1", "b", "A:10"),
         answer(1),
         turn("pot", 0.186),
-        wait(1200),
+        wait(1700),
     ],
 )
 
@@ -1092,7 +1116,7 @@ lab(
     "A diagram shows what is connected to what, not where it sits on the board.",
     preplaced=[BATTERY, CONN, FEED6, SW_ON, R1, LED1, RET],
     tray=[],
-    card=CIRCUIT_DIAGRAM,
+    card=CIRCUIT_DIAGRAM | {"names": False},
     steps=[
         pick_step(
             "match",
@@ -1118,8 +1142,8 @@ lab(
     ],
     goal=goal("Six matches"),
     hints=[
-        "Find the highlighted symbol on the CIRCUIT card: its name is printed under it. Then tap that part on the bench.",
-        "When a part on the bench is highlighted instead, tap its symbol on the card. The triangle with arrows is the LED; the line lifting off a gap is the switch.",
+        "The long and short plates are the battery, with + on the long one. The zigzag is the resistor. The triangle with arrows is the LED. The line lifting off a gap is the switch.",
+        "When a symbol is highlighted, tap that part on the bench. When a part on the bench is highlighted, tap its symbol on the card.",
     ],
     solution=[
         pick("battery"),
@@ -1192,7 +1216,7 @@ lab(
             "red",
             "Red",
             "Now a 470 Ω resistor from B7 to B12. That feeds the red leg.",
-            channel_good("red"),
+            all_of(placed("rr", ["B:7", "B:12"]), channel_good("red")),
             (10, 9, 36, 20),
             "B:7",
             hints=[
@@ -1330,7 +1354,7 @@ def colour_match_step(name: str, red: float, green: float, blue: float) -> dict:
         "kind": "do",
         "label": name.capitalize(),
         "chip": f"{red},{green},{blue}",
-        "say": f"Turn the three dials until the LED matches the {name} chip.",
+        "say": f"Turn the three trimmers until the LED matches the {name} chip.",
         "doneWhen": hold(
             all_of(
                 brightness_near("red", red),
@@ -1363,24 +1387,24 @@ lab(
         part("rgb1", "rgb", at="C:20"),
         jumper("gnd", "black", "E:21", "B-:20"),
         jumper("fr", "red", "T+:3", "A:2"),
-        part("potr", "pot", at="C:2", p=0.5),
-        resistor(470, "rr", "B:3"),
-        jumper("wr", "red", "A:8", "A:20"),
+        part("potr", "pot", at="E:2", p=0.5),
+        resistor(470, "rr", "A:3"),
+        jumper("wr", "red", "B:8", "A:20"),
         jumper("fg", "green", "T+:4", "F:2"),
-        part("potg", "pot", at="H:2", p=0.5),
-        resistor(470, "rg", "G:3"),
+        part("potg", "pot", at="J:2", p=0.5),
+        resistor(470, "rg", "F:3"),
         jumper("wg", "green", "J:8", "E:22"),
         jumper("fb", "white", "T+:10", "A:10"),
-        part("potb", "pot", at="C:10", p=0.5),
-        resistor(470, "rb", "B:11"),
-        jumper("wb", "white", "A:16", "A:23"),
+        part("potb", "pot", at="E:10", p=0.5),
+        resistor(470, "rb", "A:11"),
+        jumper("wb", "white", "B:16", "A:23"),
     ],
     tray=[],
     instrument=RGB_METER,
     steps=[
         say(
             "intro",
-            "Each dial sets how much current one colour gets. Left dial red, lower dial green, right dial blue.",
+            "Each trimmer sets how much current one colour gets. The top-left trimmer is red, the one below it green, and the one to its right blue.",
         )
     ]
     + [colour_match_step(*target) for target in COLOUR_TARGETS],
@@ -1391,8 +1415,8 @@ lab(
         status_reaction("*", FAINT): "",
     },
     hints=[
-        "Drag sideways across a dial to turn it. The top-left dial sets red, the one below it green, and the one to its right blue.",
-        "Turning a dial up adds resistance and dims that colour; turning it down brightens it. Set the chip's strongest colour first, then the other two.",
+        "Turn a trimmer's white rotor a little at a time. The top-left trimmer sets red, the one below it green, and the one to its right blue.",
+        "Turning a rotor up adds resistance and dims that colour; turning it down brightens it. Set the chip's strongest colour first, then the other two.",
     ],
     solution=[NEXT]
     + [
@@ -1456,9 +1480,9 @@ PARTS = {
         "A push button is a switch with a spring. Pressing it pushes a metal dome onto two contacts and joins them; letting go lets the spring open the gap again. This small square type has four legs, but they are really two pairs: the legs within each pair are always joined inside the case. Pressing the button joins one pair to the other. On a breadboard it sits across the centre groove so that each leg lands on its own strip. Doorbells, keyboards and game controllers all use buttons like this.",
     ),
     "pot": (
-        "Potentiometer",
-        "A resistor you can change by turning its dial.",
-        "Inside a potentiometer is a curved track of resistive material with a pin at each end, and a sliding contact, the wiper, joined to the middle pin. Turning the dial moves the wiper along the track. The resistance between the middle pin and one end rises as the wiper moves away from that end, and the resistance to the other end falls by the same amount. Use the middle pin and one end, and you have a resistor you can adjust from almost nothing up to its full value, 5 kΩ for this one. Volume knobs and light dimmers work this way.",
+        "Trimmer potentiometer",
+        "A resistor you can change by turning its rotor.",
+        "Inside a potentiometer is a curved track of resistive material with a pin at each end, and a sliding contact, the wiper, joined to the middle pin. Turning the rotor moves the wiper along the track. The resistance between the middle pin and one end rises as the wiper moves away from that end, and the resistance to the other end falls by the same amount. Use the middle pin and one end, and you have a resistor you can adjust from almost nothing up to its full value, 5 kΩ for this one. This kind is a trimmer: a small square one for circuit boards, set with a fingertip or a small screwdriver in its slot. You will also meet rotary potentiometers, with a round shaft that takes a knob, used for volume controls, and slide potentiometers, with a straight track and a sliding knob, as on a mixing desk. All three work the same way inside.",
     ),
     "meter": (
         "Multimeter",
@@ -1483,6 +1507,32 @@ CUTAWAYS = {
 }
 """The cutaway picture of each part that has one, shown with its long explanation."""
 
+REACTIONS = {
+    status_reaction("*", GOOD): "Lit and safe. The LED's limit is 20 mA.",
+    status_reaction("*", DIM): "Safe but dim. Fewer ohms would let more current through.",
+    status_reaction("*", FAINT): "Barely glowing. This resistance is far too large.",
+    status_reaction(
+        "*", "OVER"
+    ): "It works, but that is above the LED's 20 mA limit. Use more ohms.",
+    status_reaction("*", "BURNING"): "Far too much current!",
+    "event:*.burned": "{peakmA} mA is {peakTimes} times the LED's 20 mA limit, so it overheated. Fit a new one and use more ohms.",
+    status_reaction(
+        "*", "REVERSED"
+    ): "The LED is in backwards, so no current flows. Its longer leg must face the + side.",
+    status_reaction(
+        "*", "BYPASSED"
+    ): "Something joins both legs of the resistor, so the current goes round it instead of through it. With the battery unclipped, move the wire that bridges it.",
+    status_reaction(
+        "circuit", "SHORT"
+    ): "Short circuit! That joins + straight to −, so the battery heats up. Unclip the battery, then move that wire.",
+    "event:fuse.blown": "The meter's fuse just blew. In mA mode the meter is almost a bare wire, so never put it straight across a battery.",
+    status_reaction(
+        "meter", "NEG"
+    ): "The minus sign means your probes are the other way round. Nothing is harmed.",
+    status_reaction("meter", "BEEP"): "Beep. Those two points are joined.",
+}
+"""What Puff-Puff says, in every Electronics lab, when the bench shows each of these."""
+
 
 def main() -> None:
     stage_pack_versions()
@@ -1506,6 +1556,7 @@ def main() -> None:
         for part_type, (name, short, long_text) in PARTS.items()
     }
     write_json(ELECTRONICS.parts_dir() / "parts.json", part_texts)
+    write_json(ELECTRONICS.parts_dir() / "reactions.json", REACTIONS)
     print(f"wrote catalog and {len(part_texts)} part texts")
 
 

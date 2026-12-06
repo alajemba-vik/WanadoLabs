@@ -39,7 +39,7 @@ internal constructor(
         get() = runner.hintsForCurrentStep().size
 
     val hasAnother: Boolean
-        get() = used < count
+        get() = runner.hasAnotherHint()
 
     internal fun toggle() {
         open = !open

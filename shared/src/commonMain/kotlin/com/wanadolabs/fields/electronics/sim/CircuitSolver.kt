@@ -18,6 +18,7 @@ import com.wanadolabs.fields.electronics.MeterStatus
 import com.wanadolabs.fields.electronics.MeterText
 import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.Pin
+import com.wanadolabs.fields.electronics.ResistorStatus
 import com.wanadolabs.utils.fixed
 import kotlin.math.abs
 import kotlin.math.min
@@ -207,6 +208,10 @@ object CircuitSolver : Simulator {
             val watts = clean(amps * amps * resistance.ohms)
             facts[Facts.watts(part.id)] = watts
             facts[Facts.overheating(part.id)] = watts > RESISTOR_RATING_W
+            facts[Facts.status(part.id)] =
+                (if (resistance.from == resistance.to) ResistorStatus.BYPASSED
+                    else ResistorStatus.IN_CIRCUIT)
+                    .name
         }
     }
 

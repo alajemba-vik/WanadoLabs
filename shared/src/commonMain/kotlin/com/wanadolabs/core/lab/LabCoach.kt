@@ -30,17 +30,33 @@ internal class LabCoach(private val reactions: Reactions, private val scale: Sta
 
     private var lastStatus: Map<String, String> = emptyMap()
 
+    /**
+     * While the latest message reports a fault, whether that fault is still on the bench: a short
+     * that is still there keeps its warning up until it is fixed. Null for any other message.
+     */
+    private var fault: ((Map<String, Any>) -> Boolean)? = null
+
     fun reset() {
         message = null
         kind = null
+        fault = null
     }
 
     fun say(message: CoachMessage, kind: FeedbackKind) {
         this.message =
             if (message is CoachMessage.Text) CoachMessage.Text(message.text.trim()) else message
         this.kind = kind
+        fault = null
         seq++
     }
+
+    /** Marks the message just said as a fault's, standing while [present] holds for the facts. */
+    fun standUntilFixed(present: (Map<String, Any>) -> Boolean) {
+        fault = present
+    }
+
+    /** Whether the latest message reports a fault still present in [facts]. */
+    fun faultStanding(facts: Map<String, Any>): Boolean = fault?.invoke(facts) == true
 
     /** Says the reaction for [key] about [owner], if the lab or workshop has one. */
     fun reactTo(
@@ -84,7 +100,9 @@ internal class LabCoach(private val reactions: Reactions, private val scale: Sta
                     in scale.good -> FeedbackKind.GOOD
                     else -> FeedbackKind.INFO
                 }
+            val before = seq
             reactTo("$key=$status", key.substringBeforeLast('.'), kind, facts)
+            if (seq != before && kind == FeedbackKind.BAD) standUntilFixed { it[key] == status }
         }
         return mistakes
     }

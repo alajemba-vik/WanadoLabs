@@ -33,8 +33,11 @@ fun Eyebrow(
 enum class Tone(val fill: Color, val ink: Color, val edge: Color) {
     /** Done, passed, correct. */
     Good(Ink.goodLight, Ink.mintDark, Ink.mintDark.copy(alpha = TONE_EDGE)),
-    /** Not right yet. Plum, never red: a wrong guess is part of learning, not an error. */
-    Bad(Ink.brandLight, Ink.brandDark, Ink.brandDark.copy(alpha = TONE_EDGE)),
+    /**
+     * Not right: a wrong answer or a fault on the bench, in the error colour, with dark text for
+     * contrast. Plum stays the brand and selection colour.
+     */
+    Bad(Ink.badLight, Ink.ink, Ink.bad.copy(alpha = TONE_EDGE)),
     /** Tips, things to try, and the reward. */
     Warm(Ink.canvasWarm, Ink.ink, Ink.line),
     /** Neutral facts. */

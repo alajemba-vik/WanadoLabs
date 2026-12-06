@@ -197,6 +197,12 @@ def predict(step_id, ask, options, answer, why, hints=None) -> dict:
     return step
 
 
+def hinted(*hints: tuple[str, dict | None]) -> dict:
+    """A lab's hints, each with the condition that means its advice is already followed (or None),
+    as the lab's `hints` and `hintsDone`. A free build's hints then skip what is already built."""
+    return {"hints": [text for text, _ in hints], "hintsDone": [done for _, done in hints]}
+
+
 def pick_step(step_id, label, say, rounds, hints=None) -> dict:
     """Rounds of "tap the right thing"; each round names the ids that count as correct."""
     step = {"id": step_id, "kind": "pick", "label": label, "say": say, "rounds": rounds}
@@ -380,7 +386,7 @@ class LabBook:
             entry["safety"] = {
                 "id": "p0",
                 "title": "Before you build",
-                "blurb": "Learn safe ways to prepare, build and test your workbench.",
+                "blurb": "Learn the safe way to prepare, build and test your workbench.",
                 "pack": self.pack_id("p0"),
                 "labs": [{
                     "id": induction["id"],

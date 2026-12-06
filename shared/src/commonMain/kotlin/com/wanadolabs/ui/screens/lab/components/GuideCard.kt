@@ -45,8 +45,8 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.guide_almost_there
 import wanadolabs.shared.generated.resources.guide_close
+import wanadolabs.shared.generated.resources.guide_goal
 import wanadolabs.shared.generated.resources.guide_lab_complete
 import wanadolabs.shared.generated.resources.guide_review_step
 import wanadolabs.shared.generated.resources.guide_step
@@ -193,7 +193,7 @@ private fun GuideHeader(
                 when {
                     !current -> stringResource(Res.string.guide_review_step, viewed + 1)
                     ui.completed -> stringResource(Res.string.guide_lab_complete)
-                    ui.step >= ui.totalSteps -> stringResource(Res.string.guide_almost_there)
+                    ui.step >= ui.totalSteps -> stringResource(Res.string.guide_goal, ui.goal)
                     // Do not advertise the finish line while someone is concentrating on a
                     // physical task. The next actionable step is all they need right now.
                     else -> stringResource(Res.string.guide_step, viewed + 1)
