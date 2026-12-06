@@ -160,7 +160,7 @@
      "id": "cfan",
      "type": "cable",
      "kind": "fan",
-     "tray": true
+     "a": "COOLER_FAN"
     }
    ]
   }
@@ -185,9 +185,9 @@
  },
  "goalSay": "Find the fault and get it to the desktop.",
  "hints": [
-  "Look for the lit debug light beside the 24-PIN header. CPU means the CPU or its 8-pin cable, DRAM the memory, VGA the screen, BOOT the drive.",
+  "Look for the lit debug light beside the 24-PIN header. CPU means the CPU or its 8-pin cable, DRAM the memory, VGA the graphics card, BOOT the drive.",
   "If the monitor shows a message, it is telling you exactly what is missing.",
-  "The missing part is waiting in the parts tray. Drag it to the place the light or the message points to."
+  "A missing part waits in the parts tray, and a cable may be plugged in at one end only. Put it where the light or the message points to."
  ],
  "solution": [
   {
@@ -278,13 +278,6 @@
      },
      {
       "power": "disconnect"
-     },
-     {
-      "pin": [
-       "cfan",
-       "a",
-       "COOLER_FAN"
-      ]
      },
      {
       "pin": [

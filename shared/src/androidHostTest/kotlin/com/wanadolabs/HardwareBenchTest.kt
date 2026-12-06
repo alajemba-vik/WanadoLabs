@@ -6,20 +6,29 @@ import com.wanadolabs.core.json.members
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.lab.CoachMessage
+import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
+import com.wanadolabs.fields.hardware.DebugLight
 import com.wanadolabs.fields.hardware.DisplayStatus
 import com.wanadolabs.fields.hardware.GpuStatus
 import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.fields.hardware.PcFacts
 import com.wanadolabs.fields.hardware.PcStatus
+import com.wanadolabs.fields.hardware.PsuStatus
 import com.wanadolabs.fields.hardware.render.HardwareRenderer
+import com.wanadolabs.ui.components.UiText
+import com.wanadolabs.ui.screens.lab.components.Signal
+import com.wanadolabs.ui.screens.lab.components.reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonElement
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.bench_no_fit
+import wanadolabs.shared.generated.resources.readout_psu_tight
 
 /**
  * PC Hardware labs as a learner with a mouse plays them: where a cable dropped near a graphics card
@@ -175,5 +184,68 @@ class HardwareBenchTest {
         assertTrue(session.place("gpu", "PCIE1"))
         val seated = (runner.coachMessage as? CoachMessage.Text)?.text.orEmpty()
         assertTrue("no power cable yet" in seated, "Puff-Puff said: $seated")
+    }
+
+    /** T054: an M.2 SSD let go on the PCIe x4 slot does not go in; it goes back with a word. */
+    @Test
+    fun anSsdDroppedOnAPcieSlotGoesBack() {
+        val lab = parseLab(TestPacks.current("hardware-p2", "labs/07.json"))
+        val hand = hand(lab)
+        val ssdStep = lab.versions.first().solution.indexOfFirst { it.toString().contains("ssd") }
+        assertNull(hand.play(lab.versions.first().solution, ssdStep))
+        hand.dropFromTray("ssd", hand.onScreen("PCIE2"))
+        val ssd = hand.session.runner.scene.part("ssd")!!
+        assertTrue(ssd.pins.values.all { it == null }, "the SSD went in at ${ssd.pins}")
+        assertEquals(
+            Res.string.bench_no_fit,
+            (hand.session.ui.feedbackNote as? UiText.Resource)?.id,
+        )
+    }
+
+    /**
+     * T060, T066: the VGA debug light means the graphics could not start. A screen cable in the
+     * wrong port leaves it off; a card with no power lights it.
+     */
+    @Test
+    fun theVgaLightIsLitOnlyWhenTheGraphicsCannotStart() {
+        val wrongPort = hand(parseLab(TestPacks.current("hardware-p3", "labs/11.json")))
+        val facts = wrongPort.session.runner.facts
+        assertEquals(PcStatus.NO_DISPLAY.name, facts[PcFacts.STATUS])
+        assertEquals(DisplayStatus.ONBOARD_PORT.name, facts[PcFacts.DISPLAY_STATUS])
+        assertEquals("", facts[PcFacts.BOARD_LED])
+        val unpowered = hand(parseLab(TestPacks.current("hardware-p3", "labs/10.json")))
+        val cardFacts = unpowered.session.runner.facts
+        assertEquals(DisplayStatus.CARD_UNPOWERED.name, cardFacts[PcFacts.DISPLAY_STATUS])
+        assertEquals(DebugLight.VGA.name, cardFacts[PcFacts.BOARD_LED])
+    }
+
+    /** T055: the fan-cable fault leaves the cable hanging off the cooler, not in the tray. */
+    @Test
+    fun theFanFaultLeavesTheCableOnTheCooler() {
+        val lab = parseLab(TestPacks.current("hardware-p2", "labs/08.json"))
+        val fan = lab.versions.first { it.name == "fan-unplugged" }
+        val runner = BenchHand(lab, HardwareField, HardwareRenderer, reactions, fan).session.runner
+        val cable = runner.scene.part("cfan")!!
+        assertFalse(cable.inTray)
+        assertEquals("COOLER_FAN", cable.pins["a"])
+        assertNull(cable.pins["b"])
+    }
+
+    /** T067: a PC that boots on a supply close to its limit says so on the readings line. */
+    @Test
+    fun theReadingsSayWhenTheSupplyIsCloseToItsLimit() {
+        val facts =
+            mapOf<String, Any>(
+                PcFacts.STATUS to PcStatus.BOOTS.name,
+                PcFacts.SCREEN to "Desktop ready",
+                PcFacts.FPS to 210.0,
+                PcFacts.PSU_STATUS to PsuStatus.TIGHT.name,
+                PcFacts.PSU_LOAD to 0.96,
+            )
+        val readout = reading(Instrument("pcmon", PcFacts.FPS, ""), facts, completed = false)
+        val line = readout.status as UiText.Resource
+        assertEquals(Res.string.readout_psu_tight, line.id)
+        assertEquals(listOf<Any>("96%"), line.args.toList())
+        assertEquals(Signal.Warning, readout.signal)
     }
 }

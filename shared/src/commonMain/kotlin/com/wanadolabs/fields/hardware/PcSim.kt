@@ -110,7 +110,15 @@ object PcSim : Simulator {
         facts[PcFacts.FPS] = fps(status, gpu, display && hdmiTo != Case.MB_HDMI, ram)
         facts[PcFacts.RUNNING] = running
         facts[PcFacts.BOARD_POWER] = (if (standby) BoardPower.GOOD else BoardPower.NONE).name
-        facts[PcFacts.BOARD_LED] = status.debugLight?.name ?: ""
+        val noPicture =
+            if (status == PcStatus.NO_DISPLAY) noPicture(pc, hdmiTo, gpu) else DisplayStatus.NONE
+        // The VGA light means the graphics could not start. A card that starts but whose screen
+        // cable is missing or in the wrong port passes that check: the light stays off.
+        val light =
+            status.debugLight.takeIf {
+                status != PcStatus.NO_DISPLAY || noPicture == DisplayStatus.CARD_UNPOWERED
+            }
+        facts[PcFacts.BOARD_LED] = light?.name ?: ""
         facts[PcFacts.FRONT_PANEL] = frontPanel
         facts[PcFacts.CPU_STATUS] =
             when {
@@ -149,9 +157,7 @@ object PcSim : Simulator {
         facts[PcFacts.PSU_WATTS] = psuWatts
         facts[PcFacts.PSU_LOAD] = load
         facts[PcFacts.DISPLAY_OK] = display
-        facts[PcFacts.DISPLAY_STATUS] =
-            (if (status == PcStatus.NO_DISPLAY) noPicture(pc, hdmiTo, gpu) else DisplayStatus.NONE)
-                .name
+        facts[PcFacts.DISPLAY_STATUS] = noPicture.name
         facts[PcFacts.SSD_PRESENT] = ssd
         return SimResult(facts)
     }
