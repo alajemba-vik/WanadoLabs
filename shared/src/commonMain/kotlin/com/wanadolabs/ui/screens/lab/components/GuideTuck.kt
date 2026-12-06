@@ -22,9 +22,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
+import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.theme.Border
+import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.raisedShadow
@@ -105,7 +107,8 @@ internal fun PuffBubble(
 ) {
     val open = stringResource(Res.string.guide_open)
     val news = stringResource(Res.string.guide_unread)
-    Box(Modifier.size(PUFF_DISC)) {
+    val chrome = puffChrome()
+    Box(Modifier.size(PUFF_DISC * chrome)) {
         Box(
             Modifier.matchParentSize()
                 .graphicsLayer { alpha = discAlpha() }
@@ -121,7 +124,7 @@ internal fun PuffBubble(
                 .semantics { contentDescription = if (unread) news else open },
             contentAlignment = Alignment.Center,
         ) {
-            if (showMascot) Mascot(pose, PUFF_TUCKED)
+            if (showMascot) Mascot(pose, PUFF_TUCKED * chrome)
             else
                 Box(Modifier.graphicsLayer { alpha = discAlpha() }) {
                     GlyphIcon(Glyph.ChevronDown, CHEVRON, Ink.brand, rotation = 180f)
@@ -145,6 +148,11 @@ internal fun PuffBubble(
  */
 internal val PUFF_IN_CARD = 30.dp
 internal val PUFF_TUCKED = 38.dp
+
+/** How much bigger the tucked Puff-Puff is drawn: [Dim.LAB_CHROME_WIDE] on a wide screen. */
+@Composable
+internal fun puffChrome(): Float = if (LocalExpanded.current) Dim.LAB_CHROME_WIDE else 1f
+
 internal val PUFF_DISC = 52.dp
 private val CHEVRON = 22.dp
 private val UNREAD_DOT = 14.dp

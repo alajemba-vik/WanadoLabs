@@ -42,6 +42,7 @@ import com.wanadolabs.ui.bench.BenchSurface
 import com.wanadolabs.ui.bench.BenchView
 import com.wanadolabs.ui.bench.hasPartsStorage
 import com.wanadolabs.ui.components.LocalCompact
+import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.resolve
@@ -389,7 +390,8 @@ private fun LabTools(
                     ) {
                         session.workspace.readoutShift = it
                     },
-                session.workspace.readoutScale,
+                session.workspace.readoutScale *
+                    (if (LocalExpanded.current) Dim.LAB_CHROME_WIDE else 1f),
                 onScale = session.workspace::scaleReadout.takeIf { session.arranging },
             )
         }
