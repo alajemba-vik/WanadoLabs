@@ -210,6 +210,26 @@ fun Condition.eval(context: ConditionContext): Boolean =
     }
 
 /**
+ * Whether this condition waits on where parts sit (placed, removed, joined, probes in holes) rather
+ * than only on facts and events. A step waiting on such a condition asks the learner to act on one
+ * spot of the bench, so Lab Studio's checker wants that spot named as the step's target.
+ */
+fun Condition.dependsOnPlacement(): Boolean =
+    when (this) {
+        is Condition.Placed,
+        is Condition.Removed,
+        is Condition.Joined,
+        is Condition.ProbesOn -> true
+        is Condition.Fact,
+        is Condition.Event -> false
+        is Condition.All -> conditions.any { it.dependsOnPlacement() }
+        is Condition.AnyOf -> conditions.any { it.dependsOnPlacement() }
+        is Condition.Seq -> conditions.any { it.dependsOnPlacement() }
+        is Condition.Not -> condition.dependsOnPlacement()
+        is Condition.Hold -> condition.dependsOnPlacement()
+    }
+
+/**
  * Every probe of the part sits in the wanted strips. When the wanted sockets are all in one strip,
  * the probes must still be in different holes.
  */

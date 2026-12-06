@@ -1,6 +1,7 @@
 package com.wanadolabs
 
 import com.wanadolabs.core.json.get
+import com.wanadolabs.core.json.items
 import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.string
@@ -17,6 +18,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -60,29 +62,64 @@ class StudioTest {
         assertNull(LabAuthor.extractJson("no json here"))
     }
 
+    /** The recorded answer behind Lab Studio's "See an example". */
+    private fun studioExample(): String =
+        listOf(
+                "src/commonMain/composeResources/files/studio",
+                "shared/src/commonMain/composeResources/files/studio",
+            )
+            .map { File(it, "example-electronics.txt") }
+            .first { it.isFile }
+            .readText()
+
+    /** The example as an answer, with its one "do" step (id "fit") changed by [change]. */
+    private fun exampleWithFitStep(change: (JsonObject) -> Map<String, JsonElement>): String {
+        val lab = parseJson(assertNotNull(LabAuthor.extractJson(studioExample()))) as JsonObject
+        val steps =
+            lab.getValue("steps").items.map { step ->
+                if (step["id"].string == "fit") JsonObject(change(step as JsonObject)) else step
+            }
+        return "```json\n${JsonObject(lab + ("steps" to JsonArray(steps))).toJson()}\n```"
+    }
+
     /**
      * Lab Studio's "See an example" replays this answer through the real checker, so it must pass
      * it.
      */
     @Test
     fun studioExamplePassesTheChecker() {
-        val file =
-            listOf(
-                    "src/commonMain/composeResources/files/studio",
-                    "shared/src/commonMain/composeResources/files/studio",
-                )
-                .map { File(it, "example-electronics.txt") }
-                .first { it.isFile }
-        val (json, problems) = LabAuthor.check(file.readText(), ElectronicsField)
+        val (json, problems) = LabAuthor.check(studioExample(), ElectronicsField)
         assertTrue(problems.isEmpty(), "example: $problems")
         assertNotNull(json)
     }
 
     @Test
+    fun checkerAsksEveryDoStepForHintsOfItsOwn() {
+        val problems = LabAuthor.check(exampleWithFitStep { it - "hints" }, ElectronicsField).second
+        assertTrue(problems.any { "'fit'" in it && "\"hints\"" in it }, "$problems")
+    }
+
+    @Test
+    fun checkerAsksAStepThatMovesPartsForAGlowingTarget() {
+        val noTarget =
+            LabAuthor.check(exampleWithFitStep { it - "pointAt" }, ElectronicsField).second
+        assertTrue(noTarget.any { "'fit'" in it && "\"pointAt\"" in it }, "$noTarget")
+        // A step that waits on a reading alone, not on where a part sits, needs no target.
+        val readingOnly = exampleWithFitStep {
+            it - "pointAt" + ("doneWhen" to jsonOf("fact" to "led1.status", "is" to "GOOD"))
+        }
+        val problems = LabAuthor.check(readingOnly, ElectronicsField).second
+        assertTrue(problems.isEmpty(), "$problems")
+    }
+
+    /**
+     * Studio holds every "do" step to hints of its own, so these pack labs are ones that have them.
+     */
+    @Test
     fun checkerAcceptsAWorkingLabAndPinsAppOwnedFields() {
         for ((path, field) in
             listOf(
-                "electronics-p1/1/labs/04.json" to ElectronicsField,
+                "electronics-p1/1/labs/06.json" to ElectronicsField,
                 "hardware-p4/1/labs/15.json" to HardwareField,
             )) {
             val (json, problems) =

@@ -9,6 +9,8 @@ import com.wanadolabs.core.json.toJson
 import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.core.lab.LabFileKey
 import com.wanadolabs.core.lab.LabSpec
+import com.wanadolabs.core.lab.StepKind
+import com.wanadolabs.core.lab.dependsOnPlacement
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.data.repository.ContentRepository
 import kotlinx.serialization.json.JsonObject
@@ -36,8 +38,9 @@ sealed interface AuthorStep {
 /**
  * Turns a description into a working lab file: asks the AI, then runs the same checks the app's
  * tests run on the bundled labs (format, parts, sockets, facts, and a replay of the lab's own
- * solution). If anything fails, the problems go back to the AI to fix, up to [MAX_ATTEMPTS] times,
- * so a person only ever sees a lab that is known to be completable.
+ * solution), plus the step-by-step guidance Studio's labs must give. If anything fails, the
+ * problems go back to the AI to fix, up to [MAX_ATTEMPTS] times, so a person only ever sees a lab
+ * that is known to be completable.
  */
 class LabAuthor(private val content: ContentRepository, private val ai: AiClient) {
     private val prompts = HashMap<String, String>()
@@ -154,9 +157,12 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
                 problems.add("The lab needs a solution block that completes it.")
             if (spec.workspace.isBlank()) problems.add("The lab needs a workspace type.")
             if (problems.isNotEmpty()) return json to problems
+            problems.addAll(guidanceProblems(spec))
             try {
-                problems.addAll(LabCheck.validate(spec, field))
-                if (problems.isEmpty()) {
+                val invalid = LabCheck.validate(spec, field)
+                problems.addAll(invalid)
+                // Missing guidance doesn't stop the replay, so one retry can fix both.
+                if (invalid.isEmpty()) {
                     for (version in spec.versions) LabCheck.runSolution(
                             spec,
                             field,
@@ -176,6 +182,20 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
                 )
             }
             return json to problems
+        }
+
+        /**
+         * What [StudioPrompt] asks of every "do" step so Puff-Puff can guide a beginner through it:
+         * hints of its own, and a glowing target when the step waits on where parts sit. Only labs
+         * the AI writes are held to this; the packs' older labs keep lab-wide hints.
+         */
+        private fun guidanceProblems(spec: LabSpec): List<String> = buildList {
+            for (step in spec.steps.filter { it.kind == StepKind.DO }) {
+                val name = "Step '${step.id}'"
+                if (step.hints.isEmpty()) add("$name has no \"hints\" of its own")
+                if (step.pointAt.isEmpty() && step.done?.dependsOnPlacement() == true)
+                    add("$name waits on where parts sit but has no \"pointAt\"")
+            }
         }
 
         /**

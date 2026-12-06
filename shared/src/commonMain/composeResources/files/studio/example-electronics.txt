@@ -33,10 +33,14 @@ This lab shows why an LED needs a resistor: the learner predicts what a bare LED
       "id": "fit",
       "kind": "do",
       "label": "Resistor",
-      "say": "Close the gap between the yellow wire and the LED: put the 470 Ω resistor in D7 to D11.",
+      "say": "Close the gap between the yellow wire and the LED: put the 470 Ω resistor from D7 to D12.",
       "doneWhen": { "placed": "r1" },
       "focus": { "x": 8, "y": 9, "w": 30, "h": 20 },
-      "pointAt": "D:7"
+      "pointAt": "D:7",
+      "hints": [
+        "Pick up the resistor from the parts tray and drop its left leg in the glowing D7 hole, next to the yellow wire.",
+        "Its right leg then lands in D12, in the same column as the LED's long leg in C12, so the resistor joins the wire to the LED."
+      ]
     }
   ],
   "goal": {
@@ -46,10 +50,6 @@ This lab shows why an LED needs a resistor: the learner predicts what a bare LED
   "reactions": {
     "led1.status=GOOD": "About 15 mA: (9 V − 2 V) ÷ 470 Ω. Bright enough to see, safe for the LED."
   },
-  "hints": [
-    "The resistor bridges row 7, where the yellow wire ends, and row 11, next to the LED's long leg.",
-    "Drag the resistor so one end lands in D7."
-  ],
   "solution": [
     { "answer": 1 },
     { "place": "r1", "at": "D:7" }

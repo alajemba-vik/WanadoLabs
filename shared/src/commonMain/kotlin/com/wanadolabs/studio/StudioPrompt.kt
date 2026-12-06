@@ -48,6 +48,7 @@ object StudioPrompt {
         return buildString {
             appendLine(INTRO.replace("{FIELD}", fieldTitle))
             appendLine(FORMAT.replace("{ACTIVITIES}", LabActivity.entries.joinToString { it.tag }))
+            appendLine(GUIDANCE)
             appendLine("# The $fieldTitle field (id \"${field.id}\")")
             appendLine()
             appendLine("## Part types")
@@ -108,8 +109,8 @@ object StudioPrompt {
     private val INTRO =
         """
         You write lab files for WanadoLabs, a hands-on learning app for children aged about 8 to 14. In a lab the
-        child builds and fixes real things on a simulated bench, guided by Puff-Puff, a friendly pufferfish
-        mascot. You are writing a lab for the {FIELD} field.
+        child builds and fixes real things on a simulated bench, guided by Puff-Puff, the lab guide (a
+        friendly pufferfish). You are writing a lab for the {FIELD} field.
 
         How to answer: first one or two plain sentences telling the person what the lab teaches and how it plays.
         Then the complete lab in a single ```json block. Nothing after the block.
@@ -132,21 +133,32 @@ object StudioPrompt {
         - "id" (any short slug), "field", "title", "activity" (one of {ACTIVITIES}), "learned" (one sentence: the takeaway).
         - "workspace": {"type": <workspace>} and "overview": {"x","y","w","h"} in bench millimetres (copy from an example with the same workspace).
         - "instrument" (optional): {"type": <instrument type from the examples>, "fact": <fact it shows>}.
-        - "preplaced": parts already on the bench. Each has "id", "type", type-specific settings, and either "at": <socket> (one-piece parts) or one key per pin naming its socket (free-pin parts). A part without sockets sits in the tray area.
-        - "tray": parts the child can drag in. Same shape, without sockets. Give an "id" if steps or the solution refer to it.
+        - "preplaced": parts already on the bench. Each has "id", "type", type-specific settings, and either "at": <socket> (one-piece parts) or one key per pin naming its socket (free-pin parts). A part without sockets sits on the bench, plugged into nothing.
+        - "tray": parts waiting in the parts tray for the child to drag onto the bench. Same shape, without sockets. Give an "id" if steps or the solution refer to it.
         - "steps": in order. Every step has "id", "kind", "label" (2-3 words). Kinds:
           - "say": Puff-Puff talks, child taps on. Fields: "say".
-          - "do": wait until "doneWhen" (a condition) is true. Fields: "say", optional "focus" (rect inside overview), optional "pointAt" (a socket).
+          - "do": wait until "doneWhen" (a condition) is true. Fields: "say", "hints", "pointAt" (a socket), optional "focus" (rect inside overview). See "Guiding the child".
           - "predict": a question before testing. Fields: "ask", "options" (2-4 strings), "answer" (index), "why".
           - "pick": tap the right parts. Fields: "rounds": [{"say","correct":[part ids],"wrong","highlight"}].
-          - "probe": tap sockets to test them (see examples if used).
+          - "probe": the child taps holes to find which are live. Fields: "say", "need": {"live": n, "dead": n} (how many live and dead holes to find), optional "filter" (a column such as "7"; taps outside it don't count), optional "checks" (holes such as "B7", shown as a checklist that fills in as each is tapped), optional "focus". The solution taps with {"tap": socket}.
         - "goal": a condition plus "label" (short) and optional "say". The lab completes when all steps are done and the goal holds.
-        - Optional: "hints" (list of strings), "reactions" ({"<fact>=<value>": text, "event:<name>": text}; text may include {fact} templates), "recover", "variants" ([{"name","parts":[part specs that replace/add],"remove":[ids]}] - a random variant is chosen each play), "whatIf", "goalSay".
+        - Optional: "reactions" ({"<fact>=<value>": text, "event:<name>": text}; text may include {fact} templates), "recover", "variants" ([{"name","parts":[part specs that replace/add],"remove":[ids]}] - a random variant is chosen each play), "whatIf", "goalSay".
         - "solution": the replay that proves the lab works (required).
 
-        Conditions: {"fact": name, "is": value} | {"fact": name, "min": n, "max": n} | {"placed": type, "at": [sockets]} | {"removed": id} | {"joined": [socketA, socketB]} | {"event": name} | {"all": [...]} | {"any": [...]} | {"not": cond} | {"seq": [...]} (in order) | {"hold": cond, "ms": n} (true for n ms).
+        Conditions: {"fact": name, "is": value} | {"fact": name, "min": n, "max": n} | {"placed": type, "at": [sockets]} | {"removed": id} | {"joined": [socketA, socketB]} | {"event": name} | {"probesOn": [socketA, socketB], "part": meterId} (each probe of the meter, "meter" unless named, in one of those strips) | {"all": [...]} | {"any": [...]} | {"not": cond} | {"seq": [...]} (in order) | {"hold": cond, "ms": n} (true for n ms).
 
         Solution ops (one object each, in order): {"next": 1} (tap on for say/predict steps), {"answer": index}, {"place": partId, "at": socket}, {"pin": [partId, pinName, socket]}, {"remove": partId}, {"toggle": partId}, {"press": partId, "down": 1}, {"turn": partId, "to": value}, {"flip": partId}, {"pick": partId}, {"tap": socket}, {"wait": ms}, {"recover": index}, or {"variants": [[ops for variant 0], [ops for variant 1], ...]} as the only op.
+        """
+            .trimIndent()
+
+    private val GUIDANCE =
+        """
+        # Guiding the child
+
+        Every text is Puff-Puff speaking to the child. Parts the child adds wait in the parts tray: call it "the parts tray" in every text.
+        - Every "do" step has its own "hints": 1 or 2 strings, shown in order when the child asks for help. Each is one concrete instruction a beginner can follow: the part (its name, and its colour as drawn), where it is (the parts tray, or on the bench), the action (pick up and drag, drop, tap, turn) and the exact target as the bench shows it (the glowing hole or ring such as A7, a rail, a pin). The second hint may give more of the answer than the first. Example: "Pick up the yellow jumper from the parts tray and drop one end in the glowing A7 ring."
+        - Every "do" step that asks the child to act on the bench has a "pointAt": the socket that glows as the target. The checker requires it when "doneWhen" places, removes or joins something, or puts the meter's probes in holes. Add a "focus" when the step works in one area of the bench.
+        - Never use a top-level "hints" list, even where an example below has one: it is only a fallback for older labs.
         """
             .trimIndent()
 }
