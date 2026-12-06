@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.challenge.Challenge
 import com.wanadolabs.data.challenge.ChallengeInvitation
+import com.wanadolabs.ui.components.ChallengeWords
 import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.InvitationAnswer
@@ -27,6 +28,7 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
@@ -40,15 +42,18 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.challenge_rematch_title
 import wanadolabs.shared.generated.resources.social_challenge_rules
 import wanadolabs.shared.generated.resources.social_challenges
 import wanadolabs.shared.generated.resources.social_completed
 import wanadolabs.shared.generated.resources.social_create_challenge
 import wanadolabs.shared.generated.resources.social_invitation
+import wanadolabs.shared.generated.resources.social_invited_by
 import wanadolabs.shared.generated.resources.social_more
 import wanadolabs.shared.generated.resources.social_my_challenges
 import wanadolabs.shared.generated.resources.social_my_leagues
 import wanadolabs.shared.generated.resources.social_no_challenges
+import wanadolabs.shared.generated.resources.social_no_challenges_title
 
 /**
  * Challenges: start one, answer invitations, and open past and running challenges. Official
@@ -134,6 +139,13 @@ private fun ChallengeInvitationCard(
         Txt(stringResource(Res.string.social_invitation), Type.captionStrong, Ink.mintDark)
         Txt(words.title.resolve(), Type.title)
         Txt(words.summary.resolve(), Type.caption, Ink.ink2)
+        state.learners[invitation.inviterId]?.let { inviter ->
+            Txt(
+                stringResource(Res.string.social_invited_by, inviter.displayName),
+                Type.caption,
+                Ink.ink2,
+            )
+        }
         InvitationAnswer(
             onAccept = { model.accept(invitation.id, onOpen) },
             onDecline = { model.decline(invitation.id) },
@@ -151,7 +163,11 @@ private fun ChallengeHistory(
 ) {
     if (state.history.isEmpty()) {
         if (!state.loading)
-            Txt(stringResource(Res.string.social_no_challenges), Type.body, Ink.ink2)
+            PaddedCard {
+                WorkshopArt(Illustration.Challenge, Modifier.size(CHALLENGE_ART))
+                Txt(stringResource(Res.string.social_no_challenges_title), Type.title)
+                Txt(stringResource(Res.string.social_no_challenges), Type.body, Ink.ink2)
+            }
         return
     }
     ListGroup(stringResource(Res.string.social_my_challenges)) {
@@ -181,4 +197,15 @@ private fun ChallengeHistory(
 
 internal val CHALLENGE_ART = 86.dp
 
-internal fun Challenge.words() = challengeWords(theme, kind, labCount, sequence.difficulty)
+/** A challenge's words; a rematch's title says so ("Science Gauntlet · rematch"). */
+internal fun Challenge.words(): ChallengeWords {
+    val words = challengeWords(theme, kind, labCount, sequence.difficulty)
+    if (rematchOf == null) return words
+    return ChallengeWords(
+        title = UiText.Resource(Res.string.challenge_rematch_title, words.title),
+        mission = words.mission,
+        summary = words.summary,
+        description = words.description,
+        kindNote = words.kindNote,
+    )
+}

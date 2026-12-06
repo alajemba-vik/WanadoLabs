@@ -80,25 +80,37 @@ fun ChallengeChoices(
     }
 }
 
+/** What [ChallengeForm] makes. */
+enum class ChallengeFormKind {
+    /** A challenge, which asks how many may join. */
+    CHALLENGE,
+
+    /** A league round, played by the league's members: no number of players to choose. */
+    LEAGUE_ROUND,
+}
+
 /** The dialog that makes a challenge (or opens a league round) from the learner's choices. */
 @Composable
 fun ChallengeForm(
     title: String,
     busy: Boolean,
     onClose: () -> Unit,
+    kind: ChallengeFormKind = ChallengeFormKind.CHALLENGE,
     onCreate: (ChallengeChoice) -> Unit,
 ) {
     var choice by remember { mutableStateOf(ChallengeChoice()) }
     WorkshopDialog(title, onClose) {
         ChallengeChoices(choice, { choice = it }) {
-            Txt(stringResource(Res.string.social_players), Type.bodyStrong)
-            SegmentedSwitch(
-                PLAYER_COUNTS,
-                choice.players,
-                { it.toString() },
-                { choice = choice.copy(players = it) },
-                Modifier.fillMaxWidth(),
-            )
+            if (kind == ChallengeFormKind.CHALLENGE) {
+                Txt(stringResource(Res.string.social_players), Type.bodyStrong)
+                SegmentedSwitch(
+                    PLAYER_COUNTS,
+                    choice.players,
+                    { it.toString() },
+                    { choice = choice.copy(players = it) },
+                    Modifier.fillMaxWidth(),
+                )
+            }
         }
         Txt(stringResource(Res.string.social_challenge_rules), Type.caption, Ink.ink2)
         PushButton(

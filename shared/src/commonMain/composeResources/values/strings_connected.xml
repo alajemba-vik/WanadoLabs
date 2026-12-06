@@ -13,7 +13,7 @@
     <string name="social_by">By %1$s</string>
     <string name="social_cancel">Cancel</string>
     <string name="social_challenge_link">Invite friends</string>
-    <string name="social_challenge_rules">Complete every lab and earn as many stars as you can. Equal scores share a place.</string>
+    <string name="social_challenge_rules">Most labs finished wins, then most stars, then the fastest total time. Equal results share a place.</string>
     <string name="social_challenge_unavailable">This challenge isn’t available.</string>
     <string name="social_challenges">Challenges</string>
     <string name="social_choose_workshop">Workshop</string>
@@ -91,7 +91,7 @@
     <string name="social_next">Next lab</string>
     <string name="social_no_activity">You’re all caught up.</string>
     <string name="social_no_blocked">No learners blocked.</string>
-    <string name="social_no_challenges">No challenges yet. Invite a friend to get started.</string>
+    <string name="social_no_challenges">Challenge friends to the same labs and see who comes out on top. Start one from Create a challenge.</string>
     <string name="social_no_description">No description yet.</string>
     <string name="social_no_leagues">No leagues yet. Start one with your friends.</string>
     <string name="social_no_matches">No matching labs</string>
@@ -221,4 +221,35 @@
     <string name="moderation_restrict_title">Restrict this lab?</string>
     <string name="moderation_restrict_note">Nobody but its author will be able to open it again.</string>
     <string name="moderation_decided">Decision saved.</string>
+    <!-- Standings: places, the reader's own row, and another learner's menu -->
+    <string name="social_you">You</string>
+    <string name="social_place_st">%1$dst</string>
+    <string name="social_place_nd">%1$dnd</string>
+    <string name="social_place_rd">%1$drd</string>
+    <string name="social_place_th">%1$dth</string>
+    <string name="social_place_shared">=%1$s</string>
+    <string name="social_place_shared_note">= marks a shared place: equal results rank together.</string>
+    <string name="social_stars_time">%1$s · %2$s</string>
+    <string name="social_learner_actions">More for %1$s</string>
+    <string name="social_report_or_block">Report or block %1$s</string>
+    <string name="social_report_named">Report %1$s</string>
+    <string name="social_block_named">Block %1$s</string>
+    <string name="social_block_confirm_named">%1$s won’t be able to invite you, and neither of you can join the other’s challenges. Their labs and results will be hidden from you.</string>
+    <string name="social_report_sent">Thanks. A moderator will look at your report about %1$s.</string>
+    <string name="social_challenge_named">Challenge %1$s</string>
+
+    <!-- Leaving or cancelling a challenge -->
+    <string name="social_cancel_challenge">Cancel challenge</string>
+    <string name="social_cancel_challenge_note">Nobody will be able to join or play it any more. This can’t be undone.</string>
+    <string name="social_withdraw">Leave challenge</string>
+    <string name="social_withdraw_note">Your results so far stay in the standings, but you can’t play the rest of it.</string>
+    <string name="social_keep_challenge">Keep it</string>
+    <string name="social_challenge_cancelled">This challenge was cancelled.</string>
+    <string name="social_challenge_left">You left this challenge.</string>
+
+    <!-- An invitation's page and card -->
+    <string name="social_invited_by">%1$s invited you.</string>
+    <string name="social_players_joined">%1$d of %2$d players have joined.</string>
+    <string name="social_you_blocked_inviter">You blocked %1$s. Unblock them in Settings to join.</string>
+    <string name="social_no_challenges_title">No challenges yet</string>
 </resources>

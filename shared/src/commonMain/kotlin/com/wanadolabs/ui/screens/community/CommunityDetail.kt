@@ -90,10 +90,11 @@ internal fun ColumnScope.CommunityDetail(
                 { reporting = true },
                 style = Type.captionStrong,
             )
-            LearnerSafetyLink(detail.card.authorId) {
-                model.refresh()
-                model.select(detail.card.id, force = true)
-            }
+            if (author != null)
+                LearnerSafetyLink(detail.card.authorId, author.displayName) {
+                    model.refresh()
+                    model.select(detail.card.id, force = true)
+                }
         }
     }
     state.notice?.let { Txt(it.resolve(), Type.caption, Ink.ink2) }

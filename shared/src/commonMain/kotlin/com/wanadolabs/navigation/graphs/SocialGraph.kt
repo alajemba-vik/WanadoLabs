@@ -98,6 +98,11 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
                 back,
                 { id, round -> nav.navigate(NavDestinations.RoundBench(id, round)) },
                 challenge,
+                {
+                    // After leaving, My leagues, not whatever page led here.
+                    nav.popBackStack()
+                    nav.navigate(NavDestinations.Leagues) { launchSingleTop = true }
+                },
             )
         }
     }

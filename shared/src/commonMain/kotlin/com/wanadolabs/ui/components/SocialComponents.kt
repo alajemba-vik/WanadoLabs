@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.community.LabArtwork
 import com.wanadolabs.data.identity.LearnerSummary
 import com.wanadolabs.data.progression.Rank
@@ -27,6 +29,7 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -38,6 +41,12 @@ import wanadolabs.shared.generated.resources.social_copy_link
 import wanadolabs.shared.generated.resources.social_decline
 import wanadolabs.shared.generated.resources.social_former
 import wanadolabs.shared.generated.resources.social_loading
+import wanadolabs.shared.generated.resources.social_place_nd
+import wanadolabs.shared.generated.resources.social_place_rd
+import wanadolabs.shared.generated.resources.social_place_shared
+import wanadolabs.shared.generated.resources.social_place_shared_note
+import wanadolabs.shared.generated.resources.social_place_st
+import wanadolabs.shared.generated.resources.social_place_th
 import wanadolabs.shared.generated.resources.social_rank_apprentice
 import wanadolabs.shared.generated.resources.social_rank_curious_explorer
 import wanadolabs.shared.generated.resources.social_rank_experimenter
@@ -47,6 +56,7 @@ import wanadolabs.shared.generated.resources.social_rank_master_scientist
 import wanadolabs.shared.generated.resources.social_rank_science_legend
 import wanadolabs.shared.generated.resources.social_retry
 import wanadolabs.shared.generated.resources.social_share
+import wanadolabs.shared.generated.resources.social_you
 
 /** The illustration a community lab's card shows: one of the approved pictures, never an upload. */
 fun LabArtwork.illustration(): Illustration =
@@ -77,16 +87,26 @@ fun RankArt(rank: Rank, modifier: Modifier = Modifier) {
     if (bitmap == null) Box(modifier) else Image(bitmap, null, modifier)
 }
 
-/** A learner's public name and Puff-Puff; "Former learner" when the account is gone. */
+/**
+ * A learner's public name and Puff-Puff; "Former learner" when the account is gone. [name] replaces
+ * the public name, such as "You" on the reader's own row.
+ */
 @Composable
-fun LearnerName(learner: LearnerSummary?, modifier: Modifier = Modifier) {
+fun LearnerName(
+    learner: LearnerSummary?,
+    modifier: Modifier = Modifier,
+    name: String? = null,
+) {
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         PuffAvatar(learner?.displayName, Dim.iconTile, avatar = learner?.avatar)
-        Txt(learner?.displayName ?: stringResource(Res.string.social_former), Type.bodyStrong)
+        Txt(
+            name ?: learner?.displayName ?: stringResource(Res.string.social_former),
+            Type.bodyStrong,
+        )
     }
 }
 
@@ -130,39 +150,84 @@ fun InvitationAnswer(
 }
 
 /**
- * One row of a standings list: the [place] (null where results aren't ranked), the learner, an
- * optional [detail] line and a [score]. The reader's own row is [own], tinted like a selected item.
- * [actions] (challenge, safety) sit under the row.
+ * Where a row stands: its [place] (1 for first) and whether another row [shares] it, which reads
+ * "=1st".
+ */
+data class Place(val place: Int, val shares: Boolean)
+
+/** [places] as [Place]s, each marked when another row has the same place. */
+fun placesOf(places: List<Int>): List<Place> {
+    val counts = places.groupingBy { it }.eachCount()
+    return places.map { Place(it, (counts[it] ?: 0) > 1) }
+}
+
+/** "1st", "2nd", "=3rd". */
+@Composable
+fun Place.label(): String {
+    val ordinal =
+        stringResource(
+            when {
+                place % 100 in 11..13 -> Res.string.social_place_th
+                place % 10 == 1 -> Res.string.social_place_st
+                place % 10 == 2 -> Res.string.social_place_nd
+                place % 10 == 3 -> Res.string.social_place_rd
+                else -> Res.string.social_place_th
+            },
+            place,
+        )
+    return if (shares) stringResource(Res.string.social_place_shared, ordinal) else ordinal
+}
+
+/** A challenge's total time as a clock reads it: "4:12", or "1:04:12" past an hour. */
+fun Duration.clockLabel(): String {
+    val seconds = inWholeSeconds
+    val minutes = (seconds / 60) % 60
+    val secs = (seconds % 60).toString().padStart(2, '0')
+    val hours = seconds / 3600
+    return if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:$secs"
+    else "$minutes:$secs"
+}
+
+/** Under standings with a shared place: what "=" means. */
+@Composable
+fun SharedPlaceNote(places: List<Place>) {
+    if (places.any { it.shares })
+        Txt(stringResource(Res.string.social_place_shared_note), Type.caption, Ink.ink2)
+}
+
+/**
+ * One row of a standings list: the [place] (null where results aren't ranked), the learner ("You"
+ * on the reader's [own] row, tinted like a selected item), an optional [detail] line and a [score].
+ * [menu] (another learner's ⋯ button, [LearnerMenu]) ends the row; the reader's own row has none.
  */
 @Composable
 fun StandingRow(
-    place: Int?,
+    place: Place?,
     learner: LearnerSummary?,
     detail: String?,
     score: String,
     own: Boolean,
-    actions: @Composable () -> Unit = {},
+    menu: (@Composable () -> Unit)? = null,
 ) {
-    Column(
+    Row(
         Modifier.fillMaxWidth()
             .background(if (own) Ink.selectedFill else Ink.surface)
             .padding(horizontal = Space.rowH, vertical = Space.rowV),
-        verticalArrangement = Arrangement.spacedBy(Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.md),
-        ) {
-            if (place != null) Txt(place.toString(), Type.number)
-            Column(Modifier.weight(1f)) {
-                LearnerName(learner)
-                if (detail != null) Txt(detail, Type.caption, Ink.ink2)
-            }
-            Txt(score, Type.captionStrong)
+        if (place != null) Txt(place.label(), Type.number, modifier = Modifier.widthIn(min = PLACE))
+        Column(Modifier.weight(1f)) {
+            LearnerName(learner, name = if (own) stringResource(Res.string.social_you) else null)
+            if (detail != null) Txt(detail, Type.caption, Ink.ink2)
         }
-        actions()
+        Txt(score, Type.captionStrong)
+        menu?.invoke()
     }
 }
+
+/** Room for "=10th", so names line up down the list. */
+private val PLACE = 40.dp
 
 /**
  * A share link, readable and selectable, with a button that copies it. Links point at the web app,

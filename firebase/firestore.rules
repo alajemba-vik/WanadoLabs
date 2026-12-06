@@ -599,7 +599,7 @@ service cloud.firestore {
     // Owns: challenges with attempts, challengeInvitations.
     //
     // Rule-call budget (at most 10 per write, 20 per commit; isActiveLearner() is 2 and
-    // withinRateLimit() 4): create 9 in all, join by invitation 12 in all, a result or withdrawal
+    // withinRateLimit() 4): create 9 in all, join by invitation 14 in all (2 for blocks), a result or withdrawal
     // 8 in all, a link 7, a direct invitation 7.
 
     // Policy numbers. Each equals its Kotlin twin in data/challenge/ChallengePolicy.kt or
@@ -746,6 +746,12 @@ service cloud.firestore {
       return get(mine).data.state in fromStates && getAfter(mine).data.state == toState;
     }
 
+    // Either learner blocked the other (area E's documents).
+    function challengeBlockedBetween(creator, joiner) {
+      return exists(docPath('users/' + creator + '/blocks/' + joiner))
+        || exists(docPath('users/' + joiner + '/blocks/' + creator));
+    }
+
     match /challenges/{cid} {
       // Ids are random and reach only participants and invitees. No listing: a learner's
       // challenges are found through their attempts.
@@ -779,7 +785,8 @@ service cloud.firestore {
         allow get: if isOwner(uid) || (signedIn() && exists(challengeAttemptPath(cid, me())));
         allow list: if signedIn() && exists(challengeAttemptPath(cid, me()));
         // The creator joins with the challenge; anyone else with an invitation used in the same
-        // commit. The challenge's counter rule checks room, time and account.
+        // commit, and never across a block between them and the creator (either way). The
+        // challenge's counter rule checks room, time and account.
         allow create: if isOwner(uid)
           && isAttemptJoin(request.resource.data, uid)
           && (exists(challengePath(cid))
@@ -787,6 +794,7 @@ service cloud.firestore {
               && challengeInvitationIsUsedFor(cid, request.resource.data.invitation)
               && getAfter(challengePath(cid)).data.participantCount
                 == get(challengePath(cid)).data.participantCount + 1
+              && !challengeBlockedBetween(get(challengePath(cid)).data.creatorId, me())
             : !('invitation' in request.resource.data)
               && getAfter(challengePath(cid)).data.creatorId == me());
         // Start, the next lab's result (the last one finishing it), or withdraw; only while the

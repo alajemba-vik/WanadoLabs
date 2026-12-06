@@ -6,11 +6,14 @@ import com.wanadolabs.data.activity.ActivityResource
 import com.wanadolabs.data.activity.ResourceKind
 import com.wanadolabs.data.challenge.ChallengeInvitation
 import com.wanadolabs.data.challenge.ChallengeInvitationRepository
+import com.wanadolabs.data.challenge.ChallengeRepository
+import com.wanadolabs.data.identity.LearnerSummary
 import com.wanadolabs.data.identity.ProfileRepository
 import com.wanadolabs.data.league.LeagueInvitation
 import com.wanadolabs.data.league.LeagueInvitationRepository
 import com.wanadolabs.data.link.ShareLink
 import com.wanadolabs.data.repository.AuthRepository
+import com.wanadolabs.data.safety.SafetyRepository
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.ParticipationStep
 import com.wanadolabs.ui.screens.SocialActions
@@ -31,6 +34,12 @@ sealed interface InvitationPreview {
 /** The invitation page: the preview and the reader's next step. */
 data class InvitationUiState(
     val preview: InvitationPreview? = null,
+    /** Who sent it; null while unknown or when their account is gone. */
+    val inviter: LearnerSummary? = null,
+    /** A challenge's players so far and its places, once signed in to read them. */
+    val players: Pair<Int, Int>? = null,
+    /** The reader blocked the inviter, so joining would be refused. */
+    val blockedInviter: Boolean = false,
     val step: ParticipationStep = ParticipationStep.SIGN_IN,
     val loading: Boolean = false,
     val problem: UiText? = null,
@@ -43,6 +52,8 @@ data class InvitationUiState(
  */
 class InvitationViewModel(
     private val challenges: ChallengeInvitationRepository,
+    private val challengeReader: ChallengeRepository,
+    private val safety: SafetyRepository,
     private val leagues: LeagueInvitationRepository,
     private val auth: AuthRepository,
     private val profiles: ProfileRepository,
@@ -67,7 +78,29 @@ class InvitationViewModel(
                 is ShareLink.Lab -> return@run
             }
         val step = ParticipationStep.of(auth, profiles)
-        _state.update { it.copy(preview = preview, step = step) }
+        val inviterId =
+            when (preview) {
+                is InvitationPreview.Challenge -> preview.invite.inviterId
+                is InvitationPreview.League -> preview.invite.inviterId
+            }
+        // Extras: the page still works without them.
+        val inviter = profiles.learners(listOf(inviterId)).getOrNull()?.get(inviterId)
+        val signedIn = auth.account != null
+        val blocked = signedIn && safety.isBlocked(inviterId).getOrNull() == true
+        val players =
+            (preview as? InvitationPreview.Challenge)
+                ?.takeIf { signedIn }
+                ?.let { challengeReader.challenge(it.invite.challengeId).getOrNull() }
+                ?.let { it.participantCount to it.maxParticipants }
+        _state.update {
+            it.copy(
+                preview = preview,
+                step = step,
+                inviter = inviter,
+                players = players,
+                blockedInviter = blocked,
+            )
+        }
     }
 
     /** Joins the previewed challenge or league, then opens it. */

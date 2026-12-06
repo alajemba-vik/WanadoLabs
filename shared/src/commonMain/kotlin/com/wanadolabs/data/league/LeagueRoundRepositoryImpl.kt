@@ -179,11 +179,16 @@ class LeagueRoundRepositoryImpl(
                             Order(AttemptDocument::completedLabs.name, Direction.DESCENDING),
                             Order(AttemptDocument::totalStars.name, Direction.DESCENDING),
                         ),
+                    // Every attempt on one page: the time that breaks a tie on stars is worked
+                    // out from two timestamps, which no query can sort by, so the app sorts it.
+                    limit = LeaguePolicy.MEMBER_LIMIT.last,
                 ),
                 after?.page,
             )
         }
-        standingsPage(page.items.map { it.data.toAttempt() }, RoundAttempt::score, after, page.next)
+        val attempts =
+            page.items.map { it.data.toAttempt() }.sortedByDescending(RoundAttempt::score)
+        standingsPage(attempts, RoundAttempt::score, after, page.next)
     }
 
     override suspend fun leagueStandings(
