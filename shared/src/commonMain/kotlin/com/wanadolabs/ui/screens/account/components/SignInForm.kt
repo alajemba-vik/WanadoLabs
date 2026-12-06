@@ -1,10 +1,12 @@
 package com.wanadolabs.ui.screens.account.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,6 +97,7 @@ fun SignInForm(
                     )
                 else
                     PageSlide.transform(forward = targetState.isRightOf(initialState))
+                        .fadingWhatLeaves()
                         .using(SizeTransform { _, _ -> tweenOver(PageSlide.DURATION) })
             },
             label = "account-form",
@@ -103,6 +106,17 @@ fun SignInForm(
         }
     }
 }
+
+/**
+ * The page slide with the leaving form also fading out. Inside the card the two forms overlap as
+ * they pass, so the one going fades rather than sliding on in full beside the one arriving.
+ */
+private fun ContentTransform.fadingWhatLeaves() =
+    ContentTransform(
+        targetContentEnter,
+        initialContentExit + fadeOut(tweenOver(PageSlide.DURATION)),
+        targetContentZIndex,
+    )
 
 /** One form beneath the mode switch: its title, lead, fields, message and submit button. */
 @Composable
