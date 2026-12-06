@@ -10,15 +10,17 @@ Contest essay: [ESSAY.md](ESSAY.md). To see the main features quickly, follow th
 
 ## What's inside
 
+- **Safety first, without a lecture.** Each workshop has a 2-minute Chapter 0 safety lab, suggested on Home but never forced. The bench itself behaves safely: in Electronics you disconnect the battery before changing the circuit, and in PC Hardware you shut down and unplug before touching a part. A refused change explains why and offers the safety lab. Chapter 0 adds no stars and never appears in challenges.
 - **36 hands-on labs in two workshops.**
   - *Electronics* (20 labs): power a breadboard, light an LED, choose a resistor, read colour bands, measure voltage and current with a multimeter, find faults and mix colours with an RGB LED.
   - *PC Hardware* (16 labs): seat the CPU, fit memory in pairs, wire the power supply, read the debug lights, add a graphics card and fix a PC that won't boot.
 - **A real simulator, not a slideshow.** Circuits are solved as they are built, so a missing resistor really burns the LED and the meter shows what the circuit is actually doing.
 - **A workbench that behaves like one.** Parts can rest anywhere on the mat. The multimeter has a working dial, sockets and probes. At the end of a lab, parts go back in their own drawers, as in a shared workshop.
-- **Lab Studio.** Describe a lab in your own words and your own AI writes it (Anthropic, OpenAI, Gemini, or any service with an OpenAI-style API). WanadoLabs then checks the lab and replays its solution on the simulator before you see it, so every lab can be finished. Give it your own title, description and picture (a photo, or one drawn by your AI), then save it to your account. A recorded example shows the whole flow without any AI set up.
+- **Lab Studio.** Describe a lab in your own words and your own AI writes it (Anthropic, OpenAI or Gemini). WanadoLabs then checks the lab and replays its solution on the simulator before you see it, so every lab can be finished. Give it your own title, description and picture (a photo, or one drawn by your AI), then save it to your account. A recorded example shows the whole flow without any AI set up.
 - **Works offline.** Lab content ships in versioned packs bundled with the app; only new or updated packs are downloaded.
 - **Accounts are optional.** Every lab works on the device without one. An account keeps your stars, XP, rank and streak, and the labs you make in Lab Studio.
-- **Learning together (backend built; its screens are next).** Timed challenges on the same labs for 2 to 8 friends, private leagues with rounds run by their owner, and a community library where learners share their Lab Studio labs once a moderator approves them, with an activity feed, blocking and reports. There is no server code: Firestore security rules check every write. The design is in [docs/SOCIAL_BACKEND.md](docs/SOCIAL_BACKEND.md).
+- **Stars you earn.** Three stars for a lab finished with no hints and no mistakes, two for one or two, one for more. The result says why, and the hint button says it costs a star before you first use it.
+- **Learning together.** Ranked or friendly challenges on the same labs for 2 to 8 friends, ranked by labs finished, then stars, then total time; private leagues with rounds run by their owner; and one Library, where Explore holds the labs learners share once a moderator approves them, Mine holds every lab you made with its status, and Saved holds the labs you kept. A bell shows new activity, and learners can be reported or blocked. There is no server code: Firestore security rules check every write. The design is in [docs/SOCIAL_BACKEND.md](docs/SOCIAL_BACKEND.md).
 - **Designed for every screen.** One column on a phone held upright, the parts rack down the side when it is turned, and a sidebar with a right-hand rail on a desktop browser. Reduced motion, screen-reader labels and haptics are supported.
 
 ## Try it without building
@@ -44,6 +46,7 @@ cd WanadoLabs
 | iOS | Open `iosApp/iosApp.xcodeproj` in Xcode, pick an iPhone simulator and run the `iosApp` scheme. Xcode builds the shared Kotlin framework itself (the first build takes a few minutes). To run on your own iPhone, set `TEAM_ID` in `iosApp/Configuration/Config.xcconfig` to your team; with a free personal team, also remove the Associated Domains capability, which only share links use. |
 | Web | `./gradlew :webApp:wasmJsBrowserDevelopmentRun`, then open the address it prints. You need a browser with WebAssembly garbage collection (current Chrome, Edge, Firefox or Safari). |
 | Tests | `./gradlew :shared:testAndroidHostTest` |
+| Rules tests | `cd firebase/test && npm install`, then `firebase/test/run.sh` (runs the Firestore rules tests inside a throwaway emulator). |
 
 The tests check every lab file and replay each lab's solution through the lab engine, so a lab that can no longer be finished fails the build. They also check the pack manifest, the catalog, the network DTOs, the Koin modules and the Lab Studio example. GitHub Actions (`.github/workflows/build.yml`) checks the code style, runs the tests and builds Android, iOS and the web on every push and pull request.
 
@@ -149,8 +152,18 @@ Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewMod
 | `iosApp` | Xcode project for iOS. |
 | `webApp` | WebAssembly entry point for the browser. |
 | `firebase` | Hosting for the web app and content packs, the Firestore rules and indexes. |
-| `docs` | The learning-together backend design (`SOCIAL_BACKEND.md`). |
+| `docs` | The learning-together backend design (`SOCIAL_BACKEND.md`) and the safety update (`SAFETY_UPDATE.md`). |
 | `tools` | Python scripts that generate the labs and build the packs (`labkit.py` holds their shared builders), draw the PC Hardware cover with Pillow (`make_hardware_cover.py`, using `art_kit.py`), and deploy the site. |
+
+## What's next
+
+Planned updates, kept out of this release on purpose:
+
+- **More AI providers in Lab Studio.** OpenRouter, local models through Ollama, and any service with an OpenAI-style API are built but hidden: Anthropic, OpenAI and Gemini already show the whole flow.
+- **Content migrations.** When lab rules change (as the bench safety rules did), a one-time migration will upgrade stored community labs and running challenges automatically and flag the few it can't for their authors to update with their AI. Until then, older content is labelled "Made for an older version".
+- **Web addresses without the `#`** (`/lab/…` instead of `/#lab/…`), once lab and share-link routes are separated.
+- **Real circuit diagrams** drawn from the circuit's connections, in place of the reference card's symbol grid.
+- **A multimeter whose red lead you move** to the mA socket yourself, with the blown fuse or empty reading a real meter gives when you forget.
 
 ## Licence
 
