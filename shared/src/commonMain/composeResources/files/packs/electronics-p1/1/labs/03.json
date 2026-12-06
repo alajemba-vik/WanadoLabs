@@ -78,7 +78,7 @@
    "id": "led",
    "kind": "do",
    "label": "LED",
-   "say": "Put the LED in holes C12 and C13. Tap it first if you need to turn it round.",
+   "say": "Put the LED in holes C12 and C13. Tap it in the parts tray first if you need to turn it round.",
    "doneWhen": {
     "fact": "led1.status",
     "is": "GOOD"
@@ -89,13 +89,17 @@
     "w": 22,
     "h": 20
    },
-   "pointAt": "C:12"
+   "pointAt": "C:12",
+   "hints": [
+    "Drag the LED from the parts tray so its long leg lands in the glowing C12 ring and its short leg in C13.",
+    "If it stays dark, drag it back to the parts tray, tap it there to turn it round, and put it in again."
+   ]
   },
   {
    "id": "measure",
    "kind": "say",
    "label": "",
-   "say": "It's glowing! That means electricity is flowing all the way round the loop. The number at the top shows how much is flowing, in milliamps (mA)."
+   "say": "It's glowing! That means electricity is flowing all the way round the loop. The readings panel shows how much is flowing, in milliamps (mA)."
   }
  ],
  "goal": {
@@ -108,10 +112,7 @@
   ]
  },
  "whatIf": "Flip it and see what happens.",
- "hints": [
-  "The long leg belongs in column 12, where the resistor ends.",
-  "If it is dark, lift it out, tap it to turn it round, and put it back."
- ],
+ "hints": [],
  "solution": [
   {
    "answer": 0

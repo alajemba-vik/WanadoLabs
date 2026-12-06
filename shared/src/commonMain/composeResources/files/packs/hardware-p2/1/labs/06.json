@@ -131,7 +131,10 @@
     "y": 40,
     "w": 70,
     "h": 90
-   }
+   },
+   "hints": [
+    "Tap the POWER button on the left of the case."
+   ]
   },
   {
    "id": "nothing",
@@ -156,7 +159,10 @@
     "w": 70,
     "h": 90
    },
-   "pointAt": "F_PANEL"
+   "pointAt": "F_PANEL",
+   "hints": [
+    "Pick up the front-panel cable from the parts tray, plug one end into the round socket below the FRONT label on the case and the other into the glowing F_PANEL pins at the bottom-left of the board."
+   ]
   },
   {
    "id": "on",
@@ -172,7 +178,10 @@
     "y": 40,
     "w": 70,
     "h": 90
-   }
+   },
+   "hints": [
+    "Tap the POWER button on the left of the case once more."
+   ]
   }
  ],
  "goal": {
@@ -185,10 +194,7 @@
   ]
  },
  "goalSay": "Press the power button to start it.",
- "hints": [
-  "F_PANEL is the tiny row of gold pins at the bottom-left of the board.",
-  "After plugging it in, press the button once more."
- ],
+ "hints": [],
  "solution": [
   {
    "answer": 0

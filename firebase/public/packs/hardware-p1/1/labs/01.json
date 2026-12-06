@@ -111,8 +111,8 @@
   "label": "Five parts found"
  },
  "hints": [
-  "The CPU is the small square with a gold triangle in one corner.",
-  "The graphics card is the long one with fans."
+  "Every part waits in the parts tray, with its name printed under it. Tap the one the step asks for.",
+  "The CPU is the small square with a gold triangle in one corner. The graphics card is the long one with fans."
  ],
  "solution": [
   {

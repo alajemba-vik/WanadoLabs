@@ -180,9 +180,12 @@ def predict(step_id, ask, options, answer, why, hints=None) -> dict:
     return step
 
 
-def pick_step(step_id, label, say, rounds) -> dict:
+def pick_step(step_id, label, say, rounds, hints=None) -> dict:
     """Rounds of "tap the right thing"; each round names the ids that count as correct."""
-    return {"id": step_id, "kind": "pick", "label": label, "say": say, "rounds": rounds}
+    step = {"id": step_id, "kind": "pick", "label": label, "say": say, "rounds": rounds}
+    if hints:
+        step["hints"] = hints
+    return step
 
 
 def pick_round(say: str, correct: list[str], highlight: str | None = None) -> dict:
@@ -192,6 +195,31 @@ def pick_round(say: str, correct: list[str], highlight: str | None = None) -> di
         spec["highlight"] = highlight
     spec["correct"] = correct
     return spec
+
+
+# ---------------------------------------------------------------- words in steps and hints
+# A hint is one instruction a beginner can follow: which part, where it is, what to do with it and
+# the exact place it goes, as the bench shows it.
+
+PARTS_TRAY = "the parts tray"
+"""Where parts wait until they go on the bench. The app's code calls it the tray."""
+FROM_TRAY = f"from {PARTS_TRAY}"
+IN_TRAY = f"in {PARTS_TRAY}"
+TURN_ROUND = f"drag it back to {PARTS_TRAY}, tap it there to turn it round, and put it in again"
+"""How the learner turns a part that only fits one way: a tap turns it only in the tray."""
+
+
+def drag_from_tray(part_name: str, where: str) -> str:
+    """A hint that takes one part from the parts tray to `where` on the bench."""
+    return f"Drag the {part_name} {FROM_TRAY} {where}."
+
+
+def run_from_tray(part_name: str, first: str, second: str) -> str:
+    """A hint for a jumper or cable from the parts tray: the two places its ends go."""
+    return (
+        f"Pick up the {part_name} {FROM_TRAY}, plug one end into {first} "
+        f"and the other into {second}."
+    )
 
 
 # ---------------------------------------------------------------- solution actions

@@ -117,7 +117,10 @@
     "w": 96,
     "h": 46
    },
-   "pointAt": "PSU_BAY"
+   "pointAt": "PSU_BAY",
+   "hints": [
+    "Drag the 650 W power supply from the parts tray into the glowing ring in the dashed PSU BAY outline at the bottom of the case."
+   ]
   },
   {
    "id": "atx",
@@ -136,7 +139,10 @@
     "w": 96,
     "h": 138
    },
-   "pointAt": "MB_24"
+   "pointAt": "MB_24",
+   "hints": [
+    "Pick up the 24-pin power cable from the parts tray, plug one end into the right-hand socket on top of the power supply and the other into the glowing 24-PIN header on the board's right edge."
+   ]
   },
   {
    "id": "eps",
@@ -155,7 +161,10 @@
     "w": 104,
     "h": 162
    },
-   "pointAt": "MB_EPS"
+   "pointAt": "MB_EPS",
+   "hints": [
+    "Pick up the 8-pin CPU power cable from the parts tray, plug one end into the middle socket on top of the power supply and the other into the glowing CPU 8-PIN header in the board's top-left corner."
+   ]
   },
   {
    "id": "switch",
@@ -171,7 +180,10 @@
     "y": 112,
     "w": 96,
     "h": 46
-   }
+   },
+   "hints": [
+    "Tap the power supply in its bay once. Its switch turns from O (off) to I (on)."
+   ]
   }
  ],
  "goal": {
@@ -187,10 +199,7 @@
    }
   ]
  },
- "hints": [
-  "Each cable only fits its own plug.",
-  "The 8-pin plug is next to the CPU, in the top-left corner."
- ],
+ "hints": [],
  "solution": [
   {
    "next": 1

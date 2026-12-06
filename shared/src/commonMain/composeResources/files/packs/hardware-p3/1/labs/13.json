@@ -142,7 +142,10 @@
     "Both of those"
    ],
    "answer": 2,
-   "why": "Both. The lower slot only has 4 lanes, and both sticks are in channel A."
+   "why": "Both. The lower slot only has 4 lanes, and both sticks are in channel A.",
+   "hints": [
+    "Check two labels on the board: the one under the card's slot, and the names of the slots the RAM sticks are in."
+   ]
   }
  ],
  "goal": {
@@ -160,8 +163,9 @@
  },
  "goalSay": "Rearrange the parts until the benchmark reads 140 FPS or more.",
  "hints": [
-  "Move the card to the top slot, then move its power and screen cables with it.",
-  "Move one stick so there is one in A2 and one in B2."
+  "Drag the graphics card up from the PCIe x4 slot into the top slot, labelled PCIe x16.",
+  "Then move the 16-pin GPU power cable's end to the power socket on the graphics card's top edge, at the right, and the display cable's end to the graphics card's port, on its metal bracket at the left end.",
+  "Both RAM sticks are in channel A, slots A1 and A2. Drag the one in A1 to slot B2."
  ],
  "solution": [
   {

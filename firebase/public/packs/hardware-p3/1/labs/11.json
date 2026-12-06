@@ -132,14 +132,17 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Where should the screen cable go now that there is a graphics card?",
+   "ask": "Where should the display cable go now that there is a graphics card?",
    "options": [
     "Into the graphics card's port",
     "The motherboard's port is fine",
     "Either one works"
    ],
    "answer": 0,
-   "why": "Once a graphics card is in, it's the one making the picture, so the screen plugs into the card."
+   "why": "Once a graphics card is in, it's the one making the picture, so the screen plugs into the card.",
+   "hints": [
+    "Which part makes the picture once a graphics card is fitted?"
+   ]
   }
  ],
  "goal": {
@@ -151,10 +154,10 @@
    }
   ]
  },
- "goalSay": "Move the screen cable to the right port.",
+ "goalSay": "Move the display cable to the right port.",
  "hints": [
-  "Follow the screen cable to where it ends on the board.",
-  "The card's port is on its metal bracket, at the left edge."
+  "Follow the display cable from the monitor: it ends in the HDMI port on the board's left edge.",
+  "Drag that end out of the board's HDMI port and drop it in the graphics card's port, on its metal bracket at the left end."
  ],
  "solution": [
   {

@@ -127,7 +127,10 @@
     "B1 and B2"
    ],
    "answer": 1,
-   "why": "One stick in each channel. The manual picks A2 and B2 because they are wired best for speed."
+   "why": "One stick in each channel. The manual picks A2 and B2 because they are wired best for speed.",
+   "hints": [
+    "The letter of a slot's name is its channel: A1 and A2 are channel A, B1 and B2 are channel B. Dual channel needs one stick in each."
+   ]
   },
   {
    "id": "place",
@@ -150,7 +153,10 @@
     "w": 34,
     "h": 58
    },
-   "pointAt": "DIMM_A2"
+   "pointAt": "DIMM_A2",
+   "hints": [
+    "Drag each 8 GB RAM stick from the parts tray into a light-grey slot: one into the glowing A2 slot and one into B2."
+   ]
   },
   {
    "id": "on",
@@ -166,7 +172,10 @@
     "y": 40,
     "w": 70,
     "h": 90
-   }
+   },
+   "hints": [
+    "Tap the POWER button on the left of the case."
+   ]
   }
  ],
  "goal": {
@@ -183,8 +192,7 @@
   ]
  },
  "hints": [
-  "A and B are the two channels. Each needs one stick.",
-  "Use the light-grey slots: A2 and B2."
+  "Both sticks must sit in the light-grey slots, A2 and B2. Drag a stick to move it, then press the POWER button again."
  ],
  "solution": [
   {

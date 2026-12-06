@@ -92,7 +92,7 @@
    "id": "cross",
    "kind": "do",
    "label": "Cross",
-   "say": "The gap splits the board in two. Use a jumper from E7 to F7 to carry power across it.",
+   "say": "The gap splits the board in two. Use the yellow jumper from E7 to F7 to carry power across it.",
    "doneWhen": {
     "joined": [
      "A:7",
@@ -105,7 +105,11 @@
     "w": 26,
     "h": 38
    },
-   "pointAt": "F:7"
+   "pointAt": "F:7",
+   "hints": [
+    "The lower half of the board is not joined to the upper half until a wire crosses the centre gap.",
+    "Pick up the yellow jumper from the parts tray, plug one end into E7 and the other into the glowing F7 ring."
+   ]
   },
   {
    "id": "branch",
@@ -136,13 +140,17 @@
     "w": 36,
     "h": 22
    },
-   "pointAt": "H:7"
+   "pointAt": "H:7",
+   "hints": [
+    "Drag the 470 Ω resistor from the parts tray so its legs land in the glowing H7 ring and H12.",
+    "Then drag the LED from the parts tray so its long leg lands in G12 and its short leg in G13."
+   ]
   },
   {
    "id": "return",
    "kind": "do",
    "label": "Return",
-   "say": "Finish the loop: a jumper from J13 to the bottom rail.",
+   "say": "Finish the loop: the black jumper from J13 to the bottom rail.",
    "doneWhen": {
     "joined": [
      "J:13",
@@ -155,7 +163,11 @@
     "w": 30,
     "h": 28
    },
-   "pointAt": "J:13"
+   "pointAt": "J:13",
+   "hints": [
+    "The second LED needs its own way back to the bottom − rail.",
+    "Pick up the black jumper from the parts tray, plug one end into the glowing J13 ring and the other into the bottom − rail (beside the blue line)."
+   ]
   }
  ],
  "goal": {
@@ -180,10 +192,7 @@
   "led1.status=GOOD": ""
  },
  "whatIf": "Move the second LED so both share one resistor, and watch them dim.",
- "hints": [
-  "The lower half is not connected to the upper half until you bridge the groove.",
-  "The second path needs its own way back to the bottom rail."
- ],
+ "hints": [],
  "solution": [
   {
    "next": 1

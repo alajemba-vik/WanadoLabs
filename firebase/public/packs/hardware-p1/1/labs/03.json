@@ -118,7 +118,7 @@
    "id": "try",
    "kind": "do",
    "label": "Power",
-   "say": "Press the power button, then check the simulated CPU temperature at the top of the bench.",
+   "say": "Press the power button, then check the simulated CPU temperature in the readings panel.",
    "doneWhen": {
     "fact": "pwr.presses",
     "min": 1
@@ -128,7 +128,10 @@
     "y": 40,
     "w": 70,
     "h": 90
-   }
+   },
+   "hints": [
+    "Tap the POWER button on the left of the case. Then watch the CPU temperature in the readings panel."
+   ]
   },
   {
    "id": "guess",
@@ -157,7 +160,10 @@
     "w": 44,
     "h": 44
    },
-   "pointAt": "PASTE"
+   "pointAt": "PASTE",
+   "hints": [
+    "Drag the thermal paste from the parts tray onto the glowing ring in the middle of the CPU."
+   ]
   },
   {
    "id": "cooler",
@@ -173,7 +179,10 @@
     "w": 44,
     "h": 44
    },
-   "pointAt": "COOLER"
+   "pointAt": "COOLER",
+   "hints": [
+    "Drag the CPU cooler from the parts tray onto the glowing ring over the CPU, on top of the paste."
+   ]
   },
   {
    "id": "fan",
@@ -192,7 +201,10 @@
     "w": 44,
     "h": 44
    },
-   "pointAt": "CPU_FAN"
+   "pointAt": "CPU_FAN",
+   "hints": [
+    "Pick up the fan cable from the parts tray, plug one end into the fan on the cooler and the other into the glowing CPU_FAN header, on the board's top edge between the CPU and the memory slots."
+   ]
   },
   {
    "id": "on",
@@ -208,7 +220,10 @@
     "y": 40,
     "w": 70,
     "h": 90
-   }
+   },
+   "hints": [
+    "Tap the POWER button on the left of the case. Then watch the CPU temperature in the readings panel."
+   ]
   }
  ],
  "goal": {
@@ -225,10 +240,7 @@
   ]
  },
  "whatIf": "Lift the paste off (take the cooler off first), put the cooler back and see how hot it runs.",
- "hints": [
-  "Paste first, then the cooler, then the fan cable.",
-  "The CPU_FAN header is the small plug just above the memory slots."
- ],
+ "hints": [],
  "solution": [
   {
    "next": 1

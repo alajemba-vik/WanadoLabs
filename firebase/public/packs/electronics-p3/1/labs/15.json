@@ -84,9 +84,9 @@
  },
  "goalSay": "Follow the path from + round to − and fix what is wrong.",
  "hints": [
-  "Check that each part is where the current needs it.",
-  "Is the LED's short leg connected to anything?",
-  "Look at column 13. The black jumper has missed it by one hole."
+  "Follow the loop from the top + rail (beside the red line): yellow jumper, 470 Ω resistor, LED, black jumper. Each part must share a column with the next.",
+  "The LED's short leg is in C13. Is anything else in column 13?",
+  "The black jumper has missed column 13 by one hole. Drag its end from B14 to B13."
  ],
  "solution": [
   {

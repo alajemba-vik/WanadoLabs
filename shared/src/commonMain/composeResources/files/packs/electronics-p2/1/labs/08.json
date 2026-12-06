@@ -84,13 +84,16 @@
     "w": 30,
     "h": 24
    },
-   "pointAt": "E:5"
+   "pointAt": "E:5",
+   "hints": [
+    "Drag the push button from the parts tray so it straddles the centre gap, its top-left leg in the glowing E5 ring. Its legs land in E5, E7, F5 and F7."
+   ]
   },
   {
    "id": "feed",
    "kind": "do",
    "label": "Feed",
-   "say": "Connect a jumper from the top rail to column 5, so the button gets power.",
+   "say": "Connect the yellow jumper from the top rail to A5, so the button gets power.",
    "doneWhen": {
     "joined": [
      "T+:2",
@@ -103,7 +106,11 @@
     "w": 30,
     "h": 28
    },
-   "pointAt": "A:5"
+   "pointAt": "A:5",
+   "hints": [
+    "Power has to reach the button's left legs, in column 5.",
+    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (beside the red line) and the other into the glowing A5 ring."
+   ]
   },
   {
    "id": "hold",
@@ -119,7 +126,10 @@
     "y": 9,
     "w": 44,
     "h": 30
-   }
+   },
+   "hints": [
+    "Press and hold the push button on the board."
+   ]
   }
  ],
  "goal": {
@@ -145,8 +155,7 @@
  },
  "goalSay": "Let go, then press it once more.",
  "hints": [
-  "The button's four legs need two columns on each side of the groove.",
-  "Power has to reach the button's left side, column 5."
+  "Let go of the push button, press and hold it again, then let go once more."
  ],
  "solution": [
   {

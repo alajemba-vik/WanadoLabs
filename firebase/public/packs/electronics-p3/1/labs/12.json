@@ -74,7 +74,10 @@
    "doneWhen": {
     "fact": "meter.mode",
     "is": "V"
-   }
+   },
+   "hints": [
+    "Tap the multimeter's round dial until its screen shows V."
+   ]
   },
   {
    "id": "battery",
@@ -92,7 +95,10 @@
     "w": 84,
     "h": 58
    },
-   "pointAt": "T+:3"
+   "pointAt": "T+:3",
+   "hints": [
+    "Drag the red probe's tip to the glowing ring in the top + rail (beside the red line) and the black probe's tip to the bottom − rail (beside the blue line)."
+   ]
   },
   {
    "id": "resistor",
@@ -110,7 +116,11 @@
     "w": 36,
     "h": 20
    },
-   "pointAt": "A:7"
+   "pointAt": "A:7",
+   "hints": [
+    "The red probe goes on the side nearer +, column 7.",
+    "Drag the red probe's tip to the glowing A7 ring and the black probe's tip to any hole in column 12, such as A12."
+   ]
   },
   {
    "id": "guess",
@@ -142,16 +152,16 @@
     "w": 22,
     "h": 20
    },
-   "pointAt": "A:12"
+   "pointAt": "A:12",
+   "hints": [
+    "Drag the red probe's tip to the glowing A12 ring and the black probe's tip to any hole in column 13, such as A13."
+   ]
   }
  ],
  "goal": {
   "label": "Three readings"
  },
- "hints": [
-  "The red probe goes on the side nearer +.",
-  "Any hole in the same column touches the same strip."
- ],
+ "hints": [],
  "solution": [
   {
    "turn": "meter",

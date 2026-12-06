@@ -151,7 +151,11 @@
     "850 W"
    ],
    "answer": 1,
-   "why": "450 W is less than the parts need, so the PC would switch off. 650 W gives them what they need with some room to spare. 850 W works too, but it's more than you need."
+   "why": "450 W is less than the parts need, so the PC would switch off. 650 W gives them what they need with some room to spare. 850 W works too, but it's more than you need.",
+   "hints": [
+    "Aim for the parts to use between 60% and 85% of the power supply at full power.",
+    "495 W out of 650 W is about 76%."
+   ]
   },
   {
    "id": "fit",
@@ -167,7 +171,10 @@
     "w": 96,
     "h": 46
    },
-   "pointAt": "PSU_BAY"
+   "pointAt": "PSU_BAY",
+   "hints": [
+    "Drag the 650 W power supply from the parts tray into the glowing ring in the dashed PSU BAY outline at the bottom of the case."
+   ]
   },
   {
    "id": "on",
@@ -183,7 +190,10 @@
     "y": 40,
     "w": 70,
     "h": 90
-   }
+   },
+   "hints": [
+    "Tap the POWER button on the left of the case."
+   ]
   }
  ],
  "goal": {
@@ -201,8 +211,7 @@
  },
  "goalSay": "Swap the power supply until it is the right size, then press the button.",
  "hints": [
-  "Aim for a power supply that's about two-thirds to most of the way used at full power.",
-  "495 W out of 650 W is about 76%."
+  "Drag the power supply out of its bay to the parts tray, drag the 650 W one into the PSU BAY, then tap the POWER button on the left of the case."
  ],
  "solution": [
   {

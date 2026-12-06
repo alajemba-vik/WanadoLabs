@@ -73,7 +73,10 @@
    "doneWhen": {
     "fact": "meter.mode",
     "is": "CONT"
-   }
+   },
+   "hints": [
+    "Tap the multimeter's round dial until its screen shows the beep mark, •)))."
+   ]
   },
   {
    "id": "intro",
@@ -91,7 +94,10 @@
     "No beep"
    ],
    "answer": 0,
-   "why": "The yellow jumper joins the rail to column 7."
+   "why": "The yellow jumper joins the rail to column 7.",
+   "hints": [
+    "It only beeps if a wire or a metal strip joins the two probes."
+   ]
   },
   {
    "id": "c1",
@@ -110,7 +116,10 @@
     "w": 30,
     "h": 28
    },
-   "pointAt": "A:7"
+   "pointAt": "A:7",
+   "hints": [
+    "Drag one probe's tip into the top + rail (beside the red line) and the other probe's tip to the glowing A7 ring."
+   ]
   },
   {
    "id": "g2",
@@ -122,7 +131,10 @@
     "No beep"
    ],
    "answer": 0,
-   "why": "Both holes sit on the same metal strip."
+   "why": "Both holes sit on the same metal strip.",
+   "hints": [
+    "It only beeps if a wire or a metal strip joins the two probes."
+   ]
   },
   {
    "id": "c2",
@@ -141,7 +153,10 @@
     "w": 26,
     "h": 20
    },
-   "pointAt": "E:7"
+   "pointAt": "E:7",
+   "hints": [
+    "Leave one probe in A7 and drag the other probe's tip to the glowing E7 ring."
+   ]
   },
   {
    "id": "g3",
@@ -153,7 +168,10 @@
     "No beep"
    ],
    "answer": 1,
-   "why": "The groove separates the two halves, so they are not joined."
+   "why": "The groove separates the two halves, so they are not joined.",
+   "hints": [
+    "It only beeps if a wire or a metal strip joins the two probes."
+   ]
   },
   {
    "id": "c3",
@@ -172,15 +190,16 @@
     "w": 26,
     "h": 24
    },
-   "pointAt": "F:7"
+   "pointAt": "F:7",
+   "hints": [
+    "Leave one probe in E7 and drag the other probe's tip to the glowing F7 ring, just below the centre gap."
+   ]
   }
  ],
  "goal": {
   "label": "Three checks"
  },
- "hints": [
-  "It only beeps if a wire or a metal strip joins the two probes."
- ],
+ "hints": [],
  "solution": [
   {
    "turn": "meter",

@@ -8,11 +8,16 @@ Each lab carries a "solution" block; the test suite replays it to prove the lab 
 
 from labkit import (
     CORE_DIR,
+    FROM_TRAY,
+    IN_TRAY,
     NEXT,
+    PARTS_TRAY,
+    TURN_ROUND,
     LabBook,
     all_of,
     answer,
     do,
+    drag_from_tray,
     fact,
     fact_is,
     flip,
@@ -31,6 +36,7 @@ from labkit import (
     read_json,
     reaction,
     readout,
+    run_from_tray,
     say,
     status_is,
     status_reaction,
@@ -133,6 +139,18 @@ def presses_at_least(count: int = 1) -> dict:
     return fact("pwr.presses", min=count)
 
 
+# ---------------------------------------------------------------- words for the case
+# Names as the bench prints them: on the board ("CPU_FAN", "24-PIN"), on the case ("POWER",
+# "PSU BAY") and under each part in the parts tray ("24-pin power cable").
+
+POWER_BUTTON = "the POWER button on the left of the case"
+PRESS_POWER = f"Tap {POWER_BUTTON}."
+PSU_BAY_RING = "the glowing ring in the dashed PSU BAY outline at the bottom of the case"
+TOP_SLOT = "the top slot, labelled PCIe x16"
+GPU_POWER_CABLE = "16-pin GPU power cable"
+GPU_POWER_SOCKET = "power socket on the graphics card's top edge, at the right"
+GPU_DISPLAY_PORT = "the graphics card's port, on its metal bracket at the left end"
+
 # Focus rectangles (x, y, w, h) in the case's millimetres.
 FOCUS_CPU = (14, 6, 44, 44)
 FOCUS_RAM = (56, 2, 34, 58)
@@ -186,8 +204,8 @@ lab(
     ],
     goal=goal("Five parts found"),
     hints=[
-        "The CPU is the small square with a gold triangle in one corner.",
-        "The graphics card is the long one with fans.",
+        f"Every part waits {IN_TRAY}, with its name printed under it. Tap the one the step asks for.",
+        "The CPU is the small square with a gold triangle in one corner. The graphics card is the long one with fans.",
     ],
     solution=[NEXT, NEXT, pick("cpu"), pick("ram1"), pick("ssd"), pick("gpu"), pick("psu")],
 )
@@ -224,17 +242,18 @@ lab(
         do(
             "seat",
             "CPU",
-            "Tap the CPU in the tray to turn it until its triangle is top-left, then drop it into the socket.",
+            f"Tap the CPU {IN_TRAY} to turn it until its triangle is top-left, then drop it into the socket.",
             status_is("cpu", "SEATED"),
             FOCUS_CPU,
             "CPU",
+            hints=[
+                f"The socket's gold mark is in its top-left corner. Tap the CPU {IN_TRAY} until its gold triangle is top-left too.",
+                f"Then drag it onto the glowing ring on the CPU socket. If it went in turned, {TURN_ROUND}.",
+            ],
         ),
     ],
     goal=goal("CPU seated", all_of(status_is("cpu", "SEATED"))),
-    hints=[
-        "Look at the socket: its gold triangle is in the top-left corner.",
-        "Drag the CPU back to the tray, tap it once to turn it round, and place it again.",
-    ],
+    hints=[],
     solution=[NEXT, answer(0), flip("cpu"), place("cpu", "CPU")],
 )
 
@@ -261,9 +280,10 @@ lab(
         do(
             "try",
             "Power",
-            "Press the power button, then check the simulated CPU temperature at the top of the bench.",
+            "Press the power button, then check the simulated CPU temperature in the readings panel.",
             presses_at_least(),
             FOCUS_FRONT,
+            hints=[f"{PRESS_POWER} Then watch the CPU temperature in the readings panel."],
         ),
         predict(
             "guess",
@@ -283,6 +303,7 @@ lab(
             placed("paste"),
             FOCUS_CPU,
             "PASTE",
+            hints=[drag_from_tray("thermal paste", "onto the glowing ring in the middle of the CPU")],
         ),
         do(
             "cooler",
@@ -291,6 +312,7 @@ lab(
             placed("cooler"),
             FOCUS_CPU,
             "COOLER",
+            hints=[drag_from_tray("CPU cooler", "onto the glowing ring over the CPU, on top of the paste")],
         ),
         do(
             "fan",
@@ -299,6 +321,13 @@ lab(
             joined("COOLER_FAN", "CPU_FAN"),
             FOCUS_CPU,
             "CPU_FAN",
+            hints=[
+                run_from_tray(
+                    "fan cable",
+                    "the fan on the cooler",
+                    "the glowing CPU_FAN header, on the board's top edge between the CPU and the memory slots",
+                )
+            ],
         ),
         do(
             "on",
@@ -306,14 +335,12 @@ lab(
             "Press the power button again and watch the temperature.",
             BOOTS,
             FOCUS_FRONT,
+            hints=[f"{PRESS_POWER} Then watch the CPU temperature in the readings panel."],
         ),
     ],
     goal=goal("Running cool", all_of(BOOTS, fact("cpu.temp", max=60))),
     whatIf="Lift the paste off (take the cooler off first), put the cooler back and see how hot it runs.",
-    hints=[
-        "Paste first, then the cooler, then the fan cable.",
-        "The CPU_FAN header is the small plug just above the memory slots.",
-    ],
+    hints=[],
     solution=[
         NEXT,
         PRESS,
@@ -350,6 +377,9 @@ lab(
             ["A1 and A2", "A2 and B2", "B1 and B2"],
             1,
             "One stick in each channel. The manual picks A2 and B2 because they are wired best for speed.",
+            hints=[
+                "The letter of a slot's name is its channel: A1 and A2 are channel A, B1 and B2 are channel B. Dual channel needs one stick in each."
+            ],
         ),
         do(
             "place",
@@ -358,13 +388,22 @@ lab(
             all_of(placed("ram1"), placed("ram2")),
             FOCUS_RAM,
             "DIMM_A2",
+            hints=[
+                f"Drag each 8 GB RAM stick {FROM_TRAY} into a light-grey slot: one into the glowing A2 slot and one into B2."
+            ],
         ),
-        do("on", "Power", "Press the power button.", presses_at_least(), FOCUS_FRONT),
+        do(
+            "on",
+            "Power",
+            "Press the power button.",
+            presses_at_least(),
+            FOCUS_FRONT,
+            hints=[PRESS_POWER],
+        ),
     ],
     goal=goal("Dual channel", all_of(status_is("ram", GOOD), BOOTS)),
     hints=[
-        "A and B are the two channels. Each needs one stick.",
-        "Use the light-grey slots: A2 and B2.",
+        "Both sticks must sit in the light-grey slots, A2 and B2. Drag a stick to move it, then press the POWER button again.",
     ],
     solution=[NEXT, answer(1), place("ram1", "DIMM_A2"), place("ram2", "DIMM_B2"), PRESS],
 )
@@ -393,6 +432,7 @@ lab(
             placed("psu"),
             FOCUS_PSU,
             "PSU_BAY",
+            hints=[drag_from_tray("650 W power supply", f"into {PSU_BAY_RING}")],
         ),
         do(
             "atx",
@@ -401,6 +441,13 @@ lab(
             joined("PSU_24", "MB_24"),
             (10, 20, 96, 138),
             "MB_24",
+            hints=[
+                run_from_tray(
+                    "24-pin power cable",
+                    "the right-hand socket on top of the power supply",
+                    "the glowing 24-PIN header on the board's right edge",
+                )
+            ],
         ),
         do(
             "eps",
@@ -409,6 +456,13 @@ lab(
             joined("PSU_EPS", "MB_EPS"),
             (-2, -4, 104, 162),
             "MB_EPS",
+            hints=[
+                run_from_tray(
+                    "8-pin CPU power cable",
+                    "the middle socket on top of the power supply",
+                    "the glowing CPU 8-PIN header in the board's top-left corner",
+                )
+            ],
         ),
         do(
             "switch",
@@ -416,13 +470,11 @@ lab(
             "Tap the PSU to flip its switch to I (on).",
             fact("psu.on", min=1),
             FOCUS_PSU,
+            hints=["Tap the power supply in its bay once. Its switch turns from O (off) to I (on)."],
         ),
     ],
     goal=goal("Standby power", all_of(fact_is("board.power", GOOD), fact("psu.on", min=1))),
-    hints=[
-        "Each cable only fits its own plug.",
-        "The 8-pin plug is next to the CPU, in the top-left corner.",
-    ],
+    hints=[],
     solution=[
         NEXT,
         place("psu", "PSU_BAY"),
@@ -456,7 +508,14 @@ lab(
             0,
             "The button is only a switch on a thin cable. If the cable is not on the board, the board never hears it.",
         ),
-        do("try", "Press", "Try it: press the power button.", presses_at_least(), FOCUS_FRONT),
+        do(
+            "try",
+            "Press",
+            "Try it: press the power button.",
+            presses_at_least(),
+            FOCUS_FRONT,
+            hints=[PRESS_POWER],
+        ),
         say("nothing", "Nothing. Now give the button a way to reach the board."),
         do(
             "fp",
@@ -465,15 +524,26 @@ lab(
             joined("CASE_FP", "F_PANEL"),
             FOCUS_FRONT,
             "F_PANEL",
+            hints=[
+                run_from_tray(
+                    "front-panel cable",
+                    "the round socket below the FRONT label on the case",
+                    "the glowing F_PANEL pins at the bottom-left of the board",
+                )
+            ],
         ),
-        do("on", "Press", "Press the power button again.", presses_at_least(2), FOCUS_FRONT),
+        do(
+            "on",
+            "Press",
+            "Press the power button again.",
+            presses_at_least(2),
+            FOCUS_FRONT,
+            hints=[f"Tap {POWER_BUTTON} once more."],
+        ),
     ],
     goal=goal("It starts", all_of(status_is("pc", "NO_BOOT"))),
     goalSay="Press the power button to start it.",
-    hints=[
-        "F_PANEL is the tiny row of gold pins at the bottom-left of the board.",
-        "After plugging it in, press the button once more.",
-    ],
+    hints=[],
     solution=[answer(0), PRESS, NEXT, pin("fp", "b", "F_PANEL"), pin("fp", "a", "CASE_FP"), PRESS],
 )
 
@@ -497,10 +567,11 @@ lab(
             placed("ssd"),
             FOCUS_BOARD_TOP,
             "M2_1",
+            hints=[drag_from_tray("M.2 SSD", "into the glowing slot marked M.2, just below the CPU")],
         ),
     ],
     goal=goal("Desktop ready", all_of(BOOTS)),
-    hints=["The M.2 slot is the short connector below the CPU, marked M.2."],
+    hints=[],
     solution=[NEXT, place("ssd", "M2_1")],
 )
 
@@ -527,9 +598,9 @@ lab(
     goal=goal("Desktop ready", all_of(BOOTS)),
     goalSay="Find the fault and get it to the desktop.",
     hints=[
-        "CPU light: the CPU or its 8-pin power. DRAM: memory. VGA: the screen. BOOT: the drive.",
-        "If the screen shows a message, it is telling you exactly what is missing.",
-        "The part you need is waiting in the tray.",
+        "Look for the lit debug light beside the 24-PIN header. CPU means the CPU or its 8-pin cable, DRAM the memory, VGA the screen, BOOT the drive.",
+        "If the monitor shows a message, it is telling you exactly what is missing.",
+        f"The missing part is waiting {IN_TRAY}. Drag it to the place the light or the message points to.",
     ],
     solution=[
         variants(
@@ -568,6 +639,9 @@ lab(
             ["The top one, nearest the CPU", "The bottom one", "Both are the same"],
             0,
             "They look alike, but the top slot is wired with 16 lanes to the CPU. The lower one only has 4.",
+            hints=[
+                "Read the labels under the two long slots: PCIe x16 and PCIe x4. The number is how many lanes each one has."
+            ],
         ),
         do(
             "seat",
@@ -576,10 +650,11 @@ lab(
             placed("gpu", ["PCIE1"]),
             FOCUS_GPU,
             "PCIE1",
+            hints=[drag_from_tray("RX-320 graphics card", f"into the glowing ring on {TOP_SLOT}")],
         ),
     ],
     goal=goal("16 lanes", all_of(fact("gpu.lanes", min=16))),
-    hints=["The slots are labelled on the board: PCIe x16 and PCIe x4."],
+    hints=[],
     solution=[NEXT, answer(0), place("gpu", "PCIE1")],
 )
 
@@ -603,17 +678,21 @@ lab(
         do(
             "cable",
             "GPU power",
-            "Plug the power cable into the top edge of the graphics card. Push it all the way in.",
+            f"Run the {GPU_POWER_CABLE} from the power supply to the top edge of the graphics card. Push it all the way in.",
             joined("PSU_PCIE", "GPU1_PWR"),
             (-2, 56, 104, 102),
             "GPU1_PWR",
+            hints=[
+                run_from_tray(
+                    GPU_POWER_CABLE,
+                    "the left-hand socket on top of the power supply",
+                    f"the glowing {GPU_POWER_SOCKET}",
+                )
+            ],
         ),
     ],
     goal=goal("Card powered", all_of(status_is("gpu", GOOD), BOOTS)),
-    hints=[
-        "The PCIe cable starts at the left-hand socket on the PSU.",
-        "The card's power socket is on its top edge, at the right.",
-    ],
+    hints=[],
     solution=[answer(0), pin("cpcie", "a", "PSU_PCIE"), pin("cpcie", "b", "GPU1_PWR")],
 )
 
@@ -633,17 +712,18 @@ lab(
         ),
         predict(
             "guess",
-            "Where should the screen cable go now that there is a graphics card?",
+            "Where should the display cable go now that there is a graphics card?",
             ["Into the graphics card's port", "The motherboard's port is fine", "Either one works"],
             0,
             "Once a graphics card is in, it's the one making the picture, so the screen plugs into the card.",
+            hints=["Which part makes the picture once a graphics card is fitted?"],
         ),
     ],
     goal=goal("Picture on screen", all_of(BOOTS)),
-    goalSay="Move the screen cable to the right port.",
+    goalSay="Move the display cable to the right port.",
     hints=[
-        "Follow the screen cable to where it ends on the board.",
-        "The card's port is on its metal bracket, at the left edge.",
+        "Follow the display cable from the monitor: it ends in the HDMI port on the board's left edge.",
+        f"Drag that end out of the board's HDMI port and drop it in {GPU_DISPLAY_PORT}.",
     ],
     solution=[NEXT, answer(0), pin("hdmi", "b", "GPU1_HDMI")],
 )
@@ -671,15 +751,33 @@ lab(
             ["450 W", "650 W", "850 W"],
             1,
             "450 W is less than the parts need, so the PC would switch off. 650 W gives them what they need with some room to spare. 850 W works too, but it's more than you need.",
+            hints=[
+                "Aim for the parts to use between 60% and 85% of the power supply at full power.",
+                "495 W out of 650 W is about 76%.",
+            ],
         ),
-        do("fit", "PSU", "Fit the power supply you chose.", placed("psu"), FOCUS_PSU, "PSU_BAY"),
-        do("on", "Power", "Press the power button.", presses_at_least(), FOCUS_FRONT),
+        do(
+            "fit",
+            "PSU",
+            "Fit the power supply you chose.",
+            placed("psu"),
+            FOCUS_PSU,
+            "PSU_BAY",
+            hints=[drag_from_tray("650 W power supply", f"into {PSU_BAY_RING}")],
+        ),
+        do(
+            "on",
+            "Power",
+            "Press the power button.",
+            presses_at_least(),
+            FOCUS_FRONT,
+            hints=[PRESS_POWER],
+        ),
     ],
     goal=goal("Right-sized PSU", all_of(status_is("psu", GOOD), BOOTS)),
     goalSay="Swap the power supply until it is the right size, then press the button.",
     hints=[
-        "Aim for a power supply that's about two-thirds to most of the way used at full power.",
-        "495 W out of 650 W is about 76%.",
+        f"Drag the power supply out of its bay to {PARTS_TRAY}, drag the 650 W one into the PSU BAY, then tap {POWER_BUTTON}.",
     ],
     solution=[NEXT, answer(1), place("psu650", "PSU_BAY"), PRESS],
 )
@@ -722,13 +820,17 @@ lab(
             ["The card is in the 4-lane slot", "The memory is in one channel", "Both of those"],
             2,
             "Both. The lower slot only has 4 lanes, and both sticks are in channel A.",
+            hints=[
+                "Check two labels on the board: the one under the card's slot, and the names of the slots the RAM sticks are in."
+            ],
         ),
     ],
     goal=goal("140 FPS", all_of(BOOTS, fact("pc.fps", min=140))),
     goalSay="Rearrange the parts until the benchmark reads 140 FPS or more.",
     hints=[
-        "Move the card to the top slot, then move its power and screen cables with it.",
-        "Move one stick so there is one in A2 and one in B2.",
+        f"Drag the graphics card up from the PCIe x4 slot into {TOP_SLOT}.",
+        f"Then move the {GPU_POWER_CABLE}'s end to the {GPU_POWER_SOCKET}, and the display cable's end to {GPU_DISPLAY_PORT}.",
+        "Both RAM sticks are in channel A, slots A1 and A2. Drag the one in A1 to slot B2.",
     ],
     solution=[
         NEXT,
@@ -776,10 +878,10 @@ lab(
     ),
     goalSay="Build the PC, then press the power button.",
     hints=[
-        "Start on the board: CPU, paste, cooler and its fan cable.",
-        "Memory in A2 and B2, the SSD below the CPU, the card in the top slot.",
-        "Power: PSU in the bay, then the 24-pin, 8-pin and PCIe cables. Turn the PSU on.",
-        "Front-panel cable to F_PANEL, screen cable to the card, then press the button.",
+        "Start on the board: the CPU in its socket with its gold triangle top-left, then the thermal paste, the CPU cooler, and the fan cable from the cooler to CPU_FAN.",
+        "Next, the RAM sticks in the light-grey A2 and B2 slots, the M.2 SSD in the slot marked M.2, and the graphics card in the top PCIe x16 slot.",
+        f"Power: the power supply into the PSU BAY, then the 24-pin cable to 24-PIN, the 8-pin cable to CPU 8-PIN and the {GPU_POWER_CABLE} to the card's top edge.",
+        f"Last, the front-panel cable to F_PANEL and the display cable from the monitor to the graphics card. Then tap {POWER_BUTTON}.",
     ],
     solution=[
         NEXT,
@@ -832,9 +934,9 @@ lab(
     goal=goal("Desktop ready", all_of(BOOTS)),
     goalSay="Find the fault and get it to the desktop.",
     hints=[
-        "Is anything happening at all? If not, start at the power supply.",
-        "Look at the debug lights and the screen.",
-        "Follow every cable from end to end. One may be plugged in at only one end.",
+        f"Tap {POWER_BUTTON}. If nothing happens at all, check the power supply's switch shows I (on); tap the power supply to flip it.",
+        f"If it starts but stops, read the lit debug light beside the 24-PIN header and the message on the monitor. A missing part waits {IN_TRAY}.",
+        "Follow every cable from end to end. One may be plugged in at only one end, or into the wrong port.",
     ],
     solution=[
         variants(
@@ -876,6 +978,9 @@ lab(
             ["RX-160: 160 W, 90 FPS", "RX-320: 320 W, 160 FPS", "RX-450: 450 W, 210 FPS"],
             1,
             "The RX-160 is too slow. The RX-450 would push the PSU to about 96%. The RX-320 hits the goal at about 76%.",
+            hints=[
+                "Add each card's watts to the 175 W the rest uses and compare with the 650 W power supply. The card also needs at least 140 FPS."
+            ],
         ),
         do(
             "fit",
@@ -884,6 +989,11 @@ lab(
             placed("gpu"),
             FOCUS_GPU,
             "PCIE1",
+            hints=[
+                drag_from_tray(
+                    "graphics card you chose", f"into the glowing ring on {TOP_SLOT}"
+                )
+            ],
         ),
     ],
     goal=goal(
@@ -891,7 +1001,7 @@ lab(
     ),
     goalSay="Try the cards until you hit 140 FPS with the PSU load in the green.",
     hints=[
-        "Watch two things: the FPS number and how hard the power supply is working.",
+        "Watch two things: the FPS in the readings panel, and whether Puff-Puff warns that the power supply is close to its limit.",
         "Leave the power supply some breathing room. When you shop for real, check the card's recommended power supply too.",
     ],
     solution=[NEXT, answer(1), place("gpu320", "PCIE1")],
@@ -984,7 +1094,7 @@ REACTIONS = {
     status_reaction("pc", "NO_CPU"): "The CPU light is on. There is no CPU seated in the socket.",
     status_reaction(
         "cpu", "ROTATED"
-    ): "The gold triangles don't line up, so the contacts can't meet. Take it out, tap it to turn it, and try again.",
+    ): f"The gold triangles don't line up, so the contacts can't meet. To turn it, {TURN_ROUND}.",
     status_reaction(
         "pc", "NO_RAM"
     ): "The DRAM light is on: no memory found. The CPU needs RAM to work with.",

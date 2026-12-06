@@ -98,7 +98,7 @@
    "id": "green",
    "kind": "do",
    "label": "Green",
-   "say": "Feed the green leg: a jumper from the top rail to A9, then a 470 Ω from D9 to D14.",
+   "say": "Feed the green leg: the green jumper from the top rail to A9, then a 470 Ω from D9 to D14.",
    "doneWhen": {
     "fact": "rgb1.green.status",
     "is": "GOOD"
@@ -109,7 +109,11 @@
     "w": 34,
     "h": 28
    },
-   "pointAt": "D:9"
+   "pointAt": "D:9",
+   "hints": [
+    "The green leg is the third leg, in column 14.",
+    "Run the green jumper from the top + rail to A9. Then drag a 470 Ω resistor from the parts tray so its legs land in the glowing D9 ring and D14."
+   ]
   },
   {
    "id": "g2",
@@ -128,7 +132,7 @@
    "id": "blue",
    "kind": "do",
    "label": "Blue",
-   "say": "Feed the blue leg: a jumper from the top rail to A10, then a 470 Ω from E10 to E15.",
+   "say": "Feed the blue leg: the white jumper from the top rail to A10, then a 470 Ω from E10 to E15.",
    "doneWhen": {
     "fact": "rgb1.blue.status",
     "is": "GOOD"
@@ -139,7 +143,11 @@
     "w": 34,
     "h": 28
    },
-   "pointAt": "E:10"
+   "pointAt": "E:10",
+   "hints": [
+    "The blue leg is the last leg, in column 15.",
+    "Run the white jumper from the top + rail to A10. Then drag the other 470 Ω resistor from the parts tray so its legs land in the glowing E10 ring and E15."
+   ]
   }
  ],
  "goal": {
@@ -179,10 +187,7 @@
    "replace": "rgb1"
   }
  ],
- "hints": [
-  "Green is the third leg, in column 14.",
-  "Blue is the last leg, in column 15."
- ],
+ "hints": [],
  "solution": [
   {
    "answer": 1

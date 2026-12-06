@@ -156,7 +156,10 @@
     "RX-450: 450 W, 210 FPS"
    ],
    "answer": 1,
-   "why": "The RX-160 is too slow. The RX-450 would push the PSU to about 96%. The RX-320 hits the goal at about 76%."
+   "why": "The RX-160 is too slow. The RX-450 would push the PSU to about 96%. The RX-320 hits the goal at about 76%.",
+   "hints": [
+    "Add each card's watts to the 175 W the rest uses and compare with the 650 W power supply. The card also needs at least 140 FPS."
+   ]
   },
   {
    "id": "fit",
@@ -172,7 +175,10 @@
     "w": 104,
     "h": 60
    },
-   "pointAt": "PCIE1"
+   "pointAt": "PCIE1",
+   "hints": [
+    "Drag the graphics card you chose from the parts tray into the glowing ring on the top slot, labelled PCIe x16."
+   ]
   }
  ],
  "goal": {
@@ -194,7 +200,7 @@
  },
  "goalSay": "Try the cards until you hit 140 FPS with the PSU load in the green.",
  "hints": [
-  "Watch two things: the FPS number and how hard the power supply is working.",
+  "Watch two things: the FPS in the readings panel, and whether Puff-Puff warns that the power supply is close to its limit.",
   "Leave the power supply some breathing room. When you shop for real, check the card's recommended power supply too."
  ],
  "solution": [

@@ -132,7 +132,10 @@
     "Both are the same"
    ],
    "answer": 0,
-   "why": "They look alike, but the top slot is wired with 16 lanes to the CPU. The lower one only has 4."
+   "why": "They look alike, but the top slot is wired with 16 lanes to the CPU. The lower one only has 4.",
+   "hints": [
+    "Read the labels under the two long slots: PCIe x16 and PCIe x4. The number is how many lanes each one has."
+   ]
   },
   {
    "id": "seat",
@@ -151,7 +154,10 @@
     "w": 104,
     "h": 60
    },
-   "pointAt": "PCIE1"
+   "pointAt": "PCIE1",
+   "hints": [
+    "Drag the RX-320 graphics card from the parts tray into the glowing ring on the top slot, labelled PCIe x16."
+   ]
   }
  ],
  "goal": {
@@ -163,9 +169,7 @@
    }
   ]
  },
- "hints": [
-  "The slots are labelled on the board: PCIe x16 and PCIe x4."
- ],
+ "hints": [],
  "solution": [
   {
    "next": 1

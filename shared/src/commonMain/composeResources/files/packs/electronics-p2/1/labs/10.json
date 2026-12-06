@@ -95,7 +95,10 @@
     "w": 20,
     "h": 20
    },
-   "pointAt": "A:14"
+   "pointAt": "A:14",
+   "hints": [
+    "Drag the black jumper's end out of B13 and drop it in the glowing A14 ring."
+   ]
   },
   {
    "id": "led",
@@ -115,7 +118,11 @@
     "w": 20,
     "h": 20
    },
-   "pointAt": "D:13"
+   "pointAt": "D:13",
+   "hints": [
+    "The first LED's short leg is in column 13, so the new LED's long leg goes in column 13 too.",
+    "Drag the new LED from the parts tray so its long leg lands in the glowing D13 ring and its short leg in D14."
+   ]
   }
  ],
  "goal": {
@@ -135,10 +142,7 @@
   "led2.status=GOOD": "Each LED uses 2 V, so less is left to push current: (9 V − 2 V − 2 V) ÷ 470 Ω = 10.6 mA.",
   "led1.status=GOOD": ""
  },
- "hints": [
-  "The current must leave the first LED's short leg and enter the second LED's long leg.",
-  "Both LEDs face the same way: long leg toward +."
- ],
+ "hints": [],
  "solution": [
   {
    "answer": 1

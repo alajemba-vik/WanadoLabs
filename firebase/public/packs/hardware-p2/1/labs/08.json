@@ -184,9 +184,9 @@
  },
  "goalSay": "Find the fault and get it to the desktop.",
  "hints": [
-  "CPU light: the CPU or its 8-pin power. DRAM: memory. VGA: the screen. BOOT: the drive.",
-  "If the screen shows a message, it is telling you exactly what is missing.",
-  "The part you need is waiting in the tray."
+  "Look for the lit debug light beside the 24-PIN header. CPU means the CPU or its 8-pin cable, DRAM the memory, VGA the screen, BOOT the drive.",
+  "If the monitor shows a message, it is telling you exactly what is missing.",
+  "The missing part is waiting in the parts tray. Drag it to the place the light or the message points to."
  ],
  "solution": [
   {

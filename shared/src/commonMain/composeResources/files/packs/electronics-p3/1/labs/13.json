@@ -79,7 +79,10 @@
    "doneWhen": {
     "fact": "meter.mode",
     "is": "mA"
-   }
+   },
+   "hints": [
+    "Tap the multimeter's round dial until its screen shows mA."
+   ]
   },
   {
    "id": "open",
@@ -94,7 +97,10 @@
     "y": 0,
     "w": 30,
     "h": 28
-   }
+   },
+   "hints": [
+    "Drag the yellow jumper off the board, from A7, and drop it in the parts tray."
+   ]
   },
   {
    "id": "bridge",
@@ -123,7 +129,11 @@
     "w": 30,
     "h": 28
    },
-   "pointAt": "A:7"
+   "pointAt": "A:7",
+   "hints": [
+    "The current has to flow in through one probe and out through the other, so the meter takes the jumper's place.",
+    "Drag the red probe's tip to the top + rail (beside the red line) and the black probe's tip to the glowing A7 ring, where the jumper's two ends were."
+   ]
   },
   {
    "id": "measure",
@@ -143,7 +153,10 @@
      }
     ]
    },
-   "pointAt": "BAT"
+   "pointAt": "BAT",
+   "hints": [
+    "Drag the snap connector's clip back onto the glowing ring at the top of the battery, then read the multimeter's screen."
+   ]
   }
  ],
  "goal": {
@@ -156,10 +169,7 @@
    "replace": "meter"
   }
  ],
- "hints": [
-  "The current has to flow in through one probe and out through the other.",
-  "Put the probes exactly where the jumper's two ends were."
- ],
+ "hints": [],
  "solution": [
   {
    "next": 1

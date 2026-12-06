@@ -227,9 +227,9 @@
  },
  "goalSay": "Find the fault and get it to the desktop.",
  "hints": [
-  "Is anything happening at all? If not, start at the power supply.",
-  "Look at the debug lights and the screen.",
-  "Follow every cable from end to end. One may be plugged in at only one end."
+  "Tap the POWER button on the left of the case. If nothing happens at all, check the power supply's switch shows I (on); tap the power supply to flip it.",
+  "If it starts but stops, read the lit debug light beside the 24-PIN header and the message on the monitor. A missing part waits in the parts tray.",
+  "Follow every cable from end to end. One may be plugged in at only one end, or into the wrong port."
  ],
  "solution": [
   {

@@ -164,9 +164,10 @@
   }
  ],
  "hints": [
-  "Follow the path from + and name each part as you pass it.",
-  "Read the resistor's bands. Check which way the LED faces.",
-  "Check both ends of every jumper against the rails and columns."
+  "Before you clip the battery on, follow the loop from the top + rail (beside the red line): yellow jumper, 470 Ω resistor, LED, black jumper.",
+  "Read the resistor's bands: yellow, violet, brown is 470 Ω. A spare 470 Ω waits in the parts tray.",
+  "The LED's long leg belongs in C12. If it faces the wrong way, drag it back to the parts tray, tap it there to turn it round, and put it in again.",
+  "Check both ends of each jumper: yellow from the top + rail to A7, black from B13 to the bottom − rail."
  ],
  "solution": [
   {

@@ -122,7 +122,10 @@
     "w": 104,
     "h": 64
    },
-   "pointAt": "M2_1"
+   "pointAt": "M2_1",
+   "hints": [
+    "Drag the M.2 SSD from the parts tray into the glowing slot marked M.2, just below the CPU."
+   ]
   }
  ],
  "goal": {
@@ -134,9 +137,7 @@
    }
   ]
  },
- "hints": [
-  "The M.2 slot is the short connector below the CPU, marked M.2."
- ],
+ "hints": [],
  "solution": [
   {
    "next": 1

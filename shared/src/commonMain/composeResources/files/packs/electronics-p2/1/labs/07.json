@@ -120,6 +120,9 @@
       "r220"
      ]
     }
+   ],
+   "hints": [
+    "Tap the resistor in the parts tray whose stripes match. Black 0, brown 1, red 2, orange 3, yellow 4, green 5, blue 6, violet 7, grey 8, white 9."
    ]
   },
   {
@@ -136,7 +139,11 @@
     "w": 36,
     "h": 20
    },
-   "pointAt": "D:7"
+   "pointAt": "D:7",
+   "hints": [
+    "You already know which value is safe for this LED: 470 Ω.",
+    "Drag the yellow, violet, brown resistor (470 Ω) from the parts tray so its legs land in the glowing D7 ring and D12."
+   ]
   }
  ],
  "goal": {
@@ -155,10 +162,7 @@
    "replace": "led1"
   }
  ],
- "hints": [
-  "Black 0, brown 1, red 2, orange 3, yellow 4, green 5, blue 6, violet 7, grey 8, white 9.",
-  "You already know which value is safe for this LED."
- ],
+ "hints": [],
  "solution": [
   {
    "next": 1

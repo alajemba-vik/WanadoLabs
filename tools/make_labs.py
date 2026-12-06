@@ -8,11 +8,15 @@ Each lab carries a "solution" block; the test suite replays it to prove the lab 
 
 from labkit import (
     CORE_DIR,
+    FROM_TRAY,
+    IN_TRAY,
     NEXT,
+    TURN_ROUND,
     LabBook,
     all_of,
     answer,
     do,
+    drag_from_tray,
     fact,
     fact_is,
     flip,
@@ -33,6 +37,7 @@ from labkit import (
     remove,
     removed,
     replacement,
+    run_from_tray,
     say,
     sequence,
     status_is,
@@ -130,6 +135,49 @@ BATTERY_CLIPPED = fact_is("conn.at.cap", "BAT")
 CLIP_BATTERY = pin("conn", "cap", "BAT")
 """Solution action: clips the snap connector onto the battery."""
 
+# ---------------------------------------------------------------- words for the board
+
+TOP_RAIL = "the top + rail (beside the red line)"
+BOTTOM_RAIL = "the bottom − rail (beside the blue line)"
+BATTERY_RING = "the glowing ring at the top of the battery"
+LOOP = "yellow jumper, 470 Ω resistor, LED, black jumper"
+"""The parts of the LED circuit in loop order, from the + rail to the − rail."""
+
+
+def hole(socket: str) -> str:
+    """A board socket as the learner reads it: "A:7" is hole A7."""
+    return socket.replace(":", "")
+
+
+def ring(socket: str) -> str:
+    """The pulsing target the step draws on a hole."""
+    return f"the glowing {hole(socket)} ring"
+
+
+def legs_in(sockets: list[str]) -> str:
+    """Where a part's legs go, the first in the step's glowing ring, the rest named."""
+    first, *rest = sockets
+    places = [ring(first)] + [hole(socket) for socket in rest]
+    return "so its legs land in " + ", ".join(places[:-1]) + " and " + places[-1]
+
+
+def led_in(long_leg: str, short_leg: str) -> str:
+    """Where an LED goes, long leg first: the long leg is the one toward +."""
+    return f"so its long leg lands in {ring(long_leg)} and its short leg in {hole(short_leg)}"
+
+
+def probes_in(red: str, black: str) -> str:
+    """A multimeter hint: where each probe's tip goes."""
+    return f"Drag the red probe's tip to {red} and the black probe's tip to {black}."
+
+
+def dial_to(screen_shows: str) -> str:
+    """A multimeter hint: tapping the dial steps through its settings."""
+    return f"Tap the multimeter's round dial until its screen shows {screen_shows}."
+
+SWITCH_HOLES = ["C:5", "C:6", "C:7"]
+POT_HOLES = ["C:7", "C:8", "C:9"]
+
 # ---------------------------------------------------------------- Project 1: Light an LED
 lab(
     "p1",
@@ -143,36 +191,36 @@ lab(
         do(
             "snap",
             "Connect the battery",
-            "Start here: drag the battery clip from Parts onto the two bumps at the top of the battery. The clip only fits one way.",
+            f"Start here: drag the snap connector {FROM_TRAY} onto the two studs at the top of the battery. A real one only fits one way round.",
             BATTERY_CLIPPED,
             (-40, -3, 34, 20),
             "BAT",
+            hints=[drag_from_tray("snap connector", f"and drop its clip on {BATTERY_RING}")],
         ),
         do(
             "red",
             "Red lead",
-            "Now plug the red wire into the top row of holes, next to the red line. That whole row is now connected to +.",
+            "Now plug the red lead into the top row of holes, next to the red line. That whole row is now connected to +.",
             fact_is("conn.at.red", "T+"),
             (-40, -3, 62, 20),
             "T+:2",
+            hints=["Drag the tip of the snap connector's red lead to the glowing ring in the top row, beside the red line."],
         ),
         do(
             "black",
             "Black lead",
-            "Last one: the black wire goes in the bottom row, next to the blue line. That row is connected to −.",
+            "Last one: the black lead goes in the bottom row, next to the blue line. That row is connected to −.",
             fact_is("conn.at.black", "B-"),
             (-40, 36, 62, 22),
             "B-:2",
+            hints=["Drag the tip of the black lead to the glowing ring in the bottom row, beside the blue line."],
         ),
     ],
     goal=goal(
         "Rails powered",
         all_of(BATTERY_CLIPPED, fact_is("conn.at.red", "T+"), fact_is("conn.at.black", "B-")),
     ),
-    hints=[
-        "The clip only fits one way round: one bump is round and the other has six sides.",
-        "Red goes beside the red line at the top. Black goes beside the blue line at the bottom.",
-    ],
+    hints=[],
     solution=[CLIP_BATTERY, pin("conn", "red", "T+:2"), pin("conn", "black", "B-:2")],
 )
 
@@ -193,7 +241,7 @@ lab(
             joined("T+:2", "A:7"),
             (4, 0, 30, 28),
             "A:7",
-            hints=["Start at the yellow jumper in Parts, then use the glowing A7 ring."],
+            hints=[run_from_tray("yellow jumper", TOP_RAIL, ring("A:7"))],
         ),
         predict(
             "guess",
@@ -201,7 +249,7 @@ lab(
             ["B7", "A8", "F7", "None of them"],
             0,
             "B7 is in the same column of five as A7, so it shares the same metal strip.",
-            hints=["Picture a narrow metal strip running behind A7 through E7."],
+            hints=["Holes A7, B7, C7, D7 and E7 share one hidden metal strip. Which choice is one of them?"],
         ),
         # The only probe step: the learner taps holes and the board says which ones are live.
         {
@@ -213,8 +261,8 @@ lab(
             "filter": "7",
             "checks": ["B7", "C7", "D7", "G7"],
             "hints": [
-                "Check B7, C7 and D7 above the centre gap first.",
-                "Then try G7 below the gap: it is not on the same strip.",
+                "Tap holes B7, C7 and D7, above the centre gap.",
+                "Then tap G7, just below the centre gap. It is on a different strip.",
             ],
             "focus": {"x": 6, "y": 9, "w": 26, "h": 38},
         },
@@ -252,22 +300,23 @@ lab(
         do(
             "led",
             "LED",
-            "Put the LED in holes C12 and C13. Tap it first if you need to turn it round.",
+            f"Put the LED in holes C12 and C13. Tap it {IN_TRAY} first if you need to turn it round.",
             led_good(),
             (22, 9, 22, 20),
             "C:12",
+            hints=[
+                drag_from_tray("LED", led_in("C:12", "C:13")),
+                f"If it stays dark, {TURN_ROUND}.",
+            ],
         ),
         say(
             "measure",
-            "It's glowing! That means electricity is flowing all the way round the loop. The number at the top shows how much is flowing, in milliamps (mA).",
+            "It's glowing! That means electricity is flowing all the way round the loop. The readings panel shows how much is flowing, in milliamps (mA).",
         ),
     ],
     goal=goal("LED lit", all_of(led_good())),
     whatIf="Flip it and see what happens.",
-    hints=[
-        "The long leg belongs in column 12, where the resistor ends.",
-        "If it is dark, lift it out, tap it to turn it round, and put it back.",
-    ],
+    hints=[],
     solution=[answer(0), place("led1", "C:12"), NEXT],
 )
 
@@ -287,6 +336,10 @@ lab(
             ["100 Ω", "470 Ω", "2.2 kΩ", "10 kΩ"],
             1,
             "470 Ω gives about 15 mA: nice and bright, and safe. 100 Ω lets far too much through and burns the LED out. The bigger ones are safe but make it dimmer.",
+            hints=[
+                "The more ohms, the less electricity gets through.",
+                "Quick maths: (9 V − 2 V) ÷ ohms gives the current. You want it between 10 and 20 mA.",
+            ],
         ),
         do(
             "place",
@@ -295,15 +348,13 @@ lab(
             placed("resistor"),
             (10, 9, 36, 20),
             "D:7",
+            hints=[drag_from_tray("470 Ω resistor", legs_in(["D:7", "D:12"]))],
         ),
     ],
     goal=goal("10–20 mA", all_of(led_good())),
     recover=[NEW_LED],
-    whatIf="You found the safe one. Now try the 100 Ω and watch the meter.",
-    hints=[
-        "The more ohms, the less electricity gets through.",
-        "Quick maths: (9 V − 2 V) ÷ ohms gives the current. You want it between 10 and 20 mA.",
-    ],
+    whatIf="You found the safe one. Now try the 100 Ω and watch the readings panel.",
+    hints=[],
     solution=[answer(1), place("r470", "D:7")],
 )
 
@@ -321,26 +372,35 @@ lab(
             "switch",
             "Switch",
             "Push the switch into C5, C6 and C7.",
-            placed("sw", ["C:5", "C:6", "C:7"]),
+            placed("sw", SWITCH_HOLES),
             (4, 9, 30, 20),
             "C:5",
+            hints=[drag_from_tray("switch", legs_in(SWITCH_HOLES))],
         ),
         do(
             "feed",
             "Feed",
-            "Give the switch power: connect a jumper from the top rail to A6. That's the column with the switch's middle leg.",
+            "Give the switch power: connect the yellow jumper from the top rail to A6. That's the column with the switch's middle leg.",
             joined("T+:2", "A:6"),
             (4, 0, 30, 28),
             "A:6",
+            hints=[
+                "The switch's middle leg is in column 6, so power has to reach column 6.",
+                run_from_tray("yellow jumper", TOP_RAIL, ring("A:6")),
+            ],
         ),
-        do("slide", "Slide", "Slide the switch and watch the LED.", led_good(), (4, 9, 44, 20)),
+        do(
+            "slide",
+            "Slide",
+            "Slide the switch and watch the LED.",
+            led_good(),
+            (4, 9, 44, 20),
+            hints=["Tap the switch on the board to slide it to the other side."],
+        ),
     ],
     goal=goal("On, off, on", sequence(led_good(), led_off(), led_good())),
     goalSay="Slide it off and on again.",
-    hints=[
-        "The switch's middle leg is the one that's always connected.",
-        "The jumper must end in column 6.",
-    ],
+    hints=["Tap the switch on the board to slide it off, then tap it again to slide it on."],
     solution=[
         place("sw", "C:5"),
         pin("j1", "a", "T+:6"),
@@ -381,10 +441,10 @@ lab(
     goalSay="Build the loop on the card, then switch it off and on.",
     recover=[NEW_LED],
     hints=[
-        "Start with power: connector on the battery, red lead to the top rail, black lead to the bottom rail.",
-        "Feed a column from the top rail. The switch's middle pin goes in that column.",
-        "After the switch come the resistor and the LED, one after the other. Long leg toward +.",
-        "Finish the loop: a jumper from the LED's short leg back to the bottom rail.",
+        f"Start with power: drag the snap connector {FROM_TRAY} onto the battery, then its red lead into {TOP_RAIL} and its black lead into {BOTTOM_RAIL}.",
+        "Put the switch in C5, C6 and C7, then run the yellow jumper from the top + rail to A6, in line with the switch's middle leg.",
+        "Next, the 470 Ω resistor from D7 to D12, then the LED with its long leg in C12 and its short leg in C13.",
+        "Close the loop: run the black jumper from B13, beside the LED's short leg, to the bottom − rail. Then tap the switch off and on.",
     ],
     solution=[
         NEXT,
@@ -440,6 +500,9 @@ lab(
                 pick_round("Now find the 10 kΩ. That is 1, 0 and three zeros.", ["r10k"]),
                 pick_round("Last one: the 220 Ω.", ["r220"]),
             ],
+            hints=[
+                f"Tap the resistor {IN_TRAY} whose stripes match. Black 0, brown 1, red 2, orange 3, yellow 4, green 5, blue 6, violet 7, grey 8, white 9.",
+            ],
         ),
         do(
             "fit",
@@ -448,14 +511,15 @@ lab(
             placed("resistor"),
             (10, 9, 36, 20),
             "D:7",
+            hints=[
+                "You already know which value is safe for this LED: 470 Ω.",
+                drag_from_tray("yellow, violet, brown resistor (470 Ω)", legs_in(["D:7", "D:12"])),
+            ],
         ),
     ],
     goal=goal("10–20 mA", all_of(led_good())),
     recover=[NEW_LED],
-    hints=[
-        "Black 0, brown 1, red 2, orange 3, yellow 4, green 5, blue 6, violet 7, grey 8, white 9.",
-        "You already know which value is safe for this LED.",
-    ],
+    hints=[],
     solution=[NEXT, pick("r470"), pick("r10k"), pick("r220"), place("r470", "D:7")],
 )
 
@@ -476,23 +540,37 @@ lab(
             placed("btn", ["E:5", "F:5", "E:7", "F:7"]),
             (4, 14, 30, 24),
             "E:5",
+            hints=[
+                drag_from_tray(
+                    "push button",
+                    f"so it straddles the centre gap, its top-left leg in {ring('E:5')}. Its legs land in E5, E7, F5 and F7",
+                )
+            ],
         ),
         do(
             "feed",
             "Feed",
-            "Connect a jumper from the top rail to column 5, so the button gets power.",
+            "Connect the yellow jumper from the top rail to A5, so the button gets power.",
             joined("T+:2", "A:5"),
             (4, 0, 30, 28),
             "A:5",
+            hints=[
+                "Power has to reach the button's left legs, in column 5.",
+                run_from_tray("yellow jumper", TOP_RAIL, ring("A:5")),
+            ],
         ),
-        do("hold", "Hold", "Now hold the button down.", led_good(), (4, 9, 44, 30)),
+        do(
+            "hold",
+            "Hold",
+            "Now hold the button down.",
+            led_good(),
+            (4, 9, 44, 30),
+            hints=["Press and hold the push button on the board."],
+        ),
     ],
     goal=goal("Press twice", sequence(led_good(), led_off(), led_good(), led_off())),
     goalSay="Let go, then press it once more.",
-    hints=[
-        "The button's four legs need two columns on each side of the groove.",
-        "Power has to reach the button's left side, column 5.",
-    ],
+    hints=["Let go of the push button, press and hold it again, then let go once more."],
     solution=[
         place("btn", "E:5"),
         pin("j1", "a", "T+:5"),
@@ -524,18 +602,20 @@ lab(
         do(
             "pot",
             "Dial",
-            "The dial goes in C7, C8 and C9.",
-            placed("pot", ["C:7", "C:8", "C:9"]),
+            "The potentiometer, a dial, goes in C7, C8 and C9.",
+            placed("pot", POT_HOLES),
             (8, 9, 30, 20),
             "C:7",
+            hints=[drag_from_tray("potentiometer", legs_in(POT_HOLES))],
         ),
         do(
             "link",
             "Link",
-            "Connect the dial's middle leg to the resistor with a jumper from E8 to E10.",
+            "Connect the dial's middle leg to the resistor with the green jumper, from E8 to E10.",
             joined("E:8", "E:10"),
             (8, 9, 30, 20),
             "E:8",
+            hints=[run_from_tray("green jumper", ring("E:8"), hole("E:10"))],
         ),
         predict(
             "guess",
@@ -547,19 +627,20 @@ lab(
         do(
             "tune",
             "Tune",
-            "Turn the dial until the meter reads 5 mA.",
+            "Turn the dial until the readings panel shows 5 mA.",
             hold(fact("led1.mA", min=4.5, max=5.5), 1000),
             (8, 9, 44, 20),
+            hints=[
+                "Drag sideways across the dial to turn it, slowly, and watch the readings panel.",
+                "5 mA is about a fifth of the way round from where the dial starts.",
+            ],
         ),
     ],
     goal=goal("5 mA", all_of(fact("led1.mA", min=4.5, max=5.5))),
     reactions={status_reaction("led1", DIM): "", status_reaction("led1", GOOD): ""},
     recover=[NEW_LED],
     whatIf="The 470 Ω is the LED's bodyguard. Swap it for a plain wire and turn the dial right down.",
-    hints=[
-        "Turn slowly and watch the meter.",
-        "5 mA is a little under a quarter of the way round.",
-    ],
+    hints=[],
     solution=[
         place("pot", "C:7"),
         pin("j1", "a", "E:8"),
@@ -594,6 +675,7 @@ lab(
             fact_is("ret.at.a", "U14"),
             (26, 9, 20, 20),
             "A:14",
+            hints=[f"Drag the black jumper's end out of B13 and drop it in {ring('A:14')}."],
         ),
         do(
             "led",
@@ -602,6 +684,10 @@ lab(
             placed("led2", ["D:13", "D:14"]),
             (26, 9, 20, 20),
             "D:13",
+            hints=[
+                "The first LED's short leg is in column 13, so the new LED's long leg goes in column 13 too.",
+                drag_from_tray("new LED", led_in("D:13", "D:14")),
+            ],
         ),
     ],
     goal=goal("Both lit", all_of(led_good("led1"), led_good("led2"))),
@@ -611,10 +697,7 @@ lab(
         ): "Each LED uses 2 V, so less is left to push current: (9 V − 2 V − 2 V) ÷ 470 Ω = 10.6 mA.",
         status_reaction("led1", GOOD): "",
     },
-    hints=[
-        "The current must leave the first LED's short leg and enter the second LED's long leg.",
-        "Both LEDs face the same way: long leg toward +.",
-    ],
+    hints=[],
     solution=[answer(1), pin("ret", "a", "A:14"), place("led2", "D:13")],
 )
 
@@ -632,10 +715,14 @@ lab(
         do(
             "cross",
             "Cross",
-            "The gap splits the board in two. Use a jumper from E7 to F7 to carry power across it.",
+            "The gap splits the board in two. Use the yellow jumper from E7 to F7 to carry power across it.",
             joined("A:7", "F:7"),
             (8, 9, 26, 38),
             "F:7",
+            hints=[
+                "The lower half of the board is not joined to the upper half until a wire crosses the centre gap.",
+                run_from_tray("yellow jumper", hole("E:7"), ring("F:7")),
+            ],
         ),
         do(
             "branch",
@@ -644,14 +731,22 @@ lab(
             all_of(placed("r2", ["H:7", "H:12"]), placed("led2", ["G:12", "G:13"])),
             (10, 26, 36, 22),
             "H:7",
+            hints=[
+                drag_from_tray("470 Ω resistor", legs_in(["H:7", "H:12"])),
+                f"Then drag the LED {FROM_TRAY} so its long leg lands in G12 and its short leg in G13.",
+            ],
         ),
         do(
             "return",
             "Return",
-            "Finish the loop: a jumper from J13 to the bottom rail.",
+            "Finish the loop: the black jumper from J13 to the bottom rail.",
             joined("J:13", "B-:2"),
             (20, 28, 30, 28),
             "J:13",
+            hints=[
+                "The second LED needs its own way back to the bottom − rail.",
+                run_from_tray("black jumper", ring("J:13"), BOTTOM_RAIL),
+            ],
         ),
     ],
     goal=goal(
@@ -665,10 +760,7 @@ lab(
         status_reaction("led1", GOOD): "",
     },
     whatIf="Move the second LED so both share one resistor, and watch them dim.",
-    hints=[
-        "The lower half is not connected to the upper half until you bridge the groove.",
-        "The second path needs its own way back to the bottom rail.",
-    ],
+    hints=[],
     solution=[
         NEXT,
         pin("j1", "a", "E:7"),
@@ -697,6 +789,7 @@ lab(
             "Dial",
             "Turn the meter's dial to V, for volts. Volts tell you how hard the battery is pushing.",
             meter_mode("V"),
+            hints=[dial_to("V")],
         ),
         do(
             "battery",
@@ -705,6 +798,7 @@ lab(
             meter_reads(8.95, 9.05),
             (0, -2, 84, 58),
             "T+:3",
+            hints=[probes_in(f"the glowing ring in {TOP_RAIL}", BOTTOM_RAIL)],
         ),
         do(
             "resistor",
@@ -713,6 +807,10 @@ lab(
             meter_reads(6.95, 7.05),
             (10, 9, 36, 20),
             "A:7",
+            hints=[
+                "The red probe goes on the side nearer +, column 7.",
+                probes_in(ring("A:7"), "any hole in column 12, such as A12"),
+            ],
         ),
         predict(
             "guess",
@@ -728,13 +826,11 @@ lab(
             meter_reads(1.95, 2.05),
             (22, 9, 22, 20),
             "A:12",
+            hints=[probes_in(ring("A:12"), "any hole in column 13, such as A13")],
         ),
     ],
     goal=goal("Three readings"),
-    hints=[
-        "The red probe goes on the side nearer +.",
-        "Any hole in the same column touches the same strip.",
-    ],
+    hints=[],
     solution=[
         turn_dial("V"),
         pin("meter", "red", "T+:3"),
@@ -767,6 +863,7 @@ lab(
             "Dial",
             "Turn the dial to mA, for milliamps. That measures how much electricity is flowing.",
             meter_mode("mA"),
+            hints=[dial_to("mA")],
         ),
         do(
             "open",
@@ -774,6 +871,7 @@ lab(
             "Pull out the yellow jumper. Now there's a gap in the loop.",
             removed("feed"),
             (4, 0, 30, 28),
+            hints=[f"Drag the yellow jumper off the board, from A7, and drop it {IN_TRAY}."],
         ),
         do(
             "bridge",
@@ -786,6 +884,10 @@ lab(
             ),
             (4, 0, 30, 28),
             "A:7",
+            hints=[
+                "The current has to flow in through one probe and out through the other, so the meter takes the jumper's place.",
+                probes_in(TOP_RAIL, f"{ring('A:7')}, where the jumper's two ends were"),
+            ],
         ),
         do(
             "measure",
@@ -793,14 +895,14 @@ lab(
             "Clip the battery back on and read the meter.",
             all_of(meter_mode("mA"), meter_reads(14.7, 15.1)),
             point_at="BAT",
+            hints=[
+                f"Drag the snap connector's clip back onto {BATTERY_RING}, then read the multimeter's screen."
+            ],
         ),
     ],
     goal=goal("14.9 mA"),
     recover=[NEW_FUSE],
-    hints=[
-        "The current has to flow in through one probe and out through the other.",
-        "Put the probes exactly where the jumper's two ends were.",
-    ],
+    hints=[],
     solution=[
         NEXT,
         turn_dial("mA"),
@@ -812,6 +914,7 @@ lab(
 )
 
 BEEP = ["Beep", "No beep"]
+BEEP_HINTS = ["It only beeps if a wire or a metal strip joins the two probes."]
 lab(
     "p3",
     14,
@@ -828,6 +931,7 @@ lab(
             "Dial",
             "Turn the dial to the beep setting, called continuity. The meter beeps when two points are connected.",
             meter_mode("CONT"),
+            hints=[dial_to("the beep mark, •)))")],
         ),
         say(
             "intro",
@@ -839,6 +943,7 @@ lab(
             BEEP,
             0,
             "The yellow jumper joins the rail to column 7.",
+            hints=BEEP_HINTS,
         ),
         do(
             "c1",
@@ -847,6 +952,9 @@ lab(
             probes_on("T+:2", "A:7"),
             (4, 0, 30, 28),
             "A:7",
+            hints=[
+                f"Drag one probe's tip into {TOP_RAIL} and the other probe's tip to {ring('A:7')}."
+            ],
         ),
         predict(
             "g2",
@@ -854,6 +962,7 @@ lab(
             BEEP,
             0,
             "Both holes sit on the same metal strip.",
+            hints=BEEP_HINTS,
         ),
         do(
             "c2",
@@ -862,6 +971,7 @@ lab(
             probes_on("A:7", "E:7"),
             (8, 9, 26, 20),
             "E:7",
+            hints=[f"Leave one probe in A7 and drag the other probe's tip to {ring('E:7')}."],
         ),
         predict(
             "g3",
@@ -869,6 +979,7 @@ lab(
             BEEP,
             1,
             "The groove separates the two halves, so they are not joined.",
+            hints=BEEP_HINTS,
         ),
         do(
             "c3",
@@ -877,10 +988,13 @@ lab(
             probes_on("E:7", "F:7"),
             (8, 14, 26, 24),
             "F:7",
+            hints=[
+                f"Leave one probe in E7 and drag the other probe's tip to {ring('F:7')}, just below the centre gap."
+            ],
         ),
     ],
     goal=goal("Three checks"),
-    hints=["It only beeps if a wire or a metal strip joins the two probes."],
+    hints=[],
     solution=[
         turn_dial("CONT"),
         NEXT,
@@ -913,9 +1027,9 @@ lab(
     goal=goal("LED lit", all_of(led_good())),
     goalSay="Follow the path from + round to − and fix what is wrong.",
     hints=[
-        "Check that each part is where the current needs it.",
-        "Is the LED's short leg connected to anything?",
-        "Look at column 13. The black jumper has missed it by one hole.",
+        f"Follow the loop from {TOP_RAIL}: {LOOP}. Each part must share a column with the next.",
+        "The LED's short leg is in C13. Is anything else in column 13?",
+        "The black jumper has missed column 13 by one hole. Drag its end from B14 to B13.",
     ],
     solution=[NEXT, pin("ret", "a", "B:13")],
 )
@@ -949,9 +1063,10 @@ lab(
     goalSay="Find the fault, fix it, then clip the battery on.",
     recover=[NEW_LED],
     hints=[
-        "Follow the path from + and name each part as you pass it.",
-        "Read the resistor's bands. Check which way the LED faces.",
-        "Check both ends of every jumper against the rails and columns.",
+        f"Before you clip the battery on, follow the loop from {TOP_RAIL}: {LOOP}.",
+        f"Read the resistor's bands: yellow, violet, brown is 470 Ω. A spare 470 Ω waits {IN_TRAY}.",
+        f"The LED's long leg belongs in C12. If it faces the wrong way, {TURN_ROUND}.",
+        "Check both ends of each jumper: yellow from the top + rail to A7, black from B13 to the bottom − rail.",
     ],
     solution=[
         variants(
@@ -1000,7 +1115,10 @@ lab(
         )
     ],
     goal=goal("Six matches"),
-    hints=["The zig-zag is the part that resists.", "The triangle with arrows gives off light."],
+    hints=[
+        "Find the highlighted symbol on the CIRCUIT card: its name is printed under it. Then tap that part on the bench.",
+        "When a part on the bench is highlighted instead, tap its symbol on the card. The triangle with arrows is the LED; the line lifting off a gap is the switch.",
+    ],
     solution=[
         pick("battery"),
         pick("r1"),
@@ -1012,6 +1130,8 @@ lab(
 )
 
 RGB = part("rgb1", "rgb", at="C:12")
+RGB_HOLES = ["C:12", "C:13", "C:14", "C:15"]
+"""The RGB LED's legs, left to right: red, the shared −, green, blue."""
 NEW_RGB = [
     replacement(f"rgb1.{channel}.burned", "Fit a new RGB LED", "rgb1") for channel in RGB_CHANNELS
 ]
@@ -1040,25 +1160,31 @@ lab(
             "rgb",
             "LED",
             "Put the RGB LED in C12 to C15.",
-            placed("rgb1", ["C:12", "C:13", "C:14", "C:15"]),
+            placed("rgb1", RGB_HOLES),
             (22, 9, 26, 20),
             "C:12",
+            hints=[drag_from_tray("RGB LED", legs_in(RGB_HOLES))],
         ),
         do(
             "ground",
             "Shared leg",
-            "Join its longest leg to −: a jumper from A13 to the bottom rail.",
+            "Join its longest leg to −: the black jumper from A13 to the bottom rail.",
             joined("A:13", "B-:2"),
             (22, 9, 30, 46),
             "A:13",
+            hints=[
+                "The longest leg is second from the left, in column 13.",
+                run_from_tray("black jumper", ring("A:13"), BOTTOM_RAIL),
+            ],
         ),
         do(
             "feed",
             "Feed",
-            "Bring + to column 7 with a jumper from the top rail.",
+            "Bring + to column 7 with the yellow jumper from the top rail.",
             joined("T+:2", "A:7"),
             (4, 0, 30, 28),
             "A:7",
+            hints=[run_from_tray("yellow jumper", TOP_RAIL, ring("A:7"))],
         ),
         do(
             "red",
@@ -1067,14 +1193,15 @@ lab(
             channel_good("red"),
             (10, 9, 36, 20),
             "B:7",
+            hints=[
+                "Each colour needs its own resistor, just like a single LED.",
+                drag_from_tray("470 Ω resistor", legs_in(["B:7", "B:12"])),
+            ],
         ),
     ],
     goal=goal("Red lit", all_of(channel_good("red"))),
     recover=NEW_RGB,
-    hints=[
-        "The longest leg is second from the left, in column 13.",
-        "Each colour needs its own resistor, just like a single LED.",
-    ],
+    hints=[],
     solution=[
         NEXT,
         place("rgb1", "C:12"),
@@ -1115,10 +1242,14 @@ lab(
         do(
             "green",
             "Green",
-            "Feed the green leg: a jumper from the top rail to A9, then a 470 Ω from D9 to D14.",
+            "Feed the green leg: the green jumper from the top rail to A9, then a 470 Ω from D9 to D14.",
             channel_good("green"),
             (14, 0, 34, 28),
             "D:9",
+            hints=[
+                "The green leg is the third leg, in column 14.",
+                f"Run the green jumper from the top + rail to A9. Then drag a 470 Ω resistor {FROM_TRAY} {legs_in(['D:9', 'D:14'])}.",
+            ],
         ),
         predict(
             "g2",
@@ -1130,16 +1261,20 @@ lab(
         do(
             "blue",
             "Blue",
-            "Feed the blue leg: a jumper from the top rail to A10, then a 470 Ω from E10 to E15.",
+            "Feed the blue leg: the white jumper from the top rail to A10, then a 470 Ω from E10 to E15.",
             channel_good("blue"),
             (14, 0, 34, 28),
             "E:10",
+            hints=[
+                "The blue leg is the last leg, in column 15.",
+                f"Run the white jumper from the top + rail to A10. Then drag the other 470 Ω resistor {FROM_TRAY} {legs_in(['E:10', 'E:15'])}.",
+            ],
         ),
     ],
     goal=goal("White light", all_of(*[channel_good(channel) for channel in RGB_CHANNELS])),
     reactions={status_reaction("*", GOOD): ""},
     recover=NEW_RGB,
-    hints=["Green is the third leg, in column 14.", "Blue is the last leg, in column 15."],
+    hints=[],
     solution=[
         answer(1),
         pin("j3", "a", "T+:9"),
@@ -1254,8 +1389,8 @@ lab(
         status_reaction("*", FAINT): "",
     },
     hints=[
-        "Turning a dial up adds resistance, so that colour gets dimmer.",
-        "Get the brightest colour right first, then bring the others down.",
+        "Drag sideways across a dial to turn it. The top-left dial sets red, the one below it green, and the one to its right blue.",
+        "Turning a dial up adds resistance and dims that colour; turning it down brightens it. Set the chip's strongest colour first, then the other two.",
     ],
     solution=[NEXT]
     + [

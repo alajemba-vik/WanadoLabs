@@ -122,10 +122,10 @@
   }
  ],
  "hints": [
-  "Start with power: connector on the battery, red lead to the top rail, black lead to the bottom rail.",
-  "Feed a column from the top rail. The switch's middle pin goes in that column.",
-  "After the switch come the resistor and the LED, one after the other. Long leg toward +.",
-  "Finish the loop: a jumper from the LED's short leg back to the bottom rail."
+  "Start with power: drag the snap connector from the parts tray onto the battery, then its red lead into the top + rail (beside the red line) and its black lead into the bottom − rail (beside the blue line).",
+  "Put the switch in C5, C6 and C7, then run the yellow jumper from the top + rail to A6, in line with the switch's middle leg.",
+  "Next, the 470 Ω resistor from D7 to D12, then the LED with its long leg in C12 and its short leg in C13.",
+  "Close the loop: run the black jumper from B13, beside the LED's short leg, to the bottom − rail. Then tap the switch off and on."
  ],
  "solution": [
   {

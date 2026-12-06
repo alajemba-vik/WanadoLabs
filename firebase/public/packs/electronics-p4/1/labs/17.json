@@ -126,8 +126,8 @@
   "label": "Six matches"
  },
  "hints": [
-  "The zig-zag is the part that resists.",
-  "The triangle with arrows gives off light."
+  "Find the highlighted symbol on the CIRCUIT card: its name is printed under it. Then tap that part on the bench.",
+  "When a part on the bench is highlighted instead, tap its symbol on the card. The triangle with arrows is the LED; the line lifting off a gap is the switch."
  ],
  "solution": [
   {

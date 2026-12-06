@@ -77,7 +77,7 @@
    "id": "pot",
    "kind": "do",
    "label": "Dial",
-   "say": "The dial goes in C7, C8 and C9.",
+   "say": "The potentiometer, a dial, goes in C7, C8 and C9.",
    "doneWhen": {
     "placed": "pot",
     "at": [
@@ -92,13 +92,16 @@
     "w": 30,
     "h": 20
    },
-   "pointAt": "C:7"
+   "pointAt": "C:7",
+   "hints": [
+    "Drag the potentiometer from the parts tray so its legs land in the glowing C7 ring, C8 and C9."
+   ]
   },
   {
    "id": "link",
    "kind": "do",
    "label": "Link",
-   "say": "Connect the dial's middle leg to the resistor with a jumper from E8 to E10.",
+   "say": "Connect the dial's middle leg to the resistor with the green jumper, from E8 to E10.",
    "doneWhen": {
     "joined": [
      "E:8",
@@ -111,7 +114,10 @@
     "w": 30,
     "h": 20
    },
-   "pointAt": "E:8"
+   "pointAt": "E:8",
+   "hints": [
+    "Pick up the green jumper from the parts tray, plug one end into the glowing E8 ring and the other into E10."
+   ]
   },
   {
    "id": "guess",
@@ -130,7 +136,7 @@
    "id": "tune",
    "kind": "do",
    "label": "Tune",
-   "say": "Turn the dial until the meter reads 5 mA.",
+   "say": "Turn the dial until the readings panel shows 5 mA.",
    "doneWhen": {
     "hold": {
      "fact": "led1.mA",
@@ -144,7 +150,11 @@
     "y": 9,
     "w": 44,
     "h": 20
-   }
+   },
+   "hints": [
+    "Drag sideways across the dial to turn it, slowly, and watch the readings panel.",
+    "5 mA is about a fifth of the way round from where the dial starts."
+   ]
   }
  ],
  "goal": {
@@ -169,10 +179,7 @@
   }
  ],
  "whatIf": "The 470 Ω is the LED's bodyguard. Swap it for a plain wire and turn the dial right down.",
- "hints": [
-  "Turn slowly and watch the meter.",
-  "5 mA is a little under a quarter of the way round."
- ],
+ "hints": [],
  "solution": [
   {
    "place": "pot",

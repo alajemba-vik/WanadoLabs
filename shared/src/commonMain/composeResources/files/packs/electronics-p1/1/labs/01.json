@@ -32,7 +32,7 @@
    "id": "snap",
    "kind": "do",
    "label": "Connect the battery",
-   "say": "Start here: drag the battery clip from Parts onto the two bumps at the top of the battery. The clip only fits one way.",
+   "say": "Start here: drag the snap connector from the parts tray onto the two studs at the top of the battery. A real one only fits one way round.",
    "doneWhen": {
     "fact": "conn.at.cap",
     "is": "BAT"
@@ -43,13 +43,16 @@
     "w": 34,
     "h": 20
    },
-   "pointAt": "BAT"
+   "pointAt": "BAT",
+   "hints": [
+    "Drag the snap connector from the parts tray and drop its clip on the glowing ring at the top of the battery."
+   ]
   },
   {
    "id": "red",
    "kind": "do",
    "label": "Red lead",
-   "say": "Now plug the red wire into the top row of holes, next to the red line. That whole row is now connected to +.",
+   "say": "Now plug the red lead into the top row of holes, next to the red line. That whole row is now connected to +.",
    "doneWhen": {
     "fact": "conn.at.red",
     "is": "T+"
@@ -60,13 +63,16 @@
     "w": 62,
     "h": 20
    },
-   "pointAt": "T+:2"
+   "pointAt": "T+:2",
+   "hints": [
+    "Drag the tip of the snap connector's red lead to the glowing ring in the top row, beside the red line."
+   ]
   },
   {
    "id": "black",
    "kind": "do",
    "label": "Black lead",
-   "say": "Last one: the black wire goes in the bottom row, next to the blue line. That row is connected to −.",
+   "say": "Last one: the black lead goes in the bottom row, next to the blue line. That row is connected to −.",
    "doneWhen": {
     "fact": "conn.at.black",
     "is": "B-"
@@ -77,7 +83,10 @@
     "w": 62,
     "h": 22
    },
-   "pointAt": "B-:2"
+   "pointAt": "B-:2",
+   "hints": [
+    "Drag the tip of the black lead to the glowing ring in the bottom row, beside the blue line."
+   ]
   }
  ],
  "goal": {
@@ -97,10 +106,7 @@
    }
   ]
  },
- "hints": [
-  "The clip only fits one way round: one bump is round and the other has six sides.",
-  "Red goes beside the red line at the top. Black goes beside the blue line at the bottom."
- ],
+ "hints": [],
  "solution": [
   {
    "pin": [

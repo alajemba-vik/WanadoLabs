@@ -138,7 +138,7 @@
    "id": "cable",
    "kind": "do",
    "label": "GPU power",
-   "say": "Plug the power cable into the top edge of the graphics card. Push it all the way in.",
+   "say": "Run the 16-pin GPU power cable from the power supply to the top edge of the graphics card. Push it all the way in.",
    "doneWhen": {
     "joined": [
      "PSU_PCIE",
@@ -151,7 +151,10 @@
     "w": 104,
     "h": 102
    },
-   "pointAt": "GPU1_PWR"
+   "pointAt": "GPU1_PWR",
+   "hints": [
+    "Pick up the 16-pin GPU power cable from the parts tray, plug one end into the left-hand socket on top of the power supply and the other into the glowing power socket on the graphics card's top edge, at the right."
+   ]
   }
  ],
  "goal": {
@@ -167,10 +170,7 @@
    }
   ]
  },
- "hints": [
-  "The PCIe cable starts at the left-hand socket on the PSU.",
-  "The card's power socket is on its top edge, at the right."
- ],
+ "hints": [],
  "solution": [
   {
    "answer": 0

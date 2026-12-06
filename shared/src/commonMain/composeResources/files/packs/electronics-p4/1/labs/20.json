@@ -228,8 +228,8 @@
   "*.status=FAINT": ""
  },
  "hints": [
-  "Turning a dial up adds resistance, so that colour gets dimmer.",
-  "Get the brightest colour right first, then bring the others down."
+  "Drag sideways across a dial to turn it. The top-left dial sets red, the one below it green, and the one to its right blue.",
+  "Turning a dial up adds resistance and dims that colour; turning it down brightens it. Set the chip's strongest colour first, then the other two."
  ],
  "solution": [
   {

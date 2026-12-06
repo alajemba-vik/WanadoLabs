@@ -81,13 +81,16 @@
     "w": 26,
     "h": 20
    },
-   "pointAt": "C:12"
+   "pointAt": "C:12",
+   "hints": [
+    "Drag the RGB LED from the parts tray so its legs land in the glowing C12 ring, C13, C14 and C15."
+   ]
   },
   {
    "id": "ground",
    "kind": "do",
    "label": "Shared leg",
-   "say": "Join its longest leg to −: a jumper from A13 to the bottom rail.",
+   "say": "Join its longest leg to −: the black jumper from A13 to the bottom rail.",
    "doneWhen": {
     "joined": [
      "A:13",
@@ -100,13 +103,17 @@
     "w": 30,
     "h": 46
    },
-   "pointAt": "A:13"
+   "pointAt": "A:13",
+   "hints": [
+    "The longest leg is second from the left, in column 13.",
+    "Pick up the black jumper from the parts tray, plug one end into the glowing A13 ring and the other into the bottom − rail (beside the blue line)."
+   ]
   },
   {
    "id": "feed",
    "kind": "do",
    "label": "Feed",
-   "say": "Bring + to column 7 with a jumper from the top rail.",
+   "say": "Bring + to column 7 with the yellow jumper from the top rail.",
    "doneWhen": {
     "joined": [
      "T+:2",
@@ -119,7 +126,10 @@
     "w": 30,
     "h": 28
    },
-   "pointAt": "A:7"
+   "pointAt": "A:7",
+   "hints": [
+    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (beside the red line) and the other into the glowing A7 ring."
+   ]
   },
   {
    "id": "red",
@@ -136,7 +146,11 @@
     "w": 36,
     "h": 20
    },
-   "pointAt": "B:7"
+   "pointAt": "B:7",
+   "hints": [
+    "Each colour needs its own resistor, just like a single LED.",
+    "Drag the 470 Ω resistor from the parts tray so its legs land in the glowing B7 ring and B12."
+   ]
   }
  ],
  "goal": {
@@ -165,10 +179,7 @@
    "replace": "rgb1"
   }
  ],
- "hints": [
-  "The longest leg is second from the left, in column 13.",
-  "Each colour needs its own resistor, just like a single LED."
- ],
+ "hints": [],
  "solution": [
   {
    "next": 1

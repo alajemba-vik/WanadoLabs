@@ -56,7 +56,7 @@
    },
    "pointAt": "A:7",
    "hints": [
-    "Start at the yellow jumper in Parts, then use the glowing A7 ring."
+    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (beside the red line) and the other into the glowing A7 ring."
    ]
   },
   {
@@ -73,7 +73,7 @@
    "answer": 0,
    "why": "B7 is in the same column of five as A7, so it shares the same metal strip.",
    "hints": [
-    "Picture a narrow metal strip running behind A7 through E7."
+    "Holes A7, B7, C7, D7 and E7 share one hidden metal strip. Which choice is one of them?"
    ]
   },
   {
@@ -93,8 +93,8 @@
     "G7"
    ],
    "hints": [
-    "Check B7, C7 and D7 above the centre gap first.",
-    "Then try G7 below the gap: it is not on the same strip."
+    "Tap holes B7, C7 and D7, above the centre gap.",
+    "Then tap G7, just below the centre gap. It is on a different strip."
    ],
    "focus": {
     "x": 6,

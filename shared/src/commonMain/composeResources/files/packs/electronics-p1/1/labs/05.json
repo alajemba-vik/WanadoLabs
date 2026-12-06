@@ -83,13 +83,16 @@
     "w": 30,
     "h": 20
    },
-   "pointAt": "C:5"
+   "pointAt": "C:5",
+   "hints": [
+    "Drag the switch from the parts tray so its legs land in the glowing C5 ring, C6 and C7."
+   ]
   },
   {
    "id": "feed",
    "kind": "do",
    "label": "Feed",
-   "say": "Give the switch power: connect a jumper from the top rail to A6. That's the column with the switch's middle leg.",
+   "say": "Give the switch power: connect the yellow jumper from the top rail to A6. That's the column with the switch's middle leg.",
    "doneWhen": {
     "joined": [
      "T+:2",
@@ -102,7 +105,11 @@
     "w": 30,
     "h": 28
    },
-   "pointAt": "A:6"
+   "pointAt": "A:6",
+   "hints": [
+    "The switch's middle leg is in column 6, so power has to reach column 6.",
+    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (beside the red line) and the other into the glowing A6 ring."
+   ]
   },
   {
    "id": "slide",
@@ -118,7 +125,10 @@
     "y": 9,
     "w": 44,
     "h": 20
-   }
+   },
+   "hints": [
+    "Tap the switch on the board to slide it to the other side."
+   ]
   }
  ],
  "goal": {
@@ -140,8 +150,7 @@
  },
  "goalSay": "Slide it off and on again.",
  "hints": [
-  "The switch's middle leg is the one that's always connected.",
-  "The jumper must end in column 6."
+  "Tap the switch on the board to slide it off, then tap it again to slide it on."
  ],
  "solution": [
   {
