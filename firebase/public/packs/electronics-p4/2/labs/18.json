@@ -150,8 +150,19 @@
    "label": "Red",
    "say": "Now a 470 Ω resistor from B7 to B12. That feeds the red leg. Inspect the wiring and polarity, then clip the battery back on to test.",
    "doneWhen": {
-    "fact": "rgb1.red.status",
-    "is": "GOOD"
+    "all": [
+     {
+      "placed": "rr",
+      "at": [
+       "B:7",
+       "B:12"
+      ]
+     },
+     {
+      "fact": "rgb1.red.status",
+      "is": "GOOD"
+     }
+    ]
    },
    "focus": {
     "x": 10,

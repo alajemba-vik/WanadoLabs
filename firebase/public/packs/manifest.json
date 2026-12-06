@@ -215,7 +215,7 @@
    "requires": [
     "core"
    ],
-   "bytes": 543600,
+   "bytes": 543724,
    "files": [
     {
      "path": "cutaways/rgb_led.png",
@@ -229,8 +229,8 @@
     },
     {
      "path": "labs/18.json",
-     "bytes": 4402,
-     "sha256": "506f74b17042c77f4aca3a70e09f8edeaf235ffcd12b52b0d851ef86e6dbf13d"
+     "bytes": 4526,
+     "sha256": "c9625fcb5ce3e3fbd9becac34c4d994a3123991fb29bb57d654db0442908d57a"
     },
     {
      "path": "labs/19.json",

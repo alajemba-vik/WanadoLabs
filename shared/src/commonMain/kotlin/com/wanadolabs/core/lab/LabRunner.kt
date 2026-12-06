@@ -95,10 +95,9 @@ class LabRunner(
         get() = coach.seq
 
     private val answers = GuideAnswers(progress, coach, score, field, scene)
+    private val breaks = BreakNews(coach, field, scene)
     private val startingParts = StartingParts(lab, field, scene)
     private val eventsAll = LinkedHashSet<String>()
-    /** Events whose broken part the learner has replaced at least once. */
-    private val repaired = HashSet<String>()
     private val probes = ProbeTaps()
     private var started = false
 
@@ -140,7 +139,7 @@ class LabRunner(
 
     private fun reset() {
         eventsAll.clear()
-        repaired.clear()
+        breaks.reset()
         progress.reset()
         probes.clear()
         pendingEvents.clear()
@@ -284,7 +283,7 @@ class LabRunner(
                     true
                 }
             }
-        if (done) repaired.add(option.after)
+        if (done) breaks.repaired(option.after)
         return done
     }
 
@@ -351,20 +350,7 @@ class LabRunner(
             eventsAll.add(event)
             pendingEvents.add(event)
             score.broke()
-            val owner = event.substringBefore('.')
-            val before = coach.seq
-            // A part fitted after the same break went into the circuit that broke the last one.
-            val again = scene.part(owner)?.takeIf { event in repaired }
-            if (again != null) sayWrong(CoachMessage.SameFault(field.label(again)))
-            else
-                coach.reactTo(
-                    EVENT_PREFIX + event,
-                    event.substringBeforeLast('.'),
-                    FeedbackKind.BAD,
-                    facts,
-                )
-            // A broken part's news stays up while it is still broken.
-            if (coach.seq != before) coach.standUntilFixed { isDamaged(owner) }
+            breaks.report(event, facts)
         }
     }
 

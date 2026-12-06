@@ -1216,7 +1216,7 @@ lab(
             "red",
             "Red",
             "Now a 470 Ω resistor from B7 to B12. That feeds the red leg.",
-            channel_good("red"),
+            all_of(placed("rr", ["B:7", "B:12"]), channel_good("red")),
             (10, 9, 36, 20),
             "B:7",
             hints=[
