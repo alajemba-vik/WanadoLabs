@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -130,9 +134,15 @@ private fun CurrentStep(
     }
     Feedback(session, ui, text)
     val hint = session.hints.shown?.words().orEmpty()
-    if (session.hints.open && hint.isNotEmpty())
+    if (session.hints.open && hint.isNotEmpty()) {
+        // The card grows for an open hint (LabLayout's extra room), but a card the learner sized
+        // or a long hint can still leave it below the fold: the hint they asked for comes into
+        // view, and the card stays put if it already shows.
+        val hintInView = remember { BringIntoViewRequester() }
+        LaunchedEffect(session.hints.shown) { hintInView.bringIntoView() }
         Callout(
             hint,
+            Modifier.bringIntoViewRequester(hintInView),
             label =
                 stringResource(
                     Res.string.guide_hint_count,
@@ -140,6 +150,7 @@ private fun CurrentStep(
                     session.hints.count,
                 ),
         )
+    }
     // The lab's "what if" is an invitation, so it is labelled as one rather than read as an
     // order.
     val tryThis =

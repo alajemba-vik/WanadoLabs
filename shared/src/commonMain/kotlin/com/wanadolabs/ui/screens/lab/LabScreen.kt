@@ -238,7 +238,12 @@ private fun LabChrome(
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val layout =
-            LabLayout(maxWidth, maxHeight, ui.options.isNotEmpty(), hasPartsStorage(session))
+            LabLayout(
+                maxWidth,
+                maxHeight,
+                extraRoom = ui.options.isNotEmpty() || session.hints.open,
+                hasStorage = hasPartsStorage(session),
+            )
         // Each shape of screen keeps its own arrangement; turning the phone brings back the
         // one made for it.
         val shape = workspaceShape(maxWidth, maxHeight)

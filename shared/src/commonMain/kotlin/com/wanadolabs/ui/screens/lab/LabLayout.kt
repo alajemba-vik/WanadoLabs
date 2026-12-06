@@ -12,12 +12,13 @@ import com.wanadolabs.ui.theme.Space
  * Where the lab's chrome goes for one size of screen: how big the guide card may be and where its
  * home is, and how much of the bench the camera must keep clear of it. Worked out from the room
  * below the safe area ([width] by [height]); none of it depends on where the learner has moved a
- * panel, so moving one never moves the equipment.
+ * panel, so moving one never moves the equipment. [extraRoom] is set while the card holds more than
+ * the step's words: a question's answers, or a hint the learner asked for.
  */
 internal data class LabLayout(
     val width: Dp,
     val height: Dp,
-    val asking: Boolean,
+    val extraRoom: Boolean,
     val hasStorage: Boolean,
 ) {
     /** A phone-width bench: the guide sits along the bottom instead of down the side. */
@@ -32,12 +33,13 @@ internal data class LabLayout(
 
     /**
      * The guide's height along the bottom. A question needs room for its answers and the
-     * explanation that follows; a desktop has the room.
+     * explanation that follows, and an open hint room to be read without scrolling; a desktop has
+     * the room.
      */
     private val guideHeight =
         ((height - (if (trayAtBottom) Dim.tray else 0.dp) - GUIDE_CLEARANCE) *
                 ((if (narrow) GUIDE_SHARE_NARROW else GUIDE_SHARE_WIDE) +
-                    (if (asking) GUIDE_SHARE_QUESTION else 0f)))
+                    (if (extraRoom) GUIDE_SHARE_EXTRA else 0f)))
             .coerceAtLeast(GUIDE_MIN_HEIGHT)
 
     val maxCardWidth: Dp =
@@ -81,10 +83,13 @@ internal data class LabLayout(
         /** The top bar and its margins, which the guide's share of the height leaves out. */
         val GUIDE_CLEARANCE = 96.dp
         val GUIDE_MIN_HEIGHT = 82.dp
-        /** The share of the height the guide may take along the bottom, and a question's extra. */
+        /**
+         * The share of the height the guide may take along the bottom, and the extra for answers or
+         * an open hint.
+         */
         const val GUIDE_SHARE_NARROW = .37f
         const val GUIDE_SHARE_WIDE = .62f
-        const val GUIDE_SHARE_QUESTION = .10f
+        const val GUIDE_SHARE_EXTRA = .10f
     }
 }
 
