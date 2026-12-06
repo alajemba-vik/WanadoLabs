@@ -42,6 +42,8 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     val back: () -> Unit = { if (!nav.popBackStack()) nav.goHome() }
     val account: () -> Unit = { nav.navigate(NavDestinations.Profile(ProfileMode.SIGN_IN)) }
     val profile: () -> Unit = { nav.navigate(NavDestinations.Profile()) }
+    // Taking part needs a profile: this opens the page with its form open when one is missing.
+    val setUp: () -> Unit = { nav.navigate(NavDestinations.Profile(ProfileMode.SET_UP)) }
     val challenge: (String) -> Unit = { nav.navigate(NavDestinations.Challenge(it)) }
     val league: (String) -> Unit = { nav.navigate(NavDestinations.League(it)) }
     val community: (String) -> Unit = { nav.navigate(NavDestinations.CommunityLab(it)) }
@@ -81,7 +83,7 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     }
     composable<NavDestinations.Challenges> {
         Page(NavDestinations.Challenges) {
-            ChallengesScreen(back, profile, challenge, { nav.navigate(NavDestinations.Leagues) })
+            ChallengesScreen(back, setUp, challenge, { nav.navigate(NavDestinations.Leagues) })
         }
     }
     composable<NavDestinations.Challenge> { entry ->
@@ -96,7 +98,7 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
         }
     }
     composable<NavDestinations.Leagues> {
-        Page(NavDestinations.Leagues) { LeaguesScreen(back, profile, league) }
+        Page(NavDestinations.Leagues) { LeaguesScreen(back, setUp, league) }
     }
     composable<NavDestinations.League> { entry ->
         val route = entry.toRoute<NavDestinations.League>()
@@ -147,13 +149,13 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     composable<NavDestinations.JoinChallenge> { entry ->
         val route = entry.toRoute<NavDestinations.JoinChallenge>()
         Page(route) {
-            InvitationScreen(ShareLink.Challenge(route.token), back, profile, openResource)
+            InvitationScreen(ShareLink.Challenge(route.token), back, setUp, openResource)
         }
     }
     composable<NavDestinations.JoinLeague> { entry ->
         val route = entry.toRoute<NavDestinations.JoinLeague>()
         Page(route) {
-            InvitationScreen(ShareLink.League(route.token), back, profile, openResource)
+            InvitationScreen(ShareLink.League(route.token), back, setUp, openResource)
         }
     }
 }

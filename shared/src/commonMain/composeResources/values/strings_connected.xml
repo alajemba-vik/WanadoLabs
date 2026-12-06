@@ -87,7 +87,7 @@
     <string name="social_next">Next lab</string>
     <string name="social_no_activity">You’re all caught up.</string>
     <string name="social_no_blocked">No learners blocked.</string>
-    <string name="social_no_challenges">Challenge friends to the same labs and see who comes out on top. Start one from Create a challenge.</string>
+    <string name="social_no_challenges">Race friends through the same labs and see who comes out on top. Start one with Challenge friends.</string>
     <string name="social_no_description">No description yet.</string>
     <string name="social_no_leagues">No leagues yet. Start one with your friends.</string>
     <string name="social_no_matches">No matching labs</string>
@@ -265,5 +265,4 @@
     <string name="library_status_link_only">Link only</string>
     <string name="library_older_version">Older version shared</string>
     <string name="library_lab_page">Lab page</string>
-    <string name="library_see_mine">See your labs in Library</string>
 </resources>

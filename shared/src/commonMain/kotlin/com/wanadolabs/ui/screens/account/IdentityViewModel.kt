@@ -25,6 +25,8 @@ import wanadolabs.shared.generated.resources.social_error
 /** The learner's identity, rank and contributions, as Profile shows them. */
 data class IdentityUiState(
     val profile: OwnProfile? = null,
+    /** Whether [profile] has been read from the server, so a null one means there is none. */
+    val profileChecked: Boolean = false,
     val progression: Progression? = null,
     val contributions: CreatorSummary? = null,
     val busy: Boolean = false,
@@ -62,7 +64,7 @@ class IdentityViewModel(
             .ownProfile()
             .onSuccess { profile ->
                 if (auth.account?.uid != uid) return@onSuccess
-                _state.update { it.copy(profile = profile) }
+                _state.update { it.copy(profile = profile, profileChecked = true) }
                 if (profile != null) {
                     progression
                         .progression()

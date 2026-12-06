@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.community.SavedCommunityLab
@@ -120,9 +121,14 @@ private fun OwnShelves(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     WorkshopPage(
-        header = { WorkshopHeader(stringResource(Res.string.library_title), actions.onBack) }
+        // The tabs sit with the title, across the page as on Explore, so switching keeps them put.
+        header = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.section)) {
+                WorkshopHeader(stringResource(Res.string.library_title), actions.onBack)
+                tabs()
+            }
+        }
     ) {
-        tabs()
         if (!state.signedIn) {
             Txt(stringResource(Res.string.library_sign_in_note), Type.body, Ink.ink2)
             PushButton(stringResource(Res.string.social_sign_in), actions.onAccount)
@@ -155,7 +161,7 @@ private fun OwnShelves(
 @Composable
 private fun EmptyShelf(art: Illustration, words: StringResource) {
     WorkshopArt(art, Modifier.fillMaxWidth().padding(Space.lg).heightIn(max = EMPTY_ART))
-    Txt(stringResource(words), Type.body, Ink.ink2)
+    Txt(stringResource(words), Type.body, Ink.ink2, Modifier.fillMaxWidth(), TextAlign.Center)
 }
 
 private val EMPTY_ART = 144.dp

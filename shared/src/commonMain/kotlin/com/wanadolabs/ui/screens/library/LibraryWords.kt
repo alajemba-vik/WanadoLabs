@@ -14,7 +14,6 @@ import com.wanadolabs.ui.components.IconTile
 import com.wanadolabs.ui.components.NavigationRow
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.Pill
-import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
@@ -28,7 +27,6 @@ import wanadolabs.shared.generated.resources.library_explore
 import wanadolabs.shared.generated.resources.library_mine
 import wanadolabs.shared.generated.resources.library_older_version
 import wanadolabs.shared.generated.resources.library_saved
-import wanadolabs.shared.generated.resources.library_see_mine
 import wanadolabs.shared.generated.resources.library_status_draft
 import wanadolabs.shared.generated.resources.library_status_link_only
 import wanadolabs.shared.generated.resources.social_creator_labs
@@ -109,11 +107,11 @@ fun LibraryEntry(onOpen: () -> Unit) {
 }
 
 /**
- * What the learner's shared labs have done: real counts from the server, nothing invented. [onOpen]
- * opens the labs themselves in the Library's Mine tab.
+ * What the learner's shared labs have done: real counts from the server, nothing invented. The labs
+ * themselves are one row away, under My labs.
  */
 @Composable
-fun CreatorSummaryCard(summary: CreatorSummary, onOpen: () -> Unit) {
+fun CreatorSummaryCard(summary: CreatorSummary) {
     PaddedCard(tint = Ink.canvasWarm) {
         Txt(stringResource(Res.string.social_creator_stats), Type.title)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -129,6 +127,5 @@ fun CreatorSummaryCard(summary: CreatorSummary, onOpen: () -> Unit) {
                     }
                 }
         }
-        QuietButton(stringResource(Res.string.library_see_mine), onOpen, Modifier.fillMaxWidth())
     }
 }

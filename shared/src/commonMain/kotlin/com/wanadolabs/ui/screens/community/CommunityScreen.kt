@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -231,7 +232,13 @@ private fun CommunityList(
                             Illustration.Community,
                             Modifier.fillMaxWidth().padding(Space.xl).heightIn(max = EMPTY_ART),
                         )
-                        Txt(stringResource(Res.string.social_community_empty), Type.body, Ink.ink2)
+                        Txt(
+                            stringResource(Res.string.social_community_empty),
+                            Type.body,
+                            Ink.ink2,
+                            Modifier.fillMaxWidth(),
+                            TextAlign.Center,
+                        )
                     } else
                         Txt(
                             stringResource(

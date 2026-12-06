@@ -105,6 +105,8 @@ fun LeaguesScreen(
             }
         }
         if (state.step == ParticipationStep.READY) LeagueList(state, model, onOpen)
+        else if (!state.loading)
+            Txt(stringResource(Res.string.social_no_leagues), Type.body, Ink.ink2)
     }
     if (creating)
         LeagueForm({ creating = false }) { details, limit ->

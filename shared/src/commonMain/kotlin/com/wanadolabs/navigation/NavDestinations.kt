@@ -132,4 +132,7 @@ enum class ProfileMode {
     @SerialName("overview") OVERVIEW,
     @SerialName("signup") SIGN_UP,
     @SerialName("signin") SIGN_IN,
+
+    /** The overview with the profile form open, for a signed-in learner with no profile yet. */
+    @SerialName("setup") SET_UP,
 }

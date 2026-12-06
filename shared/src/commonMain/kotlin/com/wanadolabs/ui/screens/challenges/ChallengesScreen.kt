@@ -87,7 +87,9 @@ fun ChallengesScreen(
         state.invitations.forEach { invitation ->
             ChallengeInvitationCard(invitation, state, model, onOpen)
         }
+        // Before they can take part the page still says what challenges are, not a blank column.
         if (state.step == ParticipationStep.READY) ChallengeHistory(state, model, onOpen)
+        else if (!state.loading) NoChallenges()
     }
     if (creating)
         ChallengeForm(
@@ -162,12 +164,7 @@ private fun ChallengeHistory(
     onOpen: (String) -> Unit,
 ) {
     if (state.history.isEmpty()) {
-        if (!state.loading)
-            PaddedCard {
-                WorkshopArt(Illustration.Challenge, Modifier.size(CHALLENGE_ART))
-                Txt(stringResource(Res.string.social_no_challenges_title), Type.title)
-                Txt(stringResource(Res.string.social_no_challenges), Type.body, Ink.ink2)
-            }
+        if (!state.loading) NoChallenges()
         return
     }
     ListGroup(stringResource(Res.string.social_my_challenges)) {
@@ -193,6 +190,16 @@ private fun ChallengeHistory(
             { model.history(append = true) },
             enabled = !state.loading,
         )
+}
+
+/** No challenges yet: what one is, and where to start it. */
+@Composable
+private fun NoChallenges() {
+    PaddedCard {
+        WorkshopArt(Illustration.Challenge, Modifier.size(CHALLENGE_ART))
+        Txt(stringResource(Res.string.social_no_challenges_title), Type.title)
+        Txt(stringResource(Res.string.social_no_challenges), Type.body, Ink.ink2)
+    }
 }
 
 internal val CHALLENGE_ART = 86.dp

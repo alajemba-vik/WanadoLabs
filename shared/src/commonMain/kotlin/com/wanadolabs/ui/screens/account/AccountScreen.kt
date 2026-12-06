@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,7 +92,19 @@ fun AccountScreen(
     val summary = progress.withConfirmed(confirmed)
     val journey = summary.journey
     var form by
-        remember(account) { mutableStateOf(if (account == null) mode else ProfileMode.OVERVIEW) }
+        remember(account) {
+            mutableStateOf(
+                if (account == null && mode != ProfileMode.SET_UP) mode else ProfileMode.OVERVIEW
+            )
+        }
+    // Opened to set up a profile (from Challenges or Leagues): the form opens once the server has
+    // confirmed there is no profile, and the request is used up either way, also across going back.
+    var setupAsked by rememberSaveable { mutableStateOf(mode == ProfileMode.SET_UP) }
+    LaunchedEffect(identity.profileChecked, identity.profile) {
+        if (identity.profileChecked && identity.profile != null) setupAsked = false
+    }
+    val setupWanted =
+        setupAsked && account != null && identity.profileChecked && identity.profile == null
     val wide = LocalExpanded.current
     // The overview (who you are and your progress) shows unless a form has the page.
     val overview = account != null || form == ProfileMode.OVERVIEW
@@ -149,8 +162,11 @@ fun AccountScreen(
                         identity,
                         identityModel,
                         onRanks,
-                        setupDue = state.profileSetupDue,
-                        onSetupShown = viewModel::profileSetupShown,
+                        setupDue = state.profileSetupDue || setupWanted,
+                        onSetupShown = {
+                            viewModel.profileSetupShown()
+                            setupAsked = false
+                        },
                     )
                 if (!rail)
                     ProgressStats(
@@ -166,7 +182,7 @@ fun AccountScreen(
                 account != null ->
                     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                         LibraryEntry(onLibrary)
-                        identity.contributions?.let { CreatorSummaryCard(it, onLibrary) }
+                        identity.contributions?.let { CreatorSummaryCard(it) }
                         ProfileLinks(onActivity, onModeration)
                     }
                 AppConfig.accountsEnabled -> AccountForms(form, state, viewModel) { form = it }
