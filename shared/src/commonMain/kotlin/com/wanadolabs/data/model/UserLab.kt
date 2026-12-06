@@ -6,7 +6,9 @@ import kotlinx.serialization.Serializable
  * One lab a person made. [title] is blank when the server copy has none; the screens then call it
  * an untitled lab. [json] is the whole lab file, exactly as the lab runner reads it. [blurb] is the
  * person's own description for its card and [picture] its card picture (base64 JPEG), both
- * optional. [updatedAt] is in milliseconds since 1970.
+ * optional. [updatedAt] is in milliseconds since 1970. [communityLabId] is the community lab it was
+ * shared as (com.wanadolabs.data.community.PublishingRepository), or null when it never was; only
+ * publishing sets it, and saving the lab keeps it.
  */
 @Serializable
 data class UserLab(
@@ -18,6 +20,7 @@ data class UserLab(
     val updatedAt: Long,
     val blurb: String = "",
     val picture: String = "",
+    val communityLabId: String? = null,
 )
 
 /**

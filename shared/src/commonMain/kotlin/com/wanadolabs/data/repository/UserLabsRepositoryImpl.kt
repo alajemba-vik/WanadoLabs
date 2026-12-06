@@ -18,6 +18,7 @@ import com.wanadolabs.data.remote.firestore.DocumentWrite
 import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.remote.firestore.FirestoreQuery
 import com.wanadolabs.data.remote.firestore.PageCursor
+import com.wanadolabs.data.remote.firestore.SetMode
 import com.wanadolabs.data.remote.networkResult
 import kotlin.time.Clock
 import kotlinx.serialization.builtins.ListSerializer
@@ -97,14 +98,27 @@ class UserLabsRepositoryImpl(
             lab.copy(
                 id = lab.id.ifBlank { DocumentIds.newDocumentId() },
                 updatedAt = Clock.System.now().toEpochMilliseconds(),
+                communityLabId = lab.communityLabId ?: get(lab.id)?.communityLabId,
             )
-        firestore.commit(DocumentWrite.set(labPath(account.uid, saved.id), saved.toDocument()))
-        labs =
-            (listOf(saved) + labs.filter { it.id != saved.id }).sortedByDescending {
-                it.updatedAt
-            }
-        writeCache(account.uid, labs)
+        // Merged, so a publication link written from another device stays even when this copy
+        // has none: every other field is written whole (none is null).
+        firestore.commit(
+            DocumentWrite.set(labPath(account.uid, saved.id), saved.toDocument(), SetMode.MERGE)
+        )
+        remember(account.uid, saved)
         saved
+    }
+
+    override fun linkPublication(id: String, communityLabId: String) {
+        val account = auth.account ?: return
+        val lab = labs.firstOrNull { it.id == id } ?: return
+        remember(account.uid, lab.copy(communityLabId = communityLabId))
+    }
+
+    /** Puts [lab] in the list in place of its older copy, newest first, and on the device. */
+    private fun remember(uid: String, lab: UserLab) {
+        labs = (listOf(lab) + labs.filter { it.id != lab.id }).sortedByDescending { it.updatedAt }
+        writeCache(uid, labs)
     }
 
     override suspend fun delete(id: String): Result<Unit> = networkResult {

@@ -155,12 +155,12 @@ Paths from the database root. `{uid}` is the Firebase Auth uid. "Random id" is
 | `leagues/{lid}/rounds/{rid}/attempts/{uid}` | uid | C | members | self |
 | `leagues/{lid}/points/{rid}~{uid}` | round + uid | C | members | self, once per round |
 | `leagueInvitations/{invitationId}` | token, or `{lid}~{recipient}` | C | holder; inviter; recipient | inviter; recipient |
-| `users/{uid}/labs/{labId}` | random id | D (exists) | self | self |
+| `users/{uid}/labs/{labId}` | random id | D (exists; gains `communityLabId`) | self | self |
 | `users/{uid}/saved/{communityLabId}` | community lab id | D | self | self |
 | `communityLabs/{labId}` | random id | D | by visibility (section 7) | author; admin moderates; counters by anyone signed in |
 | `communityLabs/{id}/versions/{n}` | version number | D | as its lab | author, once |
-| `communityLabs/{id}/likes/{uid}` | uid | D | signed in | self |
-| `communityLabs/{id}/learners/{uid}` | uid | D | self | self |
+| `communityLabs/{id}/likes/{uid}` | uid | D | self (`get`, own collection-group `list`) | self |
+| `communityLabs/{id}/learners/{uid}` | uid | D | self | self, never the author |
 | `moderation/{entryId}` | random id | D | admins | admins |
 | `users/{uid}/activity/{entryId}` | dedup id | E | self | self (read state); actors create with proof |
 | `users/{uid}/blocks/{blockedUid}` | blocked uid | E | self | self |
@@ -488,129 +488,195 @@ Members only. Never downloaded whole.
 
 ## 7. Community library (area D)
 
-### `users/{uid}/labs/{labId}`: private labs (exists)
+Kotlin: `data/community/` (models, documents, `Keywords`, `LibraryQueries`, `PublicationPlan`,
+`LearnerRecord`, three repositories), `ui/screens/studio/StudioPublishing.kt` (Lab Studio's side),
+`ui/components/CommunityProblemWords.kt`. Rules: area D of `firestore.rules`.
 
-Unchanged: Lab Studio's own labs, owner only. Publishing never changes this document's format.
+### `users/{uid}/labs/{labId}`: private labs
 
-### `communityLabs/{labId}`: a published lab's card and state
+Lab Studio's own labs, owner only, unchanged except one optional field: `communityLabId`, the
+community lab the lab was shared as (a document id). Only publishing writes it, in the commit that
+creates the community lab; `UserLabsRepository.save` merges, so a save never drops it. The private
+lab stays the author's working copy; deleting it leaves its community lab (whose versions are copies).
+
+### `communityLabs/{labId}`: a shared lab's card, state and counters
 
 | Field | Type | Rule |
 |---|---|---|
 | `authorId` | string | `me()` at creation; never changes |
-| `sourceLabId` | string | the author's `users/{uid}/labs` id |
-| `title` | string | 3–80 |
-| `summary` | string | 1–160 (cards) |
-| `description` | string | 1–5,000 (detail page; paragraphs kept, never truncated) |
-| `objectives` | list of string | ≤ 6 (each ≤ 160, checked by the app; rules check the list size) |
-| `workshop` | `'electronics' \| 'hardware'` | |
-| `difficulty` | int? | 1–4, only if the author gave one |
-| `estimatedMinutes` | int? | 1–120, only if known |
-| `stepCount` | int | 1–60, from the lab file |
-| `engineVersion` | int | the lab format version the app writes |
-| `artworkId` | string | approved artwork id (no uploads in public cards) |
+| `sourceLabId` | string | the author's `users/{uid}/labs` id; that lab's `communityLabId` names this lab after the creating commit |
+| `listing` | map | what the author wrote, equal to a version's `listing` (below) |
 | `version` | int | the latest version written (≥ 1) |
-| `approvedVersion` | int? | the version moderators approved for the public library |
-| `status` | `draft \| pending_validation \| pending_moderation \| published \| rejected \| withdrawn \| restricted` | |
-| `visibility` | `private \| unlisted \| public` | default `private` |
-| `keywords` | list of string | ≤ 40, search (below) |
-| `validation` | `{checkedAt, checker: int}` | the client's report that `LabAuthor.check` and a test run passed |
-| `moderation` | `{outcome, reason, at}` | admins only |
-| `stats` | `{likes, saves, starters, completers}` | counters only (section 9) |
-| `createdAt`, `updatedAt`, `publishedAt?` | timestamp | `request.time` |
+| `checksum` | string | SHA-256 of version `version`'s lab file (Lab Studio tells whether the private lab changed since) |
+| `approvedVersion` | int? | the version moderators approved for the library |
+| `status` | `draft \| pending_moderation \| published \| rejected \| withdrawn \| restricted` | |
+| `visibility` | `private \| unlisted \| public` | `private` or `unlisted` until approved |
+| `moderation` | `{entryId, outcome, reason?}` | admins only; `entryId` is the log entry written in the same commit |
+| `moderatedAt` | timestamp | admins only, `request.time` |
+| `stats` | `{likes, saves, opens, starts, learners, completers}` | counters only (below) |
+| `createdAt`, `updatedAt`, `publishedAt?` | timestamp | `request.time`; `publishedAt` at the first approval, kept after |
 
-`stats` is a separate part of the document so content edits and counters never mix; it lives in
-the same document because the popular list sorts by `stats.likes`, and Firestore can't sort by
-another document's field.
+`listing` (one map, so a lab and a version compare with one equality in the rules):
+`{title: 3–80, summary: 1–160 (cards), description?: 1–5,000 (detail page; paragraphs kept, never
+truncated), objectives: ≤ 6 (each ≤ 160, app-checked), workshop: 'electronics' | 'hardware',
+difficulty?: 1–4, estimatedMinutes?: 1–120, stepCount: 1–60, engineVersion: 1..current,
+artworkId: 'circuit' | 'meter' | 'computer', keywords: ≤ 40}`. Difficulty and duration are only
+there when the author gave them; the app never guesses. Every limit is a rules constant
+(`communityTitleMax()` …) mirrored in `CommunityLimits` and checked by `RulesMirrorTest`; the
+choice lists are checked against the Kotlin enums by `CommunityRulesTest`.
+
+`stats` is its own map so content edits and counting never mix; it lives in the lab document
+because the popular list sorts by `stats.likes`.
 
 Visibility (rules, not UI):
-- `private`: author and admins only.
-- `unlisted`: anyone with the link `/lab/{labId}` may `get` it (the id is 120 random bits); never
-  in a list query. Needs `validation` but not moderation.
-- `public`: listed in the library. Only when `status == 'published'`, which only an admin sets.
-- `restricted` or `withdrawn` force `visibility 'private'`; such a lab stays unreadable to
-  others even where saved or referenced by a challenge.
+- `private`: author and admins only. Every lab starts private or unlisted.
+- `unlisted`: anyone with the link `/lab/{labId}` may `get` it, signed out too (the id is 120
+  random bits); never in a list query. Every version carries the checker's report, so no separate
+  validation flag is needed.
+- `public`: listed in the library. Only an admin's approval sets it.
+- `withdrawn` and `restricted` are *locked*: they force `visibility 'private'` and nothing reads
+  them but their author and admins, even where saved or pinned by a challenge (the version rule
+  goes through the lab's).
 
-`list` queries are allowed only when the query itself guarantees `visibility == 'public'`, or
-`authorId == me()`, or for admins.
+`list` is allowed only when the query guarantees `visibility == 'public'`, or
+`authorId == me()`, or for admins. `get` of a missing lab answers "missing" (not refused).
 
-Publication states: author moves `draft → pending_validation → pending_moderation` (or straight to
-`unlisted` sharing after validation); admins move `pending_moderation → published | rejected`,
-and anything to `restricted`; the author may `withdraw` at any time. If no admin exists or
-moderation is switched off (`admins` empty), labs simply stay `pending_moderation`: public
-publishing is reviewed-only, private and unlisted sharing keep working.
+Publication states (`PublicationPlan` in Kotlin, the `communityIs…` functions in the rules):
+
+| Who | Move |
+|---|---|
+| author, first share | create with version 1: `draft` + `unlisted` (share by link) or `pending_moderation` + `private` (submit) |
+| author, new version (lab file or listing changed) | not yet approved: `draft` or `pending_moderation`, `private` or `unlisted`, the lab shows the new listing; approved: `pending_moderation`, visibility unchanged, the lab keeps the approved listing |
+| author, no new version | link on/off (`private` ↔ `unlisted`, status unchanged, never for an approved lab); `draft → pending_moderation`; withdraw (`withdrawn`, `private`) |
+| admin | approve `pending_moderation` → `published`, `public`, `approvedVersion = version`, listing = that version's; reject → `rejected` (or back to `published` for an approved lab's update); restrict anything → `restricted`, `private` |
+
+Nothing moves after `withdrawn` or `restricted`. Sharing a withdrawn lab again creates a new
+community lab (old links stay dead); a restricted one can't be shared again
+(`CommunityProblem.RESTRICTED`). A rejected lab may keep its link; re-submitting needs a change
+(`UNCHANGED_SINCE_REJECTED`). If no admin exists, submitted labs stay `pending_moderation`: public
+publishing is reviewed-only, private and unlisted sharing keep working. The app can't tell (admins
+aren't readable), so there is no "moderation unavailable" problem.
+
+`pending_validation` is a status the app shows (`PublishStep.VALIDATING` in `StudioPublishing`)
+while Lab Studio's checker runs before a send. It is never stored: the rules accept a version only
+together with the checker's report, so there is nothing to store in between.
 
 ### `communityLabs/{id}/versions/{n}`
 
-`{spec: string ≤ labFileMax(), checksum: SHA-256 hex of spec, engineVersion, title, stepCount,
-createdAt}`. Created by the author together with the lab's `version == n` (`getAfter`); immutable.
-Editing a published lab writes version n+1 and moves the lab to `pending_moderation`; the library
-keeps serving `approvedVersion` until it is approved. Challenges keep the version they pinned.
-Readable when the lab is readable to that learner (author, admin, unlisted: any version ≤
-`version`, public: ≤ `approvedVersion`). The executable spec is read only when a learner starts
-or saves the lab; cards and detail pages need only the lab document.
+`{listing, spec: ≤ labFileMax(), checksum, solutionRuns: int ≥ 1, createdAt}`. Created by the author
+with the lab's `version == n` and `version − 1` before (`getAfter`/`get`), and
+`withinRateLimit('labVersion', communityVersionsPerDay())` (20 a day). Never updated or deleted.
+The rules recompute `checksum == hashing.sha256(spec).toHexString().lower()`; the app checks it
+again before running a version (`CommunityProblem.DAMAGED`) and refuses a newer `engineVersion`
+(`NEEDS_NEWER_APP`). `spec` is the private lab's file byte for byte: no second lab format.
+Readable by the author and admins (any version), and by others while the lab is shared: up to
+`approvedVersion` when public, up to `version` when unlisted. The lab file is read only when a
+learner starts the lab (`CommunityRepository.start`); cards and detail pages read only the lab.
 
-Validation reuses Lab Studio: `LabAuthor.check` (schema, workshop, parts, steps, conditions,
-scoring, sizes) and a run of the lab's solution; the rules can only see the client's report.
-Structural validation is never shown as scientific review.
+Validation (`StudioPublishing.validate`): `LabAuthor.check` on the saved lab file, the same checker
+Lab Studio runs on every AI answer (format, parts, sockets, steps, conditions, guidance, and a
+replay of the lab's own solution for every starting variant). `solutionRuns` is that report. This
+is structural validation, not scientific review; nothing may label a lab verified. Moderation by a
+person is the check before the library.
 
 ### Saves and likes
 
-- `users/{uid}/saved/{labId}` `{labId, savedAt, pinnedVersion?}`: a reference, never a copy;
-  without `pinnedVersion` it follows the approved version. With `stats.saves ± 1` in the same
-  commit. Removing a save never touches the lab.
-- `communityLabs/{id}/likes/{uid}` `{uid, createdAt}`: one per learner, removable, no XP. With
-  `stats.likes ± 1`.
+- `users/{uid}/saved/{labId}` `{labId, savedAt}`: a reference, never a copy; it follows the version
+  the lab serves (approved, or latest by link). Created only for a shared lab that isn't the
+  saver's, with `stats.saves + 1`; deleted with `stats.saves − 1`. Removing a save never touches
+  the lab. Saving twice, or removing what isn't saved, writes nothing.
+- `communityLabs/{id}/likes/{uid}` `{uid, createdAt}`: one per learner, not the author, removable,
+  no XP, with `stats.likes ± 1`. A collection-group `list` of one's own likes is allowed (account
+  deletion).
 
-### Learners and completions
+### Learners and stats
 
-`communityLabs/{id}/learners/{uid}` `{uid, state: 'started' | 'completed', startedAt,
-completedAt?}`, never for the author. Created at the first start (`stats.starters + 1`), moved to
-`completed` at the first completion (`stats.completers + 1`). Stats shown:
-- *starters*: learners who started it at least once;
-- *completers*: learners who completed it at least once (completions by others; repeats never
-  count again);
-- *likes*, *saves*. Opens are not recorded (each would cost a write and tells little).
+`communityLabs/{id}/learners/{uid}` `{uid, state: 'opened' | 'started' | 'completed', starts,
+openedAt, startedAt?, completedAt?}`, never for the author, only while the lab is shared. The state
+only moves forward, `starts` rises by at most one per commit, each time is set once by the server.
+The lab's counters move in the same commit exactly as the record did (`communityLearnerCounted`
+in the rules, `learnerWrites` in Kotlin; both directions are checked):
+
+| Stat | Means | Moves |
+|---|---|---|
+| `opens` | learners who opened its detail page; repeat visits never count | +1 with a learner's first record |
+| `starts` | times it was started, repeats included | +1 with each start |
+| `learners` | unique learners who started it: the learners it reached | +1 when a learner first gets past opening |
+| `completers` | unique learners who completed it (completions by others) | +1 with a learner's first completion |
+| `likes`, `saves` | as above | |
+
+Opens are counted once per learner (one write each), not per visit: a per-visit counter could be
+raised by anyone without a record to check it against.
 
 ### Discovery
 
-All cursor-paginated, 20 per page, each with its index:
-recent (`visibility == public`, `publishedAt` desc); by workshop (+ `workshop ==`); popular
-(`stats.likes` desc, optionally by workshop); by creator (`authorId ==`, public); my publications
-(`authorId == me()`, `updatedAt` desc); moderation queue (`status == pending_moderation`,
-`updatedAt` asc, admins).
+All cursor-paginated, 20 per page (`LibraryQueries`), each with its index: recent
+(`visibility == public`, `publishedAt` desc); by workshop (+ `listing.workshop ==`); popular
+(`stats.likes` desc, optionally by workshop); by creator (`authorId ==`, public, `publishedAt`
+desc); my publications (`authorId == me()`, `updatedAt` desc); moderation queue
+(`status == pending_moderation`, `updatedAt` asc, admins); my saved labs (`savedAt` desc).
 
-Search: Firestore has no full-text search. Each lab stores `keywords`: the lower-cased,
-accent-folded words of its title and summary (and the first words of its description), each
-word's prefixes of 3+ letters for the title, stop words dropped, at most 40. A search asks
-`keywords array-contains <the longest word typed>` (with `visibility == public`, newest first) and
-filters the page by the other words on the device. Firestore allows one `array-contains` per
-query, and prefixes make typing-as-you-go work without a search service. D's `Keywords` builds
-both sides with one function.
+Search: Firestore has no full-text search. Each listing stores `keywords` (`Keywords.forLab`):
+the lower-cased, accent-folded words of its title with each title word's prefixes of 3+ letters,
+then the summary's words, then the description's, stop words dropped, at most 40. A search asks
+`listing.keywords array-contains <the longest word typed>` (public, newest first) and keeps the
+labs whose keywords hold or begin with every other word typed. A blank search asks nothing.
+
+Detail (`CommunityRepository.detail`): the lab document plus, for a signed-in learner who isn't
+the author, their saved, like and learner documents (three reads at once), giving saved, liked,
+progress and permissions (`START`, `SAVE`, `LIKE`, `REPORT` for others; `START`, `EDIT` for the
+author; none signed out). A refused, missing or locked lab is `CommunityProblem.UNAVAILABLE`.
 
 ### Creator recognition
 
-Computed from the author's public labs (a bounded query, ≤ 50 labs per author): labs published,
-learners reached (sum of `completers`), saves, likes. Achievements reward help, not volume:
-first lab approved; 10, 50 and 200 learners completed your labs; 25 saves. Unlocking writes the
-author's own activity entry (dedup id) when their app notices.
+`creatorSummary(authorId)`: the newest 50 public labs of the author (one query), adding up labs
+published, learners reached (`learners`), completions by others (`completers`), saves and likes.
+A learner who used two of the author's labs counts in both. Achievements reward help, not volume:
+`FIRST_LAB_APPROVED`, `LEARNERS_10`/`50`/`200` (completions by others), `SAVES_25`. Unlocking writes
+the author's own `creator_achievement` activity entry when their app notices (area E's writer).
 
 ### Moderation
 
-`moderation/{id}` `{labId, version, adminId, outcome: 'approved' | 'rejected' | 'restricted',
-reason: code, at}`, admins only. Approval commit: lab `status 'published'`, `approvedVersion`,
-`publishedAt` (first time), `visibility 'public'` if the author asked for public, the log entry,
-and (first approval of this lab) the author's contribution reward: ledger + profile XP (admins may
-write those for `source 'contribution'` only) + an activity entry `publication_approved`.
-Reasons are codes (`inappropriate`, `harassment`, `personal_info`, `promotion`, `harmful`,
-`misleading_science`, `broken`), worded by strings.
+`moderation/{entryId}` `{labId, version, adminId, outcome: 'approved' | 'rejected' | 'restricted',
+reason?, at}`, admins only (read and create; never changed). `reason` is a code (`inappropriate`,
+`harassment`, `personal_info`, `promotion`, `harmful`, `misleading_science`, `broken`), absent for an
+approval, worded by strings. Each decision is one commit: the entry (created, random id) and the
+lab, whose `moderation.entryId` names it. Approval commit: lab `published`, `public`,
+`approvedVersion`, the version's listing, `publishedAt` (first time), the log entry, and (first
+approval of this lab) the author's contribution reward and `publication_approved` activity, which
+area A's and E's rules allow admins to write (added at integration).
+
+Reports are area E's (`reports/{reporter}~lab~{labId}`); restricting a reported lab is
+`ModerationRepository.restrict`.
 
 ### Lab Studio integration
 
-Save private (exists) → share unlisted (creates the community lab and version 1 with
-`visibility 'unlisted'`, gives the `/lab/{id}` link) → submit for publication (`public` wanted,
-`pending_moderation`) → update (new version) → publication status → withdraw. "Challenge a friend"
-from an eligible lab: a friendly challenge (scope `custom`, one lab, its current version).
-No remixing, no second lab format.
+`StudioPublishing` (a Koin single beside `StudioSession`, exposed by `StudioViewModel.publishing`)
+works on the saved lab open in Studio: `load()` reads its publication (`publicationOf`), then
+`shareByLink(listing)`, `submitToLibrary(listing)`, `update(listing)`, `stopSharing()`,
+`withdraw()`. Each send refuses unsaved changes (`SAVE_FIRST`), runs the checker off the main
+thread (`VALIDATING`), then writes (`SENDING`). `startingListing()` gives a form its first values
+(the publication's listing, or the saved lab's title and description; difficulty and duration
+empty). `hasUnsharedChanges` compares the saved lab's checksum with the latest version's.
+"Challenge a friend" from a shared lab is area B's friendly challenge (scope `custom`, one lab, its
+current version). No remixing, no second lab format.
+
+### As built: deviations from the first design
+
+- `listing` is one map in the lab and each version (was flat fields), so the rules compare them
+  with one equality; the workshop and keyword indexes use `listing.workshop`, `listing.keywords`.
+- Versions carry `listing` and `solutionRuns` (the checker's report) instead of a `validation` map
+  on the lab: validation belongs to a version.
+- The lab gains `checksum` (of the latest version) and `moderatedAt`; `moderation` gains
+  `entryId` and loses `at` (a merge can't set one field of a map it replaces).
+- `pending_validation` is never stored (above). There is no "moderation unavailable" problem.
+- Opens are recorded once per learner, and stats are `opens`, `starts`, `learners`,
+  `completers` (was `starters`, `completers`, opens not recorded), as the brief asked for opens,
+  starts, completions and unique learners.
+- Saved entries have no `pinnedVersion`: a saved lab follows the version its lab serves.
+- `users/{uid}/labs` gains `communityLabId` (the brief's "minimum metadata"), and saves merge.
+- Publishing is its own `PublishingRepository` (authors), beside `CommunityRepository`
+  (learners) and `ModerationRepository` (admins).
 
 ## 8. Activity, blocking, reports, deletion, links (area E)
 
@@ -718,7 +784,7 @@ check both sides:
 | `rounds.participantCount`, `finishedCount` | round attempt created / finished |
 | `communityLabs.stats.likes` | like created / deleted |
 | `communityLabs.stats.saves` | saved entry created / deleted (in the saver's `users/{uid}/saved`) |
-| `communityLabs.stats.starters`, `completers` | learner entry created / completed |
+| `communityLabs.stats.opens`, `starts`, `learners`, `completers` | learner record created / each start / first start / first completion |
 
 Pattern (likes): the like's rule requires `getAfter(lab).stats.likes == get(lab).stats.likes + 1`
 on create (− 1 on delete); the lab's rule allows a non-author update that changes only `stats`, by
@@ -766,10 +832,10 @@ Composite indexes for every query above (single-field ones are automatic):
 | `leagueInvitations` | `recipientId`, `state`, `createdAt` ↓ | my pending league invitations |
 | `points` | `uid`, `createdAt` ↓ | a member's round points |
 | `communityLabs` | `visibility`, `publishedAt` ↓ | recent |
-| `communityLabs` | `visibility`, `workshop`, `publishedAt` ↓ | by workshop |
+| `communityLabs` | `visibility`, `listing.workshop`, `publishedAt` ↓ | by workshop |
 | `communityLabs` | `visibility`, `stats.likes` ↓ | popular |
-| `communityLabs` | `visibility`, `workshop`, `stats.likes` ↓ | popular by workshop |
-| `communityLabs` | `visibility`, `keywords` (contains), `publishedAt` ↓ | search |
+| `communityLabs` | `visibility`, `listing.workshop`, `stats.likes` ↓ | popular by workshop |
+| `communityLabs` | `visibility`, `listing.keywords` (contains), `publishedAt` ↓ | search |
 | `communityLabs` | `authorId`, `visibility`, `publishedAt` ↓ | by creator |
 | `communityLabs` | `authorId`, `updatedAt` ↓ | my publications |
 | `communityLabs` | `status`, `updatedAt` ↑ | moderation queue |
