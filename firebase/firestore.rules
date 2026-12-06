@@ -1459,25 +1459,394 @@ service cloud.firestore {
     // =============================================================================================
     // area D (community library): begin
     // Owns: users/{uid}/labs, users/{uid}/saved, communityLabs with versions, likes and learners,
-    // moderation.
+    // moderation. Kotlin: data/community/ (docs/SOCIAL_BACKEND.md, section 7).
+    //
+    // Who reads a community lab is decided by its visibility (private, unlisted, public) and its
+    // status (withdrawn and restricted lock it): nothing is public until a moderator approves it,
+    // and a locked lab stays unreadable to others even where it was saved or a challenge pinned
+    // it. Every counter moves by exactly one with the record it counts, in the same commit.
+
+    // Limits, each mirrored in data/community/CommunityLimits.kt (RulesMirrorTest).
+    function communityTitleMin() { return 3; }
+    function communityTitleMax() { return 80; }
+    function communitySummaryMax() { return 160; }
+    function communityDescriptionMax() { return 5000; }
+    function communityObjectivesMax() { return 6; }
+    function communityDifficultyMax() { return 4; }
+    function communityMinutesMax() { return 120; }
+    function communityStepsMax() { return 60; }
+    function communityKeywordsMax() { return 40; }
+    function communityEngineVersion() { return 1; }
+    function communityVersionsPerDay() { return 20; }
+
+    // ---- Private labs ----------------------------------------------------------------------------
 
     // A lab saved from Lab Studio. `json` is the lab file itself; `blurb` (the person's own
-    // description) and `picture` (a small base64 JPEG for its card) are optional.
+    // description) and `picture` (a small base64 JPEG for its card) are optional, and so is
+    // `communityLabId`, the community lab it was shared as.
     function isValidLab(lab) {
-      return hasOnlyKeys(lab, ['title', 'field', 'activity', 'json', 'updatedAt', 'blurb', 'picture'])
+      return hasOnlyKeys(lab,
+          ['title', 'field', 'activity', 'json', 'updatedAt', 'blurb', 'picture', 'communityLabId'])
         && isStringUpTo(lab.title, labTitleMax())
         && isStringUpTo(lab.field, 40)
         && isStringUpTo(lab.activity, 40)
         && isStringUpTo(lab.json, labFileMax())
         && lab.updatedAt is int
         && isOptionalStringUpTo(lab, 'blurb', labBlurbMax())
-        && isOptionalStringUpTo(lab, 'picture', labPictureMax());
+        && isOptionalStringUpTo(lab, 'picture', labPictureMax())
+        && (!('communityLabId' in lab) || isDocumentId(lab.communityLabId));
     }
 
     // Each person's own labs: only that signed-in person reads or writes them.
     match /users/{uid}/labs/{labId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) && isValidLab(request.resource.data);
+    }
+
+    // ---- Community labs: who reads them ----------------------------------------------------------
+
+    function communityLabPath(labId) {
+      return docPath('communityLabs/' + labId);
+    }
+
+    function communityVersionPath(labId, number) {
+      return docPath('communityLabs/' + labId + '/versions/' + string(number));
+    }
+
+    function communityIsLocked(lab) {
+      return lab.status in ['withdrawn', 'restricted'];
+    }
+
+    // Open to others: by link (unlisted) or in the library (public), and not locked.
+    function communityIsShared(lab) {
+      return lab.visibility in ['unlisted', 'public'] && !communityIsLocked(lab);
+    }
+
+    function communityIsAuthor(lab) {
+      return signedIn() && lab.authorId == me();
+    }
+
+    function communityCanRead(lab) {
+      return communityIsShared(lab) || communityIsAuthor(lab) || isAdmin();
+    }
+
+    // Others play the approved version of a library lab, or any version up to the latest of a lab
+    // shared by link; a version waiting for moderators stays its author's.
+    function communityCanReadVersion(lab, number) {
+      return communityIsAuthor(lab) || isAdmin()
+        || (communityIsShared(lab)
+          && number <= (lab.visibility == 'public' ? lab.approvedVersion : lab.version));
+    }
+
+    // ---- Community labs: what authors write ------------------------------------------------------
+
+    // What an author writes about a lab, stored whole in every version and in the lab.
+    // Objectives' own lengths and the keywords' content are the app's to check.
+    function communityIsListing(listing) {
+      return hasOnlyKeys(listing, ['title', 'summary', 'description', 'objectives', 'workshop',
+          'difficulty', 'estimatedMinutes', 'stepCount', 'engineVersion', 'artworkId', 'keywords'])
+        && isStringBetween(listing.title, communityTitleMin(), communityTitleMax())
+        && isStringBetween(listing.summary, 1, communitySummaryMax())
+        && (!('description' in listing)
+          || isStringBetween(listing.description, 1, communityDescriptionMax()))
+        && isListUpTo(listing.objectives, communityObjectivesMax())
+        && listing.workshop in ['electronics', 'hardware']
+        && (!('difficulty' in listing)
+          || isIntBetween(listing.difficulty, 1, communityDifficultyMax()))
+        && (!('estimatedMinutes' in listing)
+          || isIntBetween(listing.estimatedMinutes, 1, communityMinutesMax()))
+        && isIntBetween(listing.stepCount, 1, communityStepsMax())
+        && isIntBetween(listing.engineVersion, 1, communityEngineVersion())
+        && listing.artworkId in ['circuit', 'meter', 'computer']
+        && isListUpTo(listing.keywords, communityKeywordsMax());
+    }
+
+    // A new version `number` of lab `labId`, written by its author together with the lab moved to
+    // it: immutable, with a checksum the rules recompute, the app checker's report, and one more
+    // version counted in the author's daily limit.
+    function communityIsVersionCreate(labId, number, version) {
+      let labPath = communityLabPath(labId);
+      let lab = getAfter(labPath).data;
+      return lab.authorId == me()
+        && lab.version == number
+        && (exists(labPath) ? get(labPath).data.version == number - 1 : number == 1)
+        && hasOnlyKeys(version, ['listing', 'spec', 'checksum', 'solutionRuns', 'createdAt'])
+        && communityIsListing(version.listing)
+        && isStringBetween(version.spec, 2, labFileMax())
+        && version.checksum == hashing.sha256(version.spec).toHexString().lower()
+        && version.solutionRuns is int
+        && version.solutionRuns >= 1
+        && isNow(version.createdAt)
+        && withinRateLimit('labVersion', communityVersionsPerDay());
+    }
+
+    // A lab shared for the first time: version 1, private or by link, sent to moderators or not,
+    // nothing counted, linked from the author's own private lab in the same commit.
+    function communityIsLabCreate(labId, lab) {
+      let version = getAfter(communityVersionPath(labId, 1)).data;
+      return isActiveLearner()
+        && isDocumentId(labId)
+        && hasOnlyKeys(lab, ['authorId', 'sourceLabId', 'listing', 'version', 'checksum', 'status',
+            'visibility', 'stats', 'createdAt', 'updatedAt'])
+        && lab.authorId == me()
+        && lab.version == 1
+        && lab.listing == version.listing
+        && lab.checksum == version.checksum
+        && lab.status in ['draft', 'pending_moderation']
+        && lab.visibility in ['private', 'unlisted']
+        && lab.stats
+          == {'likes': 0, 'saves': 0, 'opens': 0, 'starts': 0, 'learners': 0, 'completers': 0}
+        && isNow(lab.createdAt)
+        && isNow(lab.updatedAt)
+        && getAfter(docPath('users/' + me() + '/labs/' + lab.sourceLabId)).data
+          .get('communityLabId', '') == labId;
+    }
+
+    // An author moves their lab: a new version, or a new state. Nothing after it is locked.
+    function communityIsAuthorUpdate(labId, before, after) {
+      return communityIsAuthor(before)
+        && !communityIsLocked(before)
+        && isActiveLearner()
+        && isNow(after.updatedAt)
+        && (communityIsNewVersion(labId, before, after) || communityIsStateChange(before, after));
+    }
+
+    // The lab moves to its next version, written in the same commit. A lab in the library keeps
+    // its approved listing and goes back to moderators; any other shows the new listing and stays
+    // private or shared by link.
+    function communityIsNewVersion(labId, before, after) {
+      let version = getAfter(communityVersionPath(labId, after.version)).data;
+      return changesOnly(['listing', 'version', 'checksum', 'status', 'visibility', 'updatedAt'])
+        && after.version == before.version + 1
+        && after.checksum == version.checksum
+        && ('approvedVersion' in before
+          ? after.listing == before.listing
+            && after.status == 'pending_moderation'
+            && after.visibility == before.visibility
+          : after.listing == version.listing
+            && after.status in ['draft', 'pending_moderation']
+            && after.visibility in ['private', 'unlisted']);
+    }
+
+    // Link sharing on or off (never for a lab in the library), sent to moderators, or withdrawn.
+    function communityIsStateChange(before, after) {
+      return changesOnly(['status', 'visibility', 'updatedAt'])
+        && ((!('approvedVersion' in before)
+            && after.status == before.status
+            && after.visibility in ['private', 'unlisted'])
+          || (before.status == 'draft'
+            && after.status == 'pending_moderation'
+            && after.visibility == before.visibility)
+          || (after.status == 'withdrawn' && after.visibility == 'private'));
+    }
+
+    // ---- Community labs: counters ----------------------------------------------------------------
+
+    // Anyone signed in moves a counter, only together with their own record it counts.
+    function communityIsCounterUpdate(labId, before, after) {
+      let moved = after.stats.diff(before.stats).affectedKeys();
+      return signedIn()
+        && changesOnly(['stats'])
+        && after.stats.keys()
+          .hasOnly(['likes', 'saves', 'opens', 'starts', 'learners', 'completers'])
+        && (moved.hasOnly(['likes'])
+          ? communityCountsToggle(before.stats, after.stats, 'likes',
+              docPath('communityLabs/' + labId + '/likes/' + me()))
+          : moved.hasOnly(['saves'])
+            ? communityCountsToggle(before.stats, after.stats, 'saves',
+                docPath('users/' + me() + '/saved/' + labId))
+            : moved.hasOnly(['opens', 'starts', 'learners', 'completers'])
+              && communityLearnerCounted(labId, me(), before.stats, after.stats));
+    }
+
+    // `counter` rose by one with the record at `path` created, or fell by one with it deleted.
+    function communityCountsToggle(before, after, counter, path) {
+      return existsAfter(path) != exists(path)
+        && movedBy(before, after, counter, existsAfter(path) ? 1 : -1);
+    }
+
+    // The lab's counters moved exactly as learner `uid`'s record did in this commit: `opens` with
+    // their first record, `learners` when they first started, `starts` with each start,
+    // `completers` with their first completion. Mirrors learnerWrites() in LearnerRecord.kt.
+    function communityLearnerCounted(labId, uid, statsBefore, statsAfter) {
+      let path = docPath('communityLabs/' + labId + '/learners/' + uid);
+      let before = exists(path) ? get(path).data : {'state': 'none', 'starts': 0};
+      let after = getAfter(path).data;
+      let played = ['started', 'completed'];
+      return movedBy(statsBefore, statsAfter, 'opens', before.state == 'none' ? 1 : 0)
+        && movedBy(statsBefore, statsAfter, 'learners',
+          !(before.state in played) && after.state in played ? 1 : 0)
+        && movedBy(statsBefore, statsAfter, 'starts', after.starts - before.starts)
+        && movedBy(statsBefore, statsAfter, 'completers',
+          before.state != 'completed' && after.state == 'completed' ? 1 : 0);
+    }
+
+    // The counter on the lab moved by `by` in this commit (for a like or a save of the learner).
+    function communityCounterFollows(labId, counter, by) {
+      return movedBy(get(communityLabPath(labId)).data.stats,
+        getAfter(communityLabPath(labId)).data.stats, counter, by);
+    }
+
+    // The signed-in learner may like, keep or play the lab: it is open to them and not theirs.
+    function communityIsOthersShared(labId) {
+      let lab = get(communityLabPath(labId)).data;
+      return communityIsShared(lab) && lab.authorId != me();
+    }
+
+    // ---- Community labs: moderation --------------------------------------------------------------
+
+    // A moderator's decision, logged in moderation/{entryId} in the same commit.
+    function communityIsModeration(labId, before, after) {
+      let entryPath = docPath('moderation/' + after.moderation.entryId);
+      let entry = getAfter(entryPath).data;
+      return isAdmin()
+        && !exists(entryPath)
+        && hasOnlyKeys(after.moderation, ['entryId', 'outcome', 'reason'])
+        && entry.labId == labId
+        && entry.outcome == after.moderation.outcome
+        && entry.get('reason', '') == after.moderation.get('reason', '')
+        && isNow(after.moderatedAt)
+        && isNow(after.updatedAt)
+        && (communityIsApproval(labId, before, after, entry)
+          || communityIsRejection(before, after, entry)
+          || communityIsRestriction(after, entry));
+    }
+
+    // Approval of the waiting version: the lab becomes public with that version's listing.
+    function communityIsApproval(labId, before, after, entry) {
+      return entry.outcome == 'approved'
+        && before.status == 'pending_moderation'
+        && entry.version == before.version
+        && changesOnly(['listing', 'status', 'visibility', 'approvedVersion', 'moderation',
+            'moderatedAt', 'updatedAt', 'publishedAt'])
+        && after.listing == get(communityVersionPath(labId, before.version)).data.listing
+        && after.status == 'published'
+        && after.visibility == 'public'
+        && after.approvedVersion == before.version
+        && ('publishedAt' in before
+          ? after.publishedAt == before.publishedAt
+          : isNow(after.publishedAt));
+    }
+
+    // Rejection of the waiting version: a lab in the library keeps its approved version.
+    function communityIsRejection(before, after, entry) {
+      return entry.outcome == 'rejected'
+        && before.status == 'pending_moderation'
+        && entry.version == before.version
+        && changesOnly(['status', 'moderation', 'moderatedAt', 'updatedAt'])
+        && after.status == ('approvedVersion' in before ? 'published' : 'rejected');
+    }
+
+    // Restriction, from any state: locked and private for good.
+    function communityIsRestriction(after, entry) {
+      return entry.outcome == 'restricted'
+        && changesOnly(['status', 'visibility', 'moderation', 'moderatedAt', 'updatedAt'])
+        && after.status == 'restricted'
+        && after.visibility == 'private';
+    }
+
+    // ---- Learner records -------------------------------------------------------------------------
+
+    // One step of a learner's record of a lab: opened, started, completed, only forward; `starts`
+    // rises by at most one; each time is set once, by the server.
+    function communityIsLearnerStep(before, after, uid) {
+      let rank = {'none': 0, 'opened': 1, 'started': 2, 'completed': 3};
+      let wasStarts = before.get('starts', 0);
+      return hasOnlyKeys(after, ['uid', 'state', 'starts', 'openedAt', 'startedAt', 'completedAt'])
+        && after.uid == uid
+        && after.state in ['opened', 'started', 'completed']
+        && rank[after.state] >= rank[before.get('state', 'none')]
+        && (after.starts == wasStarts || after.starts == wasStarts + 1)
+        && (after.state == 'opened') == (after.starts == 0)
+        && after.openedAt == before.get('openedAt', request.time)
+        && (after.state == 'opened'
+          ? !('startedAt' in after)
+          : after.startedAt == before.get('startedAt', request.time))
+        && (after.state == 'completed'
+          ? after.completedAt == before.get('completedAt', request.time)
+          : !('completedAt' in after));
+    }
+
+    // ---- Collections -----------------------------------------------------------------------------
+
+    // A shared lab's card, state and counters. Listing queries must ask for public labs only, or
+    // for the learner's own; a missing lab reads as missing.
+    match /communityLabs/{labId} {
+      allow get: if resource == null || communityCanRead(resource.data);
+      allow list: if resource.data.visibility == 'public'
+        || (signedIn() && resource.data.authorId == me())
+        || isAdmin();
+      allow create: if communityIsLabCreate(labId, request.resource.data);
+      allow update: if communityIsAuthorUpdate(labId, resource.data, request.resource.data)
+        || communityIsCounterUpdate(labId, resource.data, request.resource.data)
+        || communityIsModeration(labId, resource.data, request.resource.data);
+    }
+
+    // Immutable versions: never updated or deleted.
+    match /communityLabs/{labId}/versions/{number} {
+      allow get: if communityCanReadVersion(get(communityLabPath(labId)).data, int(number));
+      allow create: if communityIsVersionCreate(labId, int(number), request.resource.data);
+    }
+
+    // One like per learner, with stats.likes in the same commit; no XP.
+    match /communityLabs/{labId}/likes/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isActiveLearner()
+        && hasOnlyKeys(request.resource.data, ['uid', 'createdAt'])
+        && request.resource.data.uid == uid
+        && isNow(request.resource.data.createdAt)
+        && communityIsOthersShared(labId)
+        && communityCounterFollows(labId, 'likes', 1);
+      allow delete: if isOwner(uid) && communityCounterFollows(labId, 'likes', -1);
+    }
+
+    // A learner's own likes across labs (account deletion removes them).
+    match /{path=**}/likes/{likeId} {
+      allow list: if signedIn() && resource.data.uid == me();
+    }
+
+    // A learner's record of someone else's lab, behind its opens, starts, learners and completers.
+    match /communityLabs/{labId}/learners/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && isActiveLearner()
+        && communityIsLearnerStep(resource == null ? {} : resource.data, request.resource.data, uid)
+        && communityIsOthersShared(labId)
+        && communityLearnerCounted(labId, uid, get(communityLabPath(labId)).data.stats,
+          getAfter(communityLabPath(labId)).data.stats);
+    }
+
+    // A learner's library: references to labs, never copies, with stats.saves in the same commit.
+    // Removing one never touches the lab.
+    match /users/{uid}/saved/{labId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isActiveLearner()
+        && hasOnlyKeys(request.resource.data, ['labId', 'savedAt'])
+        && request.resource.data.labId == labId
+        && isNow(request.resource.data.savedAt)
+        && communityIsOthersShared(labId)
+        && communityCounterFollows(labId, 'saves', 1);
+      allow delete: if isOwner(uid) && communityCounterFollows(labId, 'saves', -1);
+    }
+
+    // The moderation log: moderators only, each entry written with the decision it records.
+    match /moderation/{entryId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && hasOnlyKeys(request.resource.data,
+          ['labId', 'version', 'adminId', 'outcome', 'reason', 'at'])
+        && request.resource.data.adminId == me()
+        && request.resource.data.version is int
+        && isNow(request.resource.data.at)
+        && (request.resource.data.outcome == 'approved'
+          ? !('reason' in request.resource.data)
+          : request.resource.data.outcome in ['rejected', 'restricted']
+            && request.resource.data.reason in ['inappropriate', 'harassment', 'personal_info',
+              'promotion', 'harmful', 'misleading_science', 'broken'])
+        && getAfter(communityLabPath(request.resource.data.labId)).data.moderation.entryId
+          == entryId;
     }
     // area D: end
     // =============================================================================================

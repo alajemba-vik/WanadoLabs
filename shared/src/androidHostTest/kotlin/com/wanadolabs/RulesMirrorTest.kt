@@ -7,6 +7,7 @@ import com.wanadolabs.data.challenge.ChallengePolicy
 import com.wanadolabs.data.challenge.ChallengeSequence
 import com.wanadolabs.data.challenge.ChallengeSequence
 import com.wanadolabs.data.league.LeaguePolicy
+import com.wanadolabs.data.community.CommunityLimits
 import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.progression.LeaguePointsPolicy
 import com.wanadolabs.data.progression.LearnerDay
@@ -78,6 +79,17 @@ class RulesMirrorTest {
                 "leagueLongRound" to ChallengeSequence.LENGTHS.last(),
                 // area C: end
                 // area D (community library): begin
+                "communityTitleMin" to CommunityLimits.TITLE_MIN,
+                "communityTitleMax" to CommunityLimits.TITLE_MAX,
+                "communitySummaryMax" to CommunityLimits.SUMMARY_MAX,
+                "communityDescriptionMax" to CommunityLimits.DESCRIPTION_MAX,
+                "communityObjectivesMax" to CommunityLimits.OBJECTIVES_MAX,
+                "communityDifficultyMax" to CommunityLimits.DIFFICULTY_MAX,
+                "communityMinutesMax" to CommunityLimits.ESTIMATE_MAX.inWholeMinutes.toInt(),
+                "communityStepsMax" to CommunityLimits.STEPS_MAX,
+                "communityKeywordsMax" to CommunityLimits.KEYWORDS_MAX,
+                "communityEngineVersion" to CommunityLimits.ENGINE_VERSION,
+                "communityVersionsPerDay" to CommunityLimits.VERSIONS_PER_DAY,
                 // area D: end
                 // area E (activity, safety, links): begin
                 // area E: end

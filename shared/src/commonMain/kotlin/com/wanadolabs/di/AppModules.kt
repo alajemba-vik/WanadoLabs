@@ -14,6 +14,12 @@ import com.wanadolabs.data.league.LeagueRepository
 import com.wanadolabs.data.league.LeagueRepositoryImpl
 import com.wanadolabs.data.league.LeagueRoundRepository
 import com.wanadolabs.data.league.LeagueRoundRepositoryImpl
+import com.wanadolabs.data.community.CommunityRepository
+import com.wanadolabs.data.community.CommunityRepositoryImpl
+import com.wanadolabs.data.community.ModerationRepository
+import com.wanadolabs.data.community.ModerationRepositoryImpl
+import com.wanadolabs.data.community.PublishingRepository
+import com.wanadolabs.data.community.PublishingRepositoryImpl
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.progression.ProgressionRepository
 import com.wanadolabs.data.progression.ProgressionRepositoryImpl
@@ -42,6 +48,7 @@ import com.wanadolabs.ui.screens.lab.LabViewModel
 import com.wanadolabs.ui.screens.pathway.PathwayViewModel
 import com.wanadolabs.ui.screens.settings.SettingsViewModel
 import com.wanadolabs.ui.screens.splash.SplashViewModel
+import com.wanadolabs.ui.screens.studio.StudioPublishing
 import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.screens.studio.StudioViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -102,6 +109,12 @@ val socialModule = module {
     single<LeagueRoundRepository> { LeagueRoundRepositoryImpl(get(), get(), get()) }
     // area C: end
     // area D (community library): begin
+    singleOf(::CommunityRepositoryImpl) bind CommunityRepository::class
+    // Its fourth parameter, the clock, has a default the app uses; tests pass their own.
+    single<PublishingRepository> { PublishingRepositoryImpl(get(), get(), get()) }
+    singleOf(::ModerationRepositoryImpl) bind ModerationRepository::class
+    // Sharing the lab open in Lab Studio outlives the screen, like the session it works on.
+    singleOf(::StudioPublishing)
     // area D: end
     // area E (activity, safety, links): begin
     // area E: end

@@ -92,6 +92,29 @@
     <string name="problem_league_no_labs">There aren’t enough labs for a round like that. Try another workshop or difficulty.</string>
     <!-- area C: end -->
     <!-- area D (community library): begin -->
+    <!-- Why a community library or publishing step could not happen (CommunityProblem). -->
+    <string name="problem_community_sign_in">Sign in to play, save, like or share community labs.</string>
+    <string name="problem_community_save_first">Save your lab first. Only a saved lab can be shared.</string>
+    <string name="problem_community_not_publishable">Lab Studio’s checker found a problem: %1$s</string>
+    <string name="problem_community_no_workshop">Only Electronics and PC Hardware labs can be shared for now.</string>
+    <string name="problem_community_unavailable">This lab isn’t available any more.</string>
+    <string name="problem_community_restricted">Moderators took this lab down, so it can’t be shared again.</string>
+    <string name="problem_community_withdrawn">You withdrew this lab. Share it again to make a new link.</string>
+    <string name="problem_community_in_library">This lab is in the community library. To take it down, withdraw it.</string>
+    <string name="problem_community_unchanged">Change the lab before sending it to the moderators again.</string>
+    <string name="problem_community_too_many_versions">That’s all the new versions for today. Try again tomorrow.</string>
+    <string name="problem_community_needs_newer_app">This lab needs a newer WanadoLabs. Update the app to open it.</string>
+    <string name="problem_community_damaged">This lab didn’t download correctly. Try again.</string>
+    <string name="problem_community_already_reviewed">This lab was already decided, or it changed. Reload the list.</string>
+    <!-- Which part of a lab's listing is refused (ListingPart); the numbers are the limits. -->
+    <string name="problem_listing_title">Give the lab a title of %1$d to %2$d characters.</string>
+    <string name="problem_listing_summary">Write a short description of up to %1$d characters.</string>
+    <string name="problem_listing_description">Keep the full description to %1$d characters.</string>
+    <string name="problem_listing_objectives">Give up to %1$d objectives of %2$d characters each.</string>
+    <string name="problem_listing_difficulty">Choose a difficulty from 1 to %1$d.</string>
+    <string name="problem_listing_estimated_time">Give an estimated time from 1 to %1$d minutes.</string>
+    <!-- Lab Studio: a publishing step failed for a reason with no words of its own. -->
+    <string name="community_publish_failed">Couldn’t share the lab. Try again.</string>
     <!-- area D: end -->
     <!-- area E (activity, safety, links): begin -->
     <!-- area E: end -->

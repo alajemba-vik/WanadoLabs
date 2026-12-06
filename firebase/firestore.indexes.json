@@ -115,7 +115,7 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "workshop",
+          "fieldPath": "listing.workshop",
           "order": "ASCENDING"
         },
         {
@@ -147,7 +147,7 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "workshop",
+          "fieldPath": "listing.workshop",
           "order": "ASCENDING"
         },
         {
@@ -165,7 +165,7 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "keywords",
+          "fieldPath": "listing.keywords",
           "arrayConfig": "CONTAINS"
         },
         {
