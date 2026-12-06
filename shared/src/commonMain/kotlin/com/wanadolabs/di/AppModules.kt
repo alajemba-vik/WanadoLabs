@@ -2,6 +2,12 @@ package com.wanadolabs.di
 
 import com.wanadolabs.BuildKonfig
 import com.wanadolabs.core.field.FieldRegistry
+import com.wanadolabs.data.league.LeagueInvitationRepository
+import com.wanadolabs.data.league.LeagueInvitationRepositoryImpl
+import com.wanadolabs.data.league.LeagueRepository
+import com.wanadolabs.data.league.LeagueRepositoryImpl
+import com.wanadolabs.data.league.LeagueRoundRepository
+import com.wanadolabs.data.league.LeagueRoundRepositoryImpl
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.remote.BundledPackSource
 import com.wanadolabs.data.remote.RemotePackSource
@@ -66,6 +72,10 @@ val socialModule = module {
     // area B (challenges, invitations): begin
     // area B: end
     // area C (leagues): begin
+    // Their last parameter, the clock, has a default the app uses; tests pass their own.
+    single<LeagueRepository> { LeagueRepositoryImpl(get(), get()) }
+    single<LeagueInvitationRepository> { LeagueInvitationRepositoryImpl(get(), get()) }
+    single<LeagueRoundRepository> { LeagueRoundRepositoryImpl(get(), get(), get()) }
     // area C: end
     // area D (community library): begin
     // area D: end

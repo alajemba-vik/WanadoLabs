@@ -486,6 +486,57 @@ places higher. Ties are shown as ties.
 - History: rounds by `number` descending; each round's standings on demand.
 Members only. Never downloaded whole.
 
+### As built (area C)
+
+Code: `data/league/` (models in `League.kt` and `LeagueInvitation.kt`, documents and paths in
+`LeagueDocuments.kt`, numbers in `LeaguePolicy.kt`, `LeagueProblem`), three repositories split by
+journey: `LeagueRepository` (create, edit, my leagues, details, leave, remove, transfer),
+`LeagueInvitationRepository` (link, direct, preview, accept, decline, revoke, received, sent) and
+`LeagueRoundRepository` (open, current, history, attempt, start, submit, standings, a member's
+points). Words: `ui/components/LeagueProblemWords.kt`, strings in area C of `strings_social.xml`.
+Tests: `androidHostTest/.../league/`.
+
+Deviations from the text above, and why:
+- **`memberChangeId` on the league.** A commit that moves `memberCount` names the member who
+  joined or left, so the league's rule can check that exactly that member document appeared or
+  disappeared in the same commit (rules can't see which other documents a commit writes). Without
+  it an owner could move the count without a membership change.
+- **No `visibility` field.** Every league is private and invitation-only; a field with one possible
+  value would only invite drift. Privacy is enforced by the read rules (members only).
+- **A league whose owner is its last member is closed, not deleted.** Leaving sets `status
+  'closed'` and `memberCount 0` in the commit that deletes the membership; the document stays as a
+  tombstone nobody can read (no members), so its invitations answer `CLOSED` instead of `INVALID`.
+  Firestore doesn't delete subcollections with their parent, so deleting the league would leave its
+  rounds and points behind anyway. A closed league never changes again. While a league has members,
+  its owner is always one of them.
+- **Owner-only invitations that speak for that owner.** Only the owner invites, and an invitation
+  lets someone in only while its inviter is still the owner: handing over a league retires the old
+  owner's links (the new owner makes their own). This keeps membership under one person's control
+  and lets the owner list everything that can still let someone in (`sent`: `inviterId == me`).
+- **Direct invitations name the challenge that permits them** (`viaChallengeId`): the rules check
+  both learners have an attempt in it, the recipient isn't a member, hasn't blocked the owner, and
+  hasn't turned off invitations from previous opponents (`allowRematchInvites`, absent = allowed).
+  A declined invitation is final; a withdrawn, expired, former-owner or accepted-then-left one may be
+  sent again (same id, replaced with a precondition and counted in the rate limit). Rate limit:
+  `leagueInvite`, 30 a day; leagues: `league`, 3 a day.
+- **Invitation preview** is `{name, emblemId}` as the league was when invited (the rules compare it
+  with the league).
+- **Rounds have no `theme` field.** For a generated sequence the theme follows from
+  `sequence.scope`; storing it twice would let them disagree. Only official scopes (`electronics`,
+  `hardware`, `mixed`) and 3 or 5 official labs are accepted, so every round is an official one.
+- **A round also closes when every eligible member has finished** (`finishedCount ==
+  eligible.size()`), so the next can open without waiting out the 7 days.
+- **Points are written in the commit that finishes the attempt**, and the rules require it both
+  ways: a finish needs the points record, a points record needs the finish. Points therefore exist
+  exactly for finished attempts, before the round closes, once.
+- **Standings carry their places across pages.** `StandingsCursor` remembers the last result and
+  its place, so a tie split between pages still shares one place. Members who left drop out of the
+  overall standings; their round attempts stay in the round standings. A member who leaves and
+  rejoins starts at 0 points and can't earn twice for a round they already finished (the points id).
+
+Rule budgets (calls per commit, counting repeats): create 11, join 12, owner leaves with handover
+10, open round 7, finishing result 16, direct invitation 13.
+
 ## 7. Community library (area D)
 
 ### `users/{uid}/labs/{labId}`: private labs (exists)
@@ -775,6 +826,7 @@ Composite indexes for every query above (single-field ones are automatic):
 | `communityLabs` | `status`, `updatedAt` ↑ | moderation queue |
 | `activity` | `read`, `createdAt` ↓ | unread first |
 | `reports` | `status`, `createdAt` ↑ | open reports |
+| `leagueInvitations` | `inviterId`, `leagueId`, `state`, `createdAt` ↓ | a league owner's open invitations (C) |
 | field override `likes.uid` (collection and group) | | account deletion |
 
 JSON allows no comments, so this file has no area markers: an area that needs another index

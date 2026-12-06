@@ -19,6 +19,22 @@
     <!-- area B (challenges, invitations): begin -->
     <!-- area B: end -->
     <!-- area C (leagues): begin -->
+    <!-- Why a league call could not go ahead (LeagueProblem). -->
+    <string name="problem_league_sign_in">Sign in to start or join a league.</string>
+    <string name="problem_league_name_invalid">A league name needs %1$d to %2$d characters on one line, with no links, email addresses or phone numbers.</string>
+    <string name="problem_league_description_invalid">A description can have up to %1$d characters, with no links, email addresses or phone numbers.</string>
+    <string name="problem_league_create_limit">You’ve started %1$d leagues today. Try again tomorrow.</string>
+    <string name="problem_league_invite_limit">You’ve made %1$d invitations today. Try again tomorrow.</string>
+    <string name="problem_league_not_a_member">You’re not in this league.</string>
+    <string name="problem_league_not_owner">Only the league’s owner can do that.</string>
+    <string name="problem_league_full">This league is full. Someone has to leave before anyone new can join.</string>
+    <string name="problem_league_already_member">They’re in this league already.</string>
+    <string name="problem_league_cannot_invite">That learner can’t be invited to this league.</string>
+    <string name="problem_league_round_active">This league’s round is still going. Start the next one when it ends.</string>
+    <string name="problem_league_round_closed">This round has ended.</string>
+    <string name="problem_league_not_eligible">You joined after this round started. You’ll play from the next one.</string>
+    <string name="problem_league_out_of_order">This round moved on somewhere else. Open it again to carry on.</string>
+    <string name="problem_league_no_labs">There aren’t enough labs for a round like that. Try another workshop or difficulty.</string>
     <!-- area C: end -->
     <!-- area D (community library): begin -->
     <!-- area D: end -->
