@@ -19,22 +19,29 @@ internal class SocialActions(
 ) {
     private var running = false
 
-    /** Runs [action] unless another is running. */
-    fun run(action: suspend () -> Unit) {
+    /**
+     * Runs [action] unless another is running. A [quiet] run refreshes a page that already shows
+     * what it read before, as apps do when you come back to a page: the page keeps its content (and
+     * its place) with no loading state, the new reading replaces it when it arrives, and a failure
+     * leaves the earlier reading in place instead of a problem.
+     */
+    fun run(quiet: Boolean = false, action: suspend () -> Unit) {
         if (running) return
         running = true
-        onBusy(true)
-        onProblem(null)
+        if (!quiet) {
+            onBusy(true)
+            onProblem(null)
+        }
         scope.launch {
             try {
                 action()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                onProblem(UiText.of(error, Res.string.social_error))
+                if (!quiet) onProblem(UiText.of(error, Res.string.social_error))
             } finally {
                 running = false
-                onBusy(false)
+                if (!quiet) onBusy(false)
             }
         }
     }

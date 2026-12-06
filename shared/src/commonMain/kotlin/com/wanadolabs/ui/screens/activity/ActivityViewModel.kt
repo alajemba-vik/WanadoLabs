@@ -54,24 +54,30 @@ class ActivityViewModel(
         )
 
     /** Reads the feed from the start, or its next page when [append]. */
-    fun refresh(append: Boolean = false) = whenSignedIn {
-        val page = activity.feed(if (append) _state.value.next else null).getOrThrow()
-        val names =
-            profiles.learners(page.entries.mapNotNull { it.actorId }.distinct()).getOrThrow()
-        val unread = activity.unreadCount().getOrThrow()
-        unreadActivity.set(unread)
-        _state.update {
-            it.copy(
-                entries =
-                    (if (append) it.entries + page.entries else page.entries).distinctBy { entry ->
-                        entry.id
-                    },
-                next = page.next,
-                learners = it.learners + names,
-                unread = unread,
-            )
+    fun refresh(append: Boolean = false) =
+        whenSignedIn(quiet = feedRead && !append) {
+            val page = activity.feed(if (append) _state.value.next else null).getOrThrow()
+            val names =
+                profiles.learners(page.entries.mapNotNull { it.actorId }.distinct()).getOrThrow()
+            val unread = activity.unreadCount().getOrThrow()
+            unreadActivity.set(unread)
+            _state.update {
+                it.copy(
+                    entries =
+                        (if (append) it.entries + page.entries else page.entries).distinctBy { entry
+                            ->
+                            entry.id
+                        },
+                    next = page.next,
+                    learners = it.learners + names,
+                    unread = unread,
+                )
+            }
+            feedRead = true
         }
-    }
+
+    /** Whether the feed has been read once; coming back then refreshes quietly. */
+    private var feedRead = false
 
     /** Marks every entry read. */
     fun markAll() = whenSignedIn {
@@ -123,8 +129,8 @@ class ActivityViewModel(
         unreadActivity.set(_state.value.unread)
     }
 
-    private fun whenSignedIn(action: suspend () -> Unit) {
+    private fun whenSignedIn(quiet: Boolean = false, action: suspend () -> Unit) {
         _state.update { it.copy(signedIn = auth.signedIn) }
-        if (auth.signedIn) actions.run(action)
+        if (auth.signedIn) actions.run(quiet, action)
     }
 }

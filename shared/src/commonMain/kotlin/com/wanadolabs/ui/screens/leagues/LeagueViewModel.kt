@@ -81,27 +81,32 @@ class LeagueViewModel(
     val uid: String?
         get() = auth.account?.uid
 
-    /** Reads the learner's leagues (or their next page) and the invitations waiting. */
-    fun refresh(append: Boolean = false) = actions.run {
-        val step = ParticipationStep.of(auth, profiles)
-        _state.update { it.copy(step = step) }
-        if (step != ParticipationStep.READY) return@run
-        val page = leagues.myLeagues(if (append) _state.value.next else null).getOrThrow()
-        val pending = invitations.received().getOrThrow()
-        _state.update {
-            it.copy(
-                leagues =
-                    (if (append) it.leagues + page.items else page.items).distinctBy { league ->
-                        league.id
-                    },
-                invitations = pending.items,
-                next = page.next,
-            )
-        }
-    }
+    /** Whether the leagues have been read once; coming back then refreshes quietly. */
+    private var leaguesRead = false
 
-    /** Reads league [id], its current round and both standings. */
-    fun open(id: String) = actions.run { read(id) }
+    /** Reads the learner's leagues (or their next page) and the invitations waiting. */
+    fun refresh(append: Boolean = false) =
+        actions.run(quiet = leaguesRead && !append) {
+            val step = ParticipationStep.of(auth, profiles)
+            _state.update { it.copy(step = step) }
+            if (step != ParticipationStep.READY) return@run
+            val page = leagues.myLeagues(if (append) _state.value.next else null).getOrThrow()
+            val pending = invitations.received().getOrThrow()
+            _state.update {
+                it.copy(
+                    leagues =
+                        (if (append) it.leagues + page.items else page.items).distinctBy { league ->
+                            league.id
+                        },
+                    invitations = pending.items,
+                    next = page.next,
+                )
+            }
+            leaguesRead = true
+        }
+
+    /** Reads league [id], its current round and both standings; quietly when it already shows. */
+    fun open(id: String) = actions.run(quiet = _state.value.league?.id == id) { read(id) }
 
     /**
      * While league [id] is on screen: reads its card every [LEAGUE_WATCH] and, when someone joined

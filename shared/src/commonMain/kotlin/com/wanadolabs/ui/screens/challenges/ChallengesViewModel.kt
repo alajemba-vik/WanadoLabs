@@ -70,33 +70,44 @@ class ChallengesViewModel(
     val uid: String?
         get() = auth.account?.uid
 
+    /** Whether the history has been read once; coming back to the page then refreshes quietly. */
+    private var historyRead = false
+
     /** Reads the learner's challenges (or their next page) and the invitations waiting. */
-    fun history(append: Boolean = false) = actions.run {
-        val step = ParticipationStep.of(auth, profiles)
-        _state.update { it.copy(step = step) }
-        if (step != ParticipationStep.READY) return@run
-        // Results that couldn't be sent earlier go first, so the history is up to date.
-        challenges.syncPending().getOrThrow()
-        val page = challenges.history(if (append) _state.value.next else null).getOrThrow()
-        val pending = invites.pending().getOrThrow()
-        val inviters = profiles.learners(pending.items.map { it.inviterId }.toSet()).getOrThrow()
-        _state.update {
-            it.copy(
-                history =
-                    (if (append) it.history + page.items else page.items).distinctBy { entry ->
-                        entry.challenge.id
-                    },
-                invitations = pending.items,
-                learners = it.learners + inviters,
-                next = page.next,
-            )
+    fun history(append: Boolean = false) =
+        actions.run(quiet = historyRead && !append) {
+            val step = ParticipationStep.of(auth, profiles)
+            _state.update { it.copy(step = step) }
+            if (step != ParticipationStep.READY) return@run
+            // Results that couldn't be sent earlier go first, so the history is up to date.
+            challenges.syncPending().getOrThrow()
+            val page = challenges.history(if (append) _state.value.next else null).getOrThrow()
+            val pending = invites.pending().getOrThrow()
+            val inviters =
+                profiles.learners(pending.items.map { it.inviterId }.toSet()).getOrThrow()
+            _state.update {
+                it.copy(
+                    history =
+                        (if (append) it.history + page.items else page.items).distinctBy { entry ->
+                            entry.challenge.id
+                        },
+                    invitations = pending.items,
+                    learners = it.learners + inviters,
+                    next = page.next,
+                )
+            }
+            historyRead = true
         }
-    }
 
     /** Reads challenge [id], the learner's attempt and the first page of standings. */
-    fun open(id: String) = actions.run {
-        _state.update { it.copy(challenge = null, attempt = null, standings = emptyList()) }
-        reopen(id)
+    fun open(id: String) {
+        // Back on a challenge already showing (from one of its labs, say), it refreshes in place.
+        val showing = _state.value.challenge?.id == id
+        actions.run(quiet = showing) {
+            if (!showing)
+                _state.update { it.copy(challenge = null, attempt = null, standings = emptyList()) }
+            reopen(id)
+        }
     }
 
     /** Reads the next page of standings. */

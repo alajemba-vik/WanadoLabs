@@ -115,11 +115,14 @@ fun ScientificIdentity(
                     )
                 else Txt(stringResource(Res.string.social_identity_note), Type.caption, Ink.ink2)
             }
+            // A quiet pencil in the card's own colour: editing is there when wanted, not an
+            // invitation the card keeps making.
             CircleButton(
                 stringResource(Res.string.social_edit_identity),
                 Glyph.Pencil,
                 { editing = true },
-                fill = Ink.surface,
+                fill = tint,
+                color = Ink.ink2,
             )
         }
         if (profile != null) {
@@ -142,7 +145,8 @@ fun ScientificIdentity(
                         palette.accent,
                     )
                 }
-                GlyphIcon(Glyph.ChevronRight, color = palette.accent)
+                // A quiet chevron: the row opens the ranks, without calling for attention.
+                GlyphIcon(Glyph.ChevronRight, color = Ink.muted)
             }
         } else
             QuietButton(

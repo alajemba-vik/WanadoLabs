@@ -50,11 +50,16 @@ class ModerationViewModel(
         )
 
     /** Reads the role, then the first page of the queue. */
-    fun refresh() = actions.run {
-        val moderator = moderation.isModerator().getOrThrow()
-        _state.update { it.copy(moderator = moderator) }
-        if (moderator) readQueue(append = false)
-    }
+    fun refresh() =
+        actions.run(quiet = queueRead) {
+            val moderator = moderation.isModerator().getOrThrow()
+            _state.update { it.copy(moderator = moderator) }
+            if (moderator) readQueue(append = false)
+            queueRead = true
+        }
+
+    /** Whether the queue has been read once; coming back then refreshes quietly. */
+    private var queueRead = false
 
     /** Reads the queue's next page. */
     fun more() = actions.run { readQueue(append = true) }
