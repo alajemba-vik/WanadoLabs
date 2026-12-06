@@ -3,6 +3,7 @@ package com.wanadolabs.ui.components
 import com.wanadolabs.data.identity.ProfileException
 import com.wanadolabs.data.challenge.ChallengeException
 import com.wanadolabs.data.community.CommunityException
+import com.wanadolabs.data.activity.ActivityException
 import com.wanadolabs.data.invitation.InvitationException
 import com.wanadolabs.data.invitation.InvitationProblem
 import com.wanadolabs.data.league.LeagueException
@@ -13,6 +14,7 @@ import com.wanadolabs.data.remote.firestore.FirestoreException
 import com.wanadolabs.data.remote.firestore.FirestoreProblem
 import com.wanadolabs.data.repository.PackException
 import com.wanadolabs.data.repository.PackProblem
+import com.wanadolabs.data.safety.SafetyException
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.problem_conflict
 import wanadolabs.shared.generated.resources.problem_download_stopped
@@ -72,6 +74,8 @@ internal fun dataProblemWords(error: Throwable): UiText? =
         is CommunityException -> error.words()
         // area D: end
         // area E (activity, safety, links): begin
+        is ActivityException -> error.words()
+        is SafetyException -> error.words()
         // area E: end
         else -> null
     }

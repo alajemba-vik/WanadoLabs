@@ -23,6 +23,9 @@ data class ProfileUpdateDto(
 @Serializable
 data class PasswordResetDto(val email: String, val requestType: String = "PASSWORD_RESET")
 
+/** Firebase Authentication REST: delete, which removes the account the token belongs to. */
+@Serializable data class AccountDeleteDto(val idToken: String)
+
 /** What signUp, signInWithPassword and update answer. Fields a reply leaves out read as "". */
 @Serializable
 data class AuthReplyDto(

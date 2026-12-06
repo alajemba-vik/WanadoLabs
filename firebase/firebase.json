@@ -3,7 +3,7 @@
     "public": "build/site",
     "ignore": [
       "firebase.json",
-      "**/.*",
+      "**/.DS_Store",
       "**/*.map"
     ],
     "headers": [
@@ -39,6 +39,15 @@
         ]
       },
       {
+        "source": "/@(c|l|lab)/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "/packs/**",
         "headers": [
           {
@@ -50,6 +59,29 @@
             "value": "public, max-age=300"
           }
         ]
+      },
+      {
+        "source": "/.well-known/apple-app-site-association",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/c/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/l/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/lab/**",
+        "destination": "/index.html"
       }
     ]
   },

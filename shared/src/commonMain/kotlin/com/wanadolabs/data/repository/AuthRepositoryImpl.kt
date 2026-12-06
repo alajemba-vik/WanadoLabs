@@ -10,6 +10,7 @@ import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.bodyOr
+import com.wanadolabs.data.remote.dto.AccountDeleteDto
 import com.wanadolabs.data.remote.dto.AuthReplyDto
 import com.wanadolabs.data.remote.dto.PasswordResetDto
 import com.wanadolabs.data.remote.dto.PasswordSignInDto
@@ -78,6 +79,11 @@ class AuthRepositoryImpl(
     }
 
     override fun signOut() = remember(null)
+
+    override suspend fun deleteAccount(): Result<Unit> = networkResult {
+        post("delete", AccountDeleteDto(token().getOrThrow()))
+        signOut()
+    }
 
     /** A valid ID token for Firestore calls, refreshed a minute before it would expire. */
     override suspend fun token(): Result<String> = networkResult {

@@ -1854,6 +1854,262 @@ service cloud.firestore {
     // =============================================================================================
     // area E (activity, safety, links): begin
     // Owns: users/{uid}/activity, users/{uid}/blocks, users/{uid}/settings, reports.
+    // Kotlin: data/activity, data/safety (SafetyPolicy mirrors the numbers below).
+
+    function reportsPerDay() { return 10; }
+    function reportNoteMax() { return 500; }
+
+    // A Firebase Auth uid.
+    function safetyIsUid(value) {
+      return value is string && value.matches('^[A-Za-z0-9]{1,128}$');
+    }
+
+    // ---- Activity ------------------------------------------------------------------------------
+    // users/{uid}/activity/{entryId}: {category, resourceKind, resourceId, actorId?, detail?,
+    // createdAt, read, action?}. No sentences: the app words each category. Only the recipient
+    // reads, marks read, answers or deletes; others create entries with proof of a relationship.
+
+    // Categories another learner writes, each with its proof in activityPeerProof.
+    function activityPeerCategories() {
+      return ['challenge_invitation', 'challenge_accepted', 'challenge_declined',
+        'challenge_completed', 'league_invitation', 'league_member_joined',
+        'league_round_started', 'league_round_completed'];
+    }
+
+    function activityModeratorCategories() {
+      return ['publication_approved', 'publication_rejected'];
+    }
+
+    function activitySelfCategories() {
+      return ['rank_promotion', 'creator_achievement'];
+    }
+
+    function activityCategories() {
+      return activityPeerCategories().concat(activityModeratorCategories())
+        .concat(activitySelfCategories());
+    }
+
+    // What each category opens (ActivityCategory.resource in Kotlin).
+    function activityResourceKind(category) {
+      return category.matches('^challenge_.*') ? 'challenge'
+        : category.matches('^league_.*') ? 'league'
+        : category.matches('^publication_.*') ? 'communityLab'
+        : 'profile';
+    }
+
+    // The entry's id: the same event always lands on the same entry (ActivityDocument.entryId).
+    function activityEntryId(entry) {
+      return entry.category + '~' + entry.resourceId + '~' + entry.get('detail', '-') + '~'
+        + entry.get('actorId', 'self');
+    }
+
+    // A new entry: well formed, unread, created now, under its own id. Only invitations carry an
+    // action, and it starts pending.
+    function isActivityShape(entryId, entry) {
+      return hasOnlyKeys(entry, ['category', 'resourceKind', 'resourceId', 'actorId', 'detail',
+          'createdAt', 'read', 'action'])
+        && entry.category in activityCategories()
+        && entry.resourceKind == activityResourceKind(entry.category)
+        && entry.resourceId is string && entry.resourceId.matches('^[A-Za-z0-9_-]{1,128}$')
+        && (!('detail' in entry)
+          || (entry.detail is string && entry.detail.matches('^[A-Za-z0-9_~-]{1,64}$')))
+        && isNow(entry.createdAt)
+        && entry.read == false
+        && (entry.category in ['challenge_invitation', 'league_invitation']
+          ? entry.action == 'pending'
+          : !('action' in entry))
+        && entryId == activityEntryId(entry);
+    }
+
+    // The recipient hasn't turned this category off (users/{uid}/settings/preferences).
+    function activityWanted(uid, category) {
+      let preferences = docPath('users/' + uid + '/settings/preferences');
+      return !exists(preferences)
+        || get(preferences).data.get('activity', {}).get(category, true) != false;
+    }
+
+    // The learner's own milestone, in their own feed, about their own profile.
+    function isSelfActivity(uid, entry) {
+      return isOwner(uid)
+        && entry.category in activitySelfCategories()
+        && !('actorId' in entry)
+        && entry.resourceId == uid
+        && 'detail' in entry;
+    }
+
+    // A moderator tells an author about their lab; moderators stay anonymous (no actorId).
+    function isModeratorActivity(uid, entry) {
+      return isAdmin()
+        && entry.category in activityModeratorCategories()
+        && !('actorId' in entry)
+        && entry.detail.matches('^[0-9]{1,6}$')
+        && get(docPath('communityLabs/' + entry.resourceId)).data.authorId == uid;
+    }
+
+    // Another active learner, named as the actor, writes into an active learner's feed: not
+    // blocked by the recipient, and with the relationship the category needs.
+    function isPeerActivity(uid, entry) {
+      return isActiveLearner()
+        && uid != me()
+        && entry.get('actorId', '') == me()
+        && entry.category in activityPeerCategories()
+        && get(docPath('accounts/' + uid)).data.status == 'active'
+        && !exists(docPath('users/' + uid + '/blocks/' + me()))
+        && activityPeerProof(uid, entry);
+    }
+
+    // The proof for each peer category, from documents the event left behind. Proofs are about
+    // state, not about this commit, because entries are delivered in their own commits after the
+    // event (ActivityRepository.deliver), which keeps a fan-out under the rules' read budget.
+    function activityPeerProof(uid, entry) {
+      let category = entry.category;
+      let id = entry.resourceId;
+      return (category == 'challenge_invitation'
+          && activityInvitedBy(docPath('challengeInvitations/' + id + '~' + uid)))
+        || (category == 'league_invitation'
+          && activityInvitedBy(docPath('leagueInvitations/' + id + '~' + uid)))
+        || (category == 'challenge_accepted' && activityAccepted(uid, entry))
+        || (category == 'challenge_declined' && activityDeclined(uid, id))
+        || (category == 'challenge_completed' && activityChallengeCompleted(uid, id))
+        || (category == 'league_member_joined' && activityJoinedLeague(uid, id))
+        || (category == 'league_round_started' && activityRoundStarted(uid, entry))
+        || (category == 'league_round_completed' && activityRoundCompleted(uid, entry));
+    }
+
+    // A direct invitation from me to the recipient, still waiting for an answer.
+    function activityInvitedBy(invitationPath) {
+      let invitation = get(invitationPath).data;
+      return invitation.inviterId == me() && invitation.state == 'pending';
+    }
+
+    // I joined the challenge with the recipient's invitation (a link token or a direct one).
+    function activityAccepted(uid, entry) {
+      let attempt = get(docPath('challenges/' + entry.resourceId + '/attempts/' + me())).data;
+      let invitation = get(docPath('challengeInvitations/' + entry.detail)).data;
+      return attempt.get('invitation', '') == entry.detail
+        && invitation.challengeId == entry.resourceId
+        && invitation.inviterId == uid;
+    }
+
+    // I declined the recipient's direct invitation to the challenge.
+    function activityDeclined(uid, challengeId) {
+      let invitation = get(docPath('challengeInvitations/' + challengeId + '~' + me())).data;
+      return invitation.inviterId == uid && invitation.state == 'declined';
+    }
+
+    // I finished a challenge the recipient is in.
+    function activityChallengeCompleted(uid, challengeId) {
+      let attempts = 'challenges/' + challengeId + '/attempts/';
+      return get(docPath(attempts + me())).data.state == 'finished'
+        && exists(docPath(attempts + uid));
+    }
+
+    // I am a member of the league the recipient owns.
+    function activityJoinedLeague(uid, leagueId) {
+      return exists(docPath('leagues/' + leagueId + '/members/' + me()))
+        && get(docPath('leagues/' + leagueId)).data.ownerId == uid;
+    }
+
+    // I own the league and opened the round (detail) the recipient may play.
+    function activityRoundStarted(uid, entry) {
+      let league = 'leagues/' + entry.resourceId;
+      return get(docPath(league)).data.ownerId == me()
+        && uid in get(docPath(league + '/rounds/' + entry.detail)).data.eligible;
+    }
+
+    // Every eligible member, me and the recipient included, finished the round (detail).
+    function activityRoundCompleted(uid, entry) {
+      let round = get(docPath('leagues/' + entry.resourceId + '/rounds/' + entry.detail)).data;
+      return round.finishedCount == round.eligible.size()
+        && uid in round.eligible
+        && me() in round.eligible;
+    }
+
+    match /users/{uid}/activity/{entryId} {
+      allow get, list, delete: if isOwner(uid);
+      allow create: if isActivityShape(entryId, request.resource.data)
+        && activityWanted(uid, request.resource.data.category)
+        && (isSelfActivity(uid, request.resource.data)
+          || isModeratorActivity(uid, request.resource.data)
+          || isPeerActivity(uid, request.resource.data));
+      // Reading an entry, or answering the invitation it asks about.
+      allow update: if isOwner(uid)
+        && changesOnly(['read', 'action'])
+        && request.resource.data.read is bool
+        && (!('action' in request.resource.data)
+          || ('action' in resource.data
+            && request.resource.data.action in ['pending', 'accepted', 'declined']));
+    }
+
+    // ---- Blocking and preferences --------------------------------------------------------------
+    // users/{uid}/blocks/{blockedUid}: {createdAt}. Other areas' rules and activityPeerProof read
+    // it to refuse a blocked learner's direct invitations and activity.
+    match /users/{uid}/blocks/{blockedUid} {
+      allow get, list, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && blockedUid != uid
+        && safetyIsUid(blockedUid)
+        && hasOnlyKeys(request.resource.data, ['createdAt'])
+        && isNow(request.resource.data.createdAt);
+    }
+
+    // users/{uid}/settings/preferences: {allowRematchInvites, activity: {category: false}}.
+    // Rules read it: allowRematchInvites for previous-opponent invitations, activity in
+    // activityWanted. Absent means every category on and rematches allowed.
+    function isSafetyPreferences(preferences) {
+      return hasOnlyKeys(preferences, ['allowRematchInvites', 'activity'])
+        && preferences.allowRematchInvites is bool
+        && preferences.activity is map
+        && preferences.activity.keys().hasOnly(activityCategories())
+        && preferences.activity.values().hasOnly([false]);
+    }
+
+    match /users/{uid}/settings/{setting} {
+      allow get, list, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && setting == 'preferences'
+        && isSafetyPreferences(request.resource.data);
+    }
+
+    // ---- Reports -------------------------------------------------------------------------------
+    // reports/{reporterUid}~{kind}~{targetId}: one per reporter and target, rate limited.
+    // Moderators list open ones oldest first and close them with an outcome; restricting a lab is
+    // the community library's moderation commit.
+
+    function reportReasons() {
+      return ['inappropriate', 'harassment', 'personal_info', 'promotion', 'harmful',
+        'misleading_science', 'broken'];
+    }
+
+    function isNewReport(reportId, report) {
+      return hasOnlyKeys(report, ['reporterId', 'kind', 'targetId', 'reason', 'note', 'createdAt',
+          'status'])
+        && report.reporterId == me()
+        && reportId == me() + '~' + report.kind + '~' + report.targetId
+        && ((report.kind == 'lab' && isDocumentId(report.targetId))
+          || (report.kind == 'learner' && safetyIsUid(report.targetId)
+            && report.targetId != me()
+            && !(report.reason in ['misleading_science', 'broken'])))
+        && report.reason in reportReasons()
+        && isStringUpTo(report.note, reportNoteMax())
+        && isNow(report.createdAt)
+        && report.status == 'open';
+    }
+
+    match /reports/{reportId} {
+      // The reporter may check for their own report by its id, even before it exists.
+      allow get: if signedIn() && (reportId.split('~')[0] == me() || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isActiveLearner()
+        && isNewReport(reportId, request.resource.data)
+        && withinRateLimit('report', reportsPerDay());
+      allow update: if isAdmin()
+        && changesOnly(['status', 'outcome', 'closedAt'])
+        && resource.data.status == 'open'
+        && request.resource.data.status == 'closed'
+        && request.resource.data.outcome in ['no_action', 'action_taken']
+        && isNow(request.resource.data.closedAt);
+    }
     // area E: end
     // =============================================================================================
   }

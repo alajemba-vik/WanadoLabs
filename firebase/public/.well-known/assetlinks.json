@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.alajemba.wanadolabs",
+      "sha256_cert_fingerprints": [
+        "D8:5E:61:20:F3:8E:F7:27:89:F3:26:76:A1:70:56:7E:01:E0:6F:DA:EF:6F:A5:D9:C4:AD:68:A5:1C:D7:73:02"
+      ]
+    }
+  }
+]

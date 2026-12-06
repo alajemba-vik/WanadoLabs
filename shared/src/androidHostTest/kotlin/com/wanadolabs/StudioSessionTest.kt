@@ -146,6 +146,8 @@ class StudioSessionTest {
 
         override fun signOut() = Unit
 
+        override suspend fun deleteAccount() = Result.failure<Unit>(IllegalStateException())
+
         override suspend fun token() = Result.failure<String>(IllegalStateException())
     }
 

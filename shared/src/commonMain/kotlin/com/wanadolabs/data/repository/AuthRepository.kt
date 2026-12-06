@@ -24,4 +24,12 @@ interface AuthRepository {
      * A valid ID token for calls made on the person's behalf, refreshed when it is about to expire.
      */
     suspend fun token(): Result<String>
+
+    /**
+     * Deletes the signed-in Firebase Authentication account, email included, and signs out on this
+     * device. It is the last step of account deletion
+     * ([com.wanadolabs.data.safety.AccountDeletion]), which signs in again just before so Firebase
+     * sees a recent sign-in.
+     */
+    suspend fun deleteAccount(): Result<Unit>
 }

@@ -20,6 +20,9 @@ import com.wanadolabs.data.community.ModerationRepository
 import com.wanadolabs.data.community.ModerationRepositoryImpl
 import com.wanadolabs.data.community.PublishingRepository
 import com.wanadolabs.data.community.PublishingRepositoryImpl
+import com.wanadolabs.data.activity.ActivityRepository
+import com.wanadolabs.data.activity.ActivityRepositoryImpl
+import com.wanadolabs.data.link.PendingLinkStore
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.progression.ProgressionRepository
 import com.wanadolabs.data.progression.ProgressionRepositoryImpl
@@ -35,6 +38,9 @@ import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.ProgressRepositoryImpl
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.data.repository.UserLabsRepositoryImpl
+import com.wanadolabs.data.safety.AccountDeletion
+import com.wanadolabs.data.safety.SafetyRepository
+import com.wanadolabs.data.safety.SafetyRepositoryImpl
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.electronics.render.ElectronicsRenderer
 import com.wanadolabs.fields.hardware.HardwareField
@@ -117,6 +123,11 @@ val socialModule = module {
     singleOf(::StudioPublishing)
     // area D: end
     // area E (activity, safety, links): begin
+    singleOf(::ActivityRepositoryImpl) bind ActivityRepository::class
+    // Its third parameter, the clock, has a default the app uses; tests pass their own.
+    single<SafetyRepository> { SafetyRepositoryImpl(get(), get()) }
+    singleOf(::AccountDeletion)
+    singleOf(::PendingLinkStore)
     // area E: end
 }
 

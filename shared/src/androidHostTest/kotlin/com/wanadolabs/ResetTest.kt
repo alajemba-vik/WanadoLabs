@@ -105,6 +105,8 @@ class ResetTest {
 
         override fun signOut() = Unit
 
+        override suspend fun deleteAccount() = Result.success(Unit)
+
         override suspend fun token() = Result.success(account.idToken)
     }
 
