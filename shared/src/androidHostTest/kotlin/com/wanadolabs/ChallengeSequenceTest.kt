@@ -43,6 +43,17 @@ class ChallengeSequenceTest {
     }
 
     @Test
+    fun aMixedDrawVariesAndReachesBothWorkshops() {
+        val draws =
+            (0 until 50).map { seed ->
+                generate(ChallengeScope.MIXED, difficulty = 1, length = 3, seed).labs.map { it.id }
+            }
+        assertTrue(draws.toSet().size > 1, "Every seed drew the same labs: ${draws.first()}")
+        assertTrue(draws.flatten().any { it.startsWith("hardware/") }, "No PC Hardware lab drawn")
+        assertTrue(draws.flatten().any { it.startsWith("electronics/") })
+    }
+
+    @Test
     fun equalScoresShareAPlace() {
         val scores =
             listOf(

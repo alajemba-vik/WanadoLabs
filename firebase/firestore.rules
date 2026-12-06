@@ -177,7 +177,9 @@ service cloud.firestore {
       let result = before.state == 'playing'
         && after.stars.size() == played + 1
         && played < labCount
-        && after.stars[0:played] == before.stars
+        // Earlier results stay as they were. A [0:0] slice is an error in rules, not an empty
+        // list, and an error denies, so the first result skips the comparison.
+        && (played == 0 || after.stars[0:played] == before.stars)
         && isIntBetween(after.stars[played], 1, 3)
         && after.totalStars == before.totalStars + after.stars[played]
         && after.completedLabs == played + 1
