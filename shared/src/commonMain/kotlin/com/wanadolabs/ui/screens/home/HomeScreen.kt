@@ -105,13 +105,16 @@ fun HomeScreen(
                 BrandLockup(Modifier.weight(1f))
                 // The Activity bell, as on every main page.
                 LocalShellActions.current?.invoke(this)
-                CircleButton(
-                    stringResource(Res.string.sidebar_profile),
-                    Glyph.Profile,
-                    { onOpenProfile(ProfileMode.OVERVIEW) },
-                    fill = Ink.surfaceMuted,
-                    outlined = true,
-                )
+                // Profile is a page of the capsule (or its rail sideways); without accounts there
+                // is no capsule, so Home keeps a way there.
+                if (!AppConfig.accountsEnabled)
+                    CircleButton(
+                        stringResource(Res.string.sidebar_profile),
+                        Glyph.Profile,
+                        { onOpenProfile(ProfileMode.OVERVIEW) },
+                        fill = Ink.surfaceMuted,
+                        outlined = true,
+                    )
             }
         when {
             next != null -> HomeHero(next, onOpenLab)

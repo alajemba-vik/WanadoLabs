@@ -80,7 +80,7 @@ fun WithSidebar(
         val bell = current == NavDestinations.Home || current is NavDestinations.Profile
         CompositionLocalProvider(
             LocalShellActions provides actions.takeIf { bell },
-            LocalTopLevel provides (primary && AppConfig.accountsEnabled && !LocalSideways.current),
+            LocalTopLevel provides (primary && AppConfig.accountsEnabled),
         ) {
             // The capsule itself is drawn once, above every page, by [WithBottomBar].
             content()
@@ -147,13 +147,20 @@ fun WithBottomBar(
     val density = LocalDensity.current
     var barHeight by remember { mutableStateOf(0.dp) }
     val typing = WindowInsets.ime.getBottom(density) > 0
-    val show =
+    val tabs =
         current != null &&
             AppConfig.accountsEnabled &&
             !LocalExpanded.current &&
-            !LocalSideways.current &&
-            !typing &&
             isPrimaryDestination(current)
+    if (tabs && current != null && LocalSideways.current) {
+        // Sideways the capsule stands on end down the left edge, beside the page.
+        Row(Modifier.fillMaxSize().background(Ink.paper)) {
+            FloatingNavigationRail(current, goTo)
+            Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+        }
+        return
+    }
+    val show = tabs && !typing
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalBottomBarSpace provides if (show) barHeight else 0.dp) {
             content()

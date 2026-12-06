@@ -10,14 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.wanadolabs.navigation.NavDestinations
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
@@ -81,9 +85,9 @@ private fun tabOf(route: NavDestinations): NavDestinations =
  * The phone's navigation: a floating capsule over the main pages (Home, Library, Challenges,
  * Profile; the sidebar's order, with Home listing the workshops; Lab Studio opens from Library's
  * Mine tab) when accounts are on, its highlight sliding to the open one. The page runs behind it,
- * and pads its scrolling end by [LocalBottomBarSpace] so it never covers the last item. Hidden on a
- * phone held sideways, while the keyboard is open, on desktops (the sidebar does this) and on every
- * other page.
+ * and pads its scrolling end by [LocalBottomBarSpace] so it never covers the last item. On a phone
+ * held sideways it stands on end ([FloatingNavigationRail]); it is hidden while the keyboard is
+ * open, on desktops (the sidebar does this) and on every other page.
  */
 @Composable
 internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations) -> Unit) {
@@ -103,10 +107,7 @@ internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations
         ) {
             val position by
                 animateFloatAsState(
-                    destinations
-                        .indexOfFirst { it.route == tabOf(current) }
-                        .coerceAtLeast(0)
-                        .toFloat(),
+                    tabIndex(current).coerceAtLeast(0).toFloat(),
                     Motion.tween(SLIDE),
                 )
             Canvas(Modifier.matchParentSize()) {
@@ -120,36 +121,100 @@ internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 destinations.forEach { destination ->
-                    val selected = tabOf(current) == destination.route
-                    Column(
-                        Modifier.weight(1f)
-                            .heightIn(min = Dim.iconButton)
-                            .clip(CircleShape)
-                            .selectable(selected, role = Role.Tab) { goTo(destination.route) }
-                            .padding(vertical = Space.sm),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        GlyphIcon(
-                            destination.glyph,
-                            Dim.icon,
-                            if (selected) Ink.brand else Ink.ink2,
-                        )
-                        Txt(
-                            stringResource(destination.label),
-                            Type.navLabel,
-                            if (selected) Ink.brand else Ink.ink2,
-                            align = TextAlign.Center,
-                            // One line even at the largest text size, so the capsule keeps its
-                            // height.
-                            maxLines = 1,
-                        )
-                    }
+                    TabItem(
+                        destination,
+                        tabOf(current) == destination.route,
+                        goTo,
+                        Modifier.weight(1f),
+                    )
                 }
             }
         }
     }
 }
+
+/**
+ * The capsule stood on end for a phone held sideways, where height is short: the same pages down
+ * the left edge, as a navigation rail, beside the page rather than over it.
+ */
+@Composable
+internal fun FloatingNavigationRail(current: NavDestinations, goTo: (NavDestinations) -> Unit) {
+    Box(
+        Modifier.fillMaxHeight()
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
+            )
+            .padding(horizontal = Space.sm, vertical = Space.md),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.width(RAIL_WIDTH)
+                .raisedShadow(CircleShape)
+                .clip(RoundedCornerShape(Dim.radiusLg))
+                .background(Ink.surface)
+                .border(Border.hairline, Ink.cardLine, RoundedCornerShape(Dim.radiusLg))
+                .padding(Space.xs),
+        ) {
+            val position by
+                animateFloatAsState(
+                    tabIndex(current).coerceAtLeast(0).toFloat(),
+                    Motion.tween(SLIDE),
+                )
+            Canvas(Modifier.matchParentSize()) {
+                val slot = size.height / destinations.size
+                drawRoundRect(
+                    Ink.brandLight,
+                    topLeft = Offset(0f, slot * position),
+                    size = Size(size.width, slot),
+                    cornerRadius = CornerRadius(size.width / 2),
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                destinations.forEach { destination ->
+                    TabItem(
+                        destination,
+                        tabOf(current) == destination.route,
+                        goTo,
+                        Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One of the capsule's pages: its picture and name, in brand colour while it is open. */
+@Composable
+private fun TabItem(
+    destination: Destination,
+    selected: Boolean,
+    goTo: (NavDestinations) -> Unit,
+    modifier: Modifier,
+) {
+    val color = if (selected) Ink.brand else Ink.ink2
+    Column(
+        modifier
+            .heightIn(min = Dim.iconButton)
+            .clip(CircleShape)
+            .selectable(selected, role = Role.Tab) { goTo(destination.route) }
+            .padding(vertical = Space.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        GlyphIcon(destination.glyph, Dim.icon, color)
+        Txt(
+            stringResource(destination.label),
+            Type.navLabel,
+            color,
+            align = TextAlign.Center,
+            // One line even at the largest text size, so the capsule keeps its size.
+            maxLines = 1,
+        )
+    }
+}
+
+/** The rail's width: room for the longest page name under its picture. */
+private val RAIL_WIDTH = 88.dp
 
 /** How long the highlight takes to slide to a new page; still when motion is reduced. */
 private val SLIDE = 240.milliseconds
