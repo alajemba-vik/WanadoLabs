@@ -152,17 +152,6 @@ fun ActionRow(
     }
 }
 
-/** A row that only shows something, like the signed-in account. */
-@Composable
-fun InfoRow(
-    title: String,
-    detail: String,
-    modifier: Modifier = Modifier,
-    leading: (@Composable () -> Unit)? = null,
-) {
-    ListRow(modifier, leading) { RowText(title, detail) }
-}
-
 @Composable
 private fun ListRow(
     modifier: Modifier,

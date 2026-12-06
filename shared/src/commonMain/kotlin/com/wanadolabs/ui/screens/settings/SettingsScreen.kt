@@ -19,7 +19,6 @@ import com.wanadolabs.ui.components.FORM_PAGE_WIDTH
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.IconTile
-import com.wanadolabs.ui.components.InfoRow
 import com.wanadolabs.ui.components.ListGroup
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
@@ -62,7 +61,7 @@ import wanadolabs.shared.generated.resources.settings_reset_failed
 import wanadolabs.shared.generated.resources.settings_reset_keeps
 import wanadolabs.shared.generated.resources.settings_reset_title
 import wanadolabs.shared.generated.resources.settings_sign_out
-import wanadolabs.shared.generated.resources.settings_signed_in
+import wanadolabs.shared.generated.resources.settings_signed_in_as
 import wanadolabs.shared.generated.resources.settings_title
 import wanadolabs.shared.generated.resources.settings_walkthroughs
 import wanadolabs.shared.generated.resources.settings_walkthroughs_detail
@@ -147,21 +146,16 @@ fun SettingsScreen(
 }
 
 /**
- * Who is signed in is information, not a setting, so it has no switch. Signing out is an action row
- * in the same group: full width, no chevron, in the destructive colour.
+ * One action row, the way most apps show an account: Sign out, in the destructive colour, with the
+ * account it signs out of beneath it. An action, so no chevron.
  */
 @Composable
 private fun AccountGroup(email: String, signOut: () -> Unit) {
     ListGroup(stringResource(Res.string.settings_group_account)) {
-        InfoRow(
-            stringResource(Res.string.settings_signed_in),
-            email,
-            leading = { IconTile(Glyph.Profile, Ink.mintDark) },
-        )
-        HairlineDivider()
         ActionRow(
             stringResource(Res.string.settings_sign_out),
             signOut,
+            detail = stringResource(Res.string.settings_signed_in_as, email),
             color = Ink.brandDark,
             leading = { IconTile(Glyph.SignOut, Ink.brandDark) },
         )
