@@ -1,0 +1,18 @@
+{
+ "pc.status=NO_CPU_POWER": "The CPU light is on: the CPU has no power. The 8-pin CPU cable goes in the top-left corner.",
+ "pc.status=NO_CPU": "The CPU light is on. There is no CPU seated in the socket.",
+ "cpu.status=ROTATED": "The gold triangles don't line up, so the contacts can't meet. To turn it, drag it back to the parts tray, tap it there to turn it round, and put it in again.",
+ "pc.status=NO_RAM": "The DRAM light is on: no memory found. The CPU needs RAM to work with.",
+ "pc.status=OVERHEAT": "It hit {cpu.temp} °C and switched off to protect the CPU. It needs a cooler.",
+ "pc.status=FAN_ERROR": "CPU fan error! The cooler's fan cable is not plugged into the CPU_FAN header.",
+ "pc.status=NO_DISPLAY": "The PC is running but the screen gets no picture. Check where the screen cable goes, and that the graphics card has power.",
+ "gpu.status=NO_POWER": "The graphics card has no power cable. The slot alone cannot feed it.",
+ "gpu.status=SLOW": "The card is in the lower slot, which only has 4 lanes. The top slot has 16.",
+ "pc.status=SHUTDOWN": "It switched off under load. The parts draw {psu.draw} W, more than this {psu.watts} W supply can give.",
+ "pc.status=NO_BOOT": "It started, but found nothing to boot from. It needs a drive with an operating system.",
+ "pc.status=BOOTS": "It boots! Desktop ready.",
+ "psu.status=OVERSIZED": "That works, but it's much bigger than this PC needs. The 650 W one would do the job.",
+ "psu.status=TIGHT": "It runs, but the supply is close to its limit. A little more headroom is safer.",
+ "ram.status=SINGLE": "Both sticks are in one channel, so memory only has one path. Put one in A2 and one in B2.",
+ "ram.status=DUAL_OK": "That is dual channel, but the manual says A2 and B2 first. They are wired for the best signal."
+}

@@ -1,0 +1,156 @@
+{
+ "id": "electronics/p1/03",
+ "field": "electronics",
+ "project": "p1",
+ "order": 3,
+ "title": "Which way round",
+ "activity": "build",
+ "learned": "An LED only lights up one way round: the longer leg goes towards +.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  }
+ ],
+ "tray": [
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red"
+  }
+ ],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "Estimated LED current"
+ },
+ "steps": [
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "An LED has a long leg and a short leg. Which one goes toward +?",
+   "options": [
+    "The long leg",
+    "The short leg",
+    "It does not matter"
+   ],
+   "answer": 0,
+   "why": "The long leg goes towards +. If an LED is in the wrong way round, it just stays dark."
+  },
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Lift the snap connector from the battery before changing the circuit."
+   ]
+  },
+  {
+   "id": "led",
+   "kind": "do",
+   "label": "LED",
+   "say": "Put the LED in holes C12 and C13. Tap it in the parts tray first if you need to turn it round. Inspect the wiring and polarity, then clip the battery back on to test.",
+   "doneWhen": {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   "focus": {
+    "x": 22,
+    "y": 9,
+    "w": 22,
+    "h": 20
+   },
+   "pointAt": "C:12",
+   "hints": [
+    "Drag the LED from the parts tray so its long leg lands in the glowing C12 ring and its short leg in C13.",
+    "If it stays dark, drag it back to the parts tray, tap it there to turn it round, and put it in again.",
+    "Inspect the wiring and polarity, then clip the battery back on to test."
+   ]
+  },
+  {
+   "id": "measure",
+   "kind": "say",
+   "label": "",
+   "say": "It's glowing! That means electricity is flowing all the way round the loop. The readings panel shows how much is flowing, in milliamps (mA)."
+  }
+ ],
+ "goal": {
+  "label": "LED lit",
+  "all": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   }
+  ],
+  "say": "Reconnect the battery only after checking the completed wiring."
+ },
+ "whatIf": "Flip it and see what happens.",
+ "hints": [],
+ "solution": [
+  {
+   "answer": 0
+  },
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  },
+  {
+   "place": "led1",
+   "at": "C:12"
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  },
+  {
+   "next": 1
+  }
+ ]
+}

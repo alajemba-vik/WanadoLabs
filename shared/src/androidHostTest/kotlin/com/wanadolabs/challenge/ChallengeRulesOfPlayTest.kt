@@ -141,7 +141,7 @@ class ChallengeRulesOfPlayTest {
 
     @Test
     fun everyoneStartsTheSameVariantAndOnlyThePinnedVersion() {
-        val lab = parseLab(File(TestPacks.root, "electronics-p1/1/labs/01.json").readText())
+        val lab = parseLab(TestPacks.current("electronics-p1", "labs/01.json"))
         val play = ChallengePlay(challenge(), attempt(), NoRepository)
         val variant = play.startingVariant(lab, version = 1)
         assertEquals(

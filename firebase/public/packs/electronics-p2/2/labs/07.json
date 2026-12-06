@@ -1,0 +1,224 @@
+{
+ "id": "electronics/p2/07",
+ "field": "electronics",
+ "project": "p2",
+ "order": 7,
+ "title": "Read the colour bands",
+ "activity": "identify",
+ "learned": "Resistor bands read as two digits and a number of zeros.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  }
+ ],
+ "tray": [
+  {
+   "id": "r1k",
+   "type": "resistor",
+   "ohms": 1000
+  },
+  {
+   "id": "r100",
+   "type": "resistor",
+   "ohms": 100
+  },
+  {
+   "id": "r10k",
+   "type": "resistor",
+   "ohms": 10000
+  },
+  {
+   "id": "r470",
+   "type": "resistor",
+   "ohms": 470
+  },
+  {
+   "id": "r4k7",
+   "type": "resistor",
+   "ohms": 4700
+  },
+  {
+   "id": "r220",
+   "type": "resistor",
+   "ohms": 220
+  }
+ ],
+ "hideValues": true,
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "Estimated LED current"
+ },
+ "card": {
+  "type": "colorcode"
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "Resistors are too small to print numbers on, so they wear coloured stripes instead. The first two stripes are digits, and the third tells you how many zeros to add."
+  },
+  {
+   "id": "find",
+   "kind": "pick",
+   "label": "Find",
+   "say": "Find the resistors.",
+   "rounds": [
+    {
+     "say": "Find the 470 Ω resistor. Yellow is 4, violet is 7, brown adds one zero.",
+     "correct": [
+      "r470"
+     ]
+    },
+    {
+     "say": "Now find the 10 kΩ. That is 1, 0 and three zeros.",
+     "correct": [
+      "r10k"
+     ]
+    },
+    {
+     "say": "Last one: the 220 Ω.",
+     "correct": [
+      "r220"
+     ]
+    }
+   ],
+   "hints": [
+    "Tap the resistor in the parts tray whose stripes match. Black 0, brown 1, red 2, orange 3, yellow 4, green 5, blue 6, violet 7, grey 8, white 9."
+   ]
+  },
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Lift the snap connector from the battery before changing the circuit."
+   ]
+  },
+  {
+   "id": "fit",
+   "kind": "do",
+   "label": "Fit",
+   "say": "Now fit the one that lights the LED safely.",
+   "doneWhen": {
+    "placed": "resistor"
+   },
+   "focus": {
+    "x": 10,
+    "y": 9,
+    "w": 36,
+    "h": 20
+   },
+   "pointAt": "D:7",
+   "hints": [
+    "You already know which value is safe for this LED: 470 Ω.",
+    "Drag the yellow, violet, brown resistor (470 Ω) from the parts tray so its legs land in the glowing D7 ring and D12."
+   ]
+  },
+  {
+   "id": "safety-reconnect-0",
+   "kind": "do",
+   "label": "Reconnect power",
+   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "doneWhen": {
+    "fact": "safety.power",
+    "is": "CONNECTED"
+   },
+   "hints": [
+    "Inspect the wiring and polarity, then clip the battery back on to test."
+   ]
+  }
+ ],
+ "goal": {
+  "label": "10–20 mA",
+  "all": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   }
+  ],
+  "say": "Reconnect the battery only after checking the completed wiring."
+ },
+ "recover": [
+  {
+   "after": "led1.burned",
+   "button": "Fit a new LED",
+   "replace": "led1"
+  }
+ ],
+ "hints": [],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "pick": "r470"
+  },
+  {
+   "pick": "r10k"
+  },
+  {
+   "pick": "r220"
+  },
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  },
+  {
+   "place": "r470",
+   "at": "D:7"
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  }
+ ]
+}

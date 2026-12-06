@@ -55,6 +55,7 @@ import com.wanadolabs.ui.screens.lab.components.LabPrompt
 import com.wanadolabs.ui.screens.lab.components.LabToolbar
 import com.wanadolabs.ui.screens.lab.components.PreparingLab
 import com.wanadolabs.ui.screens.lab.components.RotateHint
+import com.wanadolabs.ui.screens.lab.components.SafetyRail
 import com.wanadolabs.ui.screens.lab.components.bringsToFront
 import com.wanadolabs.ui.screens.lab.components.kind
 import com.wanadolabs.ui.screens.lab.components.movable
@@ -91,6 +92,7 @@ fun LabScreen(
                 when (val finish = state.finish) {
                     is LabFinish.NextLab -> onOpenLab(finish.lab.id)
                     LabFinish.NextInSequence -> onNextInSequence()
+                    LabFinish.ContinueRequested -> viewModel.retry()
                     LabFinish.Home -> onGoHome()
                     LabFinish.BackToWorkshop,
                     LabFinish.BackToStudio,
@@ -284,6 +286,7 @@ private fun LabChrome(
                 LabToolbar(session, ui, layout.toolbarRoomy, requestLeave) {
                     layers.optionsOpen = true
                 }
+            ui.power?.let { SafetyRail(session, it, ui.safetyProblem) }
         }
         RotateHint(
             show =

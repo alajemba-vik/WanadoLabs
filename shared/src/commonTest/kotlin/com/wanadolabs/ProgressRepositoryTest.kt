@@ -14,6 +14,18 @@ class ProgressRepositoryTest {
     private fun repo() = ProgressRepositoryImpl(PreferencesManager(settings), { _, _ -> }, { day })
 
     @Test
+    fun safetyInductionIsLocalAndDoesNotAwardProgress() {
+        val progress = repo()
+        progress.completeSafety("electronics")
+        assertTrue(repo().safetyCompleted("electronics"))
+        assertEquals(false, progress.safetyCompleted("hardware"))
+        assertEquals(0, progress.streak())
+        assertEquals(0, progress.stars("electronics/p0/00"))
+        progress.reset().getOrThrow()
+        assertEquals(false, repo().safetyCompleted("electronics"))
+    }
+
+    @Test
     fun keepsBestStars() {
         val progress = repo()
         progress.record("a", 2)

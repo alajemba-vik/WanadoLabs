@@ -1,0 +1,133 @@
+{
+ "id": "electronics/p1/01",
+ "field": "electronics",
+ "project": "p1",
+ "order": 1,
+ "title": "Power the board",
+ "activity": "build",
+ "learned": "Electricity only flows around a complete loop, out of the battery's + and back into its −. The long rows along the edges, called rails, spread that power along the board.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  }
+ ],
+ "tray": [
+  {
+   "id": "conn",
+   "type": "connector"
+  }
+ ],
+ "steps": [
+  {
+   "id": "red",
+   "kind": "do",
+   "label": "Red lead",
+   "say": "Lay the snap connector on the bench, not the battery. Then connect the red lead to the top + rail.",
+   "doneWhen": {
+    "fact": "conn.at.red",
+    "is": "T+"
+   },
+   "focus": {
+    "x": -40,
+    "y": -3,
+    "w": 62,
+    "h": 20
+   },
+   "pointAt": "T+:2",
+   "hints": [
+    "Drag the tip of the snap connector's red lead to the glowing ring in the top row, beside the red line."
+   ]
+  },
+  {
+   "id": "black",
+   "kind": "do",
+   "label": "Black lead",
+   "say": "Connect the black lead to the bottom − rail, keeping the battery disconnected.",
+   "doneWhen": {
+    "fact": "conn.at.black",
+    "is": "B-"
+   },
+   "focus": {
+    "x": -40,
+    "y": 36,
+    "w": 62,
+    "h": 22
+   },
+   "pointAt": "B-:2",
+   "hints": [
+    "Drag the tip of the black lead to the glowing ring in the bottom row, beside the blue line."
+   ]
+  },
+  {
+   "id": "snap",
+   "kind": "do",
+   "label": "Connect the battery",
+   "say": "Inspect both leads. Now clip the connector onto the battery to power the rails.",
+   "doneWhen": {
+    "fact": "conn.at.cap",
+    "is": "BAT"
+   },
+   "focus": {
+    "x": -40,
+    "y": -3,
+    "w": 34,
+    "h": 20
+   },
+   "pointAt": "BAT",
+   "hints": [
+    "Drag the snap connector from the parts tray and drop its clip on the glowing ring at the top of the battery."
+   ]
+  }
+ ],
+ "goal": {
+  "label": "Rails powered",
+  "all": [
+   {
+    "fact": "conn.at.cap",
+    "is": "BAT"
+   },
+   {
+    "fact": "conn.at.red",
+    "is": "T+"
+   },
+   {
+    "fact": "conn.at.black",
+    "is": "B-"
+   }
+  ]
+ },
+ "hints": [],
+ "solution": [
+  {
+   "pin": [
+    "conn",
+    "red",
+    "T+:2"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "black",
+    "B-:2"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  }
+ ]
+}

@@ -1,7 +1,11 @@
 package com.wanadolabs.core.lab
 
 import com.wanadolabs.core.field.ActionKind
+import com.wanadolabs.core.field.BenchChange
+import com.wanadolabs.core.field.BenchPower
 import com.wanadolabs.core.field.Field
+import com.wanadolabs.core.field.PowerCommand
+import com.wanadolabs.core.field.SafetyProblem
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import kotlin.time.Duration
@@ -26,6 +30,20 @@ class LabRunner(
 
     var facts: Map<String, Any> = emptyMap()
         private set
+
+    private val safetyGate = SafetyGate(field, scene)
+
+    /** The actual supply state, refreshed with the simulation. */
+    val benchPower: BenchPower?
+        get() = safetyGate.power
+
+    /** The reason a prohibited action was refused. */
+    val safetyProblem: SafetyProblem?
+        get() = safetyGate.problem
+
+    /** Counts refused actions without changing the learner's score. */
+    val safetyWarnings: Int
+        get() = safetyGate.warnings
 
     var stepIndex = 0
         private set
@@ -119,6 +137,7 @@ class LabRunner(
     fun start(version: Variant = lab.versions.random()) {
         reset()
         startingParts.lay(version)
+        safetyGate.reset()
         update(Duration.ZERO)
         coach.watch(facts)
         started = true
@@ -148,14 +167,16 @@ class LabRunner(
     fun fit(partId: String, anchor: String): Map<String, String>? = field.fit(scene, partId, anchor)
 
     /** Places a part that moves as one piece. Returns false if it does not fit there. */
-    fun place(partId: String, anchor: String): Boolean = changed(field.place(scene, partId, anchor))
+    fun place(partId: String, anchor: String): Boolean =
+        checked(partId, BenchChange.Place) { field.place(scene, partId, anchor) }
 
     /**
      * Puts a part down on the bench, out of any socket, with each connector at the given spot
      * (millimetres). Connectors not listed stay where they are. Returns false for a part that
      * cannot be moved.
      */
-    fun rest(partId: String, at: Map<String, PointMm>): Boolean = changed(scene.rest(partId, at))
+    fun rest(partId: String, at: Map<String, PointMm>): Boolean =
+        checked(partId, BenchChange.Rest(at.keys)) { scene.rest(partId, at) }
 
     /** Whether one free connector (a wire end, a probe) may go into [socket]. */
     fun canSetPin(partId: String, pin: String, socket: String): Boolean =
@@ -163,16 +184,24 @@ class LabRunner(
 
     /** Moves one free connector. Pass null to lift it. */
     fun setPin(partId: String, pin: String, socket: String?): Boolean =
-        changed(field.setPin(scene, partId, pin, socket))
+        checked(partId, BenchChange.Pin(pin, socket)) {
+            field.setPin(scene, partId, pin, socket)
+        }
 
     /** Puts a part back in the parts tray, out of every socket. */
-    fun toTray(partId: String): Boolean = changed(scene.toTray(partId))
+    fun toTray(partId: String): Boolean =
+        checked(partId, BenchChange.Store) { scene.toTray(partId) }
 
     /**
      * Applies [action] to a part, if it supports it. [value] is a press's depth or a dial's turn.
      */
     fun act(partId: String, action: ActionKind, value: Double = 1.0): Boolean =
-        changed(scene.part(partId)?.let { field.act(it, action, value) } == true)
+        checked(partId, BenchChange.Control(action, value)) {
+            scene.part(partId)?.let { field.act(it, action, value) } == true
+        }
+
+    /** Operates a separately modelled supply control, using the same safety boundary. */
+    fun power(command: PowerCommand): Boolean = changed(safetyGate.command(command))
 
     /**
      * Submitting a listed prediction shows its explanation; the learner chooses when to continue.
@@ -285,10 +314,13 @@ class LabRunner(
 
     /** Restores the damaged part as it began the lab, and forgets the event that broke it. */
     fun recover(option: Recover): Boolean {
-        if (!startingParts.restore(option.replace)) return false
-        eventsAll.remove(option.after)
-        update(Duration.ZERO)
-        return true
+        return checked(option.replace, BenchChange.Repair) {
+            if (!startingParts.restore(option.replace)) false
+            else {
+                eventsAll.remove(option.after)
+                true
+            }
+        }
     }
 
     /** Advances time by [elapsed]: things heat up and burn, and timed conditions count. */
@@ -305,9 +337,21 @@ class LabRunner(
 
     // ---- Internals -------------------------------------------------------------------------
 
-    /** After a learner's move: brings the lab up to date when [done], and passes [done] on. */
+    private inline fun checked(
+        partId: String,
+        change: BenchChange,
+        apply: () -> Boolean,
+    ): Boolean {
+        if (!safetyGate.allows(partId, change)) return false
+        return changed(apply())
+    }
+
+    /** After an accepted move, clear any previous safety warning and solve the scene. */
     private fun changed(done: Boolean): Boolean {
-        if (done) update(Duration.ZERO)
+        if (done) {
+            safetyGate.accepted()
+            update(Duration.ZERO)
+        }
         return done
     }
 
@@ -326,7 +370,8 @@ class LabRunner(
         var result = field.simulator.solve(scene)
         val events = field.tick(scene, result, elapsed)
         if (events.isNotEmpty()) result = field.simulator.solve(scene)
-        facts = field.factsOf(scene, result, probes.liveCount, probes.deadCount)
+        facts =
+            field.factsOf(scene, result, probes.liveCount, probes.deadCount) + safetyGate.facts()
         for (event in events) {
             eventsAll.add(event)
             pendingEvents.add(event)

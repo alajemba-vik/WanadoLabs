@@ -2,6 +2,7 @@ package com.wanadolabs
 
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
+import com.wanadolabs.core.field.PowerCommand
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.members
 import com.wanadolabs.core.json.parseJson
@@ -33,12 +34,15 @@ class LabFilesTest {
     private val expected = mapOf("electronics" to 20, "hardware" to 16)
 
     private fun reactions(field: String): Map<String, String> =
-        parseJson(TestPacks.text("core/1/fields/$field/reactions.json")).members.mapValues {
+        parseJson(TestPacks.current("core", "fields/$field/reactions.json")).members.mapValues {
             it.value.str()
         }
 
     private fun labsOf(field: String) =
-        TestPacks.labFiles().filter { parseLab(it.readText()).field == field }
+        TestPacks.labFiles().filter {
+            val lab = parseLab(it.readText())
+            lab.field == field && lab.order > 0
+        }
 
     @Test
     fun everyFieldHasItsLabs() {
@@ -78,8 +82,10 @@ class LabFilesTest {
 
     @Test
     fun aSingleEightPinCableCannotSupplyThe320WCard() {
-        val lab = parseLab(TestPacks.text("hardware-p3/1/labs/10.json"))
+        val lab = parseLab(TestPacks.current("hardware-p3", "labs/10.json"))
         val runner = LabRunner(lab, HardwareField, reactions("hardware")).also { it.start() }
+        assertTrue(runner.power(PowerCommand.SHUT_DOWN))
+        assertTrue(runner.power(PowerCommand.DISCONNECT))
         val cable = checkNotNull(runner.scene.part("cpcie"))
         assertTrue(runner.setPin(cable.id, "a", "PSU_PCIE"))
         assertTrue(runner.setPin(cable.id, "b", "GPU1_PWR"))
@@ -90,7 +96,7 @@ class LabFilesTest {
 
     @Test
     fun guidanceKeepsTheBenchStepActiveUntilTheMeterTurns() {
-        val lab = parseLab(TestPacks.text("electronics-p3/1/labs/12.json"))
+        val lab = parseLab(TestPacks.current("electronics-p3", "labs/12.json"))
         val runner = LabRunner(lab, ElectronicsField, reactions("electronics")).also { it.start() }
 
         assertFalse(runner.next())
@@ -114,16 +120,24 @@ class LabFilesTest {
 
     @Test
     fun catalogListsEveryLabAndEveryPartHasText() {
-        val catalog = parseCatalog(TestPacks.text("core/1/catalog.json"))
+        val catalog = parseCatalog(TestPacks.current("core", "catalog.json"))
         assertEquals(expected.keys, catalog.fields.map { it.id }.toSet())
         for ((id, count) in expected) {
-            val listed = checkNotNull(catalog.field(id)).labs
+            val workshop = checkNotNull(catalog.field(id))
+            val induction = checkNotNull(workshop.safety).labs.single()
+            assertTrue(induction.induction)
+            assertEquals(0, induction.order)
+            assertEquals(
+                induction.id,
+                parseLab(TestPacks.current(induction.pack, induction.file)).id,
+            )
+            val listed = workshop.labs
             assertEquals(count, listed.size, id)
             for (info in listed) assertEquals(
                 info.id,
-                parseLab(TestPacks.text("${info.pack}/1/${info.file}")).id,
+                parseLab(TestPacks.current(info.pack, info.file)).id,
             )
-            val texts = parsePartTexts(TestPacks.text("core/1/fields/$id/parts.json"))
+            val texts = parsePartTexts(TestPacks.current("core", "fields/$id/parts.json"))
             for (type in fields.getValue(id).partTypes.keys + "breadboard") assertTrue(
                 texts[type]?.long?.isNotEmpty() == true,
                 "no text for $id/$type",

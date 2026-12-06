@@ -1,0 +1,189 @@
+{
+ "id": "hardware/p2/07",
+ "field": "hardware",
+ "project": "p2",
+ "order": 7,
+ "title": "Give it storage",
+ "activity": "build",
+ "learned": "A PC needs a drive with an operating system to start from. A fast M.2 SSD plugs straight into the board.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -48,
+  "y": -8,
+  "w": 154,
+  "h": 166
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": true
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": true,
+   "at": "PSU_BAY"
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24",
+   "a": "PSU_24",
+   "b": "MB_24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8",
+   "a": "PSU_EPS",
+   "b": "MB_EPS"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "MB_HDMI"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "paste",
+   "type": "paste",
+   "at": "PASTE"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan",
+   "a": "COOLER_FAN",
+   "b": "CPU_FAN"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_B2"
+  }
+ ],
+ "tray": [
+  {
+   "id": "ssd",
+   "type": "ssd"
+  }
+ ],
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "It passes its checks, then stops: No boot drive found. There is nothing to start from."
+  },
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation."
+   ]
+  },
+  {
+   "id": "ssd",
+   "kind": "do",
+   "label": "SSD",
+   "say": "Slide the SSD into the M.2 slot just below the CPU.",
+   "doneWhen": {
+    "placed": "ssd"
+   },
+   "focus": {
+    "x": -2,
+    "y": -4,
+    "w": 104,
+    "h": 64
+   },
+   "pointAt": "M2_1",
+   "hints": [
+    "Drag the M.2 SSD from the parts tray into the glowing slot marked M.2, just below the CPU."
+   ]
+  },
+  {
+   "id": "safety-reconnect-0",
+   "kind": "do",
+   "label": "Reconnect power",
+   "say": "Inspect the connections, then use Reconnect power.",
+   "doneWhen": {
+    "fact": "safety.power",
+    "is": "CONNECTED"
+   },
+   "hints": [
+    "Inspect the connections, then use Reconnect power."
+   ]
+  }
+ ],
+ "goal": {
+  "label": "Desktop ready",
+  "all": [
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   }
+  ],
+  "say": "Inspect the connections, then use Reconnect power. Press the case power button to test your work."
+ },
+ "hints": [],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "power": "shutdown"
+  },
+  {
+   "power": "disconnect"
+  },
+  {
+   "place": "ssd",
+   "at": "M2_1"
+  },
+  {
+   "power": "connect"
+  },
+  {
+   "press": "pwr"
+  }
+ ]
+}

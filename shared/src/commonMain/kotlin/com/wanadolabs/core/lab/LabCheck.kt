@@ -3,6 +3,7 @@ package com.wanadolabs.core.lab
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartSpecKey
+import com.wanadolabs.core.field.PowerCommand
 import com.wanadolabs.core.field.STATUS_FACT_SUFFIX
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.int
@@ -150,6 +151,10 @@ object LabCheck {
 
     /** Plays one recorded solution step. Returns false when the lab refused it. */
     private fun apply(runner: LabRunner, op: JsonElement): Boolean {
+        op["power"]?.let { value ->
+            val command = PowerCommand.entries.firstOrNull { it.tag == value.str() } ?: return false
+            return runner.power(command)
+        }
         op["place"]?.let {
             return runner.place(it.str(), op["at"].str())
         }

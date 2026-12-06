@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
+import com.wanadolabs.core.field.PowerCommand
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
@@ -46,14 +47,14 @@ class LabSession(
     prefs: PreferencesManager,
     private val startingVariant: Variant? = null,
     val socialCompletion: SocialCompletion? = null,
-    val socialFinish: LabFinish? = null,
+    val finishOverride: LabFinish? = null,
 ) {
     /**
      * Whether finishing earns XP: only a workshop lab does. A learner's own lab and one played for
      * others (Community, a challenge, a round) don't.
      */
     val earnsXp: Boolean
-        get() = socialCompletion == null && !isUserLabId(info.id)
+        get() = !info.induction && socialCompletion == null && !isUserLabId(info.id)
 
     val runner = LabRunner(lab, field, reactions, deferPredictionAdvance = true)
     val camera = Camera()
@@ -63,8 +64,11 @@ class LabSession(
     private val effects = BenchEffects()
     private val events =
         RunEvents(runner, renderer, effects) { stars ->
-            if (socialCompletion != null) socialCompletion.complete(stars)
-            else progress.record(info.id, stars)
+            when {
+                info.induction -> progress.completeSafety(lab.field)
+                socialCompletion != null -> socialCompletion.complete(stars)
+                else -> progress.record(info.id, stars)
+            }
         }
 
     /** Smoke over burned parts and flashes of tested holes, for the bench to draw. */
@@ -105,7 +109,7 @@ class LabSession(
 
     /** Goes up on every short circuit or burned part, so the screen can buzz. */
     val warningFeedback: Int
-        get() = events.warnings
+        get() = events.warnings + runner.safetyWarnings
 
     /** The current step's hints. */
     val hints = StepHints(runner)
@@ -224,15 +228,17 @@ class LabSession(
         refresh()
     }
 
-    fun toTray(partId: String) {
-        changed {
-            runner.toTray(partId)
-            if (selected == partId) {
-                selected = null
-                closeSpotlight()
-            }
+    fun toTray(partId: String): Boolean = changed {
+        val stored = runner.toTray(partId)
+        if (stored && selected == partId) {
+            selected = null
+            closeSpotlight()
         }
+        stored
     }
+
+    /** Controls the simulated mains connection, without changing the camera or layout. */
+    fun power(command: PowerCommand): Boolean = changed { runner.power(command) }
 
     fun act(
         partId: String,

@@ -44,8 +44,7 @@ internal fun putAway(session: LabSession, part: Part, tray: Tray, drag: DragStat
     val homes = homes(session)
     val target = homes.getOrNull(tray.slotAt(drag.pos, homes.size, drag.trayScroll))
     if (target == null || fitsDrawer(homes, target, part)) {
-        session.toTray(part.id)
-        return true
+        return session.toTray(part.id)
     }
     session.notice(
         UiText.Resource(

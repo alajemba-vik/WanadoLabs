@@ -1,6 +1,7 @@
 package com.wanadolabs
 
 import com.wanadolabs.core.field.ActionKind
+import com.wanadolabs.core.field.SafetyProblem
 import com.wanadolabs.core.json.boolean
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.items
@@ -36,11 +37,33 @@ class LabRunnerTest {
               {"id":"place","kind":"do","say":"Bridge the gap.","doneWhen":{"placed":"resistor"},"focus":{"x":10,"y":9,"w":36,"h":20},"pointAt":"D:7"}],
      "goal":{"label":"10-20 mA","all":[{"fact":"led1.status","is":"GOOD"}]},
      "recover":[{"after":"led1.burned","button":"Fit a new LED","replace":"led1"}],
-     "solution":[{"answer":1},{"place":"r470","at":"D:7"}]}
+     "solution":[{"answer":1},{"pin":["conn","cap"]},{"place":"r470","at":"D:7"},{"pin":["conn","cap","BAT"]}]}
     """
 
     private fun runner() =
         LabRunner(parseLab(labJson), ElectronicsField, reactions).also { it.start() }
+
+    private fun LabRunner.isolate() {
+        assertTrue(setPin("conn", "cap", null))
+    }
+
+    private fun LabRunner.energise() {
+        assertTrue(setPin("conn", "cap", "BAT"))
+    }
+
+    @Test
+    fun refusesLiveModificationWithoutChangingScoreOrScene() {
+        val run = runner()
+        run.answer(1)
+        assertFalse(run.place("r470", "D:7"))
+        assertEquals(SafetyProblem.DISCONNECT_BATTERY, run.safetyProblem)
+        assertEquals(true, run.scene.part("r470")?.inTray)
+        assertEquals(0, run.mistakes)
+        run.isolate()
+        assertTrue(run.place("r470", "D:7"))
+        run.energise()
+        assertTrue(run.completed)
+    }
 
     @Test
     fun jsonAccessorsReadNestedValues() {
@@ -76,7 +99,9 @@ class LabRunnerTest {
         assertEquals("Which?", run.instruction)
         assertTrue(run.answer(1))
         assertEquals(1, run.stepIndex)
+        run.isolate()
         assertTrue(run.place("r470", "D:7"))
+        run.energise()
         assertTrue(run.completed)
         assertEquals(3, run.stars)
         assertEquals(0, run.mistakes)
@@ -86,7 +111,9 @@ class LabRunnerTest {
     fun wrongGuessCostsAStar() {
         val run = runner()
         assertFalse(run.answer(0))
+        run.isolate()
         run.place("r470", "D:7")
+        run.energise()
         assertTrue(run.completed)
         assertEquals(2, run.stars)
     }
@@ -95,17 +122,21 @@ class LabRunnerTest {
     fun burningTheLedThenRecovering() {
         val run = runner()
         run.answer(1)
+        run.isolate()
         assertTrue(run.place("r100", "D:7"))
+        run.energise()
         assertEquals("Far too much current!", run.words)
         assertFalse(run.completed)
         repeat(14) { run.tick(50.milliseconds) }
         assertEquals("BURNED", run.facts["led1.status"])
         assertEquals("70 mA is 3.5 times the limit.", run.words)
         assertEquals(1, run.recoverOptions().size)
+        run.isolate()
         assertTrue(run.toTray("r100"))
         assertTrue(run.recover(run.recoverOptions().first()))
         assertTrue(run.recoverOptions().isEmpty())
         assertTrue(run.place("r470", "D:7"))
+        run.energise()
         assertTrue(run.completed)
         assertEquals(2, run.stars)
         assertEquals(1, run.destroyed)
@@ -115,7 +146,9 @@ class LabRunnerTest {
     fun dimResistorGetsAReactionButDoesNotFinish() {
         val run = runner()
         run.answer(1)
+        run.isolate()
         run.place("r2200", "D:7")
+        run.energise()
         assertEquals("Safe but dim.", run.words)
         assertFalse(run.completed)
         assertTrue(run.stepsDone)
@@ -124,6 +157,7 @@ class LabRunnerTest {
     @Test
     fun placementRules() {
         val run = runner()
+        run.isolate()
         assertFalse(run.place("r470", "D:27"), "runs off the board")
         assertFalse(run.place("r470", "T+:8"), "rigid parts do not go in rails")
         assertFalse(run.place("r470", "C:7"), "C:12 is taken by the LED")
@@ -141,7 +175,9 @@ class LabRunnerTest {
         val run = runner()
         run.takeHint()
         run.answer(1)
+        run.isolate()
         run.place("r470", "D:7")
+        run.energise()
         assertEquals(2, run.stars)
     }
 
@@ -149,8 +185,10 @@ class LabRunnerTest {
     fun flipOnPlacedLedIsReported() {
         val run = runner()
         run.answer(1)
+        run.isolate()
         run.place("r470", "D:7")
         run.act("led1", ActionKind.FLIP)
+        run.energise()
         assertEquals("REVERSED", run.facts["led1.status"])
     }
 }

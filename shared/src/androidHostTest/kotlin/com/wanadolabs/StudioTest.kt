@@ -27,7 +27,8 @@ import kotlinx.serialization.json.JsonObject
  * checker.
  */
 class StudioTest {
-    private fun lab(path: String) = TestPacks.text(path)
+    private fun lab(path: String) =
+        TestPacks.current(path.substringBefore('/'), path.substringAfter('/'))
 
     @Test
     fun jsonWriterRoundTrips() {
@@ -120,8 +121,8 @@ class StudioTest {
     fun checkerAcceptsAWorkingLabAndPinsAppOwnedFields() {
         for ((path, field) in
             listOf(
-                "electronics-p1/1/labs/06.json" to ElectronicsField,
-                "hardware-p4/1/labs/15.json" to HardwareField,
+                "electronics-p1/labs/06.json" to ElectronicsField,
+                "hardware-p4/labs/15.json" to HardwareField,
             )) {
             val (json, problems) =
                 LabAuthor.check("Here you go.\n```json\n${lab(path)}\n```", field)
@@ -134,7 +135,7 @@ class StudioTest {
 
     @Test
     fun checkerReportsBrokenLabs() {
-        val good = parseJson(lab("hardware-p1/1/labs/02.json")) as JsonObject
+        val good = parseJson(lab("hardware-p1/labs/02.json")) as JsonObject
         // An invented part type, and a solution that no longer finishes the lab.
         val badPart =
             JsonObject(good + ("tray" to JsonArray(listOf(jsonOf("type" to "flux-capacitor")))))

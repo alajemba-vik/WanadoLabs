@@ -1,5 +1,6 @@
 package com.wanadolabs
 
+import com.wanadolabs.data.model.parseManifest
 import java.io.File
 
 /** The content packs on disk (firebase/public/packs), for tests that read the real labs. */
@@ -19,11 +20,19 @@ object TestPacks {
     /** A file under the packs folder, such as `core/1/catalog.json`, as text. */
     fun text(path: String): String = File(root, path).readText()
 
-    /** Every lab file in every pack, in a stable order. */
+    private val manifest by lazy { parseManifest(text("manifest.json")) }
+
+    /** Reads a file from the manifest's current version of a pack. */
+    fun current(pack: String, path: String): String =
+        text("$pack/${checkNotNull(manifest.pack(pack)).version}/$path")
+
+    /** Every current lab file; historical pinned content is not checked with the new engine. */
     fun labFiles(): List<File> =
-        root
-            .walkTopDown()
-            .filter { it.isFile && it.parentFile?.name == "labs" && it.extension == "json" }
+        manifest.packs
+            .flatMap { pack ->
+                pack.files
+                    .filter { it.path.startsWith("labs/") && it.path.endsWith(".json") }
+                    .map { File(root, "${pack.id}/${pack.version}/${it.path}") }
+            }
             .sortedBy { it.path }
-            .toList()
 }

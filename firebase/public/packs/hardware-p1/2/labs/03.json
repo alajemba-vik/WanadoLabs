@@ -1,0 +1,316 @@
+{
+ "id": "hardware/p1/03",
+ "field": "hardware",
+ "project": "p1",
+ "order": 3,
+ "title": "Keep it cool",
+ "activity": "measure",
+ "learned": "A CPU turns its power into heat. Paste and a cooler with a running fan carry that heat away.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -48,
+  "y": -8,
+  "w": 154,
+  "h": 166
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": false
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": true,
+   "at": "PSU_BAY"
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24",
+   "a": "PSU_24",
+   "b": "MB_24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8",
+   "a": "PSU_EPS",
+   "b": "MB_EPS"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "MB_HDMI"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_B2"
+  },
+  {
+   "id": "ssd",
+   "type": "ssd",
+   "at": "M2_1"
+  }
+ ],
+ "tray": [
+  {
+   "id": "paste",
+   "type": "paste"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan"
+  }
+ ],
+ "instrument": {
+  "type": "pcmon",
+  "fact": "cpu.temp",
+  "label": "Simulated CPU temperature"
+ },
+ "reactions": {
+  "pc.status=OVERHEAT": "It hit {cpu.temp} °C and switched itself off to save the CPU. It needs a cooler."
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "This PC has no cooler. In a real PC, temperature rises over seconds or minutes; this safe simulation fast-forwards that change so you can watch the reading and learn from it. This is a simulated failure demonstration. Never power a real CPU without cooling.",
+   "names": true
+  },
+  {
+   "id": "try",
+   "kind": "do",
+   "label": "Power",
+   "say": "Press the power button, then check the simulated CPU temperature in the readings panel.",
+   "doneWhen": {
+    "fact": "pwr.presses",
+    "min": 1
+   },
+   "focus": {
+    "x": -40,
+    "y": 40,
+    "w": 70,
+    "h": 90
+   },
+   "hints": [
+    "Tap the POWER button on the left of the case. Then watch the CPU temperature in the readings panel."
+   ]
+  },
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "What is thermal paste for?",
+   "options": [
+    "It fills tiny air gaps so heat flows into the cooler",
+    "It glues the cooler down",
+    "It conducts electricity to the CPU"
+   ],
+   "answer": 0,
+   "why": "Metal surfaces look flat but have tiny bumps. Air in between blocks heat; paste fills those gaps."
+  },
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation."
+   ]
+  },
+  {
+   "id": "paste",
+   "kind": "do",
+   "label": "Paste",
+   "say": "Put a pea-sized dot of paste on the middle of the CPU.",
+   "doneWhen": {
+    "placed": "paste"
+   },
+   "focus": {
+    "x": 14,
+    "y": 6,
+    "w": 44,
+    "h": 44
+   },
+   "pointAt": "PASTE",
+   "hints": [
+    "Drag the thermal paste from the parts tray onto the glowing ring in the middle of the CPU."
+   ]
+  },
+  {
+   "id": "cooler",
+   "kind": "do",
+   "label": "Cooler",
+   "say": "Now set the cooler on top of the CPU.",
+   "doneWhen": {
+    "placed": "cooler"
+   },
+   "focus": {
+    "x": 14,
+    "y": 6,
+    "w": 44,
+    "h": 44
+   },
+   "pointAt": "COOLER",
+   "hints": [
+    "Drag the CPU cooler from the parts tray onto the glowing ring over the CPU, on top of the paste."
+   ]
+  },
+  {
+   "id": "fan",
+   "kind": "do",
+   "label": "Fan",
+   "say": "Plug the cooler's fan cable into the CPU_FAN header.",
+   "doneWhen": {
+    "joined": [
+     "COOLER_FAN",
+     "CPU_FAN"
+    ]
+   },
+   "focus": {
+    "x": 14,
+    "y": 6,
+    "w": 44,
+    "h": 44
+   },
+   "pointAt": "CPU_FAN",
+   "hints": [
+    "Pick up the fan cable from the parts tray, plug one end into the fan on the cooler and the other into the glowing CPU_FAN header, on the board's top edge between the CPU and the memory slots."
+   ]
+  },
+  {
+   "id": "safety-reconnect-0",
+   "kind": "do",
+   "label": "Reconnect power",
+   "say": "Inspect the connections, then use Reconnect power.",
+   "doneWhen": {
+    "fact": "safety.power",
+    "is": "CONNECTED"
+   },
+   "hints": [
+    "Inspect the connections, then use Reconnect power."
+   ]
+  },
+  {
+   "id": "on",
+   "kind": "do",
+   "label": "Power",
+   "say": "Press the power button again and watch the temperature.",
+   "doneWhen": {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   },
+   "focus": {
+    "x": -40,
+    "y": 40,
+    "w": 70,
+    "h": 90
+   },
+   "hints": [
+    "Tap the POWER button on the left of the case. Then watch the CPU temperature in the readings panel."
+   ]
+  }
+ ],
+ "goal": {
+  "label": "Running cool",
+  "all": [
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   },
+   {
+    "fact": "cpu.temp",
+    "max": 60
+   }
+  ],
+  "say": "Inspect the connections, then use Reconnect power. Press the case power button to test your work."
+ },
+ "whatIf": "Lift the paste off (take the cooler off first), put the cooler back and see how hot it runs.",
+ "hints": [],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "press": "pwr"
+  },
+  {
+   "answer": 0
+  },
+  {
+   "power": "shutdown"
+  },
+  {
+   "power": "disconnect"
+  },
+  {
+   "place": "paste",
+   "at": "PASTE"
+  },
+  {
+   "place": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "pin": [
+    "cfan",
+    "a",
+    "COOLER_FAN"
+   ]
+  },
+  {
+   "pin": [
+    "cfan",
+    "b",
+    "CPU_FAN"
+   ]
+  },
+  {
+   "power": "connect"
+  },
+  {
+   "press": "pwr"
+  }
+ ]
+}

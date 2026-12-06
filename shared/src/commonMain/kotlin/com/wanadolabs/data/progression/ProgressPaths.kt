@@ -13,10 +13,10 @@ internal object ProgressPaths {
      * An official lab id (`electronics/p1/01`). The rules check the key form,
      * [OFFICIAL_LAB_KEY_PATTERN]; IdentityRulesMirrorTest checks the two agree.
      */
-    val OFFICIAL_LAB_ID = Regex("^(electronics|hardware)/p[0-9]+/[0-9]+$")
+    val OFFICIAL_LAB_ID = Regex("^(electronics|hardware)/p[1-9][0-9]*/[0-9]+$")
 
     /** Mirrored by `progressOfficialLabKey()` in firebase/firestore.rules. */
-    const val OFFICIAL_LAB_KEY_PATTERN = "^(electronics|hardware)~p[0-9]+~[0-9]+$"
+    const val OFFICIAL_LAB_KEY_PATTERN = "^(electronics|hardware)~p[1-9][0-9]*~[0-9]+$"
 
     fun progress(uid: String) = "progress/$uid"
 

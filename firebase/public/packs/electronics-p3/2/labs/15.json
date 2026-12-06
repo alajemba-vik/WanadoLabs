@@ -1,0 +1,117 @@
+{
+ "id": "electronics/p3/15",
+ "field": "electronics",
+ "project": "p3",
+ "order": 15,
+ "title": "Find the fault",
+ "activity": "fix",
+ "learned": "Most faults are a part or wire one hole away from where it should be.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -44,
+  "w": 206,
+  "h": 146
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:14",
+   "b": "B-:14"
+  },
+  {
+   "id": "meter",
+   "type": "meter",
+   "mode": "OFF"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "multimeter",
+  "fact": "meter.text",
+  "label": "Multimeter"
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "Oh no, the LED is dark! Something on the way back to the battery isn't right. Can you spot it? Lift the snap connector from the battery before changing the circuit."
+  }
+ ],
+ "goal": {
+  "label": "LED lit",
+  "all": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   }
+  ],
+  "say": "Lift the snap connector from the battery before changing the circuit. Inspect the wiring and polarity, then clip the battery back on to test. Reconnect the battery only after checking the completed wiring."
+ },
+ "goalSay": "Follow the path from + round to − and fix what is wrong.",
+ "hints": [
+  "Follow the loop from the top + rail (beside the red line): yellow jumper, 470 Ω resistor, LED, black jumper. Each part must share a column with the next.",
+  "The LED's short leg is in C13. Is anything else in column 13?",
+  "The black jumper has missed column 13 by one hole. Drag its end from B14 to B13."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  },
+  {
+   "pin": [
+    "ret",
+    "a",
+    "B:13"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  }
+ ]
+}

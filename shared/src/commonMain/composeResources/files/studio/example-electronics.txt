@@ -6,26 +6,71 @@ This lab shows why an LED needs a resistor: the learner predicts what a bare LED
   "title": "Why does a resistor matter?",
   "activity": "predict",
   "learned": "A resistor limits the current, so an LED gets just enough to glow instead of burning out.",
-  "workspace": { "type": "breadboard-half" },
-  "overview": { "x": -42, "y": -4, "w": 128, "h": 64 },
+  "workspace": {
+    "type": "breadboard-half"
+  },
+  "overview": {
+    "x": -42,
+    "y": -4,
+    "w": 128,
+    "h": 64
+  },
   "preplaced": [
-    { "id": "battery", "type": "battery" },
-    { "id": "conn", "type": "connector", "on": true, "red": "T+:2", "black": "B-:2" },
-    { "id": "feed", "type": "jumper", "color": "yellow", "a": "T+:8", "b": "A:7" },
-    { "id": "led1", "type": "led", "color": "red", "at": "C:12" },
-    { "id": "ret", "type": "jumper", "color": "black", "a": "B:13", "b": "B-:14" }
+    {
+      "id": "battery",
+      "type": "battery"
+    },
+    {
+      "id": "conn",
+      "type": "connector",
+      "on": false,
+      "red": "T+:2",
+      "black": "B-:2"
+    },
+    {
+      "id": "feed",
+      "type": "jumper",
+      "color": "yellow",
+      "a": "T+:8",
+      "b": "A:7"
+    },
+    {
+      "id": "led1",
+      "type": "led",
+      "color": "red",
+      "at": "C:12"
+    },
+    {
+      "id": "ret",
+      "type": "jumper",
+      "color": "black",
+      "a": "B:13",
+      "b": "B-:14"
+    }
   ],
   "tray": [
-    { "id": "r1", "type": "resistor", "ohms": 470 }
+    {
+      "id": "r1",
+      "type": "resistor",
+      "ohms": 470
+    }
   ],
-  "instrument": { "type": "ammeter", "fact": "led1.mA", "label": "Estimated LED current" },
+  "instrument": {
+    "type": "ammeter",
+    "fact": "led1.mA",
+    "label": "Estimated LED current"
+  },
   "steps": [
     {
       "id": "guess",
       "kind": "predict",
       "label": "Guess",
       "ask": "If the LED were joined straight to the 9 V battery, with nothing else in the loop, what would happen?",
-      "options": ["It glows gently", "It flashes very bright, then burns out", "Nothing at all"],
+      "options": [
+        "It glows gently",
+        "It flashes very bright, then burns out",
+        "Nothing at all"
+      ],
       "answer": 1,
       "why": "With nothing to hold it back, far more current flows than an LED can take, so it overheats in a moment."
     },
@@ -33,26 +78,64 @@ This lab shows why an LED needs a resistor: the learner predicts what a bare LED
       "id": "fit",
       "kind": "do",
       "label": "Resistor",
-      "say": "Close the gap between the yellow wire and the LED: put the 470 Ω resistor from D7 to D12.",
-      "doneWhen": { "placed": "r1" },
-      "focus": { "x": 8, "y": 9, "w": 30, "h": 20 },
+      "say": "Keep the battery disconnected. Close the gap with the 470 Ω resistor from D7 to D12.",
+      "doneWhen": {
+        "placed": "r1"
+      },
+      "focus": {
+        "x": 8,
+        "y": 9,
+        "w": 30,
+        "h": 20
+      },
       "pointAt": "D:7",
       "hints": [
         "Pick up the resistor from the parts tray and drop its left leg in the glowing D7 hole, next to the yellow wire.",
         "Its right leg then lands in D12, in the same column as the LED's long leg in C12, so the resistor joins the wire to the LED."
       ]
+    },
+    {
+      "id": "power-on",
+      "kind": "do",
+      "label": "Test safely",
+      "say": "Inspect the wiring. Now clip the snap connector onto the battery to test.",
+      "doneWhen": {
+        "fact": "safety.power",
+        "is": "CONNECTED"
+      },
+      "pointAt": "BAT",
+      "hints": [
+        "Drag the snap connector cap onto the battery only after checking the wiring."
+      ]
     }
   ],
   "goal": {
     "label": "LED lit safely",
-    "all": [ { "fact": "led1.status", "is": "GOOD" } ]
+    "all": [
+      {
+        "fact": "led1.status",
+        "is": "GOOD"
+      }
+    ]
   },
   "reactions": {
     "led1.status=GOOD": "About 15 mA: (9 V − 2 V) ÷ 470 Ω. Bright enough to see, safe for the LED."
   },
   "solution": [
-    { "answer": 1 },
-    { "place": "r1", "at": "D:7" }
+    {
+      "answer": 1
+    },
+    {
+      "place": "r1",
+      "at": "D:7"
+    },
+    {
+      "pin": [
+        "conn",
+        "cap",
+        "BAT"
+      ]
+    }
   ]
 }
 ```

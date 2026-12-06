@@ -74,6 +74,8 @@ import wanadolabs.shared.generated.resources.result_second_star
 import wanadolabs.shared.generated.resources.result_takeaway
 import wanadolabs.shared.generated.resources.result_third_star
 import wanadolabs.shared.generated.resources.result_xp
+import wanadolabs.shared.generated.resources.safety_intro_complete
+import wanadolabs.shared.generated.resources.safety_intro_continue
 import wanadolabs.shared.generated.resources.social_pending
 import wanadolabs.shared.generated.resources.social_retry
 
@@ -146,8 +148,8 @@ internal fun ResultSheet(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(Space.sm),
                     ) {
-                        Celebration(session.puffPuffOn, compact = true)
-                        ResultScore(ui, session.earnsXp)
+                        Celebration(session, compact = true)
+                        ResultScore(session, ui)
                     }
                     Column(
                         Modifier.weight(1f - SIDEWAYS_SCORE_SHARE),
@@ -163,8 +165,8 @@ internal fun ResultSheet(
                     verticalArrangement = Arrangement.spacedBy(Space.md),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Celebration(session.puffPuffOn, compact = false)
-                    ResultScore(ui, session.earnsXp)
+                    Celebration(session, compact = false)
+                    ResultScore(session, ui)
                     takeaway()
                     actions()
                 }
@@ -174,7 +176,15 @@ internal fun ResultSheet(
 
 /** The headline, the stars with the XP counting up, and which star was missed, if one was. */
 @Composable
-private fun ResultScore(ui: LabUi, showXp: Boolean) {
+private fun ResultScore(session: LabSession, ui: LabUi) {
+    if (session.info.induction) {
+        Txt(
+            stringResource(Res.string.safety_intro_complete),
+            Type.displayLg,
+            align = TextAlign.Center,
+        )
+        return
+    }
     var counting by remember { mutableStateOf(Motion.reduced) }
     LaunchedEffect(Unit) { counting = true }
     val allStars = ui.stars == LabRunner.MAX_STARS
@@ -195,7 +205,8 @@ private fun ResultScore(ui: LabUi, showXp: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         StarRow(ui.stars, STAR, reveal = true)
-        if (showXp) Txt(stringResource(Res.string.result_xp, xp), Type.number, Ink.glowDark)
+        if (session.earnsXp)
+            Txt(stringResource(Res.string.result_xp, xp), Type.number, Ink.glowDark)
     }
     // Only say how stars are earned when one was missed, and say which one.
     if (!allStars)
@@ -267,11 +278,13 @@ private val LabFinish.label: StringResource
             LabFinish.BackToStudio -> Res.string.result_back_to_studio
             is LabFinish.BackToSocial -> action
             LabFinish.NextInSequence -> Res.string.result_next_lab
+            LabFinish.ContinueRequested -> Res.string.safety_intro_continue
         }
 
 /** The earned badge on a quiet glow, with Puff-Puff cheering beside it. */
 @Composable
-private fun Celebration(puffPuff: Boolean, compact: Boolean) {
+private fun Celebration(session: LabSession, compact: Boolean) {
+    val puffPuff = session.puffPuffOn
     val art = if (compact) BADGE_COMPACT else BADGE
     Box(
         Modifier.size(if (compact) STAGE_COMPACT else STAGE),
@@ -284,7 +297,7 @@ private fun Celebration(puffPuff: Boolean, compact: Boolean) {
                 .background(Ink.glow.copy(alpha = GLOW_ALPHA))
         )
         WorkshopArt(
-            Illustration.Badge,
+            if (session.info.induction) Illustration.SafetyBadge else Illustration.Badge,
             Modifier.size(art).align(if (puffPuff) Alignment.CenterStart else Alignment.Center),
         )
         if (puffPuff)

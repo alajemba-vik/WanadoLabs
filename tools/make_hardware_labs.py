@@ -44,7 +44,9 @@ from labkit import (
     variant,
     variants,
     write_json,
+    stage_pack_versions,
 )
+from safety_curriculum import hardware as add_safety_curriculum
 
 OVERVIEW = {"x": -48, "y": -8, "w": 154, "h": 166}
 HARDWARE = LabBook("hardware", workspace={"type": "pc-case"}, overview=OVERVIEW)
@@ -1160,8 +1162,10 @@ def add_to_catalog() -> None:
 
 
 def main() -> None:
+    stage_pack_versions()
+    add_safety_curriculum(HARDWARE, FULL)
     HARDWARE.write_labs()
-    check_activities_alternate(HARDWARE.labs)
+    check_activities_alternate([lab for lab in HARDWARE.labs if lab["order"] > 0])
     print(f"wrote {len(HARDWARE.labs)} hardware labs")
 
     add_to_catalog()

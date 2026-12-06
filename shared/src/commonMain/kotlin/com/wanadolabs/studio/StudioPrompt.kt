@@ -49,6 +49,7 @@ object StudioPrompt {
             appendLine(INTRO.replace("{FIELD}", fieldTitle))
             appendLine(FORMAT.replace("{ACTIVITIES}", LabActivity.entries.joinToString { it.tag }))
             appendLine(GUIDANCE)
+            appendLine(SAFETY)
             appendLine("# The $fieldTitle field (id \"${field.id}\")")
             appendLine()
             appendLine("## Part types")
@@ -125,6 +126,28 @@ object StudioPrompt {
         """
             .trimIndent()
 
+    private val SAFETY =
+        """
+        # Safety is part of the simulator, not an optional warning
+
+        - In Electronics, lift the battery snap connector before moving parts, altering wiring,
+          reversing an installed LED, replacing a component or configuring current/continuity
+          measurement. The solution lifts it with {"pin":["connectorId","cap"]}.
+          Connect both board leads first; inspect wiring before reattaching the cap to "BAT".
+        - Voltage probes in voltage mode, normal switches, buttons and potentiometers may operate
+          while powered. Do not change current-meter connections or use continuity while powered.
+        - In PC Hardware, mains isolation is separate from the case button and PSU rocker.
+          Shut down with {"power":"shutdown"}, then {"power":"disconnect"} before changing
+          internal parts/cables. The virtual PC can reconnect with {"power":"connect"} after
+          inspection and a PSU is installed. Press the case power button to test if required.
+        - "safety.isolated" is a Boolean fact; "safety.power" is ISOLATED, CONNECTED or RUNNING.
+          Add explicit steps and useful hints before and after each physical modification.
+        - Real-world work needs suitable equipment and supervision. Do not imply simulated
+          isolation proves actual equipment is safe. Never instruct opening a PSU or handling
+          mains conductors. ESD equipment protects parts, not people from electric shock.
+        """
+            .trimIndent()
+
     private val FORMAT =
         """
         # Lab file format
@@ -147,7 +170,7 @@ object StudioPrompt {
 
         Conditions: {"fact": name, "is": value} | {"fact": name, "min": n, "max": n} | {"placed": type, "at": [sockets]} | {"removed": id} | {"joined": [socketA, socketB]} | {"event": name} | {"probesOn": [socketA, socketB], "part": meterId} (each probe of the meter, "meter" unless named, in one of those strips) | {"all": [...]} | {"any": [...]} | {"not": cond} | {"seq": [...]} (in order) | {"hold": cond, "ms": n} (true for n ms).
 
-        Solution ops (one object each, in order): {"next": 1} (tap on for say/predict steps), {"answer": index}, {"place": partId, "at": socket}, {"pin": [partId, pinName, socket]}, {"remove": partId}, {"toggle": partId}, {"press": partId, "down": 1}, {"turn": partId, "to": value}, {"flip": partId}, {"pick": partId}, {"tap": socket}, {"wait": ms}, {"recover": index}, or {"variants": [[ops for variant 0], [ops for variant 1], ...]} as the only op.
+        Solution ops (one object each, in order): {"next": 1} (tap on for say/predict steps), {"answer": index}, {"place": partId, "at": socket}, {"pin": [partId, pinName, socket]} (omit socket to disconnect), {"power": "shutdown"|"disconnect"|"connect"} (PC only), {"remove": partId}, {"toggle": partId}, {"press": partId, "down": 1}, {"turn": partId, "to": value}, {"flip": partId}, {"pick": partId}, {"tap": socket}, {"wait": ms}, {"recover": index}, or {"variants": [[ops for variant 0], [ops for variant 1], ...]} as the only op.
         """
             .trimIndent()
 

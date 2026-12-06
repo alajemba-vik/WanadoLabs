@@ -1,0 +1,290 @@
+{
+ "id": "electronics/p4/19",
+ "field": "electronics",
+ "project": "p4",
+ "order": 19,
+ "title": "Mix two colours",
+ "activity": "predict",
+ "learned": "Coloured lights add together: red and green make yellow, and all three make white.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "rgb1",
+   "type": "rgb",
+   "at": "C:12"
+  },
+  {
+   "id": "gnd",
+   "type": "jumper",
+   "color": "black",
+   "a": "A:13",
+   "b": "B-:14"
+  },
+  {
+   "id": "feedr",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "rr",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "B:7"
+  }
+ ],
+ "tray": [
+  {
+   "id": "rg",
+   "type": "resistor",
+   "ohms": 470
+  },
+  {
+   "id": "rb",
+   "type": "resistor",
+   "ohms": 470
+  },
+  {
+   "id": "j3",
+   "type": "jumper",
+   "color": "green"
+  },
+  {
+   "id": "j4",
+   "type": "jumper",
+   "color": "white"
+  }
+ ],
+ "instrument": {
+  "type": "rgb",
+  "fact": "rgb1",
+  "label": "Channel currents"
+ },
+ "steps": [
+  {
+   "id": "g1",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Red light plus green light makes…?",
+   "options": [
+    "Brown",
+    "Yellow",
+    "White"
+   ],
+   "answer": 1,
+   "why": "Mixing light is not like mixing paint. Red and green light together look yellow."
+  },
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Lift the snap connector from the battery before changing the circuit."
+   ]
+  },
+  {
+   "id": "green",
+   "kind": "do",
+   "label": "Green",
+   "say": "Feed the green leg: the green jumper from the top rail to A9, then a 470 Ω from D9 to D14. Inspect the wiring and polarity, then clip the battery back on to test.",
+   "doneWhen": {
+    "fact": "rgb1.green.status",
+    "is": "GOOD"
+   },
+   "focus": {
+    "x": 14,
+    "y": 0,
+    "w": 34,
+    "h": 28
+   },
+   "pointAt": "D:9",
+   "hints": [
+    "The green leg is the third leg, in column 14.",
+    "Run the green jumper from the top + rail to A9. Then drag a 470 Ω resistor from the parts tray so its legs land in the glowing D9 ring and D14.",
+    "Inspect the wiring and polarity, then clip the battery back on to test."
+   ]
+  },
+  {
+   "id": "g2",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Now add blue. All three together make…?",
+   "options": [
+    "Black",
+    "Purple",
+    "White"
+   ],
+   "answer": 2,
+   "why": "Red, green and blue light together look white."
+  },
+  {
+   "id": "safety-isolate-1",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Lift the snap connector from the battery before changing the circuit."
+   ]
+  },
+  {
+   "id": "blue",
+   "kind": "do",
+   "label": "Blue",
+   "say": "Feed the blue leg: the white jumper from the top rail to A10, then a 470 Ω from E10 to E15. Inspect the wiring and polarity, then clip the battery back on to test.",
+   "doneWhen": {
+    "fact": "rgb1.blue.status",
+    "is": "GOOD"
+   },
+   "focus": {
+    "x": 14,
+    "y": 0,
+    "w": 34,
+    "h": 28
+   },
+   "pointAt": "E:10",
+   "hints": [
+    "The blue leg is the last leg, in column 15.",
+    "Run the white jumper from the top + rail to A10. Then drag the other 470 Ω resistor from the parts tray so its legs land in the glowing E10 ring and E15.",
+    "Inspect the wiring and polarity, then clip the battery back on to test."
+   ]
+  }
+ ],
+ "goal": {
+  "label": "White light",
+  "all": [
+   {
+    "fact": "rgb1.red.status",
+    "is": "GOOD"
+   },
+   {
+    "fact": "rgb1.green.status",
+    "is": "GOOD"
+   },
+   {
+    "fact": "rgb1.blue.status",
+    "is": "GOOD"
+   }
+  ],
+  "say": "Reconnect the battery only after checking the completed wiring."
+ },
+ "reactions": {
+  "*.status=GOOD": ""
+ },
+ "recover": [
+  {
+   "after": "rgb1.red.burned",
+   "button": "Fit a new RGB LED",
+   "replace": "rgb1"
+  },
+  {
+   "after": "rgb1.green.burned",
+   "button": "Fit a new RGB LED",
+   "replace": "rgb1"
+  },
+  {
+   "after": "rgb1.blue.burned",
+   "button": "Fit a new RGB LED",
+   "replace": "rgb1"
+  }
+ ],
+ "hints": [],
+ "solution": [
+  {
+   "answer": 1
+  },
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  },
+  {
+   "pin": [
+    "j3",
+    "a",
+    "T+:9"
+   ]
+  },
+  {
+   "pin": [
+    "j3",
+    "b",
+    "A:9"
+   ]
+  },
+  {
+   "place": "rg",
+   "at": "D:9"
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  },
+  {
+   "answer": 2
+  },
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  },
+  {
+   "pin": [
+    "j4",
+    "a",
+    "T+:10"
+   ]
+  },
+  {
+   "pin": [
+    "j4",
+    "b",
+    "A:10"
+   ]
+  },
+  {
+   "place": "rb",
+   "at": "E:10"
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  }
+ ]
+}

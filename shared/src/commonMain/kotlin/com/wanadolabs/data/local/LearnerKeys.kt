@@ -37,6 +37,10 @@ object LearnerKeys {
     fun isLearnerState(key: String): Boolean =
         key in SINGLE_KEYS || PREFIXES.any { key.startsWith(it) }
 
+    /** Local completion of a workshop's current safety induction. */
+    fun safetyCompleted(field: String) = SAFETY + field
+
+    private const val SAFETY = "safety.v1."
     private const val STARS = "stars."
     private const val COACH_SEEN = "coach."
     private const val WORKSPACE = "bench.workspace."
@@ -49,5 +53,5 @@ object LearnerKeys {
             PENDING_ON_DEVICE,
             PROGRESS_SEEDED,
         )
-    private val PREFIXES = listOf(STARS, COACH_SEEN, WORKSPACE)
+    private val PREFIXES = listOf(STARS, COACH_SEEN, WORKSPACE, SAFETY)
 }

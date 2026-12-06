@@ -65,6 +65,10 @@ interface Field {
     val partTypes: Map<String, PartType>
     val simulator: Simulator
 
+    /** Optional equipment-specific safety rules, enforced by the runner. */
+    val safety: BenchSafety?
+        get() = null
+
     /** How the coach ranks the part statuses this field's simulator reports. */
     val statusScale: StatusScale
 

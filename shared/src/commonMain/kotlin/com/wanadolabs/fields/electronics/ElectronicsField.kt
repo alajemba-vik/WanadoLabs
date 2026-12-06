@@ -2,6 +2,7 @@ package com.wanadolabs.fields.electronics
 
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.ActionKind.*
+import com.wanadolabs.core.field.BenchSafety
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartType
 import com.wanadolabs.core.field.StatusScale
@@ -34,6 +35,7 @@ object ElectronicsField : Field {
 
     override val id = ID
     override val simulator: Simulator = CircuitSolver
+    override val safety: BenchSafety = ElectronicsSafety
 
     /** A short is the worst news, then a burning or reversed LED; a dim LED is the mildest. */
     override val statusScale =

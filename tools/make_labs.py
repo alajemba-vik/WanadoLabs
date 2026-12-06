@@ -49,7 +49,9 @@ from labkit import (
     variants,
     wait,
     write_json,
+    stage_pack_versions,
 )
+from safety_curriculum import electronics as add_safety_curriculum
 
 OVERVIEW = {"x": -42, "y": -4, "w": 128, "h": 64}
 METER_OVERVIEW = {"x": -42, "y": -44, "w": 206, "h": 146}
@@ -1483,6 +1485,8 @@ CUTAWAYS = {
 
 
 def main() -> None:
+    stage_pack_versions()
+    add_safety_curriculum(ELECTRONICS, [BATTERY, CONN, FEED, R1, LED1, RET])
     ELECTRONICS.write_labs()
     print(f"wrote {len(ELECTRONICS.labs)} labs")
 

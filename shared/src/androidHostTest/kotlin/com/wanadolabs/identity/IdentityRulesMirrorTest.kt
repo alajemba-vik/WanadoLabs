@@ -45,6 +45,8 @@ class IdentityRulesMirrorTest {
             assertTrue(key.matches(ProgressPaths.labKey(LabKind.OFFICIAL, id)))
         }
         assertFalse(ProgressPaths.OFFICIAL_LAB_ID.matches("user:abc"))
+        assertFalse(ProgressPaths.OFFICIAL_LAB_ID.matches("electronics/p0/00"))
+        assertFalse(key.matches("electronics~p0~00"))
     }
 
     @Test

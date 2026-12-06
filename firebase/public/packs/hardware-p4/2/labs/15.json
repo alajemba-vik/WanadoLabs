@@ -1,0 +1,356 @@
+{
+ "id": "hardware/p4/15",
+ "field": "hardware",
+ "project": "p4",
+ "order": 15,
+ "title": "Mystery no-boot",
+ "activity": "fix",
+ "learned": "Check a PC in order, the way it checks itself: power, CPU, memory, display, drive.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -48,
+  "y": -8,
+  "w": 154,
+  "h": 166
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": true
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": true,
+   "at": "PSU_BAY"
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24",
+   "a": "PSU_24",
+   "b": "MB_24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8",
+   "a": "PSU_EPS",
+   "b": "MB_EPS"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "GPU1_HDMI"
+  },
+  {
+   "id": "cpcie",
+   "type": "cable",
+   "kind": "gpu16",
+   "a": "PSU_PCIE",
+   "b": "GPU1_PWR"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "paste",
+   "type": "paste",
+   "at": "PASTE"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan",
+   "a": "COOLER_FAN",
+   "b": "CPU_FAN"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_B2"
+  },
+  {
+   "id": "ssd",
+   "type": "ssd",
+   "at": "M2_1"
+  },
+  {
+   "id": "gpu",
+   "type": "gpu",
+   "name": "RX-320",
+   "watts": 320,
+   "fps": 160,
+   "at": "PCIE1"
+  }
+ ],
+ "tray": [],
+ "instrument": {
+  "type": "pcmon",
+  "fact": "pc.fps",
+  "label": "Simulated game benchmark"
+ },
+ "variants": [
+  {
+   "name": "no-cpu-power",
+   "remove": [
+    "c8"
+   ],
+   "parts": [
+    {
+     "id": "c8",
+     "type": "cable",
+     "kind": "eps8",
+     "tray": true
+    }
+   ]
+  },
+  {
+   "name": "loose-gpu-cable",
+   "remove": [
+    "cpcie"
+   ],
+   "parts": [
+    {
+     "id": "cpcie",
+     "type": "cable",
+     "kind": "gpu16",
+     "a": "PSU_PCIE"
+    }
+   ]
+  },
+  {
+   "name": "wrong-screen-port",
+   "remove": [
+    "hdmi"
+   ],
+   "parts": [
+    {
+     "id": "hdmi",
+     "type": "cable",
+     "kind": "hdmi",
+     "a": "MON_HDMI",
+     "b": "MB_HDMI"
+    }
+   ]
+  },
+  {
+   "name": "psu-off",
+   "remove": [
+    "psu",
+    "pwr"
+   ],
+   "parts": [
+    {
+     "id": "psu",
+     "type": "psu",
+     "watts": 650,
+     "on": false,
+     "at": "PSU_BAY"
+    },
+    {
+     "id": "pwr",
+     "type": "power",
+     "on": false
+    }
+   ]
+  },
+  {
+   "name": "no-memory",
+   "remove": [
+    "ram1",
+    "ram2"
+   ],
+   "parts": [
+    {
+     "id": "ram1",
+     "type": "ram",
+     "gb": 8,
+     "tray": true
+    },
+    {
+     "id": "ram2",
+     "type": "ram",
+     "gb": 8,
+     "tray": true
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "A friend built this PC and it will not get to the desktop. One thing is wrong. Find it."
+  }
+ ],
+ "goal": {
+  "label": "Desktop ready",
+  "all": [
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   }
+  ],
+  "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation. Make the repair, then inspect the connections, then use reconnect power. Press the case power button to check it."
+ },
+ "goalSay": "Find the fault and get it to the desktop.",
+ "hints": [
+  "Tap the POWER button on the left of the case. If nothing happens at all, check the power supply's switch shows I (on); tap the power supply to flip it.",
+  "If it starts but stops, read the lit debug light beside the 24-PIN header and the message on the monitor. A missing part waits in the parts tray.",
+  "Follow every cable from end to end. One may be plugged in at only one end, or into the wrong port."
+ ],
+ "solution": [
+  {
+   "variants": [
+    [
+     {
+      "next": 1
+     },
+     {
+      "power": "shutdown"
+     },
+     {
+      "power": "disconnect"
+     },
+     {
+      "pin": [
+       "c8",
+       "a",
+       "PSU_EPS"
+      ]
+     },
+     {
+      "pin": [
+       "c8",
+       "b",
+       "MB_EPS"
+      ]
+     },
+     {
+      "power": "connect"
+     },
+     {
+      "press": "pwr"
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "power": "shutdown"
+     },
+     {
+      "power": "disconnect"
+     },
+     {
+      "pin": [
+       "cpcie",
+       "b",
+       "GPU1_PWR"
+      ]
+     },
+     {
+      "power": "connect"
+     },
+     {
+      "press": "pwr"
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "power": "shutdown"
+     },
+     {
+      "power": "disconnect"
+     },
+     {
+      "pin": [
+       "hdmi",
+       "b",
+       "GPU1_HDMI"
+      ]
+     },
+     {
+      "power": "connect"
+     },
+     {
+      "press": "pwr"
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "toggle": "psu"
+     },
+     {
+      "press": "pwr"
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "power": "shutdown"
+     },
+     {
+      "power": "disconnect"
+     },
+     {
+      "place": "ram1",
+      "at": "DIMM_A2"
+     },
+     {
+      "place": "ram2",
+      "at": "DIMM_B2"
+     },
+     {
+      "power": "connect"
+     },
+     {
+      "press": "pwr"
+     }
+    ]
+   ]
+  }
+ ]
+}

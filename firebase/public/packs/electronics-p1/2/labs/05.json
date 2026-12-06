@@ -1,0 +1,224 @@
+{
+ "id": "electronics/p1/05",
+ "field": "electronics",
+ "project": "p1",
+ "order": 5,
+ "title": "Add a switch",
+ "activity": "build",
+ "learned": "A switch is a gap you can close. Open the loop anywhere and the current stops everywhere.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  }
+ ],
+ "tray": [
+  {
+   "id": "sw",
+   "type": "switch"
+  },
+  {
+   "id": "j1",
+   "type": "jumper",
+   "color": "yellow"
+  }
+ ],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "Estimated LED current"
+ },
+ "steps": [
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Lift the snap connector from the battery before changing the circuit."
+   ]
+  },
+  {
+   "id": "switch",
+   "kind": "do",
+   "label": "Switch",
+   "say": "Push the switch into C5, C6 and C7.",
+   "doneWhen": {
+    "placed": "sw",
+    "at": [
+     "C:5",
+     "C:6",
+     "C:7"
+    ]
+   },
+   "focus": {
+    "x": 4,
+    "y": 9,
+    "w": 30,
+    "h": 20
+   },
+   "pointAt": "C:5",
+   "hints": [
+    "Drag the switch from the parts tray so its legs land in the glowing C5 ring, C6 and C7."
+   ]
+  },
+  {
+   "id": "feed",
+   "kind": "do",
+   "label": "Feed",
+   "say": "Give the switch power: connect the yellow jumper from the top rail to A6. That's the column with the switch's middle leg.",
+   "doneWhen": {
+    "joined": [
+     "T+:2",
+     "A:6"
+    ]
+   },
+   "focus": {
+    "x": 4,
+    "y": 0,
+    "w": 30,
+    "h": 28
+   },
+   "pointAt": "A:6",
+   "hints": [
+    "The switch's middle leg is in column 6, so power has to reach column 6.",
+    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (beside the red line) and the other into the glowing A6 ring."
+   ]
+  },
+  {
+   "id": "safety-reconnect-0",
+   "kind": "do",
+   "label": "Reconnect power",
+   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "doneWhen": {
+    "fact": "safety.power",
+    "is": "CONNECTED"
+   },
+   "hints": [
+    "Inspect the wiring and polarity, then clip the battery back on to test."
+   ]
+  },
+  {
+   "id": "slide",
+   "kind": "do",
+   "label": "Slide",
+   "say": "Slide the switch and watch the LED.",
+   "doneWhen": {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   "focus": {
+    "x": 4,
+    "y": 9,
+    "w": 44,
+    "h": 20
+   },
+   "hints": [
+    "Tap the switch on the board to slide it to the other side."
+   ]
+  }
+ ],
+ "goal": {
+  "label": "On, off, on",
+  "seq": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   {
+    "fact": "led1.status",
+    "is": "OFF"
+   },
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   }
+  ],
+  "say": "Reconnect the battery only after checking the completed wiring."
+ },
+ "goalSay": "Slide it off and on again.",
+ "hints": [
+  "Tap the switch on the board to slide it off, then tap it again to slide it on."
+ ],
+ "solution": [
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  },
+  {
+   "place": "sw",
+   "at": "C:5"
+  },
+  {
+   "pin": [
+    "j1",
+    "a",
+    "T+:6"
+   ]
+  },
+  {
+   "pin": [
+    "j1",
+    "b",
+    "A:6"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  },
+  {
+   "toggle": "sw"
+  },
+  {
+   "toggle": "sw"
+  },
+  {
+   "toggle": "sw"
+  }
+ ]
+}

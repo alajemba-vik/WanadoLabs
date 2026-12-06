@@ -30,6 +30,7 @@ import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.components.rememberIdleMotion
 import com.wanadolabs.ui.screens.pathway.components.ChapterCard
+import com.wanadolabs.ui.screens.pathway.components.SafetyIntroCard
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -68,10 +69,21 @@ fun PathwayScreen(
         header = { WorkshopHeader(look.title(workshop?.title.orEmpty()), onBack) },
         aside =
             if (workshop != null && state.labs.isNotEmpty())
-                ({ WorkshopOverview(workshop, look, state.done, next, onOpenLab) })
+                ({
+                    WorkshopOverview(
+                        workshop,
+                        look,
+                        state.done,
+                        next.takeIf { state.safetyComplete || workshop.safety == null },
+                        onOpenLab,
+                    )
+                })
             else null,
         asideFirstWhenStacked = true,
     ) {
+        workshop?.safety?.labs?.singleOrNull()?.let { lab ->
+            SafetyIntroCard(fieldId, lab, state, onOpenLab)
+        }
         when {
             workshop == null || state.labs.isEmpty() ->
                 Txt(stringResource(Res.string.pathway_no_labs), Type.body)

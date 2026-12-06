@@ -51,6 +51,9 @@ class Part(val id: String, val type: String) {
 class Scene(val workspace: String) {
     val parts: MutableList<Part> = ArrayList()
 
+    /** A field may model its external supply independently of internal controls. */
+    var externalPowerConnected: Boolean = true
+
     fun part(id: String): Part? = parts.firstOrNull { it.id == id }
 
     /** Socket to "partId.pin" for every occupied socket, ignoring parts that may share sockets. */

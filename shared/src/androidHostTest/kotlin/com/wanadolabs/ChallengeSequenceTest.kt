@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 /** Challenges are drawn from the real catalog: the same for everyone, in path order, no repeats. */
 class ChallengeSequenceTest {
-    private val catalog = parseCatalog(TestPacks.text("core/1/catalog.json"))
+    private val catalog = parseCatalog(TestPacks.current("core", "catalog.json"))
     private val manifest = parseManifest(TestPacks.text("manifest.json"))
 
     @Test
@@ -35,6 +35,7 @@ class ChallengeSequenceTest {
             val levels = labs.map { chapterLevel(it.id) }
             assertEquals(levels.sorted(), levels)
             assertTrue(levels.all { it in (difficulty - 1)..difficulty })
+            assertTrue(labs.none { "/p0/" in it.id })
             scope.workshop?.let { workshop ->
                 assertTrue(labs.all { it.id.startsWith("$workshop/") })
             }

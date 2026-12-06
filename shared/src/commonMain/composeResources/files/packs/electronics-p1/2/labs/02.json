@@ -1,0 +1,182 @@
+{
+ "id": "electronics/p1/02",
+ "field": "electronics",
+ "project": "p1",
+ "order": 2,
+ "title": "How the holes connect",
+ "activity": "identify",
+ "learned": "Inside the board, each little column of five holes is joined together by one hidden metal strip. The centre gap separates the top and bottom groups, so power cannot cross it by itself.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  }
+ ],
+ "tray": [
+  {
+   "id": "j1",
+   "type": "jumper",
+   "color": "yellow"
+  }
+ ],
+ "showNetsOnDone": false,
+ "steps": [
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Lift the snap connector from the battery before changing the circuit."
+   ]
+  },
+  {
+   "id": "jumper",
+   "kind": "do",
+   "label": "Connect the yellow jumper",
+   "say": "Connect the yellow jumper from the top rail to A7. The red battery lead already powers the rail. Letters and numbers name each hole, like squares on a map.",
+   "doneWhen": {
+    "joined": [
+     "T+:2",
+     "A:7"
+    ]
+   },
+   "focus": {
+    "x": 4,
+    "y": 0,
+    "w": 30,
+    "h": 28
+   },
+   "pointAt": "A:7",
+   "hints": [
+    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (beside the red line) and the other into the glowing A7 ring."
+   ]
+  },
+  {
+   "id": "safety-reconnect-0",
+   "kind": "do",
+   "label": "Reconnect power",
+   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "doneWhen": {
+    "fact": "safety.power",
+    "is": "CONNECTED"
+   },
+   "hints": [
+    "Inspect the wiring and polarity, then clip the battery back on to test."
+   ]
+  },
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Which of these holes is now connected to +?",
+   "options": [
+    "B7",
+    "A8",
+    "F7",
+    "None of them"
+   ],
+   "answer": 0,
+   "why": "B7 is in the same column of five as A7, so it shares the same metal strip.",
+   "hints": [
+    "Holes A7, B7, C7, D7 and E7 share one hidden metal strip. Which choice is one of them?"
+   ]
+  },
+  {
+   "id": "test",
+   "kind": "probe",
+   "label": "Test",
+   "say": "Now test your guess. B7, C7 and D7 share the same hidden strip as A7, so they are all connected to +. Check those three, then try G7 below the middle gap.",
+   "need": {
+    "live": 3,
+    "dead": 1
+   },
+   "filter": "7",
+   "checks": [
+    "B7",
+    "C7",
+    "D7",
+    "G7"
+   ],
+   "hints": [
+    "Tap holes B7, C7 and D7, above the centre gap.",
+    "Then tap G7, just below the centre gap. It is on a different strip."
+   ],
+   "focus": {
+    "x": 6,
+    "y": 9,
+    "w": 26,
+    "h": 38
+   }
+  }
+ ],
+ "goal": {
+  "label": "Column 7 tested",
+  "say": "Reconnect the battery only after checking the completed wiring."
+ },
+ "hints": [],
+ "solution": [
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  },
+  {
+   "pin": [
+    "j1",
+    "a",
+    "T+:8"
+   ]
+  },
+  {
+   "pin": [
+    "j1",
+    "b",
+    "A:7"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  },
+  {
+   "answer": 0
+  },
+  {
+   "tap": "B:7"
+  },
+  {
+   "tap": "C:7"
+  },
+  {
+   "tap": "D:7"
+  },
+  {
+   "tap": "G:7"
+  }
+ ]
+}

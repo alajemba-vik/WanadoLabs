@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,8 +24,10 @@ import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.ui.components.Callout
+import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
@@ -104,6 +107,16 @@ internal fun ColumnScope.GuideBody(
         verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         if (!pinQuestion) Txt(text, Type.bubble, modifier = spoken)
+        if (session.info.induction) {
+            val reference = session.lab.steps.getOrNull(viewed)?.illustration
+            val art =
+                when (reference) {
+                    "safety-goggles" -> Illustration.SafetyGoggles
+                    "safety-wrist-strap" -> Illustration.SafetyWristStrap
+                    else -> null
+                }
+            art?.let { WorkshopArt(it, Modifier.fillMaxWidth().height(SAFETY_ART_HEIGHT)) }
+        }
         if (current) CurrentStep(session, ui, text) else ReviewedStep(session, viewed)
     }
 }
@@ -210,3 +223,4 @@ private fun Feedback(
 
 /** The room a question pinned above the reading area takes from it. */
 private val PINNED_QUESTION = 56.dp
+private val SAFETY_ART_HEIGHT = 64.dp

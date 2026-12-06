@@ -51,6 +51,11 @@ class ProgressRepositoryImpl(
     override var puffPuffOn by flag("settings.puff-puff", default = true)
     override var walkthroughsOn by flag("settings.walkthroughs", default = true)
 
+    override fun safetyCompleted(field: String): Boolean =
+        prefs.hasSeen(LearnerKeys.safetyCompleted(field))
+
+    override fun completeSafety(field: String) = prefs.markSeen(LearnerKeys.safetyCompleted(field))
+
     override fun hasSeenCoach(key: String): Boolean = prefs.hasSeen(LearnerKeys.coachSeen(key))
 
     override fun markCoachSeen(key: String) = prefs.markSeen(LearnerKeys.coachSeen(key))

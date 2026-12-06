@@ -1,0 +1,201 @@
+{
+ "id": "electronics/p0/00",
+ "field": "electronics",
+ "project": "p0",
+ "order": 0,
+ "title": "Your first safe circuit",
+ "activity": "build",
+ "learned": "Disconnect the battery before changing a circuit. Inspect it before applying power.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  },
+  {
+   "id": "conn",
+   "type": "connector",
+   "on": true,
+   "red": "T+:2",
+   "black": "B-:2"
+  },
+  {
+   "id": "feed",
+   "type": "jumper",
+   "color": "yellow",
+   "a": "T+:8",
+   "b": "A:7"
+  },
+  {
+   "id": "r1",
+   "type": "resistor",
+   "ohms": 470,
+   "at": "D:7"
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red",
+   "at": "C:12"
+  },
+  {
+   "id": "ret",
+   "type": "jumper",
+   "color": "black",
+   "a": "B:13",
+   "b": "B-:14"
+  }
+ ],
+ "tray": [
+  {
+   "id": "safe470",
+   "type": "resistor",
+   "ohms": 470
+  }
+ ],
+ "steps": [
+  {
+   "id": "workspace",
+   "kind": "say",
+   "label": "",
+   "say": "Use a dry, clear bench. Real circuits need supervision and suitable eye protection when there is an eye hazard. Never experiment with mains power."
+  },
+  {
+   "id": "goggles",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Do ordinary gloves protect you from electric shock?",
+   "options": [
+    "Yes, always",
+    "No, use appropriate equipment and safe procedures"
+   ],
+   "answer": 1,
+   "why": "Ordinary gloves are not electrical protection. Use the right equipment for the task, and disconnect the supply before changing a circuit.",
+   "illustration": "safety-goggles"
+  },
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Lift the snap connector from the battery before changing the circuit."
+   ]
+  },
+  {
+   "id": "remove",
+   "kind": "do",
+   "label": "Remove resistor",
+   "say": "With the battery off, return the old resistor to the parts tray.",
+   "doneWhen": {
+    "removed": "r1"
+   },
+   "pointAt": "D:7",
+   "hints": [
+    "Drag the old resistor from D7 back to its drawer."
+   ]
+  },
+  {
+   "id": "replace",
+   "kind": "do",
+   "label": "Fit resistor",
+   "say": "Fit the new 470 Ω resistor across the same holes.",
+   "doneWhen": {
+    "placed": "safe470",
+    "at": [
+     "D:7",
+     "D:12"
+    ]
+   },
+   "pointAt": "D:7",
+   "hints": [
+    "Drag the new 470 Ω resistor from the parts tray to D7."
+   ]
+  },
+  {
+   "id": "test",
+   "kind": "do",
+   "label": "Inspect and test",
+   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "doneWhen": {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   "pointAt": "BAT",
+   "hints": [
+    "Inspect the wiring and polarity, then clip the battery back on to test."
+   ]
+  },
+  {
+   "id": "safety-isolate-1",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "The LED works. Lift the battery clip again before leaving the bench.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "The LED works. Lift the battery clip again before leaving the bench."
+   ]
+  }
+ ],
+ "goal": {
+  "label": "Bench-ready",
+  "all": [
+   {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   {
+    "placed": "safe470"
+   }
+  ]
+ },
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "answer": 1
+  },
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  },
+  {
+   "remove": "r1"
+  },
+  {
+   "place": "safe470",
+   "at": "D:7"
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  }
+ ]
+}

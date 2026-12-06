@@ -1,0 +1,206 @@
+{
+ "id": "electronics/p1/06",
+ "field": "electronics",
+ "project": "p1",
+ "order": 6,
+ "title": "Build it yourself",
+ "activity": "free",
+ "learned": "You can build a working circuit from an empty board.",
+ "workspace": {
+  "type": "breadboard-half"
+ },
+ "overview": {
+  "x": -42,
+  "y": -4,
+  "w": 128,
+  "h": 64
+ },
+ "preplaced": [
+  {
+   "id": "battery",
+   "type": "battery"
+  }
+ ],
+ "tray": [
+  {
+   "id": "conn",
+   "type": "connector"
+  },
+  {
+   "id": "sw",
+   "type": "switch"
+  },
+  {
+   "id": "j1",
+   "type": "jumper",
+   "color": "yellow"
+  },
+  {
+   "id": "j2",
+   "type": "jumper",
+   "color": "black"
+  },
+  {
+   "id": "r100",
+   "type": "resistor",
+   "ohms": 100
+  },
+  {
+   "id": "r470",
+   "type": "resistor",
+   "ohms": 470
+  },
+  {
+   "id": "r2200",
+   "type": "resistor",
+   "ohms": 2200
+  },
+  {
+   "id": "r10000",
+   "type": "resistor",
+   "ohms": 10000
+  },
+  {
+   "id": "led1",
+   "type": "led",
+   "color": "red"
+  }
+ ],
+ "instrument": {
+  "type": "ammeter",
+  "fact": "led1.mA",
+  "label": "Estimated LED current"
+ },
+ "card": {
+  "type": "diagram",
+  "symbols": [
+   "battery",
+   "switch",
+   "resistor",
+   "led"
+  ]
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "No steps this time. Build the circuit on the card. Tap me if you get stuck. Keep the battery disconnected until every component and wire is in place."
+  }
+ ],
+ "goal": {
+  "label": "Lit through the switch",
+  "seq": [
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   {
+    "all": [
+     {
+      "fact": "led1.status",
+      "is": "OFF"
+     },
+     {
+      "fact": "sw.placed",
+      "is": true
+     }
+    ]
+   },
+   {
+    "fact": "led1.status",
+    "is": "GOOD"
+   }
+  ],
+  "say": "Finish the circuit with the battery off. Check the wiring, then clip it on."
+ },
+ "goalSay": "Build the loop on the card, then switch it off and on.",
+ "recover": [
+  {
+   "after": "led1.burned",
+   "button": "Fit a new LED",
+   "replace": "led1"
+  }
+ ],
+ "hints": [
+  "Start with power: drag the snap connector from the parts tray onto the battery, then its red lead into the top + rail (beside the red line) and its black lead into the bottom − rail (beside the blue line).",
+  "Put the switch in C5, C6 and C7, then run the yellow jumper from the top + rail to A6, in line with the switch's middle leg.",
+  "Next, the 470 Ω resistor from D7 to D12, then the LED with its long leg in C12 and its short leg in C13.",
+  "Close the loop: run the black jumper from B13, beside the LED's short leg, to the bottom − rail. Then tap the switch off and on."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "pin": [
+    "conn",
+    "red",
+    "T+:2"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "black",
+    "B-:2"
+   ]
+  },
+  {
+   "place": "sw",
+   "at": "C:5"
+  },
+  {
+   "pin": [
+    "j1",
+    "a",
+    "T+:6"
+   ]
+  },
+  {
+   "pin": [
+    "j1",
+    "b",
+    "A:6"
+   ]
+  },
+  {
+   "place": "r470",
+   "at": "D:7"
+  },
+  {
+   "place": "led1",
+   "at": "C:12"
+  },
+  {
+   "pin": [
+    "j2",
+    "a",
+    "B:13"
+   ]
+  },
+  {
+   "pin": [
+    "j2",
+    "b",
+    "B-:14"
+   ]
+  },
+  {
+   "pin": [
+    "conn",
+    "cap",
+    "BAT"
+   ]
+  },
+  {
+   "toggle": "sw"
+  },
+  {
+   "toggle": "sw"
+  },
+  {
+   "toggle": "sw"
+  }
+ ]
+}

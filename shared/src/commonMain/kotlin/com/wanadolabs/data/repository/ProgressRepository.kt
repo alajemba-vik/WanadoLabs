@@ -28,6 +28,12 @@ interface ProgressRepository {
     var puffPuffOn: Boolean
     var walkthroughsOn: Boolean
 
+    /** Whether the learner completed this workshop's safety induction on this device. */
+    fun safetyCompleted(field: String): Boolean
+
+    /** Marks an induction complete without awarding stars, XP or league points. */
+    fun completeSafety(field: String)
+
     fun hasSeenCoach(key: String): Boolean
 
     fun markCoachSeen(key: String)

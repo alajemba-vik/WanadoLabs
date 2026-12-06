@@ -26,6 +26,8 @@ data class PathwayChapter(val info: ChapterInfo, val number: Int, val labs: List
 data class PathwayUiState(
     val workshop: WorkshopInfo? = null,
     val progress: LabProgress = LabProgress(),
+    val safetyComplete: Boolean = false,
+    val puffPuffOn: Boolean = true,
     /**
      * Bytes still to download for each chapter's pack, by pack id; absent once a pack is on the
      * device.
@@ -76,6 +78,8 @@ class PathwayViewModel(
         _uiState.value =
             PathwayUiState(
                 workshop = workshop,
+                safetyComplete = progress.safetyCompleted(fieldId),
+                puffPuffOn = progress.puffPuffOn,
                 progress = progress.snapshot(labs.map { it.id }),
                 downloadSizes =
                     workshop

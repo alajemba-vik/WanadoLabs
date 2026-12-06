@@ -49,7 +49,7 @@ object PcSim : Simulator {
         val eps = psu != null && pc.cable(CableKind.EPS8, Case.PSU_EPS, Case.MB_EPS)
         val frontPanel = pc.cable(CableKind.FRONT_PANEL, Case.CASE_FP, Case.F_PANEL)
         val button = scene.parts.firstOrNull { it.type == Type.POWER }
-        val standby = psu?.flag(PcKey.ON) == true && atx
+        val standby = scene.externalPowerConnected && psu?.flag(PcKey.ON) == true && atx
         val running = standby && frontPanel && button?.flag(PcKey.ON) == true
 
         val cpu = pc.placedAt(Type.CPU, Case.CPU)

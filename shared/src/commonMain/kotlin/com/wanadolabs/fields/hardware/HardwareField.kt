@@ -2,6 +2,7 @@ package com.wanadolabs.fields.hardware
 
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.ActionKind.*
+import com.wanadolabs.core.field.BenchSafety
 import com.wanadolabs.core.field.Field
 import com.wanadolabs.core.field.PartType
 import com.wanadolabs.core.field.StatusScale
@@ -24,6 +25,7 @@ object HardwareField : Field {
 
     override val id = ID
     override val simulator: Simulator = PcSim
+    override val safety: BenchSafety = HardwareSafety
 
     /**
      * A part reported working is good news; the build's other statuses are steps, not mistakes.

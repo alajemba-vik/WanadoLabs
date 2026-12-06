@@ -1,5 +1,7 @@
 package com.wanadolabs.ui.screens.lab
 
+import com.wanadolabs.core.field.BenchPower
+import com.wanadolabs.core.field.SafetyProblem
 import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.LabRunner
@@ -34,6 +36,9 @@ data class LabUi(
     /** The labels of the buttons that repair a broken build, such as fitting a new LED. */
     val recoverButtons: List<String> = emptyList(),
     val facts: Map<String, Any> = emptyMap(),
+    val power: BenchPower? = null,
+    val safetyProblem: SafetyProblem? = null,
+    val safetyWarnings: Int = 0,
     val checks: List<String> = emptyList(),
     val testedChecks: Set<String> = emptySet(),
     val liveChecks: Set<String> = emptySet(),
@@ -59,10 +64,11 @@ internal fun LabRunner.toUi(
     tidyLeft: Int?,
 ): LabUi {
     val step = currentStep
-    val kind = note?.kind ?: messageKind
+    val kind = if (safetyProblem != null) FeedbackKind.BAD else note?.kind ?: messageKind
     val asking = step?.kind == StepKind.PREDICT
     val pose =
         when {
+            safetyProblem != null -> MascotPose.Alarm
             completed -> MascotPose.Cheer
             reacting && kind == FeedbackKind.BAD -> MascotPose.Alarm
             reacting && kind == FeedbackKind.GOOD -> MascotPose.Cheer
@@ -90,6 +96,9 @@ internal fun LabRunner.toUi(
         pose = pose,
         recoverButtons = recoverOptions().map { it.button },
         facts = facts,
+        power = benchPower,
+        safetyProblem = safetyProblem,
+        safetyWarnings = safetyWarnings,
         checks = step?.checks.orEmpty(),
         testedChecks = testedSockets,
         liveChecks = liveSockets,

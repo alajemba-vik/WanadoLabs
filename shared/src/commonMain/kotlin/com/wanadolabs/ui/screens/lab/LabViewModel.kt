@@ -35,6 +35,8 @@ import wanadolabs.shared.generated.resources.labload_no_renderer
 import wanadolabs.shared.generated.resources.labload_not_in_catalog
 import wanadolabs.shared.generated.resources.labload_not_on_device
 import wanadolabs.shared.generated.resources.labload_problem
+import wanadolabs.shared.generated.resources.safety_intro_missing
+import wanadolabs.shared.generated.resources.safety_lab_needs_update
 
 sealed interface LabUiState {
     /**
@@ -72,6 +74,9 @@ sealed interface LabFinish {
 
     /** A challenge's or league round's next lab, on a fresh bench. */
     data object NextInSequence : LabFinish
+
+    /** The requested experiment resumes after a first-time safety induction. */
+    data object ContinueRequested : LabFinish
 }
 
 /** Opens one lab: fetches and checks its files, then runs it in a [LabSession]. */
@@ -91,6 +96,7 @@ class LabViewModel(
     private val _uiState = MutableStateFlow<LabUiState>(LabUiState.Loading())
     val uiState: StateFlow<LabUiState> = _uiState.asStateFlow()
     private var loading: Job? = null
+    private var preparedSocial: SocialRun? = null
 
     init {
         load()
@@ -131,7 +137,7 @@ class LabViewModel(
      * workshop only. A person's own lab has no next lab (see [LabFinish] for where it leads).
      */
     private fun finishOf(session: LabSession): LabFinish {
-        session.socialFinish?.let {
+        session.finishOverride?.let {
             return it
         }
         val savedId = savedLabIdOf(labId)
@@ -153,11 +159,36 @@ class LabViewModel(
         val savedId = savedLabIdOf(labId)
         val social =
             if (request is LabRequest.Ordinary) null
-            else socialLoader.open(request, onDownload, ::downloadFieldPacks)
+            else preparedSocial ?: socialLoader.open(request, onDownload, ::downloadFieldPacks)
         val (info, spec) =
             if (social != null) social.info to social.spec
             else if (savedId != null) openSavedLab(savedId, onDownload)
             else openCatalogLab(onDownload)
+        val field =
+            FieldRegistry.get(spec.field)
+                ?: throw LabOpenException(Res.string.labload_missing_field, spec.field)
+        if (!info.induction && field.safety != null && !progress.safetyCompleted(spec.field)) {
+            val induction =
+                content.catalog?.field(spec.field)?.safety?.labs?.singleOrNull()
+                    ?: throw LabOpenException(Res.string.safety_intro_missing)
+            preparedSocial = social
+            content.ensure(induction.pack, onDownload)
+            return makeSession(
+                induction,
+                content.lab(induction),
+                null,
+                LabFinish.ContinueRequested,
+            )
+        }
+        return makeSession(info, spec, social, social?.finish).also { preparedSocial = null }
+    }
+
+    private suspend fun makeSession(
+        info: LabInfo,
+        spec: LabSpec,
+        social: SocialRun?,
+        finish: LabFinish?,
+    ): LabSession {
         val field =
             FieldRegistry.get(spec.field)
                 ?: throw LabOpenException(Res.string.labload_missing_field, spec.field)
@@ -167,6 +198,11 @@ class LabViewModel(
         val problems = LabCheck.validate(spec, field)
         if (problems.isNotEmpty())
             throw LabOpenException(Res.string.labload_problem, problems.first())
+        val reactions = content.reactions(field.id)
+        if (!info.induction && (savedLabIdOf(info.id) != null || info.pack == CORE_PACK)) {
+            if (spec.versions.any { LabCheck.runSolution(spec, field, reactions, it) != null })
+                throw LabOpenException(Res.string.safety_lab_needs_update)
+        }
         // The pictures the opening bench draws, keyed "pack/path".
         val opening =
             LabRunner(spec, field).also { runner ->
@@ -181,14 +217,14 @@ class LabViewModel(
             spec,
             field,
             renderer,
-            content.reactions(field.id),
+            reactions,
             content.partTexts(field.id),
             images,
             progress,
             prefs,
             startingVariant = social?.variant,
             socialCompletion = social?.let { SocialCompletion(viewModelScope, it.submit) },
-            socialFinish = social?.finish,
+            finishOverride = finish,
         )
     }
 

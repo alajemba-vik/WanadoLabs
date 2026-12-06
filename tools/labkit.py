@@ -5,17 +5,34 @@ so rebuilding the packs gives byte-for-byte the same JSON unless a lab really ch
 """
 
 import json
+import shutil
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 PACKS_DIR = REPO_DIR / "firebase" / "public" / "packs"
 """Packs served by Firebase Hosting. build_packs.py also bundles them into the app."""
 
-PACK_VERSION = 1
+PACK_VERSION = 2
 """The version folder every generated pack is written to."""
 
 CORE_DIR = PACKS_DIR / "core" / str(PACK_VERSION)
 """The core pack: the catalog and each workshop's part texts."""
+
+
+def stage_pack_versions() -> None:
+    """Copy existing media and metadata into the new immutable pack version."""
+    for pack in PACKS_DIR.iterdir():
+        if not pack.is_dir():
+            continue
+        target = pack / str(PACK_VERSION)
+        if target.exists():
+            continue
+        previous = [
+            child for child in pack.iterdir()
+            if child.is_dir() and child.name.isdigit() and int(child.name) < PACK_VERSION
+        ]
+        if previous:
+            shutil.copytree(max(previous, key=lambda child: int(child.name)), target)
 
 
 def write_json(path: Path, data) -> None:
@@ -330,7 +347,7 @@ class LabBook:
 
     def catalog_entry(self, title: str, blurb: str, projects: list[tuple[str, str, str]]) -> dict:
         """The workshop's catalog entry. `projects` holds (id, title, blurb) in display order."""
-        return {
+        entry = {
             "id": self.field,
             "title": title,
             "blurb": blurb,
@@ -357,6 +374,23 @@ class LabBook:
                 for project_id, project_title, project_blurb in projects
             ],
         }
+
+        induction = next((lab for lab in self.labs if lab["project"] == "p0"), None)
+        if induction:
+            entry["safety"] = {
+                "id": "p0",
+                "title": "Before you build",
+                "blurb": "Learn safe ways to prepare, build and test your workbench.",
+                "pack": self.pack_id("p0"),
+                "labs": [{
+                    "id": induction["id"],
+                    "order": induction["order"],
+                    "title": induction["title"],
+                    "activity": induction["activity"],
+                    "file": lab_file(induction["order"]),
+                }],
+            }
+        return entry
 
     def parts_dir(self) -> Path:
         """Where the workshop's part texts (and reactions) live in the core pack."""

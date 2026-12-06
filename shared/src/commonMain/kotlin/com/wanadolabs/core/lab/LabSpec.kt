@@ -84,6 +84,8 @@ class StepSpec(
     val hints: List<String>,
     /** Optional named checks for a probe task, shown as a small progress checklist. */
     val checks: List<String>,
+    /** Optional bundled illustration identifier; the engine does not render it. */
+    val illustration: String = "",
 )
 
 /** A button offered after the event [after], putting the part [replace] back as it began. */
@@ -232,4 +234,5 @@ private fun parseStep(step: JsonElement, index: Int, conditions: ConditionParser
         namesOn = step["names"].bool(false),
         hints = step["hints"].strings(),
         checks = step["checks"].strings(),
+        illustration = step["illustration"].str(),
     )

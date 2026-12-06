@@ -1,0 +1,259 @@
+{
+ "id": "hardware/p2/05",
+ "field": "hardware",
+ "project": "p2",
+ "order": 5,
+ "title": "Fit the power supply",
+ "activity": "build",
+ "learned": "The PSU feeds the board through the 24-pin cable and the CPU through its own 8-pin cable.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -48,
+  "y": -8,
+  "w": 154,
+  "h": 166
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": false
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "MB_HDMI"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "paste",
+   "type": "paste",
+   "at": "PASTE"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan",
+   "a": "COOLER_FAN",
+   "b": "CPU_FAN"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_B2"
+  }
+ ],
+ "tray": [
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": false
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8"
+  }
+ ],
+ "reactions": {
+  "board.power=GOOD": ""
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "Now you wire the power yourself. The PSU sits in the bay at the bottom of the case.",
+   "names": true
+  },
+  {
+   "id": "bay",
+   "kind": "do",
+   "label": "PSU",
+   "say": "Slide the power supply into the bay.",
+   "doneWhen": {
+    "placed": "psu"
+   },
+   "focus": {
+    "x": 10,
+    "y": 112,
+    "w": 96,
+    "h": 46
+   },
+   "pointAt": "PSU_BAY",
+   "hints": [
+    "Drag the 650 W power supply from the parts tray into the glowing ring in the dashed PSU BAY outline at the bottom of the case."
+   ]
+  },
+  {
+   "id": "atx",
+   "kind": "do",
+   "label": "24-pin",
+   "say": "Connect the wide 24-pin cable from the PSU to the board's right edge.",
+   "doneWhen": {
+    "joined": [
+     "PSU_24",
+     "MB_24"
+    ]
+   },
+   "focus": {
+    "x": 10,
+    "y": 20,
+    "w": 96,
+    "h": 138
+   },
+   "pointAt": "MB_24",
+   "hints": [
+    "Pick up the 24-pin power cable from the parts tray, plug one end into the right-hand socket on top of the power supply and the other into the glowing 24-PIN header on the board's right edge."
+   ]
+  },
+  {
+   "id": "eps",
+   "kind": "do",
+   "label": "8-pin",
+   "say": "Now the 8-pin CPU cable, up to the top-left corner of the board.",
+   "doneWhen": {
+    "joined": [
+     "PSU_EPS",
+     "MB_EPS"
+    ]
+   },
+   "focus": {
+    "x": -2,
+    "y": -4,
+    "w": 104,
+    "h": 162
+   },
+   "pointAt": "MB_EPS",
+   "hints": [
+    "Pick up the 8-pin CPU power cable from the parts tray, plug one end into the middle socket on top of the power supply and the other into the glowing CPU 8-PIN header in the board's top-left corner."
+   ]
+  },
+  {
+   "id": "safety-reconnect-0",
+   "kind": "do",
+   "label": "Reconnect power",
+   "say": "Inspect the connections, then use Reconnect power.",
+   "doneWhen": {
+    "fact": "safety.power",
+    "is": "CONNECTED"
+   },
+   "hints": [
+    "Inspect the connections, then use Reconnect power."
+   ]
+  },
+  {
+   "id": "switch",
+   "kind": "do",
+   "label": "Switch",
+   "say": "Tap the PSU to flip its switch to I (on).",
+   "doneWhen": {
+    "fact": "psu.on",
+    "min": 1
+   },
+   "focus": {
+    "x": 10,
+    "y": 112,
+    "w": 96,
+    "h": 46
+   },
+   "hints": [
+    "Tap the power supply in its bay once. Its switch turns from O (off) to I (on)."
+   ]
+  }
+ ],
+ "goal": {
+  "label": "Standby power",
+  "all": [
+   {
+    "fact": "board.power",
+    "is": "GOOD"
+   },
+   {
+    "fact": "psu.on",
+    "min": 1
+   }
+  ]
+ },
+ "hints": [],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "place": "psu",
+   "at": "PSU_BAY"
+  },
+  {
+   "pin": [
+    "c24",
+    "a",
+    "PSU_24"
+   ]
+  },
+  {
+   "pin": [
+    "c24",
+    "b",
+    "MB_24"
+   ]
+  },
+  {
+   "pin": [
+    "c8",
+    "a",
+    "PSU_EPS"
+   ]
+  },
+  {
+   "pin": [
+    "c8",
+    "b",
+    "MB_EPS"
+   ]
+  },
+  {
+   "power": "connect"
+  },
+  {
+   "toggle": "psu"
+  }
+ ]
+}

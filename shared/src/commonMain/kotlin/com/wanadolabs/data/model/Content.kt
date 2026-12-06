@@ -38,7 +38,9 @@ data class Catalog(val fields: List<WorkshopInfo> = emptyList()) {
 
     fun field(id: String): WorkshopInfo? = fields.firstOrNull { it.id == id }
 
-    fun lab(id: String): LabInfo? = labs.firstOrNull { it.id == id }
+    fun lab(id: String): LabInfo? =
+        labs.firstOrNull { it.id == id }
+            ?: fields.firstNotNullOfOrNull { it.safety?.labs?.firstOrNull { lab -> lab.id == id } }
 }
 
 /**
@@ -53,6 +55,8 @@ data class WorkshopInfo(
     val active: Boolean = false,
     val cover: String = "",
     @SerialName("projects") val chapters: List<ChapterInfo> = emptyList(),
+    /** Chapter zero is a prerequisite, not part of scored workshop progress. */
+    val safety: ChapterInfo? = null,
 ) {
     val labs: List<LabInfo>
         get() = chapters.flatMap { it.labs }
@@ -87,6 +91,7 @@ data class LabInfo(
     val activity: String = "",
     @Transient val pack: String = "",
     val file: String = "",
+    @Transient val induction: Boolean = false,
 )
 
 /**
@@ -113,7 +118,16 @@ fun parseCatalog(text: String): Catalog {
                     chapters =
                         field.chapters.map { chapter ->
                             chapter.copy(labs = chapter.labs.map { it.copy(pack = chapter.pack) })
-                        }
+                        },
+                    safety =
+                        field.safety?.let { chapter ->
+                            chapter.copy(
+                                labs =
+                                    chapter.labs.map {
+                                        it.copy(pack = chapter.pack, induction = true)
+                                    }
+                            )
+                        },
                 )
             }
     )

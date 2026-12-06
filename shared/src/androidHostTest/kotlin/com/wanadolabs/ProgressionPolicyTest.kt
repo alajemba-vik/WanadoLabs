@@ -31,7 +31,7 @@ class ProgressionPolicyTest {
 
     @Test
     fun officialLabsAloneReachMasterScientist() {
-        val catalog = parseCatalog(TestPacks.text("core/1/catalog.json"))
+        val catalog = parseCatalog(TestPacks.current("core", "catalog.json"))
         val officialXp = catalog.activeFields.sumOf { it.labs.size } * 3 * RewardPolicy.XP_PER_STAR
         assertEquals(Rank.MASTER_SCIENTIST, Rank.of(officialXp))
         // The ranks past it are reached by ranked challenges, without a league.

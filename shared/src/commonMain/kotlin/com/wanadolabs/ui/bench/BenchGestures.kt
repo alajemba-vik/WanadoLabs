@@ -124,7 +124,16 @@ internal fun Modifier.benchGestures(
                         val pos = pressed.first().position
                         if (!drag.moved && (pos - down).getDistance() > DRAG_SLOP * dp) {
                             drag.moved = true
-                            lifted = liftLead(session, drag.grab)
+                            val held = drag.grab
+                            lifted = liftLead(session, held)
+                            if (
+                                held is Grab.Pin &&
+                                    !held.fromTray &&
+                                    held.part.pins[held.pin] != null &&
+                                    lifted == null &&
+                                    session.runner.safetyProblem != null
+                            )
+                                drag.grab = null
                         }
                         if (drag.moved) {
                             drag.pos = pos
