@@ -47,6 +47,7 @@ import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.rememberEntrance
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.MascotPose
+import com.wanadolabs.ui.screens.lab.LabFinish
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
 import com.wanadolabs.ui.theme.Ink
@@ -54,8 +55,11 @@ import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import kotlin.time.Duration.Companion.milliseconds
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.action_back_home
+import wanadolabs.shared.generated.resources.action_back_to_studio
 import wanadolabs.shared.generated.resources.guide_lab_complete
 import wanadolabs.shared.generated.resources.guide_tidy_up
 import wanadolabs.shared.generated.resources.result_back_to_workshop
@@ -77,14 +81,14 @@ import wanadolabs.shared.generated.resources.result_xp
  * every other dialog. The veil is light, so the finished build (the lit LED, the booted PC) stays
  * in view around it: that is the reward. It starts at [veilTop], below the top bar, so the learner
  * can still leave the lab or open its options. In a short landscape window the card lays out in two
- * columns so nothing needs scrolling. [onNext] opens the next lab, and is null when there is none.
+ * columns so nothing needs scrolling. Its main button, named for [finish], calls [onFinish].
  */
 @Composable
 internal fun ResultSheet(
     session: LabSession,
     ui: LabUi,
-    onNext: (() -> Unit)?,
-    onBack: () -> Unit,
+    finish: LabFinish,
+    onFinish: () -> Unit,
     veilTop: Dp,
 ) {
     val entrance = rememberEntrance(ENTER)
@@ -100,7 +104,7 @@ internal fun ResultSheet(
         val inner =
             Modifier.verticalScroll(rememberScrollState())
                 .padding(if (sideways) Space.lg else Space.xl)
-        val actions = @Composable { ResultActions(session, ui, onNext, onBack) }
+        val actions = @Composable { ResultActions(session, ui, finish, onFinish) }
         val takeaway =
             @Composable {
                 Callout(
@@ -202,25 +206,18 @@ private fun ResultScore(ui: LabUi) {
 }
 
 /**
- * The usual order: the one primary action (the next lab, or back to the workshop) full width, the
- * secondary actions sharing a row under it.
+ * The usual order: the one primary action (where [finish] leads) full width, the secondary actions
+ * sharing a row under it.
  */
 @Composable
 private fun ResultActions(
     session: LabSession,
     ui: LabUi,
-    onNext: (() -> Unit)?,
-    onBack: () -> Unit,
+    finish: LabFinish,
+    onFinish: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        WorkshopAction(
-            stringResource(
-                if (onNext != null) Res.string.result_next_lab
-                else Res.string.result_back_to_workshop
-            ),
-            onNext ?: onBack,
-            Modifier.fillMaxWidth(),
-        )
+        WorkshopAction(stringResource(finish.label), onFinish, Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             QuietButton(
                 stringResource(Res.string.result_replay),
@@ -238,6 +235,16 @@ private fun ResultActions(
         }
     }
 }
+
+/** The words on the result's main button. */
+private val LabFinish.label: StringResource
+    get() =
+        when (this) {
+            is LabFinish.NextLab -> Res.string.result_next_lab
+            LabFinish.BackToWorkshop -> Res.string.result_back_to_workshop
+            LabFinish.Home -> Res.string.action_back_home
+            LabFinish.BackToStudio -> Res.string.action_back_to_studio
+        }
 
 /** The earned badge on a quiet glow, with Puff-Puff cheering beside it. */
 @Composable

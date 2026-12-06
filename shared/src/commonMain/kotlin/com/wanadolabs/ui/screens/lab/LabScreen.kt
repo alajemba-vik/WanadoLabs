@@ -36,7 +36,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.wanadolabs.core.lab.Instrument
-import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.ui.LightSystemBarIcons
 import com.wanadolabs.ui.bench.BenchSurface
 import com.wanadolabs.ui.bench.BenchView
@@ -73,13 +72,14 @@ fun LabScreen(
     labId: String,
     onBack: () -> Unit,
     onOpenLab: (String) -> Unit,
+    onGoHome: () -> Unit,
     viewModel: LabViewModel = koinViewModel(key = labId) { parametersOf(labId) },
 ) {
     // The bench is dark, so the clock and battery icons above it are drawn light.
     LightSystemBarIcons()
     when (val state = viewModel.uiState.collectAsStateWithLifecycle().value) {
         is LabUiState.Ready ->
-            LabBench(state.session, state.next, viewModel::image, onBack, onOpenLab)
+            LabBench(state.session, state.finish, viewModel::image, onBack, onOpenLab, onGoHome)
         else -> {
             NavigationBackHandler(
                 rememberNavigationEventState(NavigationEventInfo.None),
@@ -104,10 +104,11 @@ fun LabScreen(
 @Composable
 private fun LabBench(
     session: LabSession,
-    next: LabInfo?,
+    finish: LabFinish,
     loadImage: suspend (String) -> ImageBitmap?,
     onBack: () -> Unit,
     onOpenLab: (String) -> Unit,
+    onGoHome: () -> Unit,
 ) {
     RunEveryFrame(session)
     val ui = session.ui
@@ -154,11 +155,12 @@ private fun LabBench(
             session,
             ui,
             layers,
-            next,
+            finish,
             loadImage,
             room.chromeBottom,
             onBack,
             onOpenLab,
+            onGoHome,
         )
     }
 }

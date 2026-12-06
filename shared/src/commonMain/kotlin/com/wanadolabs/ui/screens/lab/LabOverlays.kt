@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.ui.screens.lab.components.CoachOverlay
 import com.wanadolabs.ui.screens.lab.components.LabConfirmation
 import com.wanadolabs.ui.screens.lab.components.LabOptions
@@ -48,11 +47,12 @@ internal fun LabOverlays(
     session: LabSession,
     ui: LabUi,
     layers: LabLayers,
-    next: LabInfo?,
+    finish: LabFinish,
     loadImage: suspend (String) -> ImageBitmap?,
     chromeBottom: Dp,
     onBack: () -> Unit,
     onOpenLab: (String) -> Unit,
+    onGoHome: () -> Unit,
 ) {
     // An inspection is a focused mode, not a card layered beneath the toolbar. It intentionally
     // dims the app chrome as well as the bench, leaving only the subject and its explanation
@@ -75,7 +75,20 @@ internal fun LabOverlays(
         }
     }
     if (session.resultOpen && celebrate)
-        ResultSheet(session, ui, next?.let { { onOpenLab(it.id) } }, onBack, veilTop = chromeBottom)
+        ResultSheet(
+            session,
+            ui,
+            finish,
+            onFinish = {
+                when (finish) {
+                    is LabFinish.NextLab -> onOpenLab(finish.lab.id)
+                    LabFinish.Home -> onGoHome()
+                    LabFinish.BackToWorkshop,
+                    LabFinish.BackToStudio -> onBack()
+                }
+            },
+            veilTop = chromeBottom,
+        )
     val prompt = layers.prompt
     when {
         prompt != null ->

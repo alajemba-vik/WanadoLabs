@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.wanadolabs.navigation.NavDestinations
+import com.wanadolabs.navigation.goHome
 import com.wanadolabs.navigation.replaceLab
 import com.wanadolabs.ui.screens.lab.LabScreen
 
@@ -22,6 +23,7 @@ fun NavGraphBuilder.labGraph(navController: NavController) {
                 if (!navController.popBackStack()) navController.navigate(NavDestinations.Home)
             },
             onOpenLab = navController::replaceLab,
+            onGoHome = navController::goHome,
         )
     }
 }

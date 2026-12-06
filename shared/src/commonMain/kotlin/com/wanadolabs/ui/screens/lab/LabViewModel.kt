@@ -11,7 +11,6 @@ import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.CORE_PACK
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.data.model.isUserLabId
 import com.wanadolabs.data.model.savedLabIdOf
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
@@ -43,10 +42,23 @@ sealed interface LabUiState {
     /** The lab could not be opened, and [message] says why. */
     data class Failed(val message: UiText) : LabUiState
 
-    /**
-     * The lab is on the bench. [next] is the following lab in the same workshop, if there is one.
-     */
-    data class Ready(val session: LabSession, val next: LabInfo?) : LabUiState
+    /** The lab is on the bench; [finish] is where the result's main button leads. */
+    data class Ready(val session: LabSession, val finish: LabFinish) : LabUiState
+}
+
+/** Where the result's main button takes the learner once the lab is done. */
+sealed interface LabFinish {
+    /** The following lab in the same workshop. */
+    data class NextLab(val lab: LabInfo) : LabFinish
+
+    /** A workshop's last lab goes back to the page it was opened from. */
+    data object BackToWorkshop : LabFinish
+
+    /** A person's own saved lab belongs to no workshop, so it ends at Home. */
+    data object Home : LabFinish
+
+    /** A Lab Studio draft being tried goes back to Lab Studio, where it is still being written. */
+    data object BackToStudio : LabFinish
 }
 
 /** Opens one lab: fetches and checks its files, then runs it in a [LabSession]. */
@@ -83,7 +95,7 @@ class LabViewModel(
                     val session = open { done, total ->
                         _uiState.value = LabUiState.Loading(done, total)
                     }
-                    LabUiState.Ready(session, nextLab(session))
+                    LabUiState.Ready(session, finishOf(session))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (problem: LabOpenException) {
@@ -96,16 +108,22 @@ class LabViewModel(
     }
 
     /**
-     * Lab numbers restart in every workshop, so "next" only makes sense within this lab's own
-     * workshop. A person's own lab has none.
+     * Lab numbers restart in every workshop, so the next lab is looked for in this lab's own
+     * workshop only. A person's own lab has no next lab (see [LabFinish] for where it leads).
      */
-    private fun nextLab(session: LabSession): LabInfo? {
-        if (isUserLabId(labId)) return null
-        return content.catalog
-            ?.field(session.lab.field)
-            ?.labs
-            ?.sortedBy { it.order }
-            ?.firstOrNull { it.order > session.info.order }
+    private fun finishOf(session: LabSession): LabFinish {
+        val savedId = savedLabIdOf(labId)
+        return when {
+            savedId == null ->
+                content.catalog
+                    ?.field(session.lab.field)
+                    ?.labs
+                    ?.sortedBy { it.order }
+                    ?.firstOrNull { it.order > session.info.order }
+                    ?.let(LabFinish::NextLab) ?: LabFinish.BackToWorkshop
+            savedId == userLabs.draft?.id -> LabFinish.BackToStudio
+            else -> LabFinish.Home
+        }
     }
 
     /** Fetches everything the lab needs and checks the lab file before it is opened. */

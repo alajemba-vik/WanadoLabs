@@ -8,13 +8,21 @@ import androidx.navigation.NavController
  */
 fun NavController.goToTopLevel(destination: NavDestinations) {
     if (destination == NavDestinations.Home) {
-        popBackStack(NavDestinations.Home, inclusive = false)
+        goHome()
         return
     }
     navigate(destination) {
         popUpTo(NavDestinations.Home)
         launchSingleTop = true
     }
+}
+
+/**
+ * Back to Home, dropping every page above it. A page opened from a shared link may have no Home
+ * beneath it, and then Home opens on top.
+ */
+fun NavController.goHome() {
+    if (!popBackStack(NavDestinations.Home, inclusive = false)) navigate(NavDestinations.Home)
 }
 
 /**
