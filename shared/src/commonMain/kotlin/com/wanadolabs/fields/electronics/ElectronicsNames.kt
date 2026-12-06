@@ -1,6 +1,7 @@
 package com.wanadolabs.fields.electronics
 
 import com.wanadolabs.core.field.DAMAGE_MARK
+import kotlin.math.roundToInt
 
 /*
  * The names the Electronics field shares with its lab files: part types, pin names, the keys of a
@@ -126,6 +127,19 @@ enum class MeterMode(val label: String) {
 
     companion object {
         fun of(label: String?): MeterMode = entries.firstOrNull { it.label == label } ?: OFF
+
+        /**
+         * Where one click of the dial turns it from [label]: the next position round, back to OFF
+         * after the last. An unknown label counts as before OFF, so the click turns it to OFF.
+         */
+        fun after(label: String?): MeterMode {
+            val now = entries.firstOrNull { it.label == label } ?: return OFF
+            return entries[(now.ordinal + 1) % entries.size]
+        }
+
+        /** The position a turn to [value] (a dial index, as lab files give it) lands on. */
+        fun at(value: Double): MeterMode =
+            entries[value.roundToInt().coerceIn(0, entries.lastIndex)]
     }
 }
 

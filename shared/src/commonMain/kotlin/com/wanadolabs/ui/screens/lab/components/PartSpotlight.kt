@@ -136,7 +136,7 @@ private fun BoxScope.SpotlightDim(
         }
     ) {
         session.frame
-        val cutout = session.selectedScreenRect?.inflate(CUTOUT_MARGIN.toPx())
+        val cutout = session.bench.selectedScreenRect?.inflate(CUTOUT_MARGIN.toPx())
         val corner = CornerRadius(CUTOUT_CORNER.toPx())
         val dim =
             Path().apply {

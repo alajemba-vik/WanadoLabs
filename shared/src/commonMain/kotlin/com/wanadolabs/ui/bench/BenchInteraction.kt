@@ -208,7 +208,10 @@ internal fun tap(session: LabSession, grab: Grab?, at: Offset, tray: Tray, dp: F
         return false
     }
     if (grab is Grab.Fixed && session.renderer.hitsFixedDial(grab.part, at, session.camera)) {
-        session.act(grab.part.id, ActionKind.TOGGLE)
+        // A tap on a printed range turns straight to it; a tap on the knob clicks it round once.
+        val mark = session.renderer.fixedDialTurn(grab.part, at, session.camera)
+        if (mark != null) session.act(grab.part.id, ActionKind.TURN, mark)
+        else session.act(grab.part.id, ActionKind.TOGGLE)
         return true
     }
     // While testing holes, a tap tests the hole under it, even where a wire's end overlaps it.

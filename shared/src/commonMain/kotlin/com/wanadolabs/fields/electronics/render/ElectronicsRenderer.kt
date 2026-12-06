@@ -37,6 +37,9 @@ import kotlinx.serialization.json.JsonElement
 object ElectronicsRenderer : FieldRenderer {
     override val workspaceBounds = RectMm(0.0, 0.0, Breadboard.WIDTH, Breadboard.HEIGHT)
 
+    /** How far past the knob's edge (mm) the printed range marks reach, for taps on them. */
+    private const val METER_MARKS_REACH = 11.0
+
     /** Half the distance between the battery's terminals, in millimetres. */
     private const val BATTERY_STUDS_HALF_SPAN = 6.35f
 
@@ -355,7 +358,13 @@ object ElectronicsRenderer : FieldRenderer {
     ): Boolean =
         part.type == Type.METER &&
             (at - camera.toPx(Cal.METER_DIAL)).getDistance() <=
-                (Cal.METER_DIAL_RADIUS + Cal.METER_DIAL_TOUCH_MARGIN).toFloat() * camera.scale
+                (Cal.METER_DIAL_RADIUS + METER_MARKS_REACH).toFloat() * camera.scale
+
+    override fun fixedDialTurn(
+        part: Part,
+        at: Offset,
+        camera: Camera,
+    ): Double? = if (part.type == Type.METER) meterMarkAt(at, camera)?.ordinal?.toDouble() else null
 
     /** The field's label, capitalised; a resistor shows its value unless the lab hides it. */
     override fun tagName(part: Part, hideValues: Boolean): String =

@@ -139,7 +139,7 @@ private fun LabBench(
     val continuity = meter != null && ui.facts.meterBeeps(meter)
     BenchFeedback(session, ui, meter?.id, continuity)
     val layers = remember(session) { LabLayers() }
-    val puffGazeTarget = remember(session) { { session.puffGazeTarget } }
+    val puffGazeTarget = remember(session) { { session.bench.puffGazeTarget } }
     // Only ask before leaving when there is something to lose.
     val requestLeave = {
         if (ui.completed || !session.touched) onBack() else layers.prompt = LabPrompt.Leave

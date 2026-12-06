@@ -91,7 +91,9 @@ internal fun SafetyRail(
             Txt(
                 stringResource(it.label),
                 Type.caption,
-                Ink.glow,
+                // The refusal in the "bad" colour; its light tint, since Ink.bad itself is too dark
+                // to read on the rail's night background (3.5:1).
+                Ink.badLight,
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }

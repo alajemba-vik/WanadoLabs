@@ -87,14 +87,15 @@ internal class BenchPointer(
         if (!drag.moved) return
         drag.pos = pos
         if (!carrying && drag.scrollTray(tray, pos, down, homes(session).size)) {
-            session.puffGazeTarget = null
+            session.bench.puffGazeTarget = null
             last = pos
             return
         }
         // A part taken from the tray is carried from here on, even back over the tray.
         carrying = true
-        session.puffGazeTarget =
-            if (!session.arranging && drag.grab.catchesPuffsEye) session.benchInRoot + pos else null
+        session.bench.puffGazeTarget =
+            if (!session.arranging && drag.grab.catchesPuffsEye) session.bench.benchInRoot + pos
+            else null
         drag.moveTo(session, tray, pos, down, last, dp)
         last = pos
     }
@@ -102,7 +103,7 @@ internal class BenchPointer(
     /** The last finger lifted: a tap acts on what it hit, a drag puts down what it carried. */
     fun release(tray: Tray) {
         val grabbed = drag.grab
-        session.puffGazeTarget = null
+        session.bench.puffGazeTarget = null
         if (grabbed === Grab.TrayResize) {
             session.scaleTray(session.trayScale)
             drag.endGesture()

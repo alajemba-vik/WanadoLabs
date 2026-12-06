@@ -78,7 +78,8 @@ internal fun Modifier.benchGestures(
                 val tray = trayFor(Size(size.width.toFloat(), size.height.toFloat()))
                 val pointer = BenchPointer(session, drag, dp, haptics)
                 pointer.press(firstDown.position, tray, firstDown.type == PointerType.Touch)
-                session.gestureHeld = true
+                session.bench.gestureHeld = true
+                session.bench.gesture++
                 if (session.arranging && drag.grab == null) {
                     // The experiment is set aside while arranging: a touch on the bench does
                     // nothing.
@@ -94,7 +95,7 @@ internal fun Modifier.benchGestures(
                     val pressed = event.changes.filter { it.pressed }
                     if (pressed.isEmpty()) break
                     if (pressed.size >= 2) {
-                        session.puffGazeTarget = null
+                        session.bench.puffGazeTarget = null
                         multi = true
                         pointer.pinch()
                         session.camera.zoomBy(event.calculateZoom(), event.calculateCentroid())
@@ -106,8 +107,8 @@ internal fun Modifier.benchGestures(
             } finally {
                 // However the gesture ends (released, cancelled), Puff-Puff looks ahead again and
                 // the camera may frame the step again.
-                session.puffGazeTarget = null
-                session.gestureHeld = false
+                session.bench.puffGazeTarget = null
+                session.bench.gestureHeld = false
             }
         }
     }

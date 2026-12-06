@@ -21,6 +21,7 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.repository.ProgressRepositoryImpl
+import com.wanadolabs.fields.electronics.BenchCalibration
 import com.wanadolabs.fields.electronics.ElectronicsPart
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.PartKey
@@ -310,11 +311,13 @@ internal class BenchHand(
 
     private fun turn(target: Part, to: Double): String? {
         if (target.type == ElectronicsPart.METER) {
+            // The knob itself clicks one position round per tap.
+            val knob = session.camera.toPx(BenchCalibration.METER_DIAL)
+            if (grabAt(knob).let { it !is Grab.Fixed || it.part !== target })
+                return "the meter's knob is covered"
             repeat(MeterMode.entries.size) {
                 if (MeterMode.of(target.texts[PartKey.MODE]).ordinal == to.roundToInt()) return null
-                toggle(target)?.let {
-                    return it
-                }
+                tap(knob)
                 settle()
             }
             return "the dial never reached position $to"
@@ -428,14 +431,14 @@ internal class BenchHand(
         to: Offset,
         back: Offset? = null,
     ) {
-        session.gestureHeld = true
+        session.bench.gestureHeld = true
         for (i in 1..MOVES) {
             pointer.move(from + (to - from) * (i.toFloat() / MOVES), tray)
             session.tick(16.milliseconds)
         }
         if (back != null) pointer.move(back, tray)
         pointer.release(tray)
-        session.gestureHeld = false
+        session.bench.gestureHeld = false
     }
 
     /** Lets the camera come to rest, as the learner waits for it before the next move. */

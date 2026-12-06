@@ -3,8 +3,6 @@ package com.wanadolabs.ui.screens.lab
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
@@ -28,6 +26,7 @@ import com.wanadolabs.ui.bench.clockSeconds
 import com.wanadolabs.ui.components.UiText
 import kotlin.time.Duration
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.lab_undo_power_off
 import wanadolabs.shared.generated.resources.labsession_tidy_done
 
 /**
@@ -139,29 +138,18 @@ class LabSession(
     var guideTucked by mutableStateOf(false)
         private set
 
-    /**
-     * Where the selected part sits on screen this frame, in bench pixels. BenchView sets it while
-     * drawing.
-     */
-    var selectedScreenRect: Rect? = null
-
-    /**
-     * Where Puff-Puff looks, in root coordinates: the part, lead end, dial or button being dragged,
-     * or null when nothing is. The bench sets it during a drag and clears it when the drag ends.
-     */
-    internal var puffGazeTarget by mutableStateOf<Offset?>(null)
-
-    /**
-     * True while a finger or the mouse is down on the bench. The camera never reframes under a
-     * drag: it waits until the pointer lifts.
-     */
-    internal var gestureHeld = false
-
-    /** Where the bench's top left is, in root coordinates, to turn a pointer into a gaze target. */
-    internal var benchInRoot = Offset.Zero
+    /** What the bench reports as it draws and as the pointer moves. */
+    val bench = BenchSignals()
 
     private val reactions = GuideReactions(runner)
     private val tidy = TidyCheck(runner)
+    private val safety = SafetyNotice(runner)
+    private val history = BenchHistory(runner)
+
+    /** True when there is a move on the bench that Undo can take back. */
+    val canUndo: Boolean
+        get() = history.canUndo
+
     /** The step whose start was last handled (its names and hints); null before the first. */
     private var lastStep: Int? = null
 
@@ -175,13 +163,15 @@ class LabSession(
     fun restart() {
         if (socialCompletion?.state?.let { it != ResultSubmission.NotStarted } == true) return
         startingVariant?.let(runner::start) ?: runner.start()
-        puffGazeTarget = null
+        bench.puffGazeTarget = null
         selected = null
         detailOpen = false
         showNets = false
         resultDismissed = false
         events.reset()
         tidy.reset()
+        safety.reset()
+        history.clear()
         reactions.reset()
         hints.reset()
         touched = false
@@ -211,9 +201,17 @@ class LabSession(
             if (runner.currentStep?.namesOn == true) namesOn = true
             hints.reset()
         }
-        if (!gestureHeld) director.refocus()
+        if (!bench.gestureHeld) director.refocus()
         if (tidy.update()) reactions.say(TIDY_DONE, time)
-        ui = runner.toUi(lab, reactions.fresh(time), reactions.note, hints.open, tidy.left)
+        ui =
+            runner.toUi(
+                lab,
+                reactions.fresh(time),
+                reactions.note,
+                hints.open,
+                tidy.left,
+                safety.current(time),
+            )
         frame++
     }
 
@@ -277,9 +275,27 @@ class LabSession(
         refresh()
     }
 
-    /** A change the learner made to [partId]: when the lab takes it, the part goes on top. */
+    /**
+     * A change the learner made to [partId]: Undo can take it back, and when the lab takes it the
+     * part goes on top.
+     */
     private inline fun moved(partId: String, change: () -> Boolean): Boolean = changed {
-        change().also { if (it) stack.raise(partId) }
+        history.beforeMove(if (bench.gestureHeld) bench.gesture else -1)
+        change().also { taken ->
+            if (taken) stack.raise(partId) else history.refused()
+        }
+    }
+
+    /**
+     * Takes the last move on the bench back. With the power on it is refused with a word, as moving
+     * those parts by hand would be.
+     */
+    fun undo() {
+        if (!history.canUndo) return
+        if (history.undo()) {
+            touched = true
+            refresh()
+        } else notice(UiText.Resource(Res.string.lab_undo_power_off), FeedbackKind.BAD)
     }
 
     /** Runs a change the learner made, marks the run as touched, and publishes the result. */
@@ -351,7 +367,7 @@ class LabSession(
     fun openPartDetails() {
         if (selectedText?.long?.isNotEmpty() != true) return
         detailOpen = true
-        selectedScreenRect?.let(director::spotlight)
+        bench.selectedScreenRect?.let(director::spotlight)
     }
 
     /**

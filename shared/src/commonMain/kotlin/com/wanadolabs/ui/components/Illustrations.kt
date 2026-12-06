@@ -37,7 +37,16 @@ enum class Illustration(val file: String) {
     LibraryPublished("library-published.png"),
     Challenge("challenge-trophy.png"),
     League("league-banner.png"),
-    Community("community-globe.png"),
+    Community("community-globe.png");
+
+    /** The name lab files use for this picture: its file name without the extension. */
+    val id: String
+        get() = file.substringBeforeLast('.')
+
+    companion object {
+        /** The picture a lab file names as [id] ("safety-goggles"), or null for none it knows. */
+        fun byId(id: String?): Illustration? = entries.firstOrNull { it.id == id }
+    }
 }
 
 /** The folder of bundled illustrations, under composeResources. */

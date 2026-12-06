@@ -108,13 +108,7 @@ internal fun ColumnScope.GuideBody(
     ) {
         if (!pinQuestion) Txt(text, Type.bubble, modifier = spoken)
         if (session.info.induction) {
-            val reference = session.lab.steps.getOrNull(viewed)?.illustration
-            val art =
-                when (reference) {
-                    "safety-goggles" -> Illustration.SafetyGoggles
-                    "safety-wrist-strap" -> Illustration.SafetyWristStrap
-                    else -> null
-                }
+            val art = Illustration.byId(session.lab.steps.getOrNull(viewed)?.illustration)
             art?.let { WorkshopArt(it, Modifier.fillMaxWidth().height(SAFETY_ART_HEIGHT)) }
         }
         if (current) CurrentStep(session, ui, text) else ReviewedStep(session, viewed)

@@ -27,7 +27,11 @@ internal object HardwareSafety : BenchSafety {
             },
         )
 
-    override fun check(scene: Scene, part: Part, change: BenchChange): SafetyProblem? {
+    override fun check(
+        scene: Scene,
+        part: Part,
+        change: BenchChange,
+    ): SafetyProblem? {
         if (!scene.externalPowerConnected) return null
         if (change is BenchChange.Control) {
             if (

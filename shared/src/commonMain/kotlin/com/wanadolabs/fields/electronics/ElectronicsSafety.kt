@@ -10,7 +10,6 @@ import com.wanadolabs.core.field.SupplyState
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.fields.electronics.sim.Nets
-import kotlin.math.roundToInt
 
 /** A battery clip is the isolation point; opening a circuit switch is not isolation. */
 internal object ElectronicsSafety : BenchSafety {
@@ -20,7 +19,11 @@ internal object ElectronicsSafety : BenchSafety {
             if (connected(scene)) SupplyState.CONNECTED else SupplyState.ISOLATED,
         )
 
-    override fun check(scene: Scene, part: Part, change: BenchChange): SafetyProblem? {
+    override fun check(
+        scene: Scene,
+        part: Part,
+        change: BenchChange,
+    ): SafetyProblem? {
         val live = connected(scene)
         if (
             part.type == ElectronicsPart.CONNECTOR &&
@@ -58,30 +61,37 @@ internal object ElectronicsSafety : BenchSafety {
             MeterMode.of(part.texts[PartKey.MODE]) == MeterMode.CONTINUITY &&
             part.pins.values.any { it != null }
 
+    /**
+     * The meter on a live bench. Its probes move freely while it is off or reading volts, which is
+     * what a voltmeter is for. Current and continuity are set up with the battery off: their probes
+     * don't move, and the dial doesn't turn to or from them while a probe touches the circuit.
+     * Turning to OFF is always allowed, and the dial turns freely with both probes off the circuit.
+     */
     private fun meterChange(part: Part, change: BenchChange): SafetyProblem? {
-        val mode = MeterMode.of(part.texts[PartKey.MODE])
+        val label = part.texts[PartKey.MODE]
+        val mode = MeterMode.of(label)
         if (change is BenchChange.Control) {
             val next =
                 when (change.action) {
-                    ActionKind.TURN ->
-                        MeterMode.entries[
-                                change.value.roundToInt().coerceIn(0, MeterMode.entries.lastIndex)]
-                    ActionKind.TOGGLE ->
-                        MeterMode.entries[(mode.ordinal + 1) % MeterMode.entries.size]
-                    else -> mode
+                    ActionKind.TURN -> MeterMode.at(change.value)
+                    ActionKind.TOGGLE -> MeterMode.after(label)
+                    else -> return null
                 }
+            val touching = part.pins.values.any { it != null }
             return if (
-                next != mode &&
-                    (mode == MeterMode.CONTINUITY ||
-                        mode == MeterMode.MILLIAMPS ||
-                        next == MeterMode.CONTINUITY ||
-                        next == MeterMode.MILLIAMPS)
+                touching &&
+                    next != mode &&
+                    next != MeterMode.OFF &&
+                    (guarded(mode) || guarded(next))
             )
                 SafetyProblem.METER_POWER_OFF
             else null
         }
         if (change == BenchChange.Repair) return SafetyProblem.DISCONNECT_BATTERY
-        if (mode == MeterMode.VOLTS) return null
-        return SafetyProblem.METER_POWER_OFF
+        return if (guarded(mode)) SafetyProblem.METER_POWER_OFF else null
     }
+
+    /** The ranges set up only with the battery off. */
+    private fun guarded(mode: MeterMode): Boolean =
+        mode == MeterMode.MILLIAMPS || mode == MeterMode.CONTINUITY
 }

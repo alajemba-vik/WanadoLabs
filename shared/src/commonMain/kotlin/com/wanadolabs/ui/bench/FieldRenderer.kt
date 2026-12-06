@@ -133,6 +133,12 @@ interface FieldRenderer {
      */
     fun socketCovering(part: Part, pin: String, at: PointMm): String? = null
 
+    /**
+     * The dial position a tap at [at] on a fixed part's printed range marks picks, or null for a
+     * tap on the knob itself, which clicks it one position round.
+     */
+    fun fixedDialTurn(part: Part, at: Offset, camera: Camera): Double? = null
+
     /** Whether [at] is on a fixed part's dial or switch, which a tap then clicks. */
     fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false
 

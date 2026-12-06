@@ -61,7 +61,11 @@ interface BenchSafety {
     fun power(scene: Scene): BenchPower
 
     /** Returns a typed reason to refuse a change, or null when it is allowed. */
-    fun check(scene: Scene, part: Part, change: BenchChange): SafetyProblem?
+    fun check(
+        scene: Scene,
+        part: Part,
+        change: BenchChange,
+    ): SafetyProblem?
 
     /** Changes a separate external power connection when the field models one. */
     fun command(scene: Scene, command: PowerCommand): SafetyProblem? =

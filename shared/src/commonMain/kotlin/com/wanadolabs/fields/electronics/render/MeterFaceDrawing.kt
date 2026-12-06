@@ -19,7 +19,10 @@ import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.tint
 import com.wanadolabs.ui.theme.Fonts
+import com.wanadolabs.utils.degrees
 import com.wanadolabs.utils.radians
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -116,6 +119,30 @@ private val DETENT_ANGLE =
         MeterMode.MILLIAMPS to 150f,
         MeterMode.CONTINUITY to 78f,
     )
+
+/** How far (degrees) from a working detent a tap on the printed marks still picks it. */
+private const val MARK_TAP_SPREAD = 24f
+
+/**
+ * The working detent whose printed marks a tap at [at] lands on, or null for a tap on the knob
+ * itself (or nowhere near a mark). A tap on "2" or "200m" picks V, the range it is printed in.
+ */
+internal fun meterMarkAt(at: Offset, cam: Camera): MeterMode? {
+    val offset = at - cam.toPx(Cal.METER_DIAL)
+    if (offset.getDistance() < Cal.METER_DIAL_RADIUS.toFloat() * cam.scale) return null
+    val degrees = degrees(atan2(offset.y, offset.x))
+    return DETENT_ANGLE.entries
+        .map { (mode, angle) -> mode to angleBetween(degrees, angle) }
+        .filter { it.second <= MARK_TAP_SPREAD }
+        .minByOrNull { it.second }
+        ?.first
+}
+
+/** The angle between two directions, in degrees, 0 to 180. */
+private fun angleBetween(a: Float, b: Float): Float {
+    val turn = abs(a - b) % 360f
+    return if (turn > 180f) 360f - turn else turn
+}
 
 /** The sound-wave mark printed for continuity, on the dial and on the display. */
 private const val CONTINUITY_MARK = "•)))"
