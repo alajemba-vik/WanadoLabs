@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.BuildKonfig
+import com.wanadolabs.data.local.DeviceProgress
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Account
 import com.wanadolabs.data.model.AccountEnding
@@ -192,6 +193,8 @@ class AuthRepositoryImpl(
 
     /** Makes [signedIn] the current account and keeps it on the device (null signs out). */
     private fun remember(signedIn: Account?) {
+        // Before the account changes, so nothing shows another account's stars in between.
+        signedIn?.let { DeviceProgress.claim(prefs, it.uid) }
         account = signedIn
         prefs.putString(
             PREF_ACCOUNT,
@@ -204,6 +207,7 @@ class AuthRepositoryImpl(
         return runCatching { NetworkJson.decodeFromString(Account.serializer(), saved) }
             .getOrNull()
             ?.takeIf { it.uid.isNotBlank() && it.refreshToken.isNotBlank() }
+            ?.also { DeviceProgress.claim(prefs, it.uid) }
     }
 
     companion object {

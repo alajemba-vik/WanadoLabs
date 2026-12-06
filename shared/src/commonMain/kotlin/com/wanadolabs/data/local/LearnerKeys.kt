@@ -31,6 +31,19 @@ object LearnerKeys {
     /** Where the learner moved the bench's panels on one [layout] of screen. */
     fun workspace(layout: String) = WORKSPACE + layout
 
+    /**
+     * The stars and streak one account made on this device, which [DeviceProgress] puts aside when
+     * another account signs in.
+     */
+    fun isAccountProgress(key: String): Boolean =
+        key.startsWith(STARS) || key == STREAK_DAY || key == STREAK_COUNT
+
+    /** Where [key] of account [uid]'s progress waits while another account uses the device. */
+    fun putAside(uid: String, key: String) = "$PUT_ASIDE$uid.$key"
+
+    /** Whether [key] holds progress put aside for account [uid]. */
+    fun isPutAsideFor(uid: String, key: String) = key.startsWith(putAside(uid, ""))
+
     fun isLearnerState(key: String): Boolean =
         key in SINGLE_KEYS || PREFIXES.any { key.startsWith(it) }
 
@@ -41,6 +54,7 @@ object LearnerKeys {
     private const val STARS = "stars."
     private const val COACH_SEEN = "coach."
     private const val WORKSPACE = "bench.workspace."
+    private const val PUT_ASIDE = "progress.account."
     private val SINGLE_KEYS =
         setOf(
             // Left by the welcome flow, which is gone; a reset still tidies it away.
@@ -51,5 +65,5 @@ object LearnerKeys {
             PENDING_ON_DEVICE,
             PROGRESS_SEEDED,
         )
-    private val PREFIXES = listOf(STARS, COACH_SEEN, WORKSPACE, SAFETY)
+    private val PREFIXES = listOf(STARS, COACH_SEEN, WORKSPACE, SAFETY, PUT_ASIDE)
 }

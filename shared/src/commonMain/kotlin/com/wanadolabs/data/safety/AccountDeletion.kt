@@ -8,6 +8,7 @@ import com.wanadolabs.data.community.LibraryQueries
 import com.wanadolabs.data.community.PublicationStatus
 import com.wanadolabs.data.community.PublishingRepository
 import com.wanadolabs.data.league.LeagueRepository
+import com.wanadolabs.data.local.LearnerKeys
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.progression.OutboxKeys
 import com.wanadolabs.data.remote.firestore.Direction
@@ -94,7 +95,7 @@ class AccountDeletion(
         }
         auth.signIn(account.email, password).getOrThrow()
         auth.deleteAccount().getOrThrow()
-        prefs.removeAll { OutboxKeys.isOutboxOf(uid, it) }
+        prefs.removeAll { OutboxKeys.isOutboxOf(uid, it) || LearnerKeys.isPutAsideFor(uid, it) }
     }
 
     private suspend fun mark(record: FirestoreDocument<AccountRecord>, status: AccountStatus) =

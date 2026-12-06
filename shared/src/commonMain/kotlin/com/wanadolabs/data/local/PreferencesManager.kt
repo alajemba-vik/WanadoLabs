@@ -29,6 +29,9 @@ class PreferencesManager(private val settings: Settings) {
 
     fun markSeen(key: String) = putFlag(key, true)
 
+    /** Every key kept. */
+    fun keys(): Set<String> = settings.keys
+
     /** Removes every value whose key [matches]. */
     fun removeAll(matches: (String) -> Boolean) =
         settings.keys.filter(matches).forEach(settings::remove)

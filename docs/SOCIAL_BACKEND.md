@@ -416,6 +416,12 @@ progress is rewarded once.
 - Rank promotion: `Progression.newRank` is the rank above the one last shown on this device
   (`acknowledgeRank`); the activity entry is E's (`rank_promotion`, dedup id per rank).
 - Creator achievements are D's (section 7), not A's.
+- The device's stars and streak belong to one account at a time (`DeviceProgress`, owner in
+  `progress.owner`): a guest's progress goes to the first account that signs in, as the seeding
+  above does. When a different account signs in, the device's stars and streak are put aside under
+  the previous owner (`progress.account.{uid}.…`) and the new account's own come back, so no
+  learner sees another's local progress. A reset forgets what was put aside too; account deletion
+  removes that account's.
 - Reset WanadoLabs (`ProgressRepository.reset`) is about this device only: device stars, streak,
   tips and the device outbox go; the server's stars, XP, rank and streak stay, since the rules only
   let XP rise and only account deletion removes it. Completions and reward claims already queued
