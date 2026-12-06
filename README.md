@@ -6,6 +6,8 @@ One Kotlin Multiplatform codebase runs on **Android**, **iOS** and the **web** (
 
 Live web version: https://wanadolabs.web.app
 
+Contest essay: [ESSAY.md](ESSAY.md). To see the main features quickly, follow the [Judge's walkthrough](#judges-walkthrough).
+
 ## What's inside
 
 - **36 hands-on labs in two workshops.**
@@ -15,7 +17,8 @@ Live web version: https://wanadolabs.web.app
 - **A workbench that behaves like one.** Parts can rest anywhere on the mat. The multimeter has a working dial, sockets and probes. At the end of a lab, parts go back in their own drawers, as in a shared workshop.
 - **Lab Studio.** Describe a lab in your own words and your own AI writes it (Anthropic, OpenAI, Gemini, OpenRouter or a local Ollama model). WanadoLabs then checks the lab and replays its solution on the simulator before you see it, so every lab can be finished. Give it your own title, description and picture (a photo, or one drawn by your AI), then save it to your account. A recorded example shows the whole flow without any AI set up.
 - **Works offline.** Lab content ships in versioned packs bundled with the app; only new or updated packs are downloaded.
-- **Accounts are optional.** Progress is kept on the device. An account only syncs the labs you make in Lab Studio.
+- **Accounts are optional.** Every lab works on the device without one. An account keeps your stars, XP, rank and streak, and the labs you make in Lab Studio.
+- **Learning together (backend built; its screens are next).** Timed challenges on the same labs for 2 to 8 friends, private leagues with rounds run by their owner, and a community library where learners share their Lab Studio labs once a moderator approves them, with an activity feed, blocking and reports. There is no server code: Firestore security rules check every write. The design is in [docs/SOCIAL_BACKEND.md](docs/SOCIAL_BACKEND.md).
 - **Designed for every screen.** One column on a phone held upright, the parts rack down the side when it is turned, and a sidebar with a right-hand rail on a desktop browser. Reduced motion, screen-reader labels and haptics are supported.
 
 ## Run it
@@ -43,6 +46,17 @@ The app reads its server addresses from `BuildKonfig`, generated at build time b
 
 Leave either Firebase value blank and the app hides accounts and "My labs". None of these are secrets: the Firestore rules, not the key, keep each person's labs private.
 
+## Judge's walkthrough
+
+1. **Meet Puff-Puff.** On first launch the welcome flow introduces Puff-Puff, your lab guide. Finish it or tap Skip.
+2. **Build a circuit.** On Home, open the *Electronics* workshop and start its first lab. Drag parts from the parts rack onto the breadboard and follow Puff-Puff's steps. Tap the hint when you are stuck.
+3. **Break something on purpose.** In a lab with an LED, leave out the resistor: the simulator burns the LED and Puff-Puff explains why.
+4. **Measure it.** In a multimeter lab, turn the dial and touch the probes to the circuit. The reading is what the simulator computes.
+5. **Build a PC.** Open *PC Hardware*, seat the CPU and memory, wire the power supply and read the debug lights when it will not boot.
+6. **Turn the phone sideways.** The parts rack moves down the right side; portrait stays fully usable.
+7. **Make a lab (web).** Open https://wanadolabs.web.app on a desktop browser, go to Lab Studio and choose *See an example*. It plays a recorded session, so no AI key is needed, then shows the lab preview. Choose *Try it* to play the new lab on the bench.
+8. **Start over.** Settings → *Reset WanadoLabs* clears your progress and returns to the welcome flow. Labs you made are kept.
+
 ## How it is built
 
 MVVM with a repository layer, the structure most Kotlin Multiplatform apps use, plus two parts of its own: a lab engine with no UI code (`core/`), and one plug-in package per workshop (`fields/`).
@@ -57,7 +71,11 @@ shared/src/commonMain/kotlin/com/wanadolabs/
     model/        @Serializable content (manifest, catalog, part texts), Account, UserLab, LabProgress
     local/        PreferencesManager on multiplatform-settings
     remote/       the Ktor HttpClient, @Serializable DTOs (Firebase Auth, Firestore, error replies)
-                  and PackSource: packs bundled with the app or downloaded from Firebase Hosting
+                  and PackSource: packs bundled with the app or downloaded from Firebase Hosting;
+                  remote/firestore/ is the one Firestore REST client every repository uses
+    identity/  progression/  challenge/  league/  community/  activity/  safety/  link/
+                  the learning-together backend, one package per area; social/ runs the
+                  follow-ups between areas (XP, streak days, activity entries)
     repository/   Content, Progress, Auth and UserLabs repositories: an interface and an Impl each
   core/           the lab engine: scene, conditions, lab runner, lab checker, simulator interface
   fields/         one package per workshop: electronics (breadboard, circuit solver) and
@@ -103,7 +121,7 @@ Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewMod
 
   and run the tests. Never edit the pack JSON by hand; the next rebuild overwrites it.
 - **Lab Studio** sends the person's request to their chosen AI together with what the app knows about the workshop: its parts, sockets, the facts its simulator reports and the bundled labs as examples. The answer is validated with the same checker the bundled labs use, and its solution is replayed on the simulator. Problems go back to the AI to fix, up to three times. The person's API key stays on their device and is sent only to their provider.
-- **Accounts and saved labs** call Firebase Authentication and Firestore's REST endpoints with Ktor, so the same code runs on every platform without a Firebase SDK. The rules are in `firebase/firestore.rules`. The Firebase key and project come from `BuildKonfig` (see Configuration).
+- **Accounts, progression and learning together** call Firebase Authentication and Firestore's REST endpoints with Ktor, so the same code runs on every platform without a Firebase SDK. The project stays on Firebase's free plan, so `firebase/firestore.rules` is the whole backend: it checks every write, from XP that only rises with a ledger entry to invitation limits, and `RulesMirrorTest` keeps the rules' numbers equal to the Kotlin ones. The Firebase key and project come from `BuildKonfig` (see Configuration).
 
 ## Project layout
 
@@ -113,7 +131,8 @@ Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewMod
 | `androidApp` | Android entry point. |
 | `iosApp` | Xcode project for iOS. |
 | `webApp` | WebAssembly entry point for the browser. |
-| `firebase` | Hosting for the web app and content packs, and the Firestore rules. |
+| `firebase` | Hosting for the web app and content packs, the Firestore rules and indexes. |
+| `docs` | The learning-together backend design (`SOCIAL_BACKEND.md`). |
 | `tools` | Python scripts that generate the labs and build the packs (`labkit.py` holds their shared builders), draw the PC Hardware cover with Pillow (`make_hardware_cover.py`, using `art_kit.py`), and deploy the site. |
 
 ## Licence
