@@ -21,14 +21,27 @@ Contest essay: [ESSAY.md](ESSAY.md). To see the main features quickly, follow th
 - **Learning together (backend built; its screens are next).** Timed challenges on the same labs for 2 to 8 friends, private leagues with rounds run by their owner, and a community library where learners share their Lab Studio labs once a moderator approves them, with an activity feed, blocking and reports. There is no server code: Firestore security rules check every write. The design is in [docs/SOCIAL_BACKEND.md](docs/SOCIAL_BACKEND.md).
 - **Designed for every screen.** One column on a phone held upright, the parts rack down the side when it is turned, and a sidebar with a right-hand rail on a desktop browser. Reduced motion, screen-reader labels and haptics are supported.
 
+## Try it without building
+
+| Platform | How |
+|---|---|
+| Web | Open https://wanadolabs.web.app in a current Chrome, Edge, Firefox or Safari. Nothing to install, and Lab Studio is here. |
+| Android | Download `WanadoLabs.apk` from the [latest release](https://github.com/alajemba-vik/WanadoLabs/releases/latest) and open it on an Android 7.0+ phone (allow installs from your browser when asked). |
+| iOS | Build it from Xcode as below; it runs on the simulator without an Apple developer account. |
+
 ## Run it
 
-Gradle runs on JDK 21 (set in `gradle/gradle-daemon-jvm.properties`). For iOS you also need a Mac with Xcode.
+**Prerequisites:** Git; a current Android Studio that supports Android Gradle Plugin 9.1 (with the Kotlin Multiplatform plugin); for iOS, a Mac with Xcode 26 or newer (tested on 26.6). Gradle needs any JDK 17+ to start and then downloads JDK 21 for the build by itself (`gradle/gradle-daemon-jvm.properties`). No keys or `local.properties` are needed: a fresh clone builds and runs as is.
+
+```
+git clone https://github.com/alajemba-vik/WanadoLabs.git
+cd WanadoLabs
+```
 
 | Target | How |
 |---|---|
 | Android | `./gradlew :androidApp:installDebug` with a device or emulator connected, or run `androidApp` from Android Studio. |
-| iOS | Open `iosApp/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme on a simulator or an iPhone. |
+| iOS | Open `iosApp/iosApp.xcodeproj` in Xcode, pick an iPhone simulator and run the `iosApp` scheme. Xcode builds the shared Kotlin framework itself (the first build takes a few minutes). To run on your own iPhone, set `TEAM_ID` in `iosApp/Configuration/Config.xcconfig` to your team; with a free personal team, also remove the Associated Domains capability, which only share links use. |
 | Web | `./gradlew :webApp:wasmJsBrowserDevelopmentRun`, then open the address it prints. You need a browser with WebAssembly garbage collection (current Chrome, Edge, Firefox or Safari). |
 | Tests | `./gradlew :shared:testAndroidHostTest` |
 
