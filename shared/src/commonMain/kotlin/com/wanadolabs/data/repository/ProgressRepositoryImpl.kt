@@ -1,5 +1,6 @@
 package com.wanadolabs.data.repository
 
+import com.wanadolabs.data.local.LearnerKeys
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabProgress
 import kotlin.properties.ReadWriteProperty
@@ -8,25 +9,26 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Stars, streak and settings, stored as simple key-value pairs on the device. [today] is the
- * current day as whole days since 1970 (tests pass their own).
+ * Stars, streak, tips seen and settings, stored as simple key-value pairs on the device. [today] is
+ * the current day as whole days since 1970 (tests pass their own).
  */
 class ProgressRepositoryImpl(
     private val prefs: PreferencesManager,
     private val today: () -> Long = ::utcEpochDay,
 ) : ProgressRepository {
-    override fun stars(labId: String): Int = prefs.getString(starsKey(labId))?.toIntOrNull() ?: 0
+    override fun stars(labId: String): Int =
+        prefs.getString(LearnerKeys.stars(labId))?.toIntOrNull() ?: 0
 
     override fun completed(labId: String): Boolean = stars(labId) > 0
 
     override fun record(labId: String, stars: Int) {
-        if (stars > stars(labId)) prefs.putString(starsKey(labId), stars.toString())
+        if (stars > stars(labId)) prefs.putString(LearnerKeys.stars(labId), stars.toString())
         val day = today()
         val last = lastActiveDay()
         if (last != day) {
             val streak = if (last == day - 1) savedStreak() + 1 else 1
-            prefs.putString(PREF_STREAK_COUNT, streak.toString())
-            prefs.putString(PREF_STREAK_DAY, day.toString())
+            prefs.putString(LearnerKeys.STREAK_COUNT, streak.toString())
+            prefs.putString(LearnerKeys.STREAK_DAY, day.toString())
         }
     }
 
@@ -44,20 +46,20 @@ class ProgressRepositoryImpl(
     override var puffPuffOn by flag("settings.puff-puff", default = true)
     override var walkthroughsOn by flag("settings.walkthroughs", default = true)
 
-    override fun hasSeenCoach(key: String): Boolean = prefs.hasSeen(coachKey(key))
+    override fun hasSeenCoach(key: String): Boolean = prefs.hasSeen(LearnerKeys.coachSeen(key))
 
-    override fun markCoachSeen(key: String) = prefs.markSeen(coachKey(key))
+    override fun markCoachSeen(key: String) = prefs.markSeen(LearnerKeys.coachSeen(key))
+
+    override fun reset(): Result<Unit> = runCatching {
+        prefs.removeAll(LearnerKeys::isLearnerState)
+    }
 
     override fun snapshot(labIds: List<String>): LabProgress =
         LabProgress(labIds.associateWith { stars(it) }.filterValues { it > 0 }, streak())
 
-    private fun lastActiveDay() = prefs.getString(PREF_STREAK_DAY)?.toLongOrNull()
+    private fun lastActiveDay() = prefs.getString(LearnerKeys.STREAK_DAY)?.toLongOrNull()
 
-    private fun savedStreak() = prefs.getString(PREF_STREAK_COUNT)?.toIntOrNull() ?: 0
-
-    private fun starsKey(labId: String) = "stars.$labId"
-
-    private fun coachKey(key: String) = "coach.$key"
+    private fun savedStreak() = prefs.getString(LearnerKeys.STREAK_COUNT)?.toIntOrNull() ?: 0
 
     /** A setting kept under [key]; [default] until the person changes it. */
     private fun flag(key: String, default: Boolean) =
@@ -68,11 +70,6 @@ class ProgressRepositoryImpl(
             override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) =
                 prefs.putFlag(key, value)
         }
-
-    private companion object {
-        const val PREF_STREAK_DAY = "streak.day"
-        const val PREF_STREAK_COUNT = "streak.count"
-    }
 }
 
 /** Whole days since 1 January 1970 in UTC, the day the daily streak counts in. */

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.data.local.LearnerKeys
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
@@ -51,10 +52,10 @@ internal fun RotateHint(
     modifier: Modifier,
 ) {
     val prefs = koinInject<PreferencesManager>()
-    var pending by remember { mutableStateOf(!prefs.hasSeen(ROTATE_HINT_KEY)) }
+    var pending by remember { mutableStateOf(!prefs.hasSeen(LearnerKeys.ROTATE_HINT_SEEN)) }
     fun dismiss() {
         pending = false
-        prefs.markSeen(ROTATE_HINT_KEY)
+        prefs.markSeen(LearnerKeys.ROTATE_HINT_SEEN)
     }
     // Turning the phone is the hint working: no need to show it again.
     LaunchedEffect(rotated) { if (rotated && pending) dismiss() }
@@ -91,7 +92,6 @@ internal fun RotateHint(
     }
 }
 
-private const val ROTATE_HINT_KEY = "hint.rotate-bench.v1"
 private val SHOWN_FOR = 6.seconds
 private val FADE = 200.milliseconds
 private val ROTATE_GLYPH = 22.dp

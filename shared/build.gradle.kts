@@ -96,6 +96,7 @@ kotlin {
         getByName("androidHostTest").dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlin.testJunit)
+            implementation(libs.ktor.client.mock)
         }
     }
 }

@@ -29,6 +29,10 @@ class PreferencesManager(private val settings: Settings) {
 
     fun markSeen(key: String) = putFlag(key, true)
 
+    /** Removes every value whose key [matches]. */
+    fun removeAll(matches: (String) -> Boolean) =
+        settings.keys.filter(matches).forEach(settings::remove)
+
     private companion object {
         const val LEGACY_SEEN = "seen"
         const val FLAG_ON = "1"

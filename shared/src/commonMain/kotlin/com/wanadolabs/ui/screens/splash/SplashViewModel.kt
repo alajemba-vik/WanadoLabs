@@ -2,6 +2,7 @@ package com.wanadolabs.ui.screens.splash
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wanadolabs.data.local.LearnerKeys
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.repository.ContentRepository
@@ -40,7 +41,7 @@ class SplashViewModel(
     private val prefs: PreferencesManager,
 ) : ViewModel() {
     private val _uiState =
-        MutableStateFlow(SplashUiState(onboardingSeen = prefs.hasSeen(ONBOARDING_KEY)))
+        MutableStateFlow(SplashUiState(onboardingSeen = prefs.hasSeen(LearnerKeys.WELCOME_SEEN)))
     val uiState: StateFlow<SplashUiState> = _uiState.asStateFlow()
 
     init {
@@ -64,11 +65,7 @@ class SplashViewModel(
     }
 
     fun finishOnboarding() {
-        prefs.markSeen(ONBOARDING_KEY)
+        prefs.markSeen(LearnerKeys.WELCOME_SEEN)
         _uiState.update { it.copy(onboardingSeen = true) }
-    }
-
-    private companion object {
-        const val ONBOARDING_KEY = "onboarding.workshop.v1"
     }
 }

@@ -30,4 +30,13 @@ interface ProgressRepository {
 
     /** Stars for each of [labIds] and the current streak, as one value a screen can show. */
     fun snapshot(labIds: List<String>): LabProgress
+
+    /**
+     * Forgets everything the learner has done on this device, as on a first launch: the stars of
+     * every lab (their own included), the streak, the welcome, every tip and hint already shown and
+     * where they moved the bench's panels (the keys in [com.wanadolabs.data.local.LearnerKeys]).
+     * Their settings, account and own labs stay. Progress is never synced to an account, so there
+     * is nothing to clear on the server.
+     */
+    fun reset(): Result<Unit>
 }

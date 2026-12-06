@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import com.wanadolabs.data.local.LearnerKeys
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.ui.components.EXPANDED_WIDTH
 
@@ -155,7 +156,7 @@ internal class Workspace(private val prefs: PreferencesManager) {
         trayScale = 1f
     }
 
-    private fun prefKey() = "bench.workspace.$FORMAT.$key"
+    private fun prefKey() = LearnerKeys.workspace("$FORMAT.$key")
 
     private companion object {
         /**
