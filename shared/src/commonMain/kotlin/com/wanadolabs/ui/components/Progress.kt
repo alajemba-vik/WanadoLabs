@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +40,6 @@ import com.wanadolabs.ui.mascot.BALANCE_LENGTH
 import com.wanadolabs.ui.mascot.LocalPuffMomentPage
 import com.wanadolabs.ui.mascot.PuffPose
 import com.wanadolabs.ui.mascot.PuffSprite
-import com.wanadolabs.ui.mascot.keptWithin
 import com.wanadolabs.ui.mascot.placedAt
 import com.wanadolabs.ui.mascot.puffBalanceFrame
 import com.wanadolabs.ui.mascot.rememberPuffMoment
@@ -60,9 +60,9 @@ import wanadolabs.shared.generated.resources.progress_star_rating
  * How far along something is, [fraction] from 0 to 1: a plum track filled from the start, with the
  * brand's amber diamond marking the point reached. The marker glides to a new value.
  *
- * With [puffBalances], on a page with Puff-Puff's moments, the bar stands on a taller stage where
- * Puff-Puff now and then hops on the marker (see [puffBalanceFrame]). The stage keeps its height
- * whether or not Puff-Puff is there, so nothing below it moves.
+ * With [puffBalances], on a page with Puff-Puff's moments, Puff-Puff now and then hops on the
+ * marker (see [puffBalanceFrame]). It is drawn over the bar and whatever is above it, and takes no
+ * room: the bar keeps its own size and place, so nothing moves.
  */
 @Composable
 fun WorkshopProgress(
@@ -80,8 +80,8 @@ fun WorkshopProgress(
 }
 
 /**
- * [WorkshopProgress] on its stage: the bar along the bottom, inset so Puff-Puff fits beside the
- * marker at 0% and at 100%, and room above it for Puff-Puff's jumps.
+ * [WorkshopProgress] with Puff-Puff over it: the same bar, and Puff-Puff standing on its marker,
+ * placed outside the bar's bounds so it overlaps the content above rather than pushing it away.
  */
 @Composable
 private fun BalanceStage(
@@ -93,30 +93,26 @@ private fun BalanceStage(
     val puffAt = rememberPuffMoment(value, BALANCE_LENGTH, playback)
     val frame = puffAt?.let(::puffBalanceFrame)
     BoxWithConstraints(
-        modifier.height(STAGE_HEIGHT).then(playback.tracker).progressSemantics(value)
+        modifier.height(BAR_HEIGHT).then(playback.tracker).progressSemantics(value)
     ) {
-        Canvas(
-            Modifier.align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = STAGE_INSET)
-                .height(BAR_HEIGHT)
-        ) {
+        Canvas(Modifier.fillMaxSize()) {
             drawBar(progress.value, markerTurn = frame?.markerTurn ?: 0f)
         }
         if (frame != null) {
-            val bar = maxWidth - STAGE_INSET * 2
-            val marker = STAGE_INSET + markerAlong(bar.value, MARKER_HALF.value, progress.value).dp
+            val marker = markerAlong(maxWidth.value, MARKER_HALF.value, progress.value).dp
             val x = marker - BALANCE_PUFF / 2 + BALANCE_PUFF * frame.sideways
-            // Puff-Puff stands on the marker's top point, its feet a little into its own picture.
+            // Puff-Puff stands on the marker's top point, its feet a little into its own picture;
+            // a negative y is above the bar.
             val y =
-                STAGE_HEIGHT -
-                    BAR_HEIGHT / 2 -
+                BAR_HEIGHT / 2 -
                     MARKER_HALF -
                     BALANCE_PUFF * BALANCE_FEET.pivotFractionY -
                     BALANCE_JUMP * frame.rise
             PuffSprite(
                 if (frame.cheer) PuffPose.Cheer else PuffPose.Calm,
-                Modifier.placedAt(x.keptWithin(maxWidth, BALANCE_PUFF), y, BALANCE_PUFF)
+                // Measured at its own size, not squeezed to the bar's height.
+                Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
+                    .placedAt(x, y, BALANCE_PUFF)
                     .graphicsLayer {
                         alpha = frame.opacity
                         rotationZ = frame.tilt
@@ -163,13 +159,7 @@ private fun markerAlong(width: Float, half: Float, progress: Float): Float {
     return half + (end - half) * progress
 }
 
-/** The stage's height: the bar and room above it for Puff-Puff's jumps. */
-private val STAGE_HEIGHT = 56.dp
-
-/** How far the bar on the stage is inset, so Puff-Puff beside the marker stays on the stage. */
-private val STAGE_INSET = Space.xl
-
-/** Puff-Puff's size on the stage, and how high a jump of height 1 takes it. */
+/** Puff-Puff's size on the bar, and how high a jump of height 1 takes it. */
 private val BALANCE_PUFF = 30.dp
 private val BALANCE_JUMP = 10.dp
 
@@ -178,7 +168,7 @@ private const val BALANCE_SQUASH_WIDER = .10f
 private const val BALANCE_SQUASH_LOWER = .12f
 
 /**
- * Where Puff-Puff's feet are in its picture on the stage: it stands, leans and squashes from there.
+ * Where Puff-Puff's feet are in its picture on the bar: it stands, leans and squashes from there.
  * Lower than PUFF_FEET elsewhere, so it stands on the marker's point rather than above it.
  */
 private val BALANCE_FEET = TransformOrigin(.5f, .90f)
