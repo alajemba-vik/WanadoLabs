@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -52,7 +54,8 @@ enum class InputKind(val keyboard: KeyboardType) {
 /**
  * A labelled text box in the app's paper style. The label sits above, so it never hides what was
  * typed. It starts [minLines] tall and grows up to [maxLines], then scrolls; one line of each keeps
- * it to a single line.
+ * it to a single line. With [onDone], the keyboard's action key (and Enter) runs it, as the last
+ * field of a form submits it.
  */
 @Composable
 fun TextInput(
@@ -66,6 +69,7 @@ fun TextInput(
     minLines: Int = 1,
     maxLines: Int = if (minLines == 1) 1 else Int.MAX_VALUE,
     enabled: Boolean = true,
+    onDone: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val password = kind == InputKind.Password
@@ -89,7 +93,12 @@ fun TextInput(
             visualTransformation =
                 if (password && !reveal) PasswordVisualTransformation()
                 else VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(keyboardType = kind.keyboard),
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = kind.keyboard,
+                    imeAction = if (onDone != null) ImeAction.Done else ImeAction.Default,
+                ),
+            keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 Row(

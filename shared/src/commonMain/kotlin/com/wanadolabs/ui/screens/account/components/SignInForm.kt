@@ -159,6 +159,8 @@ private fun FormFields(
                 if (signUp && password.isNotEmpty() && password.length < MIN_PASSWORD_LENGTH)
                     stringResource(Res.string.account_password_short, MIN_PASSWORD_LENGTH)
                 else null,
+            // Enter on the last field submits, like the button.
+            onDone = { if (!busy) onSubmit(form, name, email, password) },
         )
         if (!signUp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
