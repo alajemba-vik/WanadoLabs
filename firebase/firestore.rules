@@ -234,6 +234,347 @@ service cloud.firestore {
     // =============================================================================================
     // area B (challenges, invitations): begin
     // Owns: challenges with attempts, challengeInvitations.
+    //
+    // Rule-call budget (at most 10 per write, 20 per commit; isActiveLearner() is 2 and
+    // withinRateLimit() 4): create 9 in all, join by invitation 12 in all, a result or withdrawal
+    // 8 in all, a link 7, a direct invitation 7.
+
+    // Policy numbers. Each equals its Kotlin twin in data/challenge/ChallengePolicy.kt or
+    // ChallengeSequence.kt (RulesMirrorTest checks).
+    function challengeDays() { return 7; }
+    function challengeInvitationDays() { return 7; }
+    function challengeMinParticipants() { return 2; }
+    function challengeMaxParticipants() { return 8; }
+    function challengeShortLength() { return 3; }
+    function challengeLongLength() { return 5; }
+    function challengeMaxDifficulty() { return 4; }
+    function challengesPerDay() { return 10; }
+    function challengeLinksPerDay() { return 30; }
+
+    function challengePath(cid) {
+      return docPath('challenges/' + cid);
+    }
+
+    function challengeAttemptPath(cid, uid) {
+      return docPath('challenges/' + cid + '/attempts/' + uid);
+    }
+
+    function challengeInvitationPath(id) {
+      return docPath('challengeInvitations/' + id);
+    }
+
+    // The challenge still takes joins and results: open, and its time not up.
+    function challengeIsLive(challenge) {
+      return challenge.status == 'open'
+        && request.time < challenge.createdAt + duration.value(challengeDays(), 'd');
+    }
+
+    function challengeThemeOf(scope) {
+      return scope == 'electronics' ? 'circuit-sprint'
+        : scope == 'hardware' ? 'operation-overheat'
+        : 'science-gauntlet';
+    }
+
+    // One official lab of the scope's workshops: {id: 'electronics/p1/01', version: pack version}.
+    function challengeIsOfficialLab(lab, scope) {
+      let workshop = scope == 'mixed' ? '(electronics|hardware)' : scope;
+      return lab is map
+        && lab.keys().hasAll(['id', 'version'])
+        && hasOnlyKeys(lab, ['id', 'version'])
+        && lab.id is string
+        && lab.id.matches('^' + workshop + '/p[0-9]+/[0-9]+$')
+        && isIntBetween(lab.version, 1, 1000000);
+    }
+
+    // 3 or 5 distinct official labs. Rules have no loops, so each place is named.
+    function challengeHasOfficialLabs(labs, scope) {
+      let short = labs.size() == challengeShortLength();
+      return (short || labs.size() == challengeLongLength())
+        && challengeIsOfficialLab(labs[0], scope)
+        && challengeIsOfficialLab(labs[1], scope)
+        && challengeIsOfficialLab(labs[2], scope)
+        && (short
+          ? [labs[0].id, labs[1].id, labs[2].id].toSet().size() == 3
+          : challengeIsOfficialLab(labs[3], scope)
+            && challengeIsOfficialLab(labs[4], scope)
+            && [labs[0].id, labs[1].id, labs[2].id, labs[3].id, labs[4].id].toSet().size() == 5);
+    }
+
+    // A community lab others may play, at a version they may read (area D's shapes): shared by
+    // link or in the public library, not withdrawn or restricted. The difficulty is the
+    // author's, or 0 when they gave none.
+    function challengeIsPlayableCommunityLab(lab, difficulty) {
+      let card = get(docPath('communityLabs/' + lab.id)).data;
+      return hasOnlyKeys(lab, ['id', 'version'])
+        && isDocumentId(lab.id)
+        && lab.version is int
+        && card.visibility in ['unlisted', 'public']
+        && !(card.status in ['withdrawn', 'restricted'])
+        && lab.version >= 1
+        && lab.version
+          <= (card.visibility == 'public' ? card.get('approvedVersion', 0) : card.version)
+        && difficulty == card.get('difficulty', 0);
+    }
+
+    // What a challenge plays. Ranked: official labs drawn for its scope and difficulty. Friendly:
+    // one community lab, or a replay of the exact sequence of the challenge it is a rematch of.
+    function challengeHasValidLabs(challenge) {
+      let sequence = challenge.sequence;
+      return sequence is map
+        && sequence.keys().hasAll(['scope', 'difficulty', 'labs', 'seed'])
+        && hasOnlyKeys(sequence, ['scope', 'difficulty', 'labs', 'seed'])
+        && sequence.seed is int
+        && sequence.labs is list
+        && (sequence.scope == 'custom'
+          ? challenge.kind == 'friendly'
+            && challenge.theme == 'custom'
+            && sequence.labs.size() == 1
+            && challengeIsPlayableCommunityLab(sequence.labs[0], sequence.difficulty)
+          : sequence.scope in ['electronics', 'hardware', 'mixed']
+            && challenge.theme == challengeThemeOf(sequence.scope)
+            && (challenge.kind == 'ranked'
+              ? isIntBetween(sequence.difficulty, 1, challengeMaxDifficulty())
+                && challengeHasOfficialLabs(sequence.labs, sequence.scope)
+              : challenge.kind == 'friendly'
+                && 'rematchOf' in challenge
+                && sequence == get(challengePath(challenge.rematchOf)).data.sequence));
+    }
+
+    // A new challenge: open, counted with its creator's attempt made in the same commit, within
+    // the daily limit. A rematch only by someone who took part in the earlier challenge.
+    function challengeIsNew(cid, challenge) {
+      return isDocumentId(cid)
+        && challenge.keys().hasAll(['creatorId', 'kind', 'sequence', 'theme', 'maxParticipants',
+            'participantCount', 'finishedCount', 'withdrawnCount', 'status', 'createdAt'])
+        && hasOnlyKeys(challenge, ['creatorId', 'kind', 'sequence', 'theme', 'maxParticipants',
+            'participantCount', 'finishedCount', 'withdrawnCount', 'status', 'createdAt',
+            'rematchOf'])
+        && challenge.creatorId == me()
+        && challenge.kind in ['ranked', 'friendly']
+        && isIntBetween(challenge.maxParticipants, challengeMinParticipants(),
+            challengeMaxParticipants())
+        && challenge.participantCount == 1
+        && challenge.finishedCount == 0
+        && challenge.withdrawnCount == 0
+        && challenge.status == 'open'
+        && isNow(challenge.createdAt)
+        && (!('rematchOf' in challenge)
+          || (isDocumentId(challenge.rematchOf)
+            && exists(challengeAttemptPath(challenge.rematchOf, me()))))
+        && challengeHasValidLabs(challenge)
+        && existsAfter(challengeAttemptPath(cid, me()))
+        && withinRateLimit('challenge', challengesPerDay());
+    }
+
+    // A counter on the challenge moved up by one, and nothing else changed.
+    function challengeCounterRises(field) {
+      return changesOnly([field]) && movedBy(resource.data, request.resource.data, field, 1);
+    }
+
+    // My attempt is created in this commit.
+    function challengeJoinsNow(cid) {
+      let mine = challengeAttemptPath(cid, me());
+      return !exists(mine) && existsAfter(mine);
+    }
+
+    // My attempt moves from one of `fromStates` to `toState` in this commit.
+    function challengeAttemptMoves(cid, fromStates, toState) {
+      let mine = challengeAttemptPath(cid, me());
+      return get(mine).data.state in fromStates && getAfter(mine).data.state == toState;
+    }
+
+    match /challenges/{cid} {
+      // Ids are random and reach only participants and invitees. No listing: a learner's
+      // challenges are found through their attempts.
+      allow get: if signedIn();
+      allow create: if isActiveLearner() && challengeIsNew(cid, request.resource.data);
+      allow update: if signedIn() && (
+        // The creator cancels while nobody has finished.
+        (resource.data.creatorId == me()
+          && changesOnly(['status'])
+          && challengeIsLive(resource.data)
+          && request.resource.data.status == 'cancelled'
+          && resource.data.finishedCount == 0)
+        // A participant joins, while there is room.
+        || (isActiveLearner()
+          && challengeIsLive(resource.data)
+          && request.resource.data.participantCount <= resource.data.maxParticipants
+          && challengeCounterRises('participantCount')
+          && challengeJoinsNow(cid))
+        // A participant finishes their last lab.
+        || (isActiveLearner()
+          && challengeCounterRises('finishedCount')
+          && challengeAttemptMoves(cid, ['playing'], 'finished'))
+        // A participant leaves before finishing (also while their account is being deleted).
+        || (challengeCounterRises('withdrawnCount')
+          && challengeAttemptMoves(cid, ['joined', 'playing'], 'withdrawn')));
+
+      // Participation, attempt and results in one (isAttemptJoin, isAttemptStep): one per
+      // learner, so one ranked attempt each; practice replays write nothing here. Kept for good.
+      match /attempts/{uid} {
+        // Participants see the standings; a learner may always look for their own attempt.
+        allow get: if isOwner(uid) || (signedIn() && exists(challengeAttemptPath(cid, me())));
+        allow list: if signedIn() && exists(challengeAttemptPath(cid, me()));
+        // The creator joins with the challenge; anyone else with an invitation used in the same
+        // commit. The challenge's counter rule checks room, time and account.
+        allow create: if isOwner(uid)
+          && isAttemptJoin(request.resource.data, uid)
+          && (exists(challengePath(cid))
+            ? 'invitation' in request.resource.data
+              && challengeInvitationIsUsedFor(cid, request.resource.data.invitation)
+              && getAfter(challengePath(cid)).data.participantCount
+                == get(challengePath(cid)).data.participantCount + 1
+            : !('invitation' in request.resource.data)
+              && getAfter(challengePath(cid)).data.creatorId == me());
+        // Start, the next lab's result (the last one finishing it), or withdraw; only while the
+        // challenge is live, and finishing or withdrawing counted on the challenge.
+        allow update: if isOwner(uid)
+          && challengeIsLive(get(challengePath(cid)).data)
+          && isAttemptStep(resource.data, request.resource.data,
+              get(challengePath(cid)).data.sequence.labs.size())
+          && (request.resource.data.state == resource.data.state
+            || request.resource.data.state == 'playing'
+            || (request.resource.data.state == 'finished'
+              && getAfter(challengePath(cid)).data.finishedCount
+                == get(challengePath(cid)).data.finishedCount + 1)
+            || (request.resource.data.state == 'withdrawn'
+              && getAfter(challengePath(cid)).data.withdrawnCount
+                == get(challengePath(cid)).data.withdrawnCount + 1));
+      }
+    }
+
+    // My own attempts anywhere (challenges, league rounds), for "my challenges".
+    match /{path=**}/attempts/{uid} {
+      allow list: if signedIn() && resource.data.uid == me();
+    }
+
+    // ---- Challenge invitations ---------------------------------------------------------------
+    // A link's id is its token; a direct invitation's id is {challengeId}~{recipient}, so there
+    // is one per recipient and challenge at most. Expiry is derived from createdAt.
+
+    // The invitation was used (one more use) for this challenge in the same commit.
+    function challengeInvitationIsUsedFor(cid, id) {
+      let before = get(challengeInvitationPath(id)).data;
+      let after = getAfter(challengeInvitationPath(id)).data;
+      return after.challengeId == cid && after.uses == before.uses + 1;
+    }
+
+    function challengeInvitationIsLive(invitation) {
+      return request.time
+        < invitation.createdAt + duration.value(challengeInvitationDays(), 'd');
+    }
+
+    // What every new invitation has: made by the challenge's creator while it has room, with
+    // the preview copied from it.
+    function challengeInvitationIsNew(invitation, challenge) {
+      return invitation.keys().hasAll(['challengeId', 'inviterId', 'state', 'maxUses', 'uses',
+            'preview', 'createdAt'])
+        && hasOnlyKeys(invitation, ['challengeId', 'inviterId', 'state', 'maxUses', 'uses',
+            'preview', 'createdAt', 'recipientId', 'leagueId'])
+        && invitation.inviterId == me()
+        && challenge.creatorId == me()
+        && challengeIsLive(challenge)
+        && challenge.participantCount < challenge.maxParticipants
+        && invitation.uses == 0
+        && isNow(invitation.createdAt)
+        && invitation.preview == {
+          'theme': challenge.theme,
+          'scope': challenge.sequence.scope,
+          'kind': challenge.kind,
+          'labCount': challenge.sequence.labs.size(),
+          'difficulty': challenge.sequence.difficulty
+        };
+    }
+
+    // A link: a token id, for up to everyone the challenge still has room for, within the daily
+    // limit (links are the only invitations not bounded by their recipients).
+    function challengeIsNewLink(id, invitation, challenge) {
+      return isToken(id)
+        && !('recipientId' in invitation)
+        && !('leagueId' in invitation)
+        && invitation.state == 'active'
+        && isIntBetween(invitation.maxUses, 1, challenge.maxParticipants - 1)
+        && withinRateLimit('challengeLink', challengeLinksPerDay());
+    }
+
+    // A direct invitation, only to someone the creator may invite: a co-member of the league it
+    // names, or an opponent from the challenge this one is a rematch of who hasn't turned rematch
+    // invitations off. Never to someone who blocked the creator (area E's documents).
+    function challengeIsNewDirect(id, invitation, challenge) {
+      let recipient = invitation.recipientId;
+      return recipient is string
+        && recipient != me()
+        && id == invitation.challengeId + '~' + recipient
+        && invitation.state == 'pending'
+        && invitation.maxUses == 1
+        && !exists(docPath('users/' + recipient + '/blocks/' + me()))
+        && ('leagueId' in invitation
+          ? isDocumentId(invitation.leagueId)
+            && exists(docPath('leagues/' + invitation.leagueId + '/members/' + me()))
+            && exists(docPath('leagues/' + invitation.leagueId + '/members/' + recipient))
+          : 'rematchOf' in challenge
+            && exists(challengeAttemptPath(challenge.rematchOf, recipient))
+            && challengeTakesRematches(recipient));
+    }
+
+    // Rematch invitations are welcome unless the learner turned them off (area E's preferences).
+    function challengeTakesRematches(uid) {
+      let preferences = docPath('users/' + uid + '/settings/preferences');
+      return !exists(preferences)
+        || get(preferences).data.get('allowRematchInvites', true) != false;
+    }
+
+    // Accepting: one use more, by someone allowed, while it lasts, together with their attempt
+    // joined with this invitation. A direct invitation becomes accepted (also after a decline).
+    function challengeInvitationIsAccepted(id) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let mine = challengeAttemptPath(before.challengeId, me());
+      return challengeInvitationIsLive(before)
+        && after.uses == before.uses + 1
+        && after.uses <= before.maxUses
+        && ('recipientId' in before
+          ? before.recipientId == me()
+            && before.state in ['pending', 'declined']
+            && after.state == 'accepted'
+            && changesOnly(['uses', 'state'])
+          : before.state == 'active' && changesOnly(['uses']))
+        && !exists(mine)
+        && existsAfter(mine)
+        && getAfter(mine).data.invitation == id;
+    }
+
+    match /challengeInvitations/{id} {
+      // A link is read by whoever holds its token, signed out too (the token is the
+      // capability); a direct invitation only by its two learners. Reading a missing one says
+      // only that it is missing.
+      allow get: if resource == null
+        || !('recipientId' in resource.data)
+        || (signedIn() && me() in [resource.data.inviterId, resource.data.recipientId]);
+      allow list: if signedIn()
+        && (resource.data.recipientId == me() || resource.data.inviterId == me());
+      allow create: if isActiveLearner()
+        && challengeInvitationIsNew(request.resource.data,
+            get(challengePath(request.resource.data.challengeId)).data)
+        && ('recipientId' in request.resource.data
+          ? challengeIsNewDirect(id, request.resource.data,
+              get(challengePath(request.resource.data.challengeId)).data)
+          : challengeIsNewLink(id, request.resource.data,
+              get(challengePath(request.resource.data.challengeId)).data));
+      allow update: if signedIn() && (
+        challengeInvitationIsAccepted(id)
+        // The recipient declines.
+        || ('recipientId' in resource.data
+          && resource.data.recipientId == me()
+          && changesOnly(['state'])
+          && resource.data.state == 'pending'
+          && request.resource.data.state == 'declined')
+        // The inviter revokes: nobody can join with it after.
+        || (resource.data.inviterId == me()
+          && changesOnly(['state'])
+          && resource.data.state in ['active', 'pending', 'declined']
+          && request.resource.data.state == 'revoked'));
+    }
     // area B: end
     // =============================================================================================
 
