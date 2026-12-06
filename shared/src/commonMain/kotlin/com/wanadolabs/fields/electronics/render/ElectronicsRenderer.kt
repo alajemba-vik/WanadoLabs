@@ -79,12 +79,14 @@ object ElectronicsRenderer : FieldRenderer {
             // The battery is the base the snap clips onto: under everything, so a press on the
             // clipped snap takes the snap.
             Type.BATTERY -> -1
+            // Wires lie over the resistors and LEDs they run past, so a lead never seems to sit on
+            // a wire it doesn't touch; they stay under the dials and switches the learner turns.
             Type.JUMPER,
-            Type.CONNECTOR -> 0
+            Type.CONNECTOR -> 1
             Type.POT,
             Type.SWITCH,
             Type.BUTTON -> 2
-            else -> 1
+            else -> 0
         }
 
     override fun touches(
