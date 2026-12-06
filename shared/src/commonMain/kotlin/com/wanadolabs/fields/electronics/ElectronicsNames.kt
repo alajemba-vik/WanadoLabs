@@ -152,6 +152,8 @@ enum class LedStatus {
     DIM,
     FAINT,
     REVERSED,
+    /** Something joins both legs, so the current goes round it and it stays dark. */
+    BRIDGED,
     OFF,
 }
 

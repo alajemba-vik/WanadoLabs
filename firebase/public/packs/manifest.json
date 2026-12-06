@@ -5,7 +5,7 @@
    "id": "core",
    "version": 2,
    "requires": [],
-   "bytes": 797976,
+   "bytes": 798254,
    "files": [
     {
      "path": "bench/wood.jpg",
@@ -34,8 +34,8 @@
     },
     {
      "path": "fields/electronics/reactions.json",
-     "bytes": 1200,
-     "sha256": "a7ceda7562a513e5ccb09336d4dcfdbb8da004d578380b598027c54fe3ca6120"
+     "bytes": 1478,
+     "sha256": "aa9004e020c12f685a1d2ddaaa2ca3e37099ff58cc3505c14f51c2bf3380d9f3"
     },
     {
      "path": "fields/hardware/parts.json",
@@ -170,7 +170,7 @@
     {
      "path": "labs/11.json",
      "bytes": 4903,
-     "sha256": "a462797a982dbcfcfd155b70cfa2f058fa4a3ec60a87d563871a6140cddfaae4"
+     "sha256": "1b083ed426c823afb20977685980d314c851f34ebc7689271fcf0182157d2083"
     }
    ]
   },

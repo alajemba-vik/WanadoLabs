@@ -59,6 +59,15 @@ class CircuitSolverTest {
         assertEquals(true, solved["r1.overheating"])
     }
 
+    /** T135: a wire across an LED's legs takes the current round it, and the LED says so. */
+    @Test
+    fun aWireAcrossTheLedBridgesIt() {
+        val bridge = """{"id":"bridge","type":"jumper","a":"A:12","b":"A:13"}"""
+        val solved = facts(scene(power, feed, resistor(470), led, returnWire, bridge))
+        assertEquals("BRIDGED", solved["led1.status"])
+        assertEquals(0.0, solved["led1.mA"])
+    }
+
     @Test
     fun goodWith470Ohms() {
         val solved = facts(scene(power, feed, resistor(470), led, returnWire))

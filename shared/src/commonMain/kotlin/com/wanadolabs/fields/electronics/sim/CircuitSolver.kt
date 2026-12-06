@@ -181,6 +181,7 @@ object CircuitSolver : Simulator {
             val status =
                 when {
                     diode.dead -> LedStatus.BURNED
+                    diode.bridged -> LedStatus.BRIDGED
                     milliamps > MAX_MA -> LedStatus.BURNING
                     milliamps > RATED_MA -> LedStatus.OVER
                     milliamps >= GOOD_MA -> LedStatus.GOOD
