@@ -6,6 +6,7 @@ import com.wanadolabs.core.json.jsonOf
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.string
 import com.wanadolabs.core.json.toJson
+import com.wanadolabs.core.lab.LabFileKey
 import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.repository.AuthRepositoryImpl
 import com.wanadolabs.fields.electronics.ElectronicsField
@@ -72,14 +73,14 @@ class StudioTest {
             .first { it.isFile }
             .readText()
 
-    /** The example as an answer, with its one "do" step (id "fit") changed by [change]. */
+    /** The example as an answer, with its one "do" step changed by [change]. */
     private fun exampleWithFitStep(change: (JsonObject) -> Map<String, JsonElement>): String {
         val lab = parseJson(assertNotNull(LabAuthor.extractJson(studioExample()))) as JsonObject
         val steps =
-            lab.getValue("steps").items.map { step ->
-                if (step["id"].string == "fit") JsonObject(change(step as JsonObject)) else step
+            lab.getValue(LabFileKey.STEPS).items.map { step ->
+                if (step["id"].string == FIT_STEP) JsonObject(change(step as JsonObject)) else step
             }
-        return "```json\n${JsonObject(lab + ("steps" to JsonArray(steps))).toJson()}\n```"
+        return "```json\n${JsonObject(lab + (LabFileKey.STEPS to JsonArray(steps))).toJson()}\n```"
     }
 
     /**
@@ -96,14 +97,14 @@ class StudioTest {
     @Test
     fun checkerAsksEveryDoStepForHintsOfItsOwn() {
         val problems = LabAuthor.check(exampleWithFitStep { it - "hints" }, ElectronicsField).second
-        assertTrue(problems.any { "'fit'" in it && "\"hints\"" in it }, "$problems")
+        assertTrue(problems.any { "'$FIT_STEP'" in it && "\"hints\"" in it }, "$problems")
     }
 
     @Test
     fun checkerAsksAStepThatMovesPartsForAGlowingTarget() {
         val noTarget =
             LabAuthor.check(exampleWithFitStep { it - "pointAt" }, ElectronicsField).second
-        assertTrue(noTarget.any { "'fit'" in it && "\"pointAt\"" in it }, "$noTarget")
+        assertTrue(noTarget.any { "'$FIT_STEP'" in it && "\"pointAt\"" in it }, "$noTarget")
         // A step that waits on a reading alone, not on where a part sits, needs no target.
         val readingOnly = exampleWithFitStep {
             it - "pointAt" + ("doneWhen" to jsonOf("fact" to "led1.status", "is" to "GOOD"))
@@ -174,5 +175,10 @@ class StudioTest {
         assertEquals(AccountProblem.OTHER_CODE, unknown?.problem)
         assertEquals("Quota exceeded", unknown?.detail)
         assertEquals(null, AuthRepositoryImpl.accountError(""))
+    }
+
+    private companion object {
+        /** The id of the Studio example's one "do" step. */
+        const val FIT_STEP = "fit"
     }
 }

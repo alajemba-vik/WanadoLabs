@@ -57,8 +57,11 @@ object LabCheck {
         }
     }
 
+    /** How a problem names [step], so every checker's messages read alike. */
+    fun nameOf(step: StepSpec): String = "Step '${step.id}'"
+
     private fun checkStep(step: StepSpec, lab: LabSpec, field: Field, errors: MutableList<String>) {
-        val name = "Step '${step.id}'"
+        val name = nameOf(step)
         if (step.kind !in StepKind.all) errors.add("$name has unknown kind '${step.kind}'")
         if (step.kind == StepKind.DO && step.done == null) errors.add("$name has no doneWhen")
         if (

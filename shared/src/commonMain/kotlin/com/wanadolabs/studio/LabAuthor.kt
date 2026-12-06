@@ -191,7 +191,7 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
          */
         private fun guidanceProblems(spec: LabSpec): List<String> = buildList {
             for (step in spec.steps.filter { it.kind == StepKind.DO }) {
-                val name = "Step '${step.id}'"
+                val name = LabCheck.nameOf(step)
                 if (step.hints.isEmpty()) add("$name has no \"hints\" of its own")
                 if (step.pointAt.isEmpty() && step.done?.dependsOnPlacement() == true)
                     add("$name waits on where parts sit but has no \"pointAt\"")
