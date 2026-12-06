@@ -3,6 +3,8 @@ package com.wanadolabs
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.data.identity.DisplayNamePolicy
 import com.wanadolabs.data.identity.UsernamePolicy
+import com.wanadolabs.data.challenge.ChallengePolicy
+import com.wanadolabs.data.challenge.ChallengeSequence
 import com.wanadolabs.data.model.SavedLabPart
 import com.wanadolabs.data.progression.LeaguePointsPolicy
 import com.wanadolabs.data.progression.LearnerDay
@@ -48,6 +50,16 @@ class RulesMirrorTest {
                 "progressMaxStars" to LabRunner.MAX_STARS,
                 // area A: end
                 // area B (challenges, invitations): begin
+                "challengeDays" to ChallengePolicy.LIFETIME.inWholeDays.toInt(),
+                "challengeInvitationDays" to
+                    ChallengePolicy.INVITATION_LIFETIME.inWholeDays.toInt(),
+                "challengeMinParticipants" to ChallengePolicy.MIN_PARTICIPANTS,
+                "challengeMaxParticipants" to ChallengePolicy.MAX_PARTICIPANTS,
+                "challengeShortLength" to ChallengeSequence.LENGTHS.first(),
+                "challengeLongLength" to ChallengeSequence.LENGTHS.last(),
+                "challengeMaxDifficulty" to ChallengeSequence.MAX_DIFFICULTY,
+                "challengesPerDay" to ChallengePolicy.CHALLENGES_PER_DAY,
+                "challengeLinksPerDay" to ChallengePolicy.LINKS_PER_DAY,
                 // area B: end
                 // area C (leagues): begin
                 // area C: end

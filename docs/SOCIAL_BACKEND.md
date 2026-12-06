@@ -502,6 +502,56 @@ either a new generated sequence (ranked) or the same sequence as an explicitly f
 (`kind 'friendly'`, no XP). The opponent gets a direct invitation (previous-opponent rule) and
 must accept; history is never overwritten.
 
+### As built (area B)
+
+Code: `data/challenge/` (`ChallengeRepository`, `ChallengeInvitationRepository`, `ChallengePlay`,
+models, `ChallengeProblem`, `ChallengePolicy`), words in `ui/components/ChallengeWords.kt`, rules
+in area B of `firestore.rules`. Where it differs from the text above, and why:
+
+- **`withdrawnCount`** on the challenge (±1 with an attempt moved to `withdrawn`), so *completed*
+  is derived without reading attempts. States: *cancelled*; *completed* when everyone who joined
+  finished or withdrew and the challenge is full or its time is up; *expired* when the time ran
+  out first; *awaiting participants* with the creator alone; else *active*. *Created* is never
+  stored (a challenge exists only once its first commit applied).
+- **Kinds.** `ranked`: the rules check scope, theme, difficulty 1–4, 3 or 5 distinct lab ids of
+  the scope's workshops (each place named, rules have no loops) and integer versions; they can't
+  check that the labs come from the right chapters, their order or the pack version
+  (client-reported, like results). `friendly`: one community lab (scope `custom`, theme `custom`;
+  the lab `unlisted` or `public`, not withdrawn or restricted, version ≤ `version` when unlisted or
+  ≤ `approvedVersion` when public, `difficulty` equal to the author's or 0 when none), or a replay
+  whose `sequence` equals its `rematchOf`'s exactly. A rematch needs the creator's attempt in the
+  earlier challenge.
+- **No challenge listing.** "My challenges" is the collection-group query on `attempts`
+  (`uid == me()`). Its rule (`match /{path=**}/attempts/{uid}`, list own only) sits in area B and
+  covers league round attempts too, so area C needn't add one. Round attempts come back from the
+  same query and are left out, so a history page can hold fewer than 20 challenges.
+- **Own attempt always readable** (`get` on `attempts/{me}`), so accepting can see an earlier
+  accept and return it (idempotent) instead of a refusal.
+- **Invitations.** Only the creator invites. The preview also carries `kind` and `difficulty`
+  (the template words need them). Links count in `withinRateLimit('challengeLink', 30)`; direct
+  invitations need no limit of their own (one per recipient and challenge, ever; at most 7 per
+  challenge and 10 challenges a day), and dropping it keeps each write within 10 rule calls. A
+  declined direct invitation can still be accepted until it expires; the inviter may revoke a
+  pending or declined one. Rematch invitations are refused when
+  `users/{recipient}/settings/preferences.allowRematchInvites == false` (absent: allowed) or the
+  recipient blocked the creator; the app says only "can't be invited" (`RECIPIENT_UNAVAILABLE`).
+- **Rematch is two commits**: the new challenge, then `invitePreviousOpponent` per opponent. In
+  one commit the two rule sets would pass 20 calls.
+- **Results on the device first.** `submitResult` keeps each result per account (preferences key
+  `challenge.pending.{uid}`) and sends them in order; a result the server already holds is
+  dropped as sent, one that can never be taken (challenge closed, attempt finished or withdrawn, a
+  gap) is dropped with its reason. `pendingResults` lets screens show them as unconfirmed;
+  `syncPending` sends what waited offline. A joined attempt is started before its first result.
+- **Engine use.** `ChallengePlay` (not in `core/`) gives the next lab, starts `LabRunner` on the
+  shared variant (`variantAt`), refuses any version but the pinned one (`WRONG_LAB_VERSION`), and
+  records `LabRunner.stars` (LabScore) as the result.
+- **Time.** No active time is stored or ranked: `startedAt`/`finishedAt` are server times for the
+  record only. Ties stay ties.
+- **After expiry** nothing changes, withdrawing included (account deletion skips expired
+  attempts).
+- **Rule-call counts**: create ≤ 9, join by invitation ≤ 12, a result or withdrawal ≤ 8, a link 7,
+  a direct invitation 7.
+
 ## 6. Leagues (area C)
 
 ### `leagues/{leagueId}`
@@ -837,6 +887,7 @@ Composite indexes for every query above (single-field ones are automatic):
 | `attempts` (group) | `uid` ↑, `joinedAt` ↓ | my challenges (and league rounds) |
 | `attempts` | `completedLabs` ↓, `totalStars` ↓ | challenge and round standings |
 | `challengeInvitations` | `recipientId`, `state`, `createdAt` ↓ | my pending challenge invitations |
+| `challengeInvitations` | `challengeId`, `inviterId`, `createdAt` ↓ | invitations I sent for a challenge (B) |
 | `members` (group) | `uid` ↑, `joinedAt` ↓ | my leagues |
 | `leagueInvitations` | `recipientId`, `state`, `createdAt` ↓ | my pending league invitations |
 | `points` | `uid`, `createdAt` ↓ | a member's round points |

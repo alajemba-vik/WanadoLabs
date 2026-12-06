@@ -32,6 +32,46 @@
     <string name="problem_display_name_words">Please pick a kinder display name.</string>
     <!-- area A: end -->
     <!-- area B (challenges, invitations): begin -->
+    <!-- Why a challenge operation could not be done (ChallengeProblem). -->
+    <string name="problem_challenge_sign_in">Sign in to take part in challenges. The labs themselves never need an account.</string>
+    <string name="problem_challenge_not_enough_labs">There aren’t enough labs for that challenge. Try another workshop, difficulty or length.</string>
+    <string name="problem_challenge_limit">You’ve made as many challenges as you can today. Try again tomorrow.</string>
+    <string name="problem_challenge_link_limit">You’ve made as many invitation links as you can today. Try again tomorrow.</string>
+    <string name="problem_challenge_not_creator">Only the person who made this challenge can do that.</string>
+    <string name="problem_challenge_not_participant">You haven’t joined this challenge.</string>
+    <string name="problem_challenge_full">Every place in this challenge is taken.</string>
+    <string name="problem_challenge_expired">This challenge’s time is up.</string>
+    <string name="problem_challenge_cancelled">This challenge was cancelled.</string>
+    <string name="problem_challenge_has_results">Someone has already finished, so the challenge can’t be cancelled.</string>
+    <string name="problem_challenge_already_invited">They already have an invitation to this challenge.</string>
+    <string name="problem_challenge_already_joined">They’re already taking part.</string>
+    <string name="problem_challenge_recipient_not_allowed">You can invite people from your leagues and people you’ve challenged before.</string>
+    <string name="problem_challenge_recipient_unavailable">They can’t be invited right now. Share a link instead.</string>
+    <string name="problem_challenge_out_of_order">That result doesn’t follow the last lab you played. Open the challenge again to carry on.</string>
+    <string name="problem_challenge_wrong_lab_version">This challenge uses another version of the lab than the one on this device, so it can’t be played here.</string>
+    <string name="problem_challenge_already_finished">You’ve finished this challenge. Your result is in.</string>
+    <string name="problem_challenge_withdrawn">You left this challenge.</string>
+
+    <!-- Challenge templates (ChallengeTheme). %1$d is the number of labs, %2$d the difficulty. -->
+    <string name="challenge_circuit_sprint_title">Circuit Sprint</string>
+    <string name="challenge_circuit_sprint_mission">Build every circuit before the week is out.</string>
+    <string name="challenge_circuit_sprint_summary">%1$d Electronics labs, difficulty %2$d</string>
+    <string name="challenge_circuit_sprint_description">Race your friends through %1$d Electronics labs at difficulty %2$d. Everyone gets the same labs in the same order, starting with the same parts. Finish every lab, then earn as many stars as you can: speed doesn’t count.</string>
+    <string name="challenge_operation_overheat_title">Operation Overheat</string>
+    <string name="challenge_operation_overheat_mission">Get every PC running, and keep it cool.</string>
+    <string name="challenge_operation_overheat_summary">%1$d PC Hardware labs, difficulty %2$d</string>
+    <string name="challenge_operation_overheat_description">Take on %1$d PC Hardware labs at difficulty %2$d against your friends. Everyone gets the same labs in the same order, starting with the same parts. Finish every lab, then earn as many stars as you can: speed doesn’t count.</string>
+    <string name="challenge_science_gauntlet_title">Science Gauntlet</string>
+    <string name="challenge_science_gauntlet_mission">Prove yourself across both workshops.</string>
+    <string name="challenge_science_gauntlet_summary">%1$d labs from Electronics and PC Hardware, difficulty %2$d</string>
+    <string name="challenge_science_gauntlet_description">Run the gauntlet: %1$d labs from Electronics and PC Hardware at difficulty %2$d. Everyone gets the same labs in the same order, starting with the same parts. Finish every lab, then earn as many stars as you can: speed doesn’t count.</string>
+    <string name="challenge_custom_title">Friendly challenge</string>
+    <string name="challenge_custom_mission">Try a lab made by the community.</string>
+    <string name="challenge_custom_summary">One community lab, just for fun</string>
+    <string name="challenge_custom_description">A friendly challenge on a lab someone made in Lab Studio. Everyone plays the same version of it, starting with the same parts.</string>
+    <!-- What a challenge counts for (ChallengeKind). %1$d is the XP for finishing. -->
+    <string name="challenge_ranked_note">Ranked: finish every lab to earn %1$d XP.</string>
+    <string name="challenge_friendly_note">Friendly: no XP and no ranking, just for fun.</string>
     <!-- area B: end -->
     <!-- area C (leagues): begin -->
     <!-- area C: end -->

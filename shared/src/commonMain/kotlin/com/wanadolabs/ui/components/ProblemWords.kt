@@ -1,6 +1,7 @@
 package com.wanadolabs.ui.components
 
 import com.wanadolabs.data.identity.ProfileException
+import com.wanadolabs.data.challenge.ChallengeException
 import com.wanadolabs.data.invitation.InvitationException
 import com.wanadolabs.data.invitation.InvitationProblem
 import com.wanadolabs.data.model.AccountException
@@ -60,6 +61,7 @@ internal fun dataProblemWords(error: Throwable): UiText? =
         is ProfileException -> error.words()
         // area A: end
         // area B (challenges, invitations): begin
+        is ChallengeException -> error.words()
         // area B: end
         // area C (leagues): begin
         // area C: end

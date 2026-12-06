@@ -4,6 +4,10 @@ import com.wanadolabs.BuildKonfig
 import com.wanadolabs.core.field.FieldRegistry
 import com.wanadolabs.data.identity.ProfileRepository
 import com.wanadolabs.data.identity.ProfileRepositoryImpl
+import com.wanadolabs.data.challenge.ChallengeInvitationRepository
+import com.wanadolabs.data.challenge.ChallengeInvitationRepositoryImpl
+import com.wanadolabs.data.challenge.ChallengeRepository
+import com.wanadolabs.data.challenge.ChallengeRepositoryImpl
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.progression.ProgressionRepository
 import com.wanadolabs.data.progression.ProgressionRepositoryImpl
@@ -81,6 +85,9 @@ val socialModule = module {
     }
     // area A: end
     // area B (challenges, invitations): begin
+    // Their clock parameter has a default the app uses; tests pass their own.
+    single<ChallengeRepository> { ChallengeRepositoryImpl(get(), get(), get(), get()) }
+    single<ChallengeInvitationRepository> { ChallengeInvitationRepositoryImpl(get(), get()) }
     // area B: end
     // area C (leagues): begin
     // area C: end
