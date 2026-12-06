@@ -35,6 +35,23 @@ internal fun DrawScope.drawJumper(
     leadEnd(to, cable.c2, s, color, seatedB)
 }
 
+/**
+ * A battery snap's lead: it leaves the snap level, sideways, and only then turns to its hole, so it
+ * runs clear of the battery's printed label instead of across it.
+ */
+internal fun snapLead(from: Offset, to: Offset): Curve {
+    val run = to.x - from.x
+    return Curve(
+        from,
+        from + Offset(run * SNAP_LEAD_LEVEL, 0f),
+        Offset(from.x + run * SNAP_LEAD_LEVEL, to.y),
+        to,
+    )
+}
+
+/** How far along its run (as a share) a snap's lead stays level before it turns to its hole. */
+private const val SNAP_LEAD_LEVEL = .6f
+
 /** The battery snap and its red and black leads, each coloured after its pin. */
 internal fun DrawScope.drawConnector(
     part: Part,
@@ -49,7 +66,7 @@ internal fun DrawScope.drawConnector(
         listOf(Triple(Pin.RED, WireColor.RED, -.2f), Triple(Pin.BLACK, WireColor.BLACK, .2f))) {
         val end = pins[pin] ?: continue
         val color = wireColor(wire)
-        val cable = arc(cap + Offset(w * .3f, h * y), end, s)
+        val cable = snapLead(cap + Offset(w * .3f, h * y), end)
         wire(cable, color, 1.45f * s, s)
         leadEnd(end, cable.c2, s, color, !inTray && part.pins[pin] != null)
     }

@@ -113,7 +113,7 @@ private fun connectorUnder(
         val end = pins[pin] ?: continue
         if (
             nearCurve(
-                arc(cap + Offset(w * .3f, h * y), end, s),
+                snapLead(cap + Offset(w * .3f, h * y), end),
                 at,
                 SNAP_LEAD_HALF_WIDTH * s + slop,
             )
