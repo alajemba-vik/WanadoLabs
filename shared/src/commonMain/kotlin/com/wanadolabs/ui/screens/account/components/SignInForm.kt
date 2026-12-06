@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +54,8 @@ import wanadolabs.shared.generated.resources.account_welcome_back
 
 /**
  * Creating an account or signing in. What is typed stays here; the result comes back in [state].
- * [onClose] leaves the form, when the person cancels or once they are signed in.
+ * [onClose] leaves the form when the person cancels; once they are signed in the profile page
+ * replaces it by itself.
  */
 @Composable
 fun SignInForm(
@@ -73,8 +73,6 @@ fun SignInForm(
     val signUp = form == ProfileMode.SIGN_UP
     val busy = state.formBusy
     val good = state.formMessage?.isGood == true
-    // Signing in replaces the form with the profile.
-    LaunchedEffect(state.account) { if (state.account != null) onClose() }
 
     PaddedCard {
         Row(
@@ -183,32 +181,44 @@ private fun AccountModeSwitch(
             .padding(Space.xs),
         horizontalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
-        listOf(
-                ProfileMode.SIGN_UP to Res.string.account_create,
-                ProfileMode.SIGN_IN to Res.string.account_sign_in,
-            )
-            .forEach { (mode, label) ->
-                val active = mode == form
-                Box(
-                    Modifier.weight(1f)
-                        .clip(segment)
-                        .background(if (active) Ink.surface else Ink.canvasWarm)
-                        .then(
-                            if (active) Modifier.border(Border.hairline, Ink.line, segment)
-                            else Modifier
-                        )
-                        .selectable(active, role = Role.Tab) { onSwitch(mode) }
-                        .padding(vertical = Space.sm),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Txt(
-                        stringResource(label),
-                        if (active) Type.bodyStrong else Type.caption,
-                        if (active) Ink.brand else INACTIVE,
+        FORM_TABS.forEach { (mode, label) ->
+            val active = mode == form
+            Box(
+                Modifier.weight(1f)
+                    .clip(segment)
+                    .background(if (active) Ink.surface else Ink.canvasWarm)
+                    .then(
+                        if (active) Modifier.border(Border.hairline, Ink.line, segment)
+                        else Modifier
                     )
-                }
+                    .selectable(active, role = Role.Tab) { onSwitch(mode) }
+                    .padding(vertical = Space.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                Txt(
+                    stringResource(label),
+                    if (active) Type.bodyStrong else Type.caption,
+                    if (active) Ink.brand else INACTIVE,
+                )
             }
+        }
     }
+}
+
+/** The mode switch's tabs, left to right. */
+private val FORM_TABS =
+    listOf(
+        ProfileMode.SIGN_UP to Res.string.account_create,
+        ProfileMode.SIGN_IN to Res.string.account_sign_in,
+    )
+
+/**
+ * Whether this form's tab sits to the right of [other]'s in the mode switch, so a change of form
+ * can move the same way the switch did.
+ */
+internal fun ProfileMode.isRightOf(other: ProfileMode): Boolean {
+    fun tab(mode: ProfileMode) = FORM_TABS.indexOfFirst { (tabMode, _) -> tabMode == mode }
+    return tab(this) > tab(other)
 }
 
 /** The unchosen mode's label: quieter than any caption, still readable. */

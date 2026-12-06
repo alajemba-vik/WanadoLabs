@@ -6,14 +6,12 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.wanadolabs.ui.theme.Motion
+import com.wanadolabs.ui.theme.PageSlide
 import com.wanadolabs.ui.theme.tweenOver
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -24,8 +22,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * straight to the page, so the tweens here always play.
  */
 internal class NavTransitions(private val desktop: Boolean) {
-    private val move = tweenOver<IntOffset>(MOVE)
-
     private fun NavBackStackEntry.isLab() = destination.hasRoute<NavDestinations.Lab>()
 
     /** "Next lab": one lab replacing another. */
@@ -36,16 +32,16 @@ internal class NavTransitions(private val desktop: Boolean) {
         when {
             Motion.reduced -> EnterTransition.None
             labToLab() -> fadeIn(tweenOver(LAB_TO_LAB))
-            targetState.isLab() -> slideInVertically(move) { it }
+            targetState.isLab() -> slideInVertically(PageSlide.move) { it }
             desktop -> fadeIn(tweenOver(DESKTOP_FADE))
-            else -> slideInHorizontally(move) { it }
+            else -> PageSlide.forwardEnter
         }
     }
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
         when {
             Motion.reduced -> ExitTransition.None
             labToLab() -> fadeOut(tweenOver(LAB_TO_LAB))
-            targetState.isLab() -> slideOutVertically(move) { -it / 10 }
+            targetState.isLab() -> slideOutVertically(PageSlide.move) { -it / LAB_DRIFT_DIVISOR }
             // The old page stays until the new one has faded in over it, then goes at once.
             desktop ->
                 fadeOut(
@@ -54,28 +50,28 @@ internal class NavTransitions(private val desktop: Boolean) {
                         delayMillis = DESKTOP_FADE.inWholeMilliseconds.toInt(),
                     )
                 )
-            else -> slideOutHorizontally(move) { -it / 4 }
+            else -> PageSlide.forwardExit
         }
     }
     val popEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
         when {
             Motion.reduced -> EnterTransition.None
-            initialState.isLab() -> slideInVertically(move) { -it / 10 }
+            initialState.isLab() -> slideInVertically(PageSlide.move) { -it / LAB_DRIFT_DIVISOR }
             desktop -> fadeIn(tweenOver(DESKTOP_FADE))
-            else -> slideInHorizontally(move) { -it / 4 }
+            else -> PageSlide.backEnter
         }
     }
     val popExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
         when {
             Motion.reduced -> ExitTransition.None
-            initialState.isLab() -> slideOutVertically(move) { it }
+            initialState.isLab() -> slideOutVertically(PageSlide.move) { it }
             desktop -> fadeOut(tweenOver(DESKTOP_FADE))
-            else -> slideOutHorizontally(move) { it }
+            else -> PageSlide.backExit
         }
     }
 }
 
-// Fast enough to feel responsive beside real work, slow enough to show where a page came from.
-private val MOVE = 280.milliseconds
+/** The page under a lab moves this fraction of its height as a lab rises over it or drops away. */
+private const val LAB_DRIFT_DIVISOR = 10
 private val LAB_TO_LAB = 180.milliseconds
 private val DESKTOP_FADE = 160.milliseconds

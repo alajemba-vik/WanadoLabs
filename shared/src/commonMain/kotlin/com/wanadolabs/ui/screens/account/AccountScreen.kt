@@ -5,9 +5,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,12 +41,13 @@ import com.wanadolabs.ui.screens.account.components.PuffAvatar
 import com.wanadolabs.ui.screens.account.components.SignInForm
 import com.wanadolabs.ui.screens.account.components.WarmTextInput
 import com.wanadolabs.ui.screens.account.components.WorkshopsProgress
+import com.wanadolabs.ui.screens.account.components.isRightOf
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
+import com.wanadolabs.ui.theme.PageSlide
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.tweenOver
-import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
@@ -133,9 +131,10 @@ fun AccountScreen(
 }
 
 /**
- * Signed out: the offer of an account, or one of its two forms. They occupy the same place in the
- * page, and a short lift and settle makes the change feel like opening a panel, rather than
- * abruptly replacing a box.
+ * Signed out: the offer of an account, or one of its two forms. Choosing a form swaps the whole
+ * page at once: the overview above leaves in that same frame, so animating the card as well only
+ * showed the old offer jumping to the top before the form arrived. Switching between the two forms
+ * turns the page the way navigation does, towards the side of the mode switch that was chosen.
  */
 @Composable
 private fun AccountForms(
@@ -144,27 +143,21 @@ private fun AccountForms(
     viewModel: AccountViewModel,
     onForm: (ProfileMode) -> Unit,
 ) {
-    AnimatedContent(
-        targetState = form,
-        transitionSpec = {
-            // A short, fixed resize. The default spring on the card's height trailed on for most
-            // of a second.
-            if (Motion.reduced)
-                (EnterTransition.None togetherWith ExitTransition.None).using(
-                    SizeTransform { _, _ -> snap() }
-                )
-            else
-                ((fadeIn(tweenOver(FORM_FADE_IN, delay = FORM_FADE_IN_DELAY)) +
-                        scaleIn(
-                            tweenOver(FORM_RESIZE),
-                            initialScale = FORM_START_SCALE,
-                        )) togetherWith fadeOut(tweenOver(FORM_FADE_OUT)))
-                    .using(SizeTransform(clip = false) { _, _ -> tweenOver(FORM_RESIZE) })
-        },
-        label = "account-form",
-    ) { shown ->
-        if (shown == ProfileMode.OVERVIEW) AccountOffer(onForm)
-        else
+    if (form == ProfileMode.OVERVIEW) AccountOffer(onForm)
+    else
+        AnimatedContent(
+            targetState = form,
+            transitionSpec = {
+                if (Motion.reduced)
+                    (EnterTransition.None togetherWith ExitTransition.None).using(
+                        SizeTransform { _, _ -> snap() }
+                    )
+                else
+                    PageSlide.transform(forward = targetState.isRightOf(initialState))
+                        .using(SizeTransform { _, _ -> tweenOver(PageSlide.DURATION) })
+            },
+            label = "account-form",
+        ) { shown ->
             SignInForm(
                 shown,
                 state,
@@ -174,14 +167,8 @@ private fun AccountForms(
                 onSwitch = onForm,
                 onClose = { onForm(ProfileMode.OVERVIEW) },
             )
-    }
+        }
 }
-
-private val FORM_FADE_IN = 140.milliseconds
-private val FORM_FADE_IN_DELAY = 60.milliseconds
-private val FORM_FADE_OUT = 90.milliseconds
-private val FORM_RESIZE = 200.milliseconds
-private const val FORM_START_SCALE = .98f
 
 /** Profile is narrower than a form page: one card wide. */
 private val PROFILE_WIDTH = 600.dp
