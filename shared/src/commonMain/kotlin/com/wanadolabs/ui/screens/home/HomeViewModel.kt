@@ -28,6 +28,8 @@ data class HomeUiState(
     val workshops: List<WorkshopInfo> = emptyList(),
     val progress: ProgressSummary = ProgressSummary(),
     val myLabs: MyLabsState = MyLabsState(),
+    /** The workshops whose safety lab the learner has done on this device. */
+    val safetyDone: Set<String> = emptySet(),
 ) {
     /**
      * The first unfinished lab across the workshops, with where it sits: Home's one primary
@@ -38,7 +40,9 @@ data class HomeUiState(
             val labs = workshop.labs.inPathOrder()
             labs
                 .firstOrNull { !progress.stars.completed(it.id) }
-                ?.let { lab -> NextLab(workshop, lab, labs, progress.stars) }
+                ?.let { lab ->
+                    NextLab(workshop, lab, labs, progress.stars, workshop.id in safetyDone)
+                }
         }
 
     /** True when there are labs and every one of them is done. */
@@ -48,14 +52,26 @@ data class HomeUiState(
 
 /**
  * The lab Home leads with, its workshop, the rest of its chapter, and the unfinished lab after it.
- * [workshopLabs] are the workshop's labs in path order.
+ * [workshopLabs] are the workshop's labs in path order; [safetyDone] says whether the workshop's
+ * safety lab is done.
  */
 class NextLab(
     val workshop: WorkshopInfo,
     val lab: LabInfo,
     workshopLabs: List<LabInfo>,
     progress: LabProgress,
+    safetyDone: Boolean,
 ) {
+    /**
+     * The workshop's safety lab, suggested before a learner's very first lab in it. It is only
+     * offered, never required; once any lab of the workshop is done, Home stops suggesting it (the
+     * bench offers it again if it refuses an unsafe change).
+     */
+    val safety: LabInfo? =
+        workshop.safety?.labs?.singleOrNull()?.takeIf {
+            !safetyDone && workshopLabs.none { lab -> progress.completed(lab.id) }
+        }
+
     /** The chapter holding the lab, with its number and labs, if the catalogue places it in one. */
     val chapter: PathwayChapter? =
         workshop.chapterIndexOf(lab.id)?.let { index -> PathwayChapter.at(workshop, index) }
@@ -106,6 +122,13 @@ class HomeViewModel(
             it.copy(
                 workshops = content.catalog?.activeFields.orEmpty(),
                 progress = progress.summary(content, userLabs).withConfirmed(confirmed),
+                safetyDone =
+                    content.catalog
+                        ?.activeFields
+                        .orEmpty()
+                        .map { workshop -> workshop.id }
+                        .filter(progress::safetyCompleted)
+                        .toSet(),
             )
         }
         confirmedJob?.cancel()

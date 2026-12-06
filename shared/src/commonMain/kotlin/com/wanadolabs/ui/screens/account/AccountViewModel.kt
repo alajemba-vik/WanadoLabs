@@ -42,6 +42,11 @@ data class AccountUiState(
     /** The sign-in or sign-up form: waiting for the server, and what it said. */
     val formBusy: Boolean = false,
     val formMessage: FormMessage? = null,
+    /**
+     * A new account was just created: Profile opens the profile setup (username and Puff-Puff) at
+     * once, since Challenges, Leagues and the community need a username.
+     */
+    val profileSetupDue: Boolean = false,
 )
 
 /**
@@ -66,6 +71,11 @@ class AccountViewModel(
                     refresh()
                 }
         }
+    }
+
+    /** Checks the account is still there: one deleted on another device is signed out. */
+    fun checkAccount() {
+        viewModelScope.launch { auth.verify() }
     }
 
     /** Reads progress again, e.g. when the learner comes back from a lab. */
@@ -96,7 +106,10 @@ class AccountViewModel(
             val signedIn =
                 if (signUp) auth.signUp(name, email, password) else auth.signIn(email, password)
             signedIn
-                .onSuccess { userLabs.refresh() }
+                .onSuccess {
+                    if (signUp) _uiState.update { it.copy(profileSetupDue = true) }
+                    userLabs.refresh()
+                }
                 .onFailure { problem(UiText.of(it, Res.string.account_error_generic)) }
             _uiState.update { it.copy(formBusy = false) }
         }
@@ -113,6 +126,9 @@ class AccountViewModel(
                 .onFailure { problem(UiText.of(it, Res.string.account_reset_failed)) }
         }
     }
+
+    /** The profile setup opened after sign-up; it isn't opened again. */
+    fun profileSetupShown() = _uiState.update { it.copy(profileSetupDue = false) }
 
     fun clearFormMessage() = _uiState.update { it.copy(formMessage = null) }
 

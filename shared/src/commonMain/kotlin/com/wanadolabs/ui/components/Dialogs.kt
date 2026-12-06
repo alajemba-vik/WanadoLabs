@@ -31,8 +31,15 @@ import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.action_close
 
-/** Dialogs and sheets: phone width everywhere except a desktop window, where they get room. */
+/**
+ * Dialogs and sheets: phone width on a phone, a little more on a tablet or a phone held sideways,
+ * and room to breathe in a desktop window, where a phone-sized sheet looked lost.
+ */
 val DIALOG_WIDTH = 416.dp
+val DIALOG_WIDTH_MEDIUM = 480.dp
+val DIALOG_WIDTH_DESKTOP = 640.dp
+
+/** A sheet over the bench on a desktop (the lab's result), kept narrower so the bench shows. */
 val DIALOG_WIDTH_EXPANDED = 560.dp
 
 /**
@@ -55,7 +62,14 @@ fun WorkshopDialog(
         val entrance = rememberEntrance(ENTER)
         WorkshopCard(
             Modifier.padding(horizontal = Space.screen, vertical = Space.md)
-                .widthIn(max = if (LocalExpanded.current) DIALOG_WIDTH_EXPANDED else DIALOG_WIDTH)
+                .widthIn(
+                    max =
+                        when {
+                            LocalExpanded.current -> DIALOG_WIDTH_DESKTOP
+                            LocalCompact.current -> DIALOG_WIDTH
+                            else -> DIALOG_WIDTH_MEDIUM
+                        }
+                )
                 .fillMaxWidth()
                 // A dialog can be measured with no height limit while the device rotates, and a
                 // vertical scroller inside it then crashes on iOS. Cap it at the window's height.
@@ -64,7 +78,8 @@ fun WorkshopDialog(
             tint = Ink.paper,
         ) {
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(Space.card),
+                Modifier.verticalScroll(rememberScrollState())
+                    .padding(if (LocalExpanded.current) Space.cardLg else Space.card),
                 verticalArrangement = Arrangement.spacedBy(Space.lg),
             ) {
                 CardHeader(title, onClose)

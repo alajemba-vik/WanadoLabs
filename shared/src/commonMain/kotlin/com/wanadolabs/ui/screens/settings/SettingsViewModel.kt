@@ -25,6 +25,8 @@ data class SettingsUiState(
     val confirmingReset: Boolean = false,
     /** The last reset failed; the dialog stays open and says so. */
     val resetFailed: Boolean = false,
+    /** The dialog asking to sign out is open. */
+    val confirmingSignOut: Boolean = false,
 )
 
 /**
@@ -89,8 +91,13 @@ class SettingsViewModel(
             .onFailure { _uiState.update { it.copy(resetFailed = true) } }
     }
 
+    fun askToSignOut() = _uiState.update { it.copy(confirmingSignOut = true) }
+
+    fun cancelSignOut() = _uiState.update { it.copy(confirmingSignOut = false) }
+
     /** Signs out and forgets the device copy of the person's labs. */
     fun signOut() {
+        _uiState.update { it.copy(confirmingSignOut = false) }
         auth.signOut()
         userLabs.clear()
     }

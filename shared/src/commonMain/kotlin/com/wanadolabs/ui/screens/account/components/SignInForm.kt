@@ -57,9 +57,9 @@ import wanadolabs.shared.generated.resources.account_welcome_back
 /**
  * Creating an account or signing in. The mode switch heads the card and stays put; switching turns
  * only what is beneath it, the way navigation turns a page, towards the side of the tab that was
- * chosen. The card keeps its frame and eases to the new form's height. What is typed stays in the
- * form on screen (the other form starts empty); the result comes back in [state]. Once the person
- * is signed in the profile page replaces the card by itself.
+ * chosen. The card keeps its frame and eases to the new form's height. The email carries over to
+ * the other form, so choosing the wrong one first costs nothing; the rest starts empty. The result
+ * comes back in [state]. Once the person is signed in the profile page replaces the card by itself.
  */
 @Composable
 fun SignInForm(
@@ -70,6 +70,7 @@ fun SignInForm(
     onClearMessage: () -> Unit,
     onSwitch: (ProfileMode) -> Unit,
 ) {
+    var email by remember { mutableStateOf("") }
     // A bare card, so the turning form is clipped at the card's own edge, not at its padding.
     WorkshopCard(Modifier.fillMaxWidth()) {
         SegmentedSwitch(
@@ -96,7 +97,15 @@ fun SignInForm(
             },
             label = "account-form",
         ) { shown ->
-            FormFields(shown, state, onSubmit, onForgotPassword, onClearMessage)
+            FormFields(
+                shown,
+                state,
+                email,
+                { email = it },
+                onSubmit,
+                onForgotPassword,
+                onClearMessage,
+            )
         }
     }
 }
@@ -117,12 +126,13 @@ private fun ContentTransform.fadingWhatLeaves() =
 private fun FormFields(
     form: ProfileMode,
     state: AccountUiState,
+    email: String,
+    onEmail: (String) -> Unit,
     onSubmit: (form: ProfileMode, name: String, email: String, password: String) -> Unit,
     onForgotPassword: (email: String) -> Unit,
     onClearMessage: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     val signUp = form == ProfileMode.SIGN_UP
     val busy = state.formBusy
@@ -157,7 +167,7 @@ private fun FormFields(
             stringResource(Res.string.account_email),
             email,
             {
-                email = it
+                onEmail(it)
                 if (!good) onClearMessage()
             },
             Modifier.fillMaxWidth(),

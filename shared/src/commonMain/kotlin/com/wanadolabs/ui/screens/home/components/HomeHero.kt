@@ -24,6 +24,7 @@ import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.NumberBadge
 import com.wanadolabs.ui.components.PoweredWorkshopArt
 import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopLook
@@ -35,8 +36,11 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.home_jump_in
 import wanadolabs.shared.generated.resources.home_next_lab
+import wanadolabs.shared.generated.resources.home_safety_note
 import wanadolabs.shared.generated.resources.home_start_lab
+import wanadolabs.shared.generated.resources.home_start_safety
 import wanadolabs.shared.generated.resources.home_up_next
 import wanadolabs.shared.generated.resources.tile_open_lab
 
@@ -45,7 +49,9 @@ internal val TWO_COLUMN_WIDTH = 640.dp
 
 /**
  * Home's one unmistakable destination: the next lab, large, with its workshop's picture. On a phone
- * the lab after it follows as a quiet preview, not a stack of pretend cards behind it.
+ * the lab after it follows as a quiet preview, not a stack of pretend cards behind it. Before a
+ * learner's first lab in a workshop it suggests the workshop's safety lab first, and offers to jump
+ * straight into the lab instead.
  */
 @Composable
 fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
@@ -54,7 +60,7 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
     val look = WorkshopLook.forField(workshop.id)
     // Workshop colours distinguish the catalogue cards below; the hero takes its own tint.
     val heroTint = look.heroTint
-    val open = { onOpenLab(lab.id) }
+    val start = HeroStart(lab, next.safety, onOpenLab)
     val eyebrow =
         stringResource(
             Res.string.home_next_lab,
@@ -92,14 +98,14 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
                             eyebrow,
                             lab.title,
                             blurb,
-                            open,
+                            start,
                             Modifier.weight(1f).padding(Space.xxxl),
                         )
                         art?.invoke(Modifier.weight(ART_WEIGHT).height(SIDE_ART).padding(Space.lg))
                     }
                 else
                     HeroStacked(eyebrow, art) { modifier ->
-                        HeroCopy(null, lab.title, blurb, open, modifier)
+                        HeroCopy(null, lab.title, blurb, start, modifier)
                     }
             }
         }
@@ -144,26 +150,48 @@ private fun HeroStacked(
 }
 
 /**
- * The next lab in words: its eyebrow (when the layout hasn't shown it already), title and blurb.
+ * How the hero starts: the next [lab], or first the workshop's [safety] lab when it suggests one.
+ */
+private class HeroStart(val lab: LabInfo, val safety: LabInfo?, val open: (String) -> Unit)
+
+/**
+ * The next lab in words: its eyebrow (when the layout hasn't shown it already), title and blurb,
+ * then how to start.
  */
 @Composable
 private fun HeroCopy(
     eyebrow: String?,
     title: String,
     blurb: String,
-    onStart: () -> Unit,
+    start: HeroStart,
     modifier: Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         eyebrow?.let { Eyebrow(it, color = Ink.brand) }
         Txt(title, Type.displayXl)
         if (blurb.isNotBlank()) Txt(blurb, Type.body, Ink.ink2)
-        PushButton(
-            stringResource(Res.string.home_start_lab),
-            onStart,
-            Modifier.fillMaxWidth().padding(top = Space.sm),
-            trailing = Glyph.ChevronRight,
-        )
+        val safety = start.safety
+        if (safety == null)
+            PushButton(
+                stringResource(Res.string.home_start_lab),
+                { start.open(start.lab.id) },
+                Modifier.fillMaxWidth().padding(top = Space.sm),
+                trailing = Glyph.ChevronRight,
+            )
+        else {
+            PushButton(
+                stringResource(Res.string.home_start_safety),
+                { start.open(safety.id) },
+                Modifier.fillMaxWidth().padding(top = Space.sm),
+                trailing = Glyph.ChevronRight,
+            )
+            Txt(stringResource(Res.string.home_safety_note), Type.caption, Ink.ink2)
+            QuietButton(
+                stringResource(Res.string.home_jump_in, start.lab.order),
+                { start.open(start.lab.id) },
+                Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

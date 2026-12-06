@@ -43,10 +43,9 @@ interface ProgressRepository {
 
     /**
      * Forgets everything the learner has done on this device, as on a first launch: the stars of
-     * every lab (their own included), the streak, the welcome, every tip and hint already shown and
-     * where they moved the bench's panels, and completions made signed out that no account has
-     * taken yet (the keys in [com.wanadolabs.data.local.LearnerKeys]). Their settings, account and
-     * own labs stay.
+     * every lab (their own included), the streak, every tip and hint already shown and where they
+     * moved the bench's panels, and completions made signed out that no account has taken yet (the
+     * keys in [com.wanadolabs.data.local.LearnerKeys]). Their settings, account and own labs stay.
      *
      * A reset is about this device only. A signed-in learner's progress on the server (stars per
      * lab, XP, rank, streak) is their earned record and stays: the rules only ever let XP rise, and

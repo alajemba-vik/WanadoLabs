@@ -56,8 +56,8 @@ private val destinations =
     listOf(
         Destination(NavDestinations.Home, Res.string.sidebar_home, Glyph.Home),
         Destination(NavDestinations.Library, Res.string.library_title, Glyph.Community),
-        Destination(NavDestinations.Studio, Res.string.social_nav_studio, Glyph.Flask),
         Destination(NavDestinations.Challenges, Res.string.social_challenges, Glyph.Trophy),
+        Destination(NavDestinations.Studio, Res.string.social_nav_studio, Glyph.Flask),
         Destination(NavDestinations.Profile(), Res.string.sidebar_profile, Glyph.Profile),
     )
 
@@ -67,10 +67,11 @@ internal fun isPrimaryDestination(route: NavDestinations): Boolean = destination
 }
 
 /**
- * The phone's navigation: a floating capsule under the main pages (Home, Library, Lab Studio,
- * Challenges, Profile) when accounts are on, its highlight sliding to the open one. It takes its
- * own space below the page, so it never covers a page's last item. Hidden on a phone held sideways,
- * on desktops (the sidebar does this) and on every other page.
+ * The phone's navigation: a floating capsule under the main pages (Home, Library, Challenges, Lab
+ * Studio, Profile; the sidebar's order, with Home listing the workshops) when accounts are on, its
+ * highlight sliding to the open one. It takes its own space below the page, so it never covers a
+ * page's last item. Hidden on a phone held sideways, on desktops (the sidebar does this) and on
+ * every other page.
  */
 @Composable
 internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations) -> Unit) {

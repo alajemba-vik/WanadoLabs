@@ -16,6 +16,7 @@ import com.wanadolabs.data.repository.PackException
 import com.wanadolabs.data.repository.PackProblem
 import com.wanadolabs.data.safety.SafetyException
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.problem_account_gone
 import wanadolabs.shared.generated.resources.problem_conflict
 import wanadolabs.shared.generated.resources.problem_download_stopped
 import wanadolabs.shared.generated.resources.problem_email_exists
@@ -94,6 +95,7 @@ private fun AccountException.words(): UiText =
         AccountProblem.MISSING_PASSWORD -> UiText.Resource(Res.string.problem_missing_password)
         AccountProblem.TOO_MANY_ATTEMPTS -> UiText.Resource(Res.string.problem_too_many_attempts)
         AccountProblem.USER_DISABLED -> UiText.Resource(Res.string.problem_user_disabled)
+        AccountProblem.ACCOUNT_GONE -> UiText.Resource(Res.string.problem_account_gone)
         AccountProblem.SIGN_IN_AGAIN -> UiText.Resource(Res.string.problem_sign_in_again)
         AccountProblem.EMAIL_SIGN_IN_OFF -> UiText.Resource(Res.string.problem_email_sign_in_off)
         // Text from the server itself, shown as it came.

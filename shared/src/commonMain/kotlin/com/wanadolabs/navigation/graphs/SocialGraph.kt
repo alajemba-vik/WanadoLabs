@@ -12,6 +12,7 @@ import com.wanadolabs.data.link.ShareLink
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.navigation.NavDestinations
 import com.wanadolabs.navigation.ProfileMode
+import com.wanadolabs.navigation.ShellActions
 import com.wanadolabs.navigation.goHome
 import com.wanadolabs.navigation.goToTopLevel
 import com.wanadolabs.ui.components.WithSidebar
@@ -36,7 +37,7 @@ import com.wanadolabs.ui.screens.studio.StudioScreen
 fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo>) {
     @Composable
     fun Page(route: NavDestinations, content: @Composable () -> Unit) =
-        WithSidebar(route, workshops, { nav.goToTopLevel(it) }, content)
+        WithSidebar(route, workshops, { nav.goToTopLevel(it) }, { ShellActions(nav) }, content)
 
     val back: () -> Unit = { if (!nav.popBackStack()) nav.goHome() }
     val account: () -> Unit = { nav.navigate(NavDestinations.Profile(ProfileMode.SIGN_IN)) }
@@ -127,7 +128,12 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     composable<NavDestinations.StudioEdit> { entry ->
         val route = entry.toRoute<NavDestinations.StudioEdit>()
         val guard = remember { StudioLeaveGuard() }
-        WithSidebar(route, workshops, { to -> guard.leave { nav.goToTopLevel(to) } }) {
+        WithSidebar(
+            route,
+            workshops,
+            { to -> guard.leave { nav.goToTopLevel(to) } },
+            { ShellActions(nav, guard::leave) },
+        ) {
             StudioScreen(
                 back,
                 playOwn,

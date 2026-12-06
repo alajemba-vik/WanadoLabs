@@ -49,7 +49,6 @@ class ResetTest {
         assertEquals(0, progress.stars(CATALOG_LAB))
         assertEquals(0, progress.stars(userLabId(ownLab.id)))
         assertEquals(0, progress.streak())
-        assertFalse(prefs.hasSeen(LearnerKeys.WELCOME_SEEN))
         assertFalse(prefs.hasSeen(LearnerKeys.ROTATE_HINT_SEEN))
         assertFalse(progress.hasSeenCoach(COACH_TIP))
         assertNull(Workspace(prefs).apply { use(SCREEN_SHAPE, DENSITY) }.trayAt)
@@ -66,7 +65,6 @@ class ResetTest {
     private fun actAsAReturningLearner(ownLab: UserLab) {
         progress.record(CATALOG_LAB, 3)
         progress.record(userLabId(ownLab.id), 2)
-        prefs.markSeen(LearnerKeys.WELCOME_SEEN)
         prefs.markSeen(LearnerKeys.ROTATE_HINT_SEEN)
         progress.markCoachSeen(COACH_TIP)
         Workspace(prefs).apply {

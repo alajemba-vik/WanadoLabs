@@ -2,8 +2,6 @@ package com.wanadolabs.ui.screens.splash
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.wanadolabs.data.local.LearnerKeys
-import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.repository.ContentRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,26 +20,14 @@ data class SplashUiState(
     val phase: ContentPhase = ContentPhase.LOADING,
     /** The workshops, once the catalog has loaded; the desktop sidebar lists them. */
     val fields: List<WorkshopInfo> = emptyList(),
-    /** A first visit is welcomed with a short introduction before Home. */
-    val onboardingSeen: Boolean = false,
-) {
-    /**
-     * Where the introduction's "Start your first lab" leads: the first lab of the first workshop.
-     */
-    val firstLabId: String?
-        get() = fields.firstOrNull()?.labs?.minByOrNull { it.order }?.id
-}
+)
 
 /**
  * Getting the workshop ready: the catalog of workshops and labs, then updates to packs already on
  * the device.
  */
-class SplashViewModel(
-    private val content: ContentRepository,
-    private val prefs: PreferencesManager,
-) : ViewModel() {
-    private val _uiState =
-        MutableStateFlow(SplashUiState(onboardingSeen = prefs.hasSeen(LearnerKeys.WELCOME_SEEN)))
+class SplashViewModel(private val content: ContentRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(SplashUiState())
     val uiState: StateFlow<SplashUiState> = _uiState.asStateFlow()
 
     init {
@@ -62,10 +48,5 @@ class SplashViewModel(
             // a lab.
             if (ready) content.updateInstalled()
         }
-    }
-
-    fun finishOnboarding() {
-        prefs.markSeen(LearnerKeys.WELCOME_SEEN)
-        _uiState.update { it.copy(onboardingSeen = true) }
     }
 }

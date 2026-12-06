@@ -1,6 +1,7 @@
 package com.wanadolabs.data.repository
 
 import com.wanadolabs.data.model.Account
+import com.wanadolabs.data.model.AccountEnding
 
 /**
  * Email-and-password accounts. Signing up is optional: everything except saving your own labs works
@@ -32,4 +33,20 @@ interface AuthRepository {
      * sees a recent sign-in.
      */
     suspend fun deleteAccount(): Result<Unit>
+
+    /**
+     * Checks that the signed-in account still exists. One deleted on another device, or turned off,
+     * is signed out here, and [ending] says why. A failure to reach the server changes nothing.
+     */
+    suspend fun verify(): Result<Unit> = Result.success(Unit)
+
+    /**
+     * Why the app last signed the learner out without being asked, until [dismissEnding]; null
+     * otherwise. Observable Compose state, like [account].
+     */
+    val ending: AccountEnding?
+        get() = null
+
+    /** The learner has read why they were signed out. */
+    fun dismissEnding() {}
 }

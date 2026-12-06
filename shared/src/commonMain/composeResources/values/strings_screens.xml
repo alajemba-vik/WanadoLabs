@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The words of the screens around the labs: Home, a workshop's page, Profile, Settings, Lab Studio,
-  the welcome and the splash, plus the shared tiles and controls they are built from. Keys start with
+  and the splash, plus the shared tiles and controls they are built from. Keys start with
   where the words appear. Shared actions (Back, Close, Skip) live in strings.xml.
 -->
 <resources>
@@ -37,6 +37,9 @@
     <string name="sidebar_home">Home</string>
     <string name="sidebar_studio">Lab Studio</string>
     <string name="sidebar_profile">Profile</string>
+    <string name="sidebar_collapse">Collapse sidebar</string>
+    <string name="sidebar_expand">Expand sidebar</string>
+    <string name="shell_account_menu">Your account</string>
 
     <!-- Workshops and their pictures -->
     <string name="workshop_electronics">Electronics</string>
@@ -46,8 +49,6 @@
     <!-- Puff-Puff -->
     <string name="mascot_get_hint">Get a hint</string>
     <string name="mascot_named">Puff-Puff, %1$s</string>
-    <string name="mascot_say_hello">Say hello</string>
-    <string name="mascot_waving">Puff-Puff, waving hello</string>
 
     <!-- A workshop's page -->
     <string name="pathway_no_labs">No labs are available at this bench yet.</string>
@@ -83,6 +84,7 @@
     <string name="account_create">Create account</string>
     <string name="account_sign_in">Sign in</string>
     <string name="account_workshop_progress">Workshop progress</string>
+    <string name="account_more">More</string>
     <string name="account_stars_of">%1$d of %2$d</string>
     <string name="account_welcome_back">Welcome back</string>
     <string name="account_sign_up_lead">Save and revisit your own experiments.</string>
@@ -111,6 +113,9 @@
     <string name="home_workshops">Workshops</string>
     <string name="home_next_lab">Next lab · %1$s  /  %2$s</string>
     <string name="home_start_lab">Start lab</string>
+    <string name="home_start_safety">Start with safety</string>
+    <string name="home_safety_note">Suggested: a 2-minute bench check before your first lab.</string>
+    <string name="home_jump_in">Or jump into Lab %1$s</string>
     <string name="home_up_next">Up next · Lab %1$s</string>
     <string name="home_chapter">Chapter %1$d  ·  %2$s</string>
     <plurals name="home_chapter_count">
@@ -140,18 +145,36 @@
     <string name="settings_group_account">Account</string>
     <string name="settings_signed_in_as">Signed in as %1$s</string>
     <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_in_detail">Keep your labs on every device, and join challenges and the community.</string>
     <string name="settings_group_start_over">Start over</string>
     <string name="settings_reset">Reset learning progress</string>
-    <string name="settings_reset_detail">Clear progress stored on this device and see the welcome again.</string>
+    <string name="settings_reset_detail">Clear the stars, streak and tips kept on this device.</string>
     <string name="settings_reset_title">Reset learning progress on this device?</string>
-    <string name="settings_reset_body">This clears local stars, the local streak, tips Puff-Puff has shown and bench layouts. You’ll see the welcome again.</string>
-    <string name="settings_reset_keeps">Your account, saved labs, shared results and progress already synced to your account stay. This can’t be undone.</string>
+    <string name="settings_reset_body">This clears the stars, streak and safety checks kept on this device, the tips Puff-Puff has shown and where you moved the bench’s panels.</string>
+    <string name="settings_reset_keeps">Your own labs stay, but their stars reset. Your account, shared results and progress already synced to your account stay too. This can’t be undone.</string>
     <string name="settings_reset_confirm">Reset</string>
     <string name="settings_reset_cancel">Keep my progress</string>
     <string name="settings_reset_failed">WanadoLabs couldn’t clear your progress. Try again.</string>
     <string name="settings_about_title">About WanadoLabs</string>
     <string name="settings_about_body">A pocket workshop for learning electronics and PC building by doing: real parts, real mistakes, nothing to buy or break.</string>
-    <string name="settings_built_with">Built once with Kotlin Multiplatform and Compose Multiplatform. The same app runs on Android, iOS and the web.</string>
+    <string name="settings_version">Version %1$s (build %2$s)</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_contact">Contact and feedback</string>
+    <string name="settings_contact_detail">Questions, ideas or a problem? Email us.</string>
+    <string name="settings_licences">Open-source licences</string>
+    <string name="licences_made_with">Made with Kotlin Multiplatform and Compose Multiplatform.</string>
+    <string name="licences_intro">WanadoLabs is built on these open-source projects. Thank you to everyone who makes them.</string>
+    <string name="licences_apache">Apache License 2.0</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
+    <string name="licences_kotlin">Kotlin, kotlinx.coroutines and kotlinx.serialization</string>
+    <string name="licences_compose">Compose Multiplatform, Navigation and Lifecycle</string>
+    <string name="licences_koin">Koin</string>
+    <string name="licences_ktor">Ktor</string>
+    <string name="licences_settings">Multiplatform Settings</string>
+    <string name="licences_fonts">Sora, Onest, Pixelify Sans and JetBrains Mono typefaces</string>
+    <string name="settings_sign_out_title">Sign out of WanadoLabs?</string>
+    <string name="settings_sign_out_body">Your labs and progress stay with your account. On this device you’ll carry on as a guest until you sign in again.</string>
+    <string name="settings_sign_out_cancel">Cancel</string>
 
     <!-- Problems from the servers: the account, saved labs and lab packs -->
     <string name="problem_unreachable">Could not reach %1$s. Check your connection.</string>
@@ -166,6 +189,13 @@
     <string name="problem_missing_password">Enter a password.</string>
     <string name="problem_too_many_attempts">Too many tries. Wait a few minutes and try again.</string>
     <string name="problem_user_disabled">This account has been turned off.</string>
+    <string name="problem_account_gone">This account no longer exists.</string>
+    <string name="problem_wrong_password">That password isn’t right.</string>
+    <string name="account_ended_deleted_title">Your account was deleted</string>
+    <string name="account_ended_deleted_body">Your account and its data are gone. You can keep learning here as a guest.</string>
+    <string name="account_ended_elsewhere_title">You’ve been signed out</string>
+    <string name="account_ended_elsewhere_body">This account was deleted or turned off, perhaps on another device, so WanadoLabs signed you out here. Your progress on this device stays.</string>
+    <string name="account_ended_ok">OK</string>
     <string name="problem_sign_in_again">Please sign in again.</string>
     <string name="problem_email_sign_in_off">Email sign-in is not switched on for this app yet.</string>
     <string name="problem_not_allowed">Your account isn’t allowed to do that. Try signing out and in again.</string>
@@ -187,19 +217,4 @@
     <string name="splash_offline_body">After that they work without a connection.</string>
     <string name="splash_try_again">Try again</string>
     <string name="splash_loading">Setting up the workshop…</string>
-
-    <!-- The welcome (onboarding) -->
-    <string name="onboarding_hello_puff">Hi, I’m Puff-Puff, your lab guide! I’m so glad you’re here!</string>
-    <string name="onboarding_hello_title">Learn electronics by building.</string>
-    <string name="onboarding_hello_body">WanadoLabs is a pocket workshop. You’ll light up LEDs, wire real circuits and build a computer, one short lab at a time. No experience needed: we start from the very beginning.</string>
-    <string name="onboarding_continue">Continue</string>
-    <string name="onboarding_lab_puff">I’ll be right beside you. Stuck? Just tap me for a hint.</string>
-    <string name="onboarding_lab_title">How a lab works</string>
-    <string name="onboarding_lab_body">Each lab is a small project. Pick up a part, plug it in, and see what happens. If something burns out, we learn from it and try again.</string>
-    <string name="onboarding_start">Start my first lab</string>
-    <string name="onboarding_skip_label">Go to the workshop</string>
-    <string name="onboarding_reply_hello_1">Hee hee! Hello to you too!</string>
-    <string name="onboarding_reply_hello_2">Let’s make something bright!</string>
-    <string name="onboarding_reply_lab_1">I’m right here when you need a hint.</string>
-    <string name="onboarding_reply_lab_2">We’ll figure it out together.</string>
 </resources>

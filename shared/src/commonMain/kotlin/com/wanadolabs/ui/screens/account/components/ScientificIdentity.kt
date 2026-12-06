@@ -54,6 +54,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.account_default_name
+import wanadolabs.shared.generated.resources.action_skip
 import wanadolabs.shared.generated.resources.social_at_username
 import wanadolabs.shared.generated.resources.social_avatar
 import wanadolabs.shared.generated.resources.social_display_name
@@ -64,10 +65,13 @@ import wanadolabs.shared.generated.resources.social_identity_note
 import wanadolabs.shared.generated.resources.social_level
 import wanadolabs.shared.generated.resources.social_rank_up
 import wanadolabs.shared.generated.resources.social_username
+import wanadolabs.shared.generated.resources.social_username_hint
 
 /**
  * Profile's identity card: the learner's Puff-Puff avatar, display name and @username, and their
- * rank and level (which open the list of ranks). A new rank is announced once, in a dialog.
+ * rank and level (which open the list of ranks). A new rank is announced once, in a dialog. Right
+ * after sign-up ([setupDue]) the profile setup opens by itself, once ([onSetupShown]); it can be
+ * skipped.
  */
 @Composable
 fun ScientificIdentity(
@@ -75,8 +79,15 @@ fun ScientificIdentity(
     state: IdentityUiState,
     model: IdentityViewModel,
     onRanks: () -> Unit,
+    setupDue: Boolean = false,
+    onSetupShown: () -> Unit = {},
 ) {
     var editing by remember(account.uid) { mutableStateOf(false) }
+    LaunchedEffect(setupDue) {
+        if (!setupDue) return@LaunchedEffect
+        editing = true
+        onSetupShown()
+    }
     val profile = state.profile
     val avatar = profile?.avatar ?: Avatar.PUFF_ORANGE
     val palette = AvatarPalette.forAvatar(avatar)
@@ -196,6 +207,7 @@ private fun IdentityEditor(
             username,
             { username = it },
             Modifier.fillMaxWidth(),
+            placeholder = stringResource(Res.string.social_username_hint),
             enabled = !state.busy,
         )
         Txt(stringResource(Res.string.social_avatar), Type.bodyStrong)
@@ -227,6 +239,14 @@ private fun IdentityEditor(
             Modifier.fillMaxWidth(),
             enabled = !state.busy && name.isNotBlank() && username.isNotBlank(),
         )
+        // Setting up for the first time can wait: the profile keeps offering it.
+        if (profile == null)
+            QuietButton(
+                stringResource(Res.string.action_skip),
+                onClose,
+                Modifier.fillMaxWidth(),
+                enabled = !state.busy,
+            )
     }
 }
 

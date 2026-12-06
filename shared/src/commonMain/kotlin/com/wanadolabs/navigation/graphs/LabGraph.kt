@@ -6,7 +6,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.wanadolabs.navigation.NavDestinations
 import com.wanadolabs.navigation.goHome
+import com.wanadolabs.navigation.goToWorkshop
 import com.wanadolabs.navigation.replaceLab
+import com.wanadolabs.ui.screens.lab.LabOrigin
 import com.wanadolabs.ui.screens.lab.LabRequest
 import com.wanadolabs.ui.screens.lab.LabScreen
 
@@ -14,19 +16,32 @@ import com.wanadolabs.ui.screens.lab.LabScreen
 fun NavGraphBuilder.labGraph(navController: NavController) {
     // Opened from a shared link there may be nothing beneath the bench: go home instead.
     val leave: () -> Unit = { if (!navController.popBackStack()) navController.goHome() }
+    val openSafetyLab: (String) -> Unit = { navController.navigate(NavDestinations.SafetyLab(it)) }
     composable<NavDestinations.Lab> { entry ->
         val route = entry.toRoute<NavDestinations.Lab>()
         LabScreen(
             // A shared link carries the lab's address form (electronics-p1-05); turn it back into
             // its id.
             request = LabRequest.Ordinary(NavDestinations.Lab.idFromAddress(route.labId)),
-            onBack = {
-                // Opened from a shared link there may be nothing beneath the lab: go home instead
-                // of closing.
-                if (!navController.popBackStack()) navController.navigate(NavDestinations.Home)
-            },
+            onBack = leave,
             onOpenLab = navController::replaceLab,
             onGoHome = navController::goHome,
+            onOpenWorkshop = navController::goToWorkshop,
+            onOpenSafetyLab = openSafetyLab,
+        )
+    }
+    composable<NavDestinations.SafetyLab> { entry ->
+        val route = entry.toRoute<NavDestinations.SafetyLab>()
+        LabScreen(
+            request =
+                LabRequest.Ordinary(
+                    NavDestinations.Lab.idFromAddress(route.labId),
+                    LabOrigin.LAB,
+                ),
+            onBack = leave,
+            onOpenLab = navController::replaceLab,
+            onGoHome = navController::goHome,
+            onOpenWorkshop = navController::goToWorkshop,
         )
     }
     composable<NavDestinations.CommunityBench> { entry ->
@@ -36,6 +51,7 @@ fun NavGraphBuilder.labGraph(navController: NavController) {
             leave,
             navController::replaceLab,
             navController::goHome,
+            navController::goToWorkshop,
         )
     }
     composable<NavDestinations.ChallengeBench> { entry ->
@@ -45,6 +61,7 @@ fun NavGraphBuilder.labGraph(navController: NavController) {
             leave,
             navController::replaceLab,
             navController::goHome,
+            navController::goToWorkshop,
             onNextInSequence = {
                 navController.navigate(route) {
                     popUpTo<NavDestinations.ChallengeBench> { inclusive = true }
@@ -59,6 +76,7 @@ fun NavGraphBuilder.labGraph(navController: NavController) {
             leave,
             navController::replaceLab,
             navController::goHome,
+            navController::goToWorkshop,
             onNextInSequence = {
                 navController.navigate(route) {
                     popUpTo<NavDestinations.RoundBench> { inclusive = true }
@@ -73,6 +91,7 @@ fun NavGraphBuilder.labGraph(navController: NavController) {
             leave,
             navController::replaceLab,
             navController::goHome,
+            navController::goToWorkshop,
         )
     }
 }

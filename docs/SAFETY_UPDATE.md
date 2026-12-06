@@ -14,10 +14,14 @@ Do not label the candidate submission-ready until these gates pass.
 
 - Both workshops have an actual Chapter 0, "Before you build": Your first safe circuit and
   Prepare your PC bench. These are separate from the 20 electronics and 16 hardware scored labs.
-- The lab-opening ViewModel directs a learner who has not completed the applicable induction to
-  the safety lab, then resumes the requested experiment. This covers official, Studio, community
-  and challenge paths using the same LabScreen. The social run is held while training is open;
-  opening a social resource may already record a start or begin an attempt.
+- The safety lab is suggested, never forced. Opening any lab opens it; the bench's interlocks
+  refuse unsafe changes in every lab. Home's first card suggests "Start with safety" before a
+  learner's first lab in a workshop, with "Or jump into Lab 1" beside it. While a workshop's safety
+  lab isn't done, a refusal in an ordinary lab (a workshop lab or the learner's own) offers it in
+  the safety rail; it opens over the lab and "Back to your lab" returns there. Labs played for
+  others (Community, challenges, rounds, reviews) offer no detour. A catalogue without a safety
+  chapter still opens every lab. Finished from its card, a first safety lab leads on to Lab 1 and
+  a revisit goes back to the workshop.
 - Induction completion is a local per-device flag, reset with learning progress. It is not a
   server-verified qualification or a per-account attestation. Shared-device learners can revisit
   training; every simulated run is still subject to the same interlocks.
@@ -126,10 +130,11 @@ a deployed database or existing accounts automatically.
 
 ## Release gate scenarios
 
-- First official lab through Home and through a workshop: show required induction; then resume.
-- Repeat and cancel an induction; reopening must behave correctly without earning points.
-- Opening a mixed challenge, Studio draft, shared or community lab on a fresh device: show
-  the appropriate induction once per workshop and do not submit its result as a challenge lab.
+- Fresh device: Home suggests "Start with safety"; both it and "Or jump into Lab 1" open at once.
+- In Lab 1 without the safety lab, make a refused change: the safety rail offers the safety lab;
+  finish it and "Back to your lab" returns to Lab 1 as it was left; the offer is gone.
+- Revisit a done safety lab from its card: it ends on "Back to workshop", without earning points.
+- Opening a challenge, Studio draft, shared or community lab on a fresh device opens it directly.
 - Electronics: try to move a live resistor or live connector lead; refuse. Disconnect cap,
   make the change, inspect, reconnect and test. Allow voltage probing, normal switch operation,
   push-button operation and potentiometer adjustment. Reject powered current/continuity edits.
@@ -153,6 +158,6 @@ a deployed database or existing accounts automatically.
   (429 and 424 lines at the source review). Safety rules themselves are separated into dedicated
   files. Run the local formatting gate and make any further responsibility-based splits only if
   they are safe.
-- New intro gating is device-local and not a server-enforced safety certification.
+- Safety lab completion is device-local and not a server-enforced safety certification.
 - Public content moderation still needs actual scientific review. An engine-compatible replay
   does not establish real-world scientific accuracy or safety.

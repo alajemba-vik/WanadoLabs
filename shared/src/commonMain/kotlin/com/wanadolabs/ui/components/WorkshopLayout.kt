@@ -254,7 +254,9 @@ fun WorkshopFixedPage(
 
 /**
  * A page's title row: a back button on phones and tablets, the title, and optional [trailing]
- * actions. On a desktop the sidebar replaces the back button and the title grows.
+ * actions, then on a main page the app's own actions (the Activity bell, [LocalShellActions]). On a
+ * desktop the sidebar replaces the back button, the title grows, and the app's actions sit in the
+ * bar above the page instead.
  */
 @Composable
 fun WorkshopHeader(
@@ -280,5 +282,6 @@ fun WorkshopHeader(
             )
         Txt(title, if (wide) Type.displayLg else Type.title, modifier = Modifier.weight(1f))
         trailing()
+        if (!wide) LocalShellActions.current?.invoke(this)
     }
 }

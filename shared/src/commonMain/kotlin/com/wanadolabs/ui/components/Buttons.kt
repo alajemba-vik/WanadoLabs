@@ -113,7 +113,7 @@ private val BUTTON_FACE = Dim.touch + 2.dp
 
 /**
  * The [PushButton] for an action that destroys something and can't be undone, such as a reset:
- * `brandDark` over the darker `ink` edge, with light text.
+ * `badDark` over the darker `ink` edge, with light text.
  */
 @Composable
 fun DestructiveButton(
@@ -126,7 +126,7 @@ fun DestructiveButton(
         text,
         onClick,
         modifier,
-        fill = Ink.brandDark,
+        fill = Ink.badDark,
         edge = Ink.ink,
         textColor = Ink.surface,
         enabled = enabled,

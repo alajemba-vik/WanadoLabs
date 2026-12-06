@@ -165,7 +165,7 @@
     <string name="preparing_try_again">Try again</string>
     <string name="labload_failed">The lab could not be opened.</string>
     <string name="labload_not_on_device">This lab isn’t on this device. Open My labs to sync it.</string>
-    <string name="labload_not_in_catalog">This lab is not in the catalog.</string>
+    <string name="labload_not_in_catalog">This lab isn’t in the catalogue. It may have moved or been renamed.</string>
     <string name="labload_missing_field">This app version does not include the ‘%1$s’ field.</string>
     <string name="labload_no_renderer">No renderer for ‘%1$s’.</string>
     <string name="labload_problem">This lab file has a problem: %1$s</string>

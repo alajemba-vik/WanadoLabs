@@ -90,6 +90,10 @@ private fun address(entry: NavBackStackEntry): String {
             routeName<NavDestinations.Lab>() +
                 "/" +
                 NavDestinations.Lab.address(entry.toRoute<NavDestinations.Lab>().labId)
+        destination.hasRoute<NavDestinations.SafetyLab>() ->
+            routeName<NavDestinations.SafetyLab>() +
+                "/" +
+                NavDestinations.Lab.address(entry.toRoute<NavDestinations.SafetyLab>().labId)
         destination.hasRoute<NavDestinations.Workshop>() ->
             routeName<NavDestinations.Workshop>() +
                 "/" +
