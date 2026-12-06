@@ -41,6 +41,7 @@ import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.guide_about_part
 import wanadolabs.shared.generated.resources.guide_done_text
+import wanadolabs.shared.generated.resources.guide_hint_costs
 import wanadolabs.shared.generated.resources.guide_hint_count
 import wanadolabs.shared.generated.resources.guide_try_this
 
@@ -158,6 +159,8 @@ private fun CurrentStep(
                     session.hints.count,
                 ),
         )
+        if (session.hints.explainCost)
+            Txt(stringResource(Res.string.guide_hint_costs), Type.caption, Ink.ink2)
     }
     // The lab's "what if" is an invitation, so it is labelled as one rather than read as an
     // order.

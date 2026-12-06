@@ -9,7 +9,8 @@ import com.wanadolabs.data.repository.ProgressRepository
 
 /**
  * The hints for the current step: whether the learner has opened them and which one shows. Once
- * opened they stay open for the step, and each new one is asked for, since hints cost a star.
+ * opened they stay open for the step, and each new one is asked for, since hints and mistakes lower
+ * the stars.
  */
 class StepHints
 internal constructor(
@@ -17,11 +18,15 @@ internal constructor(
     /** Where the cost notice is remembered; null in a lab that earns no stars (an induction). */
     private val progress: ProgressRepository?,
 ) {
+    /** True until the learner first takes a hint, on any lab that earns stars. */
+    private var costNoticeDue by mutableStateOf(progress?.hasSeenCoach(COST_NOTICE) == false)
+
     /**
-     * True until the learner first takes a hint, on any lab that earns stars: until then the Hint
-     * button says that a hint costs a star.
+     * Whether the hint showing is the learner's first ever, so it says once that hints lower the
+     * stars. The Hint button itself never carries the cost, as learning apps keep a hint plain and
+     * explain what it costs when it is first used.
      */
-    var costNoticeDue by mutableStateOf(progress?.hasSeenCoach(COST_NOTICE) == false)
+    var explainCost by mutableStateOf(false)
         private set
 
     var open by mutableStateOf(false)
@@ -48,6 +53,7 @@ internal constructor(
             if (costNoticeDue) {
                 progress?.markCoachSeen(COST_NOTICE)
                 costNoticeDue = false
+                explainCost = true
             }
         }
     }
@@ -60,6 +66,7 @@ internal constructor(
     internal fun reset() {
         shown = null
         open = false
+        explainCost = false
     }
 
     private companion object {

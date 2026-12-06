@@ -19,7 +19,6 @@ import wanadolabs.shared.generated.resources.camera_current_step
 import wanadolabs.shared.generated.resources.guide_another_hint
 import wanadolabs.shared.generated.resources.guide_continue
 import wanadolabs.shared.generated.resources.guide_hint
-import wanadolabs.shared.generated.resources.guide_hint_costs
 import wanadolabs.shared.generated.resources.guide_next
 import wanadolabs.shared.generated.resources.guide_previous
 
@@ -49,10 +48,7 @@ internal fun guideActions(
     val previous = stringResource(Res.string.guide_previous)
     val next = stringResource(Res.string.guide_next)
     val backToCurrent = stringResource(Res.string.camera_current_step)
-    val hint =
-        stringResource(
-            if (session.hints.costNoticeDue) Res.string.guide_hint_costs else Res.string.guide_hint
-        )
+    val hint = stringResource(Res.string.guide_hint)
     val anotherHint = stringResource(Res.string.guide_another_hint)
     val quiet = buildList {
         if (viewed > 0 && !(current && ui.completed))

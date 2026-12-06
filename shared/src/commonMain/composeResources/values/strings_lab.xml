@@ -46,8 +46,8 @@
     <string name="guide_previous">Previous</string>
     <string name="guide_next">Next</string>
     <string name="guide_hint">Hint</string>
-    <!-- The Hint button until the learner first takes one. -->
-    <string name="guide_hint_costs">Hint (costs a star)</string>
+    <!-- Under the learner's first hint ever, once. -->
+    <string name="guide_hint_costs">Hints and mistakes lower a lab's stars. Take as many as you need.</string>
     <string name="guide_another_hint">Another hint</string>
     <string name="guide_continue">Continue</string>
     <string name="guide_hint_count">Hint %1$d of %2$d</string>
