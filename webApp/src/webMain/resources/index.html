@@ -22,6 +22,16 @@
                               repeatCount="indefinite"/>
         </circle>
     </svg>
+    <!-- The app names its pages after '#' (#library, #workshop/electronics). An address typed
+         without it, like /library, is turned into /#library before the app starts; share links
+         (/c/…, /l/…, /lab/…) are the app's own and stay as they are. -->
+    <script>
+        (function () {
+            var path = location.pathname.replace(/^\/+|\/+$/g, "");
+            if (!path || path === "index.html" || /^(c|l|lab)\//.test(path) || location.hash) return;
+            history.replaceState(null, "", "/" + location.search + "#" + path);
+        })();
+    </script>
     <script type="application/javascript" src="webApp.js"></script>
 </body>
 </html>
