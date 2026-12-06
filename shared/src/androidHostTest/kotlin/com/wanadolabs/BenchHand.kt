@@ -136,6 +136,47 @@ internal class BenchHand(
         settle()
     }
 
+    /**
+     * Takes [partId] out of its drawer and lets go at [at], wherever that is; [beforeDrag] runs
+     * once the part is in the hand, as something else (the camera) might move then.
+     */
+    fun dropFromTray(partId: String, at: () -> Offset, beforeDrag: () -> Unit = {}) {
+        val target = part(partId)
+        val start = checkNotNull(trayPoint(target)) { "can't see $partId in the tray" }
+        val pointer = press(start)
+        session.bench.gestureHeld = true
+        beforeDrag()
+        val goal = at()
+        for (i in 1..MOVES) {
+            pointer.move(start + (goal - start) * (i.toFloat() / MOVES), tray)
+            session.tick(16.milliseconds)
+        }
+        pointer.release(tray)
+        session.bench.gestureHeld = false
+        settle()
+    }
+
+    /**
+     * Takes [partId] out of its drawer, carries it to [at] and, before letting go, returns how it
+     * is drawn in the hand there.
+     */
+    fun heldFromTray(partId: String, at: Offset): PartView {
+        val target = part(partId)
+        val start = checkNotNull(trayPoint(target)) { "can't see $partId in the tray" }
+        val pointer = press(start)
+        for (i in 1..MOVES) pointer.move(start + (at - start) * (i.toFloat() / MOVES), tray)
+        val held = buildViews(session, tray, dp, drag).first { it.part === target }
+        pointer.release(tray)
+        settle()
+        return held
+    }
+
+    /** Where [socket] is drawn on screen now. */
+    fun socketOnScreen(socket: String): Offset =
+        session.camera.toPx(
+            checkNotNull(session.field.socketPos(session.runner.scene.workspace, socket))
+        )
+
     /** Somewhere on the bench with nothing on it. */
     fun emptySpot(): Offset = freeSpot()
 

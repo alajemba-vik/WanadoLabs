@@ -187,7 +187,9 @@ class LabSession(
         val seconds = elapsed.clockSeconds
         time += seconds
         if (!detailOpen) runner.tick(elapsed)
-        director.step(seconds)
+        // The bench holds still under a finger or a mouse: a part is let go over the hole the
+        // learner aimed at, not one the camera slid under it as it eased to a new frame.
+        if (!bench.gestureHeld) director.step(seconds)
         effects.step(seconds, time)
         refresh()
     }

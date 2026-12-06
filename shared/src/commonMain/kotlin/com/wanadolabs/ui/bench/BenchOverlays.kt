@@ -121,7 +121,10 @@ internal fun DrawScope.drawMagnifier(
     val dp = ctx.density
     val focus =
         (drag.grab as? Grab.Pin)?.let { held.pins[it.pin] }
-            ?: (drag.grab as? Grab.Whole)?.let { held.pins[it.anchorPin] }
+            // A part's legs, where they will go in.
+            ?: held.pins.values
+                .takeIf { drag.grab is Grab.Whole && it.isNotEmpty() }
+                ?.let { legs -> legs.reduce { sum, at -> sum + at } / legs.size.toFloat() }
             ?: drag.pos
     val center =
         Offset(
