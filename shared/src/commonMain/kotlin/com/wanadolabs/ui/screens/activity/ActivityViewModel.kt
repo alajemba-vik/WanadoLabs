@@ -55,7 +55,7 @@ class ActivityViewModel(
 
     /** Reads the feed from the start, or its next page when [append]. */
     fun refresh(append: Boolean = false) =
-        whenSignedIn(quiet = feedRead && !append) {
+        whenSignedIn(quiet = showsReadingOf(auth.account?.uid) && !append) {
             val page = activity.feed(if (append) _state.value.next else null).getOrThrow()
             val names =
                 profiles.learners(page.entries.mapNotNull { it.actorId }.distinct()).getOrThrow()
@@ -73,11 +73,23 @@ class ActivityViewModel(
                     unread = unread,
                 )
             }
-            feedRead = true
+            feedFor = auth.account?.uid
         }
 
-    /** Whether the feed has been read once; coming back then refreshes quietly. */
-    private var feedRead = false
+    /**
+     * The account whose feed the page shows, once read: coming back to the page as that account
+     * refreshes quietly, and another account's (or a signed-out page) never shows them.
+     */
+    private var feedFor: String? = null
+
+    /** Whether the page already shows [reader]'s reading; if not, it lets go of any other's. */
+    private fun showsReadingOf(reader: String?): Boolean {
+        if (reader == null || reader != feedFor) {
+            feedFor = null
+            _state.update { it.copy(entries = emptyList(), next = null, unread = 0) }
+        }
+        return feedFor != null
+    }
 
     /** Marks every entry read. */
     fun markAll() = whenSignedIn {

@@ -174,9 +174,15 @@ class LabRunner(
     /** Places a part that moves as one piece. Returns false if it does not fit there. */
     fun place(partId: String, anchor: String): Boolean {
         val step = currentStep
+        val slips = score.mistakes
         val done = checked(partId, BenchChange.Place) { field.place(scene, partId, anchor) }
         if (done && currentStep === step)
-            scene.part(partId)?.let { WrongMoves.placed(step, it, field) }?.let(::sayWrong)
+            scene
+                .part(partId)
+                ?.let { WrongMoves.placed(step, it, field) }
+                ?.let {
+                    sayWrong(it, slips)
+                }
         return done
     }
 
@@ -367,20 +373,25 @@ class LabRunner(
         val step = currentStep
         val part = scene.part(partId)
         val wasIn = part?.pins?.values?.any { it != null } == true
+        val slips = score.mistakes
         val done = move()
         // Only a part now wholly off the board was taken out: a battery snap lifted off its battery
         // keeps its leads in the rails, and that is the step before taking a part out, not a
         // mistake.
         val nowOut = scene.part(partId)?.pins?.values?.all { it == null } != false
         if (done && wasIn && nowOut && currentStep === step && part != null)
-            WrongMoves.removed(step, part, scene, field)?.let(::sayWrong)
+            WrongMoves.removed(step, part, scene, field)?.let { sayWrong(it, slips) }
         return done
     }
 
-    /** Says what was wrong with a move; like every slip Puff-Puff points out, it is a mistake. */
-    private fun sayWrong(message: CoachMessage) {
+    /**
+     * Says what was wrong with a move; like every slip Puff-Puff points out, it is a mistake, but
+     * one move costs one mistake: none is added when the bench already counted one for it (a card
+     * in the slow slot is both a wrong place and a slow card). [slips] is the count before it.
+     */
+    private fun sayWrong(message: CoachMessage, slips: Int) {
         coach.say(message, FeedbackKind.BAD)
-        score.mistake()
+        if (score.mistakes == slips) score.mistake()
     }
 
     /** Whether part [id] is on the bench and broken, as the field judges it. */

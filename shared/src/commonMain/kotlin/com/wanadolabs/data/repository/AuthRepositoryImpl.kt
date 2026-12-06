@@ -194,7 +194,8 @@ class AuthRepositoryImpl(
     /** Makes [signedIn] the current account and keeps it on the device (null signs out). */
     private fun remember(signedIn: Account?) {
         // Before the account changes, so nothing shows another account's stars in between.
-        signedIn?.let { DeviceProgress.claim(prefs, it.uid) }
+        if (signedIn != null) DeviceProgress.claim(prefs, signedIn.uid)
+        else DeviceProgress.release(prefs)
         account = signedIn
         prefs.putString(
             PREF_ACCOUNT,

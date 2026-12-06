@@ -11,15 +11,27 @@ object DeviceProgress {
     /** The account the device's progress belongs to; missing until the first sign-in. */
     private const val OWNER = "progress.owner"
 
-    /** [uid] signed in (or was restored at launch): the device's progress becomes theirs. */
+    /**
+     * [uid] signed in (or was restored at launch): the device's progress becomes theirs, along with
+     * what was put aside for them. Progress made signed out since stays, as it goes to this account
+     * (with the guest's results still to send); where both have a lab, the newer stays.
+     */
     fun claim(prefs: PreferencesManager, uid: String) {
         val owner = prefs.getString(OWNER)
         if (owner == uid) return
-        if (owner != null) {
-            putAside(prefs, owner)
-            bringBack(prefs, uid)
-        }
+        if (owner != null) putAside(prefs, owner)
+        bringBack(prefs, uid)
         prefs.putString(OWNER, uid)
+    }
+
+    /**
+     * The account signed out: its progress is put aside for it, so a guest on this device starts
+     * afresh and whoever signs in next takes only the guest's progress.
+     */
+    fun release(prefs: PreferencesManager) {
+        val owner = prefs.getString(OWNER) ?: return
+        putAside(prefs, owner)
+        prefs.removeAll { it == OWNER }
     }
 
     private fun putAside(prefs: PreferencesManager, uid: String) {
@@ -33,7 +45,9 @@ object DeviceProgress {
     private fun bringBack(prefs: PreferencesManager, uid: String) {
         val prefix = LearnerKeys.putAside(uid, "")
         for (stored in prefs.keys().filter { LearnerKeys.isPutAsideFor(uid, it) }) {
-            prefs.getString(stored)?.let { prefs.putString(stored.removePrefix(prefix), it) }
+            val key = stored.removePrefix(prefix)
+            if (prefs.getString(key) == null)
+                prefs.getString(stored)?.let { prefs.putString(key, it) }
         }
         prefs.removeAll { LearnerKeys.isPutAsideFor(uid, it) }
     }

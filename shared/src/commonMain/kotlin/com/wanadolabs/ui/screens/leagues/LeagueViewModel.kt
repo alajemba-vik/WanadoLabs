@@ -81,12 +81,24 @@ class LeagueViewModel(
     val uid: String?
         get() = auth.account?.uid
 
-    /** Whether the leagues have been read once; coming back then refreshes quietly. */
-    private var leaguesRead = false
+    /**
+     * The account whose leagues the page shows, once read: coming back to the page as that account
+     * refreshes quietly, and another account's (or a signed-out page) never shows them.
+     */
+    private var leaguesFor: String? = null
+
+    /** Whether the page already shows [reader]'s reading; if not, it lets go of any other's. */
+    private fun showsReadingOf(reader: String?): Boolean {
+        if (reader == null || reader != leaguesFor) {
+            leaguesFor = null
+            _state.update { it.copy(leagues = emptyList(), invitations = emptyList(), next = null) }
+        }
+        return leaguesFor != null
+    }
 
     /** Reads the learner's leagues (or their next page) and the invitations waiting. */
     fun refresh(append: Boolean = false) =
-        actions.run(quiet = leaguesRead && !append) {
+        actions.run(quiet = showsReadingOf(uid) && !append) {
             val step = ParticipationStep.of(auth, profiles)
             _state.update { it.copy(step = step) }
             if (step != ParticipationStep.READY) return@run
@@ -102,7 +114,7 @@ class LeagueViewModel(
                     next = page.next,
                 )
             }
-            leaguesRead = true
+            leaguesFor = uid
         }
 
     /** Reads league [id], its current round and both standings; quietly when it already shows. */

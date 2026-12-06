@@ -70,12 +70,24 @@ class ChallengesViewModel(
     val uid: String?
         get() = auth.account?.uid
 
-    /** Whether the history has been read once; coming back to the page then refreshes quietly. */
-    private var historyRead = false
+    /**
+     * The account whose history the page shows, once read: coming back to the page as that account
+     * refreshes quietly, and another account's (or a signed-out page) never shows them.
+     */
+    private var historyFor: String? = null
+
+    /** Whether the page already shows [reader]'s reading; if not, it lets go of any other's. */
+    private fun showsReadingOf(reader: String?): Boolean {
+        if (reader == null || reader != historyFor) {
+            historyFor = null
+            _state.update { it.copy(history = emptyList(), invitations = emptyList(), next = null) }
+        }
+        return historyFor != null
+    }
 
     /** Reads the learner's challenges (or their next page) and the invitations waiting. */
     fun history(append: Boolean = false) =
-        actions.run(quiet = historyRead && !append) {
+        actions.run(quiet = showsReadingOf(uid) && !append) {
             val step = ParticipationStep.of(auth, profiles)
             _state.update { it.copy(step = step) }
             if (step != ParticipationStep.READY) return@run
@@ -96,7 +108,7 @@ class ChallengesViewModel(
                     next = page.next,
                 )
             }
-            historyRead = true
+            historyFor = uid
         }
 
     /** Reads challenge [id], the learner's attempt and the first page of standings. */
