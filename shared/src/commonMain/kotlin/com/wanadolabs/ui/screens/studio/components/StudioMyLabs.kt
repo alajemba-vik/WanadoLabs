@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.model.labId
-import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.DialogActions
@@ -31,8 +30,11 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.components.WorkshopLook
+import com.wanadolabs.ui.components.rememberLabPicture
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.components.savedLabTitle
+import com.wanadolabs.ui.screens.library.MineChips
+import com.wanadolabs.ui.screens.library.MineEntry
 import com.wanadolabs.ui.screens.studio.MyLabsState
 import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.theme.Dim
@@ -63,6 +65,7 @@ import wanadolabs.shared.generated.resources.studio_sign_in_or_create
 fun StudioMyLabs(
     session: StudioSession,
     myLabs: MyLabsState,
+    statuses: Map<String, MineEntry>,
     workshops: List<WorkshopInfo>,
     problem: UiText?,
     locked: Boolean,
@@ -103,6 +106,7 @@ fun StudioMyLabs(
             ) {
                 SavedLabRow(
                     lab,
+                    statuses[lab.id],
                     workshops.firstOrNull { it.id == lab.field }?.title.orEmpty(),
                     locked = locked,
                     onOpen = { onOpen(lab) },
@@ -132,19 +136,21 @@ fun StudioMyLabs(
 }
 
 /**
- * One saved lab: its picture, title and workshop, which open it, and the button for its menu.
- * [catalogTitle] is its workshop's title in the catalog, blank when the catalog doesn't list it.
+ * One saved lab: its picture, title, workshop and status chips (as in the Library's Mine), which
+ * open it, and the button for its menu. [catalogTitle] is its workshop's title in the catalog,
+ * blank when the catalog doesn't list it.
  */
 @Composable
 private fun SavedLabRow(
     lab: UserLab,
+    status: MineEntry?,
     catalogTitle: String,
     locked: Boolean,
     onOpen: () -> Unit,
     onMenu: () -> Unit,
 ) {
     val look = WorkshopLook.forField(lab.field)
-    val image = remember(lab.picture) { pictureFrom(lab.picture) }
+    val image = rememberLabPicture(lab.picture)
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -162,6 +168,7 @@ private fun SavedLabRow(
                 Txt(savedLabTitle(lab), Type.bodyStrong)
                 val workshop = look.title(catalogTitle)
                 if (workshop.isNotEmpty()) Txt(workshop, Type.caption, Ink.muted)
+                status?.let { MineChips(it.status, it.olderVersionShared) }
             }
         }
         CircleButton(

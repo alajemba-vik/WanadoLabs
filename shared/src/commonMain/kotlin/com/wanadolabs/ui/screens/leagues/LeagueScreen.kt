@@ -16,13 +16,15 @@ import com.wanadolabs.data.league.LeagueRole
 import com.wanadolabs.ui.components.DialogActions
 import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.LabCompletion
-import com.wanadolabs.ui.components.LearnerSafetyLink
+import com.wanadolabs.ui.components.LearnerAction
+import com.wanadolabs.ui.components.LearnerMenu
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.ShareLinkDialog
+import com.wanadolabs.ui.components.SharedPlaceNote
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.StandingRow
 import com.wanadolabs.ui.components.Txt
@@ -30,7 +32,10 @@ import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.components.clockLabel
+import com.wanadolabs.ui.components.placesOf
 import com.wanadolabs.ui.screens.challenges.ChallengeForm
+import com.wanadolabs.ui.screens.challenges.ChallengeFormKind
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Type
 import kotlin.time.Clock
@@ -39,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.social_cancel
+import wanadolabs.shared.generated.resources.social_challenge_named
 import wanadolabs.shared.generated.resources.social_completed
 import wanadolabs.shared.generated.resources.social_create_challenge
 import wanadolabs.shared.generated.resources.social_league_link
@@ -59,6 +65,7 @@ import wanadolabs.shared.generated.resources.social_round_closed
 import wanadolabs.shared.generated.resources.social_round_standings
 import wanadolabs.shared.generated.resources.social_standings
 import wanadolabs.shared.generated.resources.social_stars_count
+import wanadolabs.shared.generated.resources.social_stars_time
 
 /** Which standings a league page shows. */
 private enum class LeagueBoard {
@@ -79,6 +86,7 @@ fun LeagueScreen(
     onBack: () -> Unit,
     onPlay: (String, String) -> Unit,
     onChallenge: (String) -> Unit,
+    onLeft: () -> Unit,
     model: LeagueViewModel = koinViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -121,6 +129,7 @@ fun LeagueScreen(
             stringResource(Res.string.social_open_round),
             state.loading,
             { openingRound = false },
+            ChallengeFormKind.LEAGUE_ROUND,
         ) {
             openingRound = false
             model.openRound(id, it)
@@ -142,7 +151,7 @@ fun LeagueScreen(
                 stringResource(Res.string.social_leave),
                 {
                     leaving = false
-                    model.leave(id, onBack)
+                    model.leave(id, onLeft)
                 },
                 stringResource(Res.string.social_cancel),
                 { leaving = false },
@@ -192,7 +201,8 @@ private fun RoundCard(
 ) {
     val round = state.round
     val open = round?.isOpenAt(Clock.System.now()) == true
-    PaddedCard(tint = Ink.canvasWarm) {
+    // A plain card: the standings switch under it is the page's one warm element.
+    PaddedCard {
         Txt(
             if (round == null) stringResource(Res.string.social_no_round)
             else stringResource(Res.string.social_round, round.number),
@@ -232,6 +242,7 @@ private fun LeagueStandings(
         Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
         return
     }
+    val places = placesOf(state.standings.map { it.place })
     WorkshopCard(Modifier.fillMaxWidth()) {
         state.standings.forEachIndexed { index, standing ->
             if (index > 0) HairlineDivider()
@@ -239,7 +250,7 @@ private fun LeagueStandings(
             val learner = state.learners[member.uid]
             val own = member.uid == model.uid
             StandingRow(
-                place = standing.place,
+                place = places[index],
                 learner = learner,
                 detail =
                     if (member.role == LeagueRole.OWNER) stringResource(Res.string.social_owner)
@@ -247,18 +258,32 @@ private fun LeagueStandings(
                 score =
                     pluralStringResource(Res.plurals.social_points, member.points, member.points),
                 own = own,
-            ) {
-                if (!own && learner != null) {
-                    LinkButton(
-                        stringResource(Res.string.social_create_challenge),
-                        { onChallenge(member.uid) },
-                        style = Type.captionStrong,
-                    )
-                    LearnerSafetyLink(member.uid) { model.open(id) }
-                }
-            }
+                menu =
+                    learner
+                        ?.takeIf { !own }
+                        ?.let { other ->
+                            {
+                                LearnerMenu(
+                                    member.uid,
+                                    other.displayName,
+                                    { model.open(id) },
+                                    listOf(
+                                        LearnerAction(
+                                            stringResource(
+                                                Res.string.social_challenge_named,
+                                                other.displayName,
+                                            )
+                                        ) {
+                                            onChallenge(member.uid)
+                                        }
+                                    ),
+                                )
+                            }
+                        },
+            )
         }
     }
+    SharedPlaceNote(places)
     if (state.nextStanding != null)
         QuietButton(
             stringResource(Res.string.social_more),
@@ -278,12 +303,19 @@ private fun RoundStandings(
         Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
         return
     }
+    val places = placesOf(state.roundStandings.map { it.place })
     WorkshopCard(Modifier.fillMaxWidth()) {
         state.roundStandings.forEachIndexed { index, standing ->
             if (index > 0) HairlineDivider()
             val attempt = standing.entry
+            val stars =
+                pluralStringResource(
+                    Res.plurals.social_stars_count,
+                    attempt.totalStars,
+                    attempt.totalStars,
+                )
             StandingRow(
-                place = standing.place,
+                place = places[index],
                 learner = state.learners[attempt.uid],
                 detail =
                     stringResource(
@@ -292,15 +324,14 @@ private fun RoundStandings(
                         round.sequence.labs.size,
                     ),
                 score =
-                    pluralStringResource(
-                        Res.plurals.social_stars_count,
-                        attempt.totalStars,
-                        attempt.totalStars,
-                    ),
+                    attempt.time?.let {
+                        stringResource(Res.string.social_stars_time, stars, it.clockLabel())
+                    } ?: stars,
                 own = attempt.uid == model.uid,
             )
         }
     }
+    SharedPlaceNote(places)
     if (state.nextRoundStanding != null)
         QuietButton(
             stringResource(Res.string.social_more),

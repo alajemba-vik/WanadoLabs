@@ -12,6 +12,7 @@
     <string name="problem_invitation_used_up">Every place this invitation offered is taken.</string>
     <string name="problem_invitation_not_for_you">That invitation is for someone else.</string>
     <string name="problem_invitation_closed">That challenge or league isn’t taking anyone new.</string>
+    <string name="problem_invitation_unavailable">You can’t join this one.</string>
     <string name="problem_invitation_sign_in">Sign in to accept the invitation. We’ll bring you straight back to it.</string>
 
     <!-- area A (identity, progression): begin -->
@@ -56,15 +57,17 @@
     <string name="challenge_circuit_sprint_title">Circuit Sprint</string>
     <string name="challenge_circuit_sprint_mission">Build every circuit before the week is out.</string>
     <string name="challenge_circuit_sprint_summary">%1$d Electronics labs, difficulty %2$d</string>
-    <string name="challenge_circuit_sprint_description">Race your friends through %1$d Electronics labs at difficulty %2$d. Everyone gets the same labs in the same order, starting with the same parts. Finish every lab, then earn as many stars as you can: speed doesn’t count.</string>
+    <string name="challenge_circuit_sprint_description">Race your friends through %1$d Electronics labs at difficulty %2$d. Everyone gets the same labs in the same order, starting with the same parts. Most labs finished wins, then most stars, then the fastest total time.</string>
     <string name="challenge_operation_overheat_title">Operation Overheat</string>
     <string name="challenge_operation_overheat_mission">Get every PC running, and keep it cool.</string>
     <string name="challenge_operation_overheat_summary">%1$d PC Hardware labs, difficulty %2$d</string>
-    <string name="challenge_operation_overheat_description">Take on %1$d PC Hardware labs at difficulty %2$d against your friends. Everyone gets the same labs in the same order, starting with the same parts. Finish every lab, then earn as many stars as you can: speed doesn’t count.</string>
+    <string name="challenge_operation_overheat_description">Take on %1$d PC Hardware labs at difficulty %2$d against your friends. Everyone gets the same labs in the same order, starting with the same parts. Most labs finished wins, then most stars, then the fastest total time.</string>
     <string name="challenge_science_gauntlet_title">Science Gauntlet</string>
     <string name="challenge_science_gauntlet_mission">Prove yourself across both workshops.</string>
     <string name="challenge_science_gauntlet_summary">%1$d labs from Electronics and PC Hardware, difficulty %2$d</string>
-    <string name="challenge_science_gauntlet_description">Run the gauntlet: %1$d labs from Electronics and PC Hardware at difficulty %2$d. Everyone gets the same labs in the same order, starting with the same parts. Finish every lab, then earn as many stars as you can: speed doesn’t count.</string>
+    <string name="challenge_science_gauntlet_description">Run the gauntlet: %1$d labs from Electronics and PC Hardware at difficulty %2$d. Everyone gets the same labs in the same order, starting with the same parts. Most labs finished wins, then most stars, then the fastest total time.</string>
+    <!-- %1$s is the challenge's title. -->
+    <string name="challenge_rematch_title">%1$s · rematch</string>
     <string name="challenge_custom_title">Friendly challenge</string>
     <string name="challenge_custom_mission">Try a lab made by the community.</string>
     <string name="challenge_custom_summary">One community lab, just for fun</string>
@@ -100,7 +103,7 @@
     <string name="problem_community_unavailable">This lab isn’t available any more.</string>
     <string name="problem_community_restricted">Moderators took this lab down, so it can’t be shared again.</string>
     <string name="problem_community_withdrawn">You withdrew this lab. Share it again to make a new link.</string>
-    <string name="problem_community_in_library">This lab is in the community library. To take it down, withdraw it.</string>
+    <string name="problem_community_in_library">This lab is listed in Explore. To take it down, withdraw it.</string>
     <string name="problem_community_unchanged">Change the lab before sending it to the moderators again.</string>
     <string name="problem_community_too_many_versions">That’s all the new versions for today. Try again tomorrow.</string>
     <string name="problem_community_needs_newer_app">This lab needs a newer WanadoLabs. Update the app to open it.</string>
@@ -127,13 +130,13 @@
     <string name="activity_challenge_invitation">%1$s challenged you.</string>
     <string name="activity_challenge_accepted">%1$s accepted your challenge.</string>
     <string name="activity_challenge_declined">%1$s declined your challenge.</string>
-    <string name="activity_challenge_completed">%1$s finished your challenge.</string>
+    <string name="activity_challenge_completed">%1$s finished a challenge you’re in.</string>
     <string name="activity_league_invitation">%1$s invited you to a league.</string>
     <string name="activity_league_member_joined">%1$s joined your league.</string>
     <string name="activity_league_round_started">%1$s started a new league round.</string>
     <string name="activity_league_round_completed">Everyone finished the league round. See the results.</string>
-    <string name="activity_publication_approved">Your lab is now in the community library.</string>
-    <string name="activity_publication_rejected">Moderators didn’t add your lab to the library.</string>
+    <string name="activity_publication_approved">Your lab is now listed in Explore.</string>
+    <string name="activity_publication_rejected">Moderators didn’t list your lab in Explore.</string>
     <!-- %1$s is the rank’s name. -->
     <string name="activity_rank_promotion">You reached a new rank: %1$s.</string>
     <!-- %1$s is the achievement’s name. -->

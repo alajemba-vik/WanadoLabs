@@ -54,10 +54,19 @@ sealed interface NavDestinations {
     /** The open-source projects the app is built on, from Settings › About. */
     @Serializable @SerialName("licences") data object Licences : NavDestinations
 
-    /** Community: labs other learners shared. */
-    @Serializable @SerialName("community") data object Community : NavDestinations
+    /**
+     * The Library, on its Explore tab: labs other learners shared. Its other tabs, Mine and Saved,
+     * open from the page itself or straight from [LibraryMine] and [LibrarySaved].
+     */
+    @Serializable @SerialName("library") data object Library : NavDestinations
 
-    /** Community, opened on lab [id] (a shared lab link). */
+    /** The Library on Mine: every lab the learner made, with where each stands. */
+    @Serializable @SerialName("library-mine") data object LibraryMine : NavDestinations
+
+    /** The Library on Saved: labs the learner saved from Explore. */
+    @Serializable @SerialName("library-saved") data object LibrarySaved : NavDestinations
+
+    /** The Library's Explore tab, opened on community lab [id] (a shared lab link). */
     @Serializable
     @SerialName("community-lab")
     data class CommunityLab(val id: String) : NavDestinations
@@ -76,9 +85,6 @@ sealed interface NavDestinations {
 
     /** What happened in the learner's challenges, leagues and labs. */
     @Serializable @SerialName("activity") data object Activity : NavDestinations
-
-    /** My library: made, saved and shared labs. */
-    @Serializable @SerialName("library") data object Library : NavDestinations
 
     /** Every rank and the XP it starts at. */
     @Serializable @SerialName("ranks") data object Ranks : NavDestinations

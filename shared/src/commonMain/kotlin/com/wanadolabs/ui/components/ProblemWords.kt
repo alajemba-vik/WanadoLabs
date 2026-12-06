@@ -28,6 +28,7 @@ import wanadolabs.shared.generated.resources.problem_invitation_invalid
 import wanadolabs.shared.generated.resources.problem_invitation_not_for_you
 import wanadolabs.shared.generated.resources.problem_invitation_revoked
 import wanadolabs.shared.generated.resources.problem_invitation_sign_in
+import wanadolabs.shared.generated.resources.problem_invitation_unavailable
 import wanadolabs.shared.generated.resources.problem_invitation_used_up
 import wanadolabs.shared.generated.resources.problem_lab_file_missing
 import wanadolabs.shared.generated.resources.problem_missing_index
@@ -134,6 +135,7 @@ private fun InvitationException.words(): UiText =
             InvitationProblem.USED_UP -> Res.string.problem_invitation_used_up
             InvitationProblem.NOT_FOR_YOU -> Res.string.problem_invitation_not_for_you
             InvitationProblem.CLOSED -> Res.string.problem_invitation_closed
+            InvitationProblem.UNAVAILABLE -> Res.string.problem_invitation_unavailable
             InvitationProblem.SIGN_IN_FIRST -> Res.string.problem_invitation_sign_in
         }
     )

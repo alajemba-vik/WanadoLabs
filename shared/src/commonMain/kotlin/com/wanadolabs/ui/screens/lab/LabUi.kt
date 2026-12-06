@@ -22,6 +22,7 @@ data class LabUi(
     val stars: Int = 0,
     val mistakes: Int = 0,
     val destroyed: Int = 0,
+    val hintsUsed: Int = 0,
     /** The step's words, or after the lab what it taught. */
     val text: CoachMessage = CoachMessage.Text(""),
     val options: List<String> = emptyList(),
@@ -83,6 +84,7 @@ internal fun LabRunner.toUi(
         stars = stars,
         mistakes = mistakes,
         destroyed = destroyed,
+        hintsUsed = hintsUsed,
         text = if (completed) CoachMessage.Text(lab.whatIf.ifEmpty { lab.learned }) else guidance,
         // A prediction keeps its question and options on screen after it is answered, locked, so
         // the learner can see what they chose next to the explanation.

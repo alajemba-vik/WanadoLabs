@@ -16,6 +16,11 @@ enum class InvitationProblem {
     NOT_FOR_YOU,
     /** The challenge or league it leads to is full, finished or closed. */
     CLOSED,
+    /**
+     * The rules refused the join although everything the app can see allows it: one of the two
+     * learners blocked the other. Which one is never said.
+     */
+    UNAVAILABLE,
     /** Signed out: the app keeps the invitation and continues after sign-in. */
     SIGN_IN_FIRST,
 }

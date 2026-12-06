@@ -198,7 +198,7 @@ private fun SignOutDialog(cancel: () -> Unit, signOut: () -> Unit) {
     }
 }
 
-/** Resetting is an action, like signing out: no chevron, in the destructive colour. */
+/** Resetting can't be undone: an action row (no chevron) in the destructive colour, `badDark`. */
 @Composable
 private fun StartOverGroup(askToReset: () -> Unit) {
     ListGroup(stringResource(Res.string.settings_group_start_over)) {
@@ -206,8 +206,8 @@ private fun StartOverGroup(askToReset: () -> Unit) {
             stringResource(Res.string.settings_reset),
             askToReset,
             detail = stringResource(Res.string.settings_reset_detail),
-            color = Ink.brandDark,
-            leading = { IconTile(Glyph.Restart, Ink.brandDark) },
+            color = Ink.badDark,
+            leading = { IconTile(Glyph.Restart, Ink.badDark) },
         )
     }
 }

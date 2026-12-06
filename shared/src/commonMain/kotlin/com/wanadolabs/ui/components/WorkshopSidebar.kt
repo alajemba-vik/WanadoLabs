@@ -45,13 +45,13 @@ import com.wanadolabs.ui.theme.Type
 import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.library_title
 import wanadolabs.shared.generated.resources.sidebar_collapse
 import wanadolabs.shared.generated.resources.sidebar_expand
 import wanadolabs.shared.generated.resources.sidebar_home
 import wanadolabs.shared.generated.resources.sidebar_profile
 import wanadolabs.shared.generated.resources.sidebar_studio
 import wanadolabs.shared.generated.resources.social_challenges
-import wanadolabs.shared.generated.resources.social_community
 
 /** How wide the desktop sidebar is: names beside the pictures, or a rail of pictures only. */
 enum class SidebarWidth {
@@ -61,7 +61,7 @@ enum class SidebarWidth {
 
 /**
  * The desktop sidebar: the WanadoLabs name and one entry per main destination, in the app's order
- * (Home, the workshops, Community, Challenges, Lab Studio, Profile), so each is one click away.
+ * (Home, the workshops, Library, Challenges, Lab Studio, Profile), so each is one click away.
  * Activity, Settings and Moderation live in the top bar's bell and account menu, and on Profile. As
  * a [SidebarWidth.RAIL] it keeps the pictures only; [onToggle] switches between the two.
  */
@@ -113,9 +113,9 @@ internal fun WorkshopSidebar(
         }
         if (AppConfig.accountsEnabled) {
             Item(
-                stringResource(Res.string.social_community),
-                current is NavDestinations.Community || current is NavDestinations.CommunityLab,
-                NavDestinations.Community,
+                stringResource(Res.string.library_title),
+                current.isLibrary(),
+                NavDestinations.Library,
             ) {
                 SidebarGlyph(Glyph.Community, Ink.mintLight)
             }
@@ -152,6 +152,13 @@ internal fun WorkshopSidebar(
         }
     }
 }
+
+/** The Library's tabs and a shared lab opened in it are one destination. */
+private fun NavDestinations?.isLibrary() =
+    this is NavDestinations.Library ||
+        this is NavDestinations.LibraryMine ||
+        this is NavDestinations.LibrarySaved ||
+        this is NavDestinations.CommunityLab
 
 /** Challenges and Leagues are one destination: leagues live inside Challenges. */
 private fun NavDestinations?.isChallenges() =

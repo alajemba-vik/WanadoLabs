@@ -1,6 +1,7 @@
 package com.wanadolabs.navigation.graphs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -18,6 +19,7 @@ import com.wanadolabs.ui.screens.home.HomeScreen
 import com.wanadolabs.ui.screens.pathway.PathwayScreen
 import com.wanadolabs.ui.screens.settings.LicencesScreen
 import com.wanadolabs.ui.screens.settings.SettingsScreen
+import com.wanadolabs.ui.screens.studio.StudioLeaveGuard
 import com.wanadolabs.ui.screens.studio.StudioScreen
 import kotlin.reflect.typeOf
 
@@ -43,7 +45,7 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
                 onOpenProfile = { navController.navigate(NavDestinations.Profile(it)) },
                 onOpenStudio = { navController.navigate(NavDestinations.Studio) },
-                onOpenCommunity = { navController.navigate(NavDestinations.Community) },
+                onOpenCommunity = { navController.navigate(NavDestinations.Library) },
                 onOpenChallenges = { navController.navigate(NavDestinations.Challenges) },
             )
         }
@@ -53,7 +55,16 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
         Page(route) { PathwayScreen(route.fieldId, back, ::openLab) }
     }
     composable<NavDestinations.Studio> {
-        Page(NavDestinations.Studio) {
+        val guard = remember { StudioLeaveGuard() }
+        WithSidebar(
+            NavDestinations.Studio,
+            workshops,
+            { to ->
+                // Studio's own entry stays put; any other asks first if the lab is unsaved.
+                if (to != NavDestinations.Studio) guard.leave { navController.goToTopLevel(to) }
+            },
+            { ShellActions(navController, guard::leave) },
+        ) {
             StudioScreen(
                 back,
                 ::openLab,
@@ -61,6 +72,7 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                     navController.navigate(NavDestinations.Profile(ProfileMode.SIGN_IN))
                 },
                 onOpenCommunity = { navController.navigate(NavDestinations.CommunityLab(it)) },
+                leaveGuard = guard,
             )
         }
     }
@@ -74,7 +86,7 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
                 mode = route.mode,
                 onOpenLab = ::openLab,
-                onLibrary = { navController.navigate(NavDestinations.Library) },
+                onLibrary = { navController.navigate(NavDestinations.LibraryMine) },
                 onRanks = { navController.navigate(NavDestinations.Ranks) },
                 onActivity = { navController.navigate(NavDestinations.Activity) },
                 onModeration = { navController.navigate(NavDestinations.Moderation) },

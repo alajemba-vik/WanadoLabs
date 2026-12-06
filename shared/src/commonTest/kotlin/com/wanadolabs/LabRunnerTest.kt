@@ -11,6 +11,7 @@ import com.wanadolabs.core.json.string
 import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.core.lab.LabRunner
+import com.wanadolabs.core.lab.LabScore
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.fields.electronics.ElectronicsField
 import kotlin.test.Test
@@ -171,7 +172,7 @@ class LabRunnerTest {
     }
 
     @Test
-    fun hintsCostTheThirdStar() {
+    fun aHintCostsAStar() {
         val run = runner()
         run.takeHint()
         run.answer(1)
@@ -179,6 +180,31 @@ class LabRunnerTest {
         run.place("r470", "D:7")
         run.energise()
         assertEquals(2, run.stars)
+    }
+
+    @Test
+    fun threeSlipsLeaveOneStar() {
+        val run = runner()
+        run.takeHint()
+        run.takeHint()
+        assertFalse(run.answer(0))
+        run.isolate()
+        run.place("r470", "D:7")
+        run.energise()
+        assertTrue(run.completed)
+        assertEquals(2, run.hintsUsed)
+        assertEquals(1, run.mistakes)
+        assertEquals(1, run.stars)
+    }
+
+    @Test
+    fun hintsAndMistakesCostAlike() {
+        assertEquals(3, LabScore.starsFor(hints = 0, mistakes = 0))
+        assertEquals(2, LabScore.starsFor(hints = 1, mistakes = 0))
+        assertEquals(2, LabScore.starsFor(hints = 0, mistakes = 1))
+        assertEquals(2, LabScore.starsFor(hints = 1, mistakes = 1))
+        assertEquals(1, LabScore.starsFor(hints = 0, mistakes = 3))
+        assertEquals(1, LabScore.starsFor(hints = 2, mistakes = 1))
     }
 
     @Test

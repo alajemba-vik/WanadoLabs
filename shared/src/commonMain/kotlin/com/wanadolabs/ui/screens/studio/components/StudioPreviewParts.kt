@@ -1,11 +1,13 @@
 package com.wanadolabs.ui.screens.studio.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -26,6 +28,8 @@ import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.screens.studio.StudioFit
 import com.wanadolabs.ui.screens.studio.StudioSession
+import com.wanadolabs.ui.theme.Border
+import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -149,10 +153,15 @@ private fun saveColour(session: StudioSession) = if (session.unsaved) Ink.bad el
  */
 @Composable
 internal fun EmptyStage(session: StudioSession) {
+    // A quiet placeholder: the lab's own colour comes once there is a lab, so the eye goes to the
+    // conversation and its request box first.
     ArtThumb(
         WorkshopLook.forField(session.fieldId),
-        Modifier.fillMaxWidth().height(EMPTY_ART),
-        inset = Space.md,
+        Modifier.fillMaxWidth()
+            .height(EMPTY_ART)
+            .border(Border.hairline, Ink.line, RoundedCornerShape(Dim.radiusMd)),
+        inset = Space.lg,
+        tint = Ink.surfaceMuted,
     )
     Row(
         verticalAlignment = Alignment.CenterVertically,

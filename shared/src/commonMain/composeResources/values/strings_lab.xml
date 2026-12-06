@@ -39,6 +39,8 @@
     <string name="guide_previous">Previous</string>
     <string name="guide_next">Next</string>
     <string name="guide_hint">Hint</string>
+    <!-- The Hint button until the learner first takes one. -->
+    <string name="guide_hint_costs">Hint (costs a star)</string>
     <string name="guide_another_hint">Another hint</string>
     <string name="guide_continue">Continue</string>
     <string name="guide_hint_count">Hint %1$d of %2$d</string>
@@ -120,8 +122,23 @@
     <!-- The end of a lab -->
     <string name="result_brilliant">Brilliant build!</string>
     <string name="result_xp">+%1$d XP</string>
-    <string name="result_second_star">Finish without breaking a part for the second star.</string>
-    <string name="result_third_star">Use no hints and guess right first time for the third star.</string>
+    <!-- Why the stars are what they are: "2 stars: you used a hint." -->
+    <plurals name="result_stars">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
+    <plurals name="result_hints">
+        <item quantity="one">a hint</item>
+        <item quantity="other">%1$d hints</item>
+    </plurals>
+    <plurals name="result_mistakes">
+        <item quantity="one">a mistake</item>
+        <item quantity="other">%1$d mistakes</item>
+    </plurals>
+    <string name="result_why_hints">%1$s: you used %2$s.</string>
+    <string name="result_why_mistakes">%1$s: you made %2$s.</string>
+    <string name="result_why_both">%1$s: you used %2$s and made %3$s.</string>
+    <string name="result_star_rule">3 stars with no hints or mistakes, 2 with one or two, 1 with more.</string>
     <string name="result_takeaway">The takeaway</string>
     <string name="result_next_lab">Next lab</string>
     <string name="result_back_to_workshop">Back to workshop</string>

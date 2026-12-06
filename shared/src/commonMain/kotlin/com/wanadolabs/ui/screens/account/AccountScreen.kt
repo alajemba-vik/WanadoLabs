@@ -166,7 +166,7 @@ fun AccountScreen(
                 account != null ->
                     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                         LibraryEntry(onLibrary)
-                        identity.contributions?.let { CreatorSummaryCard(it) }
+                        identity.contributions?.let { CreatorSummaryCard(it, onLibrary) }
                         ProfileLinks(onActivity, onModeration)
                     }
                 AppConfig.accountsEnabled -> AccountForms(form, state, viewModel) { form = it }

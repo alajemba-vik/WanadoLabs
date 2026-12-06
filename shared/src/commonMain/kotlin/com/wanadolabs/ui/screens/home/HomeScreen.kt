@@ -46,10 +46,10 @@ import wanadolabs.shared.generated.resources.home_invite_title
 import wanadolabs.shared.generated.resources.home_no_labs
 import wanadolabs.shared.generated.resources.home_open_studio
 import wanadolabs.shared.generated.resources.home_workshops
+import wanadolabs.shared.generated.resources.library_title
 import wanadolabs.shared.generated.resources.settings_title
 import wanadolabs.shared.generated.resources.sidebar_profile
 import wanadolabs.shared.generated.resources.social_challenges
-import wanadolabs.shared.generated.resources.social_community
 
 /**
  * Home: the next lab, the road ahead in its chapter (on a wide screen), the workshops, progress,
@@ -149,7 +149,7 @@ fun HomeScreen(
         if (AppConfig.accountsEnabled && LocalSideways.current) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 QuietButton(
-                    stringResource(Res.string.social_community),
+                    stringResource(Res.string.library_title),
                     onOpenCommunity,
                     Modifier.weight(1f),
                     fillOnCompact = false,

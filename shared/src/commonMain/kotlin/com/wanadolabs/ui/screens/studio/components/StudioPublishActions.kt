@@ -2,27 +2,30 @@ package com.wanadolabs.ui.screens.studio.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.wanadolabs.data.community.CommunityLimits
 import com.wanadolabs.data.community.LabVisibility
 import com.wanadolabs.data.link.ShareLink
+import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.DialogActions
-import com.wanadolabs.ui.components.LinkButton
+import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.ShareLinkDialog
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopDialog
-import com.wanadolabs.ui.components.label
 import com.wanadolabs.ui.components.resolve
-import com.wanadolabs.ui.screens.library.label
+import com.wanadolabs.ui.screens.library.MineChips
+import com.wanadolabs.ui.screens.library.MineStatus
 import com.wanadolabs.ui.screens.studio.StudioViewModel
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -31,7 +34,6 @@ import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.social_cancel
 import wanadolabs.shared.generated.resources.social_custom_challenge
-import wanadolabs.shared.generated.resources.social_description
 import wanadolabs.shared.generated.resources.social_publish
 import wanadolabs.shared.generated.resources.social_publish_confirm_withdraw
 import wanadolabs.shared.generated.resources.social_publish_note
@@ -45,9 +47,9 @@ import wanadolabs.shared.generated.resources.social_summary
 import wanadolabs.shared.generated.resources.studio_title
 
 /**
- * Sharing the open saved lab from Lab Studio's preview: where it stands, Publish (to the library,
- * after review, or by link), its share link, and challenging friends with it on its Community page.
- * Only a saved lab with no unsaved changes can be shared.
+ * Sharing the open saved lab from Lab Studio's preview: where it stands (status chips) with the
+ * share button, Publish (to the Library, after review, or by link), and challenging friends with it
+ * on its page in the Library. Only a saved lab with no unsaved changes can be shared.
  */
 @Composable
 internal fun StudioPublishActions(
@@ -65,7 +67,11 @@ internal fun StudioPublishActions(
     val publication = publishing.publication
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         publication?.let {
-            Txt(stringResource(it.status.label(it.visibility)), Type.captionStrong, Ink.brand)
+            SharingStatus(
+                MineStatus.of(it),
+                olderVersionShared = publishing.hasUnsharedChanges,
+                onShare = if (it.linkWorks) ({ share = true }) else null,
+            )
         }
         publishing.problem?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
         QuietButton(
@@ -77,15 +83,12 @@ internal fun StudioPublishActions(
         )
         if (session.unsaved || session.savedId.isBlank())
             Txt(stringResource(Res.string.social_save_first), Type.caption, Ink.ink2)
-        if (publication?.linkWorks == true) {
-            LinkButton(stringResource(Res.string.social_share), { share = true })
-            LinkButton(
+        if (publication?.linkWorks == true)
+            QuietButton(
                 stringResource(Res.string.social_custom_challenge),
-                {
-                    onOpenCommunity(publication.id)
-                },
+                { onOpenCommunity(publication.id) },
+                Modifier.fillMaxWidth(),
             )
-        }
     }
     if (open)
         PublishDialog(
@@ -144,10 +147,6 @@ private fun PublishDialog(model: StudioViewModel, onClose: () -> Unit, onWithdra
             maxLines = 4,
             enabled = !publishing.busy,
         )
-        initial.description?.let {
-            Txt(stringResource(Res.string.social_description), Type.bodyStrong)
-            Txt(it, Type.body, Ink.ink2)
-        }
         Txt(stringResource(Res.string.social_publish_note), Type.caption, Ink.ink2)
         PushButton(
             stringResource(Res.string.social_publish_public),
@@ -175,12 +174,37 @@ private fun PublishDialog(model: StudioViewModel, onClose: () -> Unit, onWithdra
                         model.stopSharing()
                         onClose()
                     },
+                    Modifier.fillMaxWidth(),
                     enabled = ready,
                 )
             QuietButton(
                 stringResource(Res.string.social_publish_withdraw),
                 onWithdraw,
+                Modifier.fillMaxWidth(),
                 enabled = ready,
+            )
+        }
+    }
+}
+
+/**
+ * Where the open lab stands, as status chips, and the share button while its link works (the same
+ * share icon as a lab's page in the Library).
+ */
+@Composable
+private fun SharingStatus(
+    status: MineStatus,
+    olderVersionShared: Boolean,
+    onShare: (() -> Unit)?,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        MineChips(status, olderVersionShared, Modifier.weight(1f))
+        onShare?.let {
+            CircleButton(
+                stringResource(Res.string.social_share),
+                Glyph.Share,
+                it,
+                fill = Ink.surfaceMuted,
             )
         }
     }

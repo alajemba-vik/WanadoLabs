@@ -58,11 +58,11 @@ fun ModerationReason.label(): StringResource =
 fun reportReasons(kind: ReportKind): List<ReportReason> =
     ReportReason.entries.filter { kind in it.kinds }
 
-/** One reason out of [reasons], as chips that wrap. */
+/** One reason out of [reasons], as chips that wrap; none [chosen] yet when it is null. */
 @Composable
 fun <T> ReasonChooser(
     reasons: List<T>,
-    chosen: T,
+    chosen: T?,
     label: (T) -> StringResource,
     choose: (T) -> Unit,
 ) {
@@ -78,8 +78,8 @@ fun <T> ReasonChooser(
 }
 
 /**
- * Reporting a lab or a learner: a reason (those [kind] allows) and an optional note. [busy] keeps
- * the report from being sent twice; [problem] says why the last one failed.
+ * Reporting a lab or a learner: a reason (those [kind] allows; Send waits for one) and an optional
+ * note. [busy] keeps the report from being sent twice; [problem] says why the last one failed.
  */
 @Composable
 fun ReportDialog(
@@ -91,7 +91,8 @@ fun ReportDialog(
     onClose: () -> Unit,
 ) {
     val reasons = remember(kind) { reportReasons(kind) }
-    var reason by remember { mutableStateOf(reasons.first()) }
+    // Nothing chosen at first: the reporter picks the reason, never a default.
+    var reason by remember { mutableStateOf<ReportReason?>(null) }
     var note by remember { mutableStateOf("") }
     WorkshopDialog(title, { if (!busy) onClose() }) {
         Txt(stringResource(Res.string.social_report_reason), Type.body)
@@ -108,9 +109,9 @@ fun ReportDialog(
         problem?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
         PushButton(
             stringResource(Res.string.social_send_report),
-            { onSend(reason, note.trim()) },
+            { reason?.let { onSend(it, note.trim()) } },
             Modifier.fillMaxWidth(),
-            enabled = !busy,
+            enabled = !busy && reason != null,
         )
     }
 }

@@ -136,9 +136,13 @@ class ChallengeRepositoryImpl(
                         Order(ChallengeFields.COMPLETED_LABS, Direction.DESCENDING),
                         Order(ChallengeFields.TOTAL_STARS, Direction.DESCENDING),
                     ),
+                // Every attempt on one page: the time that breaks a tie on stars is worked out
+                // from two timestamps, which no query can sort by, so the app sorts the page.
+                limit = ChallengePolicy.MAX_PARTICIPANTS,
             )
         val page = firestore.query<AttemptDocument>(query, after?.page)
-        val attempts = page.items.map { it.toAttempt(challengeId) }
+        val attempts =
+            page.items.map { it.toAttempt(challengeId) }.sortedByDescending(Attempt::score)
         val places = placesAfter(after, attempts.map(Attempt::score))
         val standings = attempts.zip(places) { attempt, place -> Standing(place, attempt) }
         val next =

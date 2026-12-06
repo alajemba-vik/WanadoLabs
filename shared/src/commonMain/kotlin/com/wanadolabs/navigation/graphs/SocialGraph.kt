@@ -1,6 +1,7 @@
 package com.wanadolabs.navigation.graphs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -20,16 +21,18 @@ import com.wanadolabs.ui.screens.activity.ActivityScreen
 import com.wanadolabs.ui.screens.activity.InvitationScreen
 import com.wanadolabs.ui.screens.challenges.ChallengeScreen
 import com.wanadolabs.ui.screens.challenges.ChallengesScreen
-import com.wanadolabs.ui.screens.community.CommunityScreen
 import com.wanadolabs.ui.screens.leagues.LeagueScreen
 import com.wanadolabs.ui.screens.leagues.LeaguesScreen
+import com.wanadolabs.ui.screens.library.LibraryActions
 import com.wanadolabs.ui.screens.library.LibraryScreen
+import com.wanadolabs.ui.screens.library.LibraryTab
 import com.wanadolabs.ui.screens.moderation.ModerationScreen
+import com.wanadolabs.ui.screens.studio.StudioLeaveGuard
 import com.wanadolabs.ui.screens.studio.StudioScreen
 
 /**
- * Community, challenges, leagues, activity, the library, ranks, Moderation, and the pages share
- * links open, each with the sidebar on a desktop.
+ * The Library (Explore, Mine, Saved), challenges, leagues, activity, ranks, Moderation, and the
+ * pages share links open, each with the sidebar on a desktop.
  */
 fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo>) {
     @Composable
@@ -39,7 +42,6 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     val back: () -> Unit = { if (!nav.popBackStack()) nav.goHome() }
     val account: () -> Unit = { nav.navigate(NavDestinations.Profile(ProfileMode.SIGN_IN)) }
     val profile: () -> Unit = { nav.navigate(NavDestinations.Profile()) }
-    val library: () -> Unit = { nav.navigate(NavDestinations.Library) }
     val challenge: (String) -> Unit = { nav.navigate(NavDestinations.Challenge(it)) }
     val league: (String) -> Unit = { nav.navigate(NavDestinations.League(it)) }
     val community: (String) -> Unit = { nav.navigate(NavDestinations.CommunityLab(it)) }
@@ -54,23 +56,28 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
         }
     }
 
-    composable<NavDestinations.Community> {
-        Page(NavDestinations.Community) {
-            CommunityScreen(back, playCommunity, account, library, challenge)
-        }
+    val library =
+        LibraryActions(
+            onBack = back,
+            onAccount = account,
+            onOwnLab = playOwn,
+            onCommunityLab = community,
+            onEdit = { nav.navigate(NavDestinations.StudioEdit(it)) },
+            onPlayCommunity = playCommunity,
+            onChallenge = challenge,
+        )
+    composable<NavDestinations.Library> {
+        Page(NavDestinations.Library) { LibraryScreen(LibraryTab.EXPLORE, library) }
+    }
+    composable<NavDestinations.LibraryMine> {
+        Page(NavDestinations.LibraryMine) { LibraryScreen(LibraryTab.MINE, library) }
+    }
+    composable<NavDestinations.LibrarySaved> {
+        Page(NavDestinations.LibrarySaved) { LibraryScreen(LibraryTab.SAVED, library) }
     }
     composable<NavDestinations.CommunityLab> { entry ->
         val route = entry.toRoute<NavDestinations.CommunityLab>()
-        Page(route) {
-            CommunityScreen(
-                back,
-                playCommunity,
-                account,
-                library,
-                challenge,
-                route.id,
-            )
-        }
+        Page(route) { LibraryScreen(LibraryTab.EXPLORE, library, initialLab = route.id) }
     }
     composable<NavDestinations.Challenges> {
         Page(NavDestinations.Challenges) {
@@ -99,22 +106,16 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
                 back,
                 { id, round -> nav.navigate(NavDestinations.RoundBench(id, round)) },
                 challenge,
+                {
+                    // After leaving, My leagues, not whatever page led here.
+                    nav.popBackStack()
+                    nav.navigate(NavDestinations.Leagues) { launchSingleTop = true }
+                },
             )
         }
     }
     composable<NavDestinations.Activity> {
         Page(NavDestinations.Activity) { ActivityScreen(back, account, openResource) }
-    }
-    composable<NavDestinations.Library> {
-        Page(NavDestinations.Library) {
-            LibraryScreen(
-                back,
-                account,
-                playOwn,
-                community,
-                { nav.navigate(NavDestinations.StudioEdit(it)) },
-            )
-        }
     }
     composable<NavDestinations.Moderation> {
         Page(NavDestinations.Moderation) {
@@ -126,13 +127,20 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
     }
     composable<NavDestinations.StudioEdit> { entry ->
         val route = entry.toRoute<NavDestinations.StudioEdit>()
-        Page(route) {
+        val guard = remember { StudioLeaveGuard() }
+        WithSidebar(
+            route,
+            workshops,
+            { to -> guard.leave { nav.goToTopLevel(to) } },
+            { ShellActions(nav, guard::leave) },
+        ) {
             StudioScreen(
                 back,
                 playOwn,
                 account,
                 initialSavedId = route.id,
                 onOpenCommunity = community,
+                leaveGuard = guard,
             )
         }
     }

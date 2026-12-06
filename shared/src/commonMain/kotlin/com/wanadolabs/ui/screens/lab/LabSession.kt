@@ -112,7 +112,7 @@ class LabSession(
         get() = events.warnings + runner.safetyWarnings
 
     /** The current step's hints. */
-    val hints = StepHints(runner)
+    val hints = StepHints(runner, progress.takeUnless { info.induction })
 
     /** True once the learner has done anything on this run, so leaving would lose something. */
     var touched = false

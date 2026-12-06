@@ -40,24 +40,33 @@ import wanadolabs.shared.generated.resources.sidebar_profile
 
 /**
  * The app's own actions on every main page: the Activity bell (with accounts on) and, on a desktop,
- * the account menu with Profile, Settings and, for a moderator, Moderation.
+ * the account menu with Profile, Settings and, for a moderator, Moderation. Each move goes through
+ * [leave], so a page with unsaved work (Lab Studio) can ask first.
  */
 @Composable
-internal fun RowScope.ShellActions(nav: NavController) {
+internal fun RowScope.ShellActions(nav: NavController, leave: (() -> Unit) -> Unit = { it() }) {
     if (AppConfig.accountsEnabled)
-        ActivityButton({ nav.navigate(NavDestinations.Activity) { launchSingleTop = true } })
-    if (LocalExpanded.current) AccountMenu(nav)
+        ActivityButton({
+            leave { nav.navigate(NavDestinations.Activity) { launchSingleTop = true } }
+        })
+    if (LocalExpanded.current) AccountMenu(nav, leave)
 }
 
 /** The desktop's account menu, behind the avatar at the top right. */
 @Composable
-private fun AccountMenu(nav: NavController, role: ModeratorRole = koinInject()) {
+private fun AccountMenu(
+    nav: NavController,
+    leave: (() -> Unit) -> Unit,
+    role: ModeratorRole = koinInject(),
+) {
     var open by remember { mutableStateOf(false) }
     val moderator by role.moderator.collectAsStateWithLifecycle()
     fun go(destination: NavDestinations) {
         open = false
-        if (destination is NavDestinations.Profile) nav.goToTopLevel(destination)
-        else nav.navigate(destination) { launchSingleTop = true }
+        leave {
+            if (destination is NavDestinations.Profile) nav.goToTopLevel(destination)
+            else nav.navigate(destination) { launchSingleTop = true }
+        }
     }
     Box {
         CircleButton(

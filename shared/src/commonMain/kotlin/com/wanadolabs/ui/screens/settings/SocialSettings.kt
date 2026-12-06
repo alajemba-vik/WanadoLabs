@@ -96,8 +96,8 @@ fun SocialSettings(
         ActionRow(
             stringResource(Res.string.social_delete_account),
             { deleting = true },
-            color = Ink.brandDark,
-            leading = { IconTile(Glyph.Close, Ink.brandDark) },
+            color = Ink.badDark,
+            leading = { IconTile(Glyph.Close, Ink.badDark) },
         )
     }
     if (deleting)
