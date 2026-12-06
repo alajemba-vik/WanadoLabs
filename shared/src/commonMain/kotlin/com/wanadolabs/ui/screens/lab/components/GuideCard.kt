@@ -120,7 +120,7 @@ internal fun GuideCard(
                                 else spring(dampingRatio = SETTLE_DAMPING, stiffness = SETTLE)
                             )
                     )
-                    .padding(top = Space.xxs)
+                    .padding(top = HEADER_TOP)
             ) {
                 GuideHeader(session, ui, viewed, current, open, onTuck, dragModifier)
                 GuideDivider()
@@ -172,7 +172,7 @@ private fun GuideHeader(
             // the text sits left.
             Modifier.fillMaxWidth()
                 .heightIn(min = Dim.touch)
-                .padding(start = Space.lg, end = Space.xxs),
+                .padding(start = HEADER_START, end = Space.xxs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
@@ -216,6 +216,14 @@ private fun GuideDivider() {
 
 /** The strip above the header that holds the grab bar. */
 internal val HANDLE_STRIP = 12.dp
+
+/**
+ * The card's inset above its grab bar, and the header row's inset before Puff-Puff. GuideOverlay
+ * places the travelling Puff-Puff by the same two values, so the tuck lands exactly on the one in
+ * the header.
+ */
+internal val HEADER_TOP = Space.xxs
+internal val HEADER_START = Space.lg
 
 /** The resize grip's touch area in the card's corner. */
 internal val GRIP_TOUCH = 30.dp

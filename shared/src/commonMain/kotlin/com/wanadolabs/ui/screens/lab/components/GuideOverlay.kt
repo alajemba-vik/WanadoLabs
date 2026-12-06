@@ -31,7 +31,6 @@ import com.wanadolabs.ui.screens.lab.LabUi
 import com.wanadolabs.ui.screens.lab.Panel
 import com.wanadolabs.ui.screens.lab.Workspace
 import com.wanadolabs.ui.theme.Dim
-import com.wanadolabs.ui.theme.Space
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -82,7 +81,10 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
             (px(maxHeight) - margin).coerceAtLeast(margin),
         )
     val mascotInCard =
-        Offset(px(Space.md + PUFF_IN_CARD / 2), px(Space.xs + HANDLE_STRIP + Dim.touch / 2))
+        Offset(
+            px(HEADER_START + PUFF_IN_CARD / 2),
+            px(HEADER_TOP + HANDLE_STRIP + Dim.touch / 2),
+        )
     val bubbleRadius = px(PUFF_DISC) / 2f
     val lift = px(homeLift)
     geometry.update(bounds, mascotInCard, bubbleRadius, lift)
