@@ -55,8 +55,28 @@
    "requires": [
     "core"
    ],
-   "bytes": 189622,
+   "bytes": 2341632,
    "files": [
+    {
+     "path": "cutaways/breadboard.png",
+     "bytes": 690765,
+     "sha256": "c154016c6559c4a721bc806ea3dc7952b6bb857970f23f06760f4c281b4ca4e9"
+    },
+    {
+     "path": "cutaways/led.png",
+     "bytes": 593462,
+     "sha256": "fc1ac22a9c568c881382234affdc7924b103fa3f3adac462ab54c9d8472f962f"
+    },
+    {
+     "path": "cutaways/resistor.png",
+     "bytes": 428135,
+     "sha256": "b6abff4068f7ac6630127b502e4af989e2bcdf4583b95e2b0487f2bc0ca8b929"
+    },
+    {
+     "path": "cutaways/switch.png",
+     "bytes": 439648,
+     "sha256": "e4606036faac16ecbadda1f92162f0f83daea10fb42eb03631d9f19724c94f8f"
+    },
     {
      "path": "labs/01.json",
      "bytes": 2255,
@@ -100,8 +120,18 @@
    "requires": [
     "core"
    ],
-   "bytes": 14787,
+   "bytes": 1101342,
    "files": [
+    {
+     "path": "cutaways/button.png",
+     "bytes": 523970,
+     "sha256": "5e807d71f0956eec3bfd95b54c23494b55846b600339c61fcd13f14a19c1de5c"
+    },
+    {
+     "path": "cutaways/potentiometer.png",
+     "bytes": 562585,
+     "sha256": "0269981401ab52e60bce1414ced02a4c687a6470561721df347ebb689452e595"
+    },
     {
      "path": "labs/07.json",
      "bytes": 2848,
@@ -170,8 +200,13 @@
    "requires": [
     "core"
    ],
-   "bytes": 13297,
+   "bytes": 540252,
    "files": [
+    {
+     "path": "cutaways/rgb_led.png",
+     "bytes": 526955,
+     "sha256": "39a2e2b2f0c5a9da43760b27a3cba6f1946fbf16bf8fe5c41c88add8f17259f4"
+    },
     {
      "path": "labs/17.json",
      "bytes": 2285,
