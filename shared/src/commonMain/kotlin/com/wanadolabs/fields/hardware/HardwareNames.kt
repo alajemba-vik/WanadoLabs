@@ -55,6 +55,8 @@ object PcKey {
     const val PRESSES = "presses"
     /** The CPU temperature when the PC last stopped, so a restart doesn't read cold. */
     const val LAST_TEMP = "lastTemp"
+    /** Thermal paste dropped on a cooler that was already fitted: it never reached the CPU. */
+    const val ON_COOLER = "onCooler"
 }
 
 /** The board's debug lights, in the order the POST reaches them. */
@@ -98,6 +100,20 @@ enum class CpuStatus {
 enum class CoolingStatus {
     NONE,
     POOR,
+    GOOD,
+}
+
+/** Thermal paste: none on the CPU, spread on top of a fitted cooler, or on the CPU as it should. */
+enum class PasteStatus {
+    NONE,
+    ON_COOLER,
+    GOOD,
+}
+
+/** The CPU cooler: not fitted, fitted on a CPU with no paste, or fitted on paste. */
+enum class CoolerStatus {
+    NONE,
+    BARE,
     GOOD,
 }
 
@@ -145,6 +161,8 @@ object PcFacts {
     const val CPU_TEMP = "cpu.temp"
     const val CPU_LAST_TEMP = "cpu.lastTemp"
     const val CPU_COOLING = "cpu.cooling"
+    const val PASTE_STATUS = "paste.status"
+    const val COOLER_STATUS = "cooler.status"
     const val RAM_STATUS = "ram.status"
     const val RAM_SLOTS = "ram.slots"
     const val RAM_GB = "ram.gb"

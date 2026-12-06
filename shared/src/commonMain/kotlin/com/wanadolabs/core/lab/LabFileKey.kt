@@ -27,6 +27,11 @@ object LabFileKey {
     /** Also the key of a solution recorded once per variant: [{"variants": [[…], […]]}]. */
     const val VARIANTS = "variants"
     const val HINTS = "hints"
+    /**
+     * Beside the lab's [HINTS]: for each hint, a condition that means its advice is already
+     * followed (or null), so a free build's hints skip what is built.
+     */
+    const val HINTS_DONE = "hintsDone"
     const val WHAT_IF = "whatIf"
     const val CARD = "card"
     const val HIDE_VALUES = "hideValues"

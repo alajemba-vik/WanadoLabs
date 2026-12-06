@@ -125,6 +125,12 @@ interface Field {
     /** A short name for a part as the learner would say it, e.g. "470 Ω resistor". */
     fun label(part: Part): String
 
+    /**
+     * Called after [part] went into its sockets, for a field whose parts remember how they were
+     * fitted (thermal paste spread on a cooler instead of the CPU). Nothing by default.
+     */
+    fun onPlaced(scene: Scene, part: Part) {}
+
     /** A socket as the bench prints it for the learner; "C:12" is hole C12. */
     fun holeName(socket: String): String = socket.replace(":", "")
 

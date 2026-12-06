@@ -24,6 +24,10 @@ internal class StepProgress(private val lab: LabSpec) {
     /** What the goal's timed conditions remember. */
     val goalState = LinkedHashMap<Int, Double>()
 
+    /** The hint of the current step showing, by its index; -1 before the first. */
+    var hintShown = -1
+        private set
+
     val current: StepSpec?
         get() = lab.steps.getOrNull(index)
 
@@ -38,6 +42,7 @@ internal class StepProgress(private val lab: LabSpec) {
         choices.clear()
         stepState.clear()
         goalState.clear()
+        hintShown = -1
     }
 
     fun advance() {
@@ -45,6 +50,7 @@ internal class StepProgress(private val lab: LabSpec) {
         round = 0
         predictionAnswered = false
         stepState.clear()
+        hintShown = -1
     }
 
     /** Moves past the current pick round; returns true when that finished the step too. */
@@ -83,4 +89,21 @@ internal class StepProgress(private val lab: LabSpec) {
 
     /** The current step's own hints, or the lab's when it has none. */
     fun hints(): List<String> = current?.hints?.takeIf { it.isNotEmpty() } ?: lab.hints
+
+    /**
+     * The next hint worth showing after the one showing: one whose advice is not followed yet, as
+     * [followed] judges the lab's [LabSpec.hintsDone]. Null when there is none.
+     */
+    fun nextHint(followed: (Condition) -> Boolean): Int? {
+        val own = current?.hints?.isNotEmpty() == true
+        return (hintShown + 1 until hints().size).firstOrNull { index ->
+            own || lab.hintsDone.getOrNull(index)?.let(followed) != true
+        }
+    }
+
+    /** Moves on to the next hint worth showing, or stays on the last; returns its index. */
+    fun takeHint(followed: (Condition) -> Boolean): Int {
+        hintShown = nextHint(followed) ?: hintShown.takeIf { it >= 0 } ?: hints().lastIndex
+        return hintShown
+    }
 }

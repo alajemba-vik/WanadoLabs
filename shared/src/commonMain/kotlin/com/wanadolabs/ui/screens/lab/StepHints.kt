@@ -26,7 +26,7 @@ class StepHints internal constructor(private val runner: LabRunner) {
         get() = runner.hintsForCurrentStep().size
 
     val hasAnother: Boolean
-        get() = used < count
+        get() = runner.hasAnotherHint()
 
     internal fun toggle() {
         open = !open

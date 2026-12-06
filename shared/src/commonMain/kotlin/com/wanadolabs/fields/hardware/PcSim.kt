@@ -54,7 +54,9 @@ object PcSim : Simulator {
 
         val cpu = pc.placedAt(Type.CPU, Case.CPU)
         val cpuSeated = cpu != null && !cpu.flag(PcKey.ROTATED)
-        val paste = cpu != null && pc.placedAt(Type.PASTE, Case.PASTE) != null
+        val pastePart = pc.placedAt(Type.PASTE, Case.PASTE)
+        val pasteOnCooler = pastePart?.flag(PcKey.ON_COOLER) == true
+        val paste = cpu != null && pastePart != null && !pasteOnCooler
         val cooler = pc.placedAt(Type.COOLER, Case.COOLER) != null
         val fan = cooler && pc.cable(CableKind.FAN, Case.COOLER_FAN, Case.CPU_FAN)
 
@@ -116,6 +118,18 @@ object PcSim : Simulator {
                 !cooler -> CoolingStatus.NONE
                 !paste || !fan -> CoolingStatus.POOR
                 else -> CoolingStatus.GOOD
+            }.name
+        facts[PcFacts.PASTE_STATUS] =
+            when {
+                pasteOnCooler && cooler -> PasteStatus.ON_COOLER
+                paste -> PasteStatus.GOOD
+                else -> PasteStatus.NONE
+            }.name
+        facts[PcFacts.COOLER_STATUS] =
+            when {
+                !cooler -> CoolerStatus.NONE
+                !paste -> CoolerStatus.BARE
+                else -> CoolerStatus.GOOD
             }.name
         facts[PcFacts.RAM_STATUS] = ram.status.name
         facts[PcFacts.RAM_SLOTS] = ram.slots.joinToString("+")

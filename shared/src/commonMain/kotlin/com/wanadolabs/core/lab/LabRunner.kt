@@ -239,16 +239,22 @@ class LabRunner(
      * task itself.
      */
     fun takeHint(): CoachMessage {
-        val hints = hintsForCurrentStep()
-        val usedHere = score.takeHint(stepIndex)
-        return (hints.getOrNull(usedHere) ?: hints.lastOrNull())?.let(CoachMessage::Text)
-            ?: guidance
+        score.takeHint(stepIndex)
+        val index = progress.takeHint(::followed)
+        return hintsForCurrentStep().getOrNull(index)?.let(CoachMessage::Text) ?: guidance
     }
 
     fun hintsForCurrentStep(): List<String> = progress.hints()
 
-    fun hintsUsedForCurrentStep(): Int =
-        score.hintsAt(stepIndex).coerceAtMost(hintsForCurrentStep().size)
+    /** The number of the hint showing (1 for the first); 0 before any. */
+    fun hintsUsedForCurrentStep(): Int = progress.hintShown + 1
+
+    /** Whether a later hint is worth showing: its advice is not followed on the bench yet. */
+    fun hasAnotherHint(): Boolean = progress.nextHint(::followed) != null
+
+    /** Whether the bench already shows what a hint's [done] condition describes. */
+    private fun followed(done: Condition): Boolean =
+        done.eval(ConditionContext(facts, scene, field, eventsAll, HashMap(), Duration.ZERO))
 
     /** Every hole tapped in the lab's probe steps. */
     val testedSockets: Set<String>

@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.wanadolabs.core.json.bool
 import com.wanadolabs.core.json.get
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.json.strings
@@ -110,7 +111,10 @@ private fun DrawScope.drawColorCode(
     }
 }
 
-/** The diagram card's symbols, each named under it. */
+/**
+ * The diagram card's symbols, each named under it unless the card says "names": false (while the
+ * symbols are what a lab asks about).
+ */
 private fun DrawScope.drawSymbols(
     card: JsonElement,
     rect: Rect,
@@ -119,9 +123,11 @@ private fun DrawScope.drawSymbols(
     ctx: RenderCtx,
 ) {
     benchText(ctx, "CIRCUIT", Offset(rect.center.x, rect.top + 3.5f * unit), 2.6f * unit, Ink.muted)
+    val named = card["names"].bool(true)
     for ((id, cell) in cells(card, rect)) {
         val symbol = id.removePrefix(SYMBOL_PREFIX)
         drawSymbol(symbol, cell, ringed = id == highlight)
+        if (!named) continue
         val cellUnit = min(cell.width, cell.height) / 16f
         benchText(
             ctx,
