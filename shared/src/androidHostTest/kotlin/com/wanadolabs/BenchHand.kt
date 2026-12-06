@@ -295,7 +295,7 @@ internal class BenchHand(
         return session.camera.toPx(mm)
     }
 
-    private fun inSight(at: Offset): Boolean =
+    fun inSight(at: Offset): Boolean =
         at.x in 0f..screen.width &&
             at.y in topBar..screen.height &&
             !tray.contains(at, homes(session).size)
@@ -546,7 +546,7 @@ internal class BenchHand(
     }
 
     /** Lets the camera come to rest, as the learner waits for it before the next move. */
-    private fun settle() {
+    fun settle() {
         repeat(SETTLE_FRAMES) { session.tick(16.milliseconds) }
     }
 

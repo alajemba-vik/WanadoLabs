@@ -6,6 +6,7 @@ import com.wanadolabs.core.json.members
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
 import com.wanadolabs.core.lab.parseLab
+import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.electronics.render.ElectronicsRenderer
 import kotlin.test.Test
@@ -122,6 +123,24 @@ class BenchDropTest {
                 Triple(camera.cx, camera.cy, camera.scale),
                 "dp $dp on $screen: the bench moved",
             )
+        }
+    }
+
+    /** T024: sideways, a snap laid down below the board comes back into view with Fit bench. */
+    @Test
+    fun fitBenchShowsEveryPartOnTheBench() {
+        for ((dp, screen) in screens) {
+            val hand = hand("electronics-p0", "labs/00.json", dp, screen)
+            val session = hand.session
+            assertTrue(session.runner.setPin("conn", "cap", null))
+            val bounds = session.renderer.workspaceBounds
+            val far = PointMm(bounds.x + bounds.w / 2, bounds.y + bounds.h + 90.0)
+            assertTrue(session.rest("conn", mapOf("cap" to far)))
+            session.showOverview()
+            hand.settle()
+            val snap = hand.views().first { it.part.id == "conn" }
+            val cap = checkNotNull(snap.pins["cap"])
+            assertTrue(hand.inSight(cap), "dp $dp on $screen: the snap is off screen at $cap")
         }
     }
 }

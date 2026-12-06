@@ -221,9 +221,49 @@ internal class CameraDirector(
                 )
     }
 
-    /** The whole lab at a glance, with its circuit diagram when it has one. */
-    private fun overviewRect(): RectMm =
-        if (lab.card != null) overviewBounds.union(renderer.cardRect) else overviewBounds
+    /**
+     * The whole lab at a glance, with its circuit diagram when it has one and every part on the
+     * bench, wherever it was put down (a snap laid below the board), so Fit bench brings it back.
+     */
+    private fun overviewRect(): RectMm {
+        val lab = if (lab.card != null) overviewBounds.union(renderer.cardRect) else overviewBounds
+        return partsOnBench()?.let { lab.union(it) } ?: lab
+    }
+
+    /** Where every part out of the tray lies, in bench millimetres; null when there are none. */
+    private fun partsOnBench(): RectMm? {
+        val scene = runner.scene
+        val field = runner.field
+        val mm =
+            Camera().apply {
+                cx = 0f
+                cy = 0f
+                scale = 1f
+            }
+        var all: RectMm? = null
+        for (part in scene.parts) {
+            if (part.inTray) continue
+            val pins = LinkedHashMap<String, Offset>()
+            for (name in field.partTypes[part.type]?.pins.orEmpty()) {
+                val at =
+                    part.pins[name]?.let { field.socketPos(scene.workspace, it) }
+                        ?: part.restingAt[name]
+                        ?: renderer.restPin(part, name, scene)
+                pins[name] = mm.toPx(at)
+            }
+            val box = renderer.bounds(part, pins, 1f, mm, false)
+            if (box.isEmpty || !box.width.isFinite() || !box.height.isFinite()) continue
+            val rect =
+                RectMm(
+                    box.left.toDouble(),
+                    box.top.toDouble(),
+                    box.width.toDouble(),
+                    box.height.toDouble(),
+                )
+            all = all?.union(rect) ?: rect
+        }
+        return all
+    }
 
     private fun focusRect(): RectMm {
         val work =
