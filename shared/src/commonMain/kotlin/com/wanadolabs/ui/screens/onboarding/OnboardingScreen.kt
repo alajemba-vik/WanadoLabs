@@ -40,7 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.ui.PlatformBackHandler
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.PoweredIllustration
@@ -129,7 +131,12 @@ fun OnboardingScreen(onStartFirstLab: () -> Unit, onExploreWorkshop: () -> Unit)
     var index by rememberSaveable { mutableIntStateOf(0) }
     // Each page is part of this screen, not a screen of its own, so back returns to the previous
     // page.
-    PlatformBackHandler(enabled = index > 0) { index-- }
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = index > 0,
+    ) {
+        index--
+    }
     val advance: () -> Unit = {
         if (index == PAGES.lastIndex) onStartFirstLab() else index++
     }

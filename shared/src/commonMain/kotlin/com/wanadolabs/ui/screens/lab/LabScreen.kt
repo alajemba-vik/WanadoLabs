@@ -32,10 +32,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.ui.LightSystemBarIcons
-import com.wanadolabs.ui.PlatformBackHandler
 import com.wanadolabs.ui.bench.BenchSurface
 import com.wanadolabs.ui.bench.BenchView
 import com.wanadolabs.ui.bench.hasPartsStorage
@@ -79,7 +81,10 @@ fun LabScreen(
         is LabUiState.Ready ->
             LabBench(state.session, state.next, viewModel::image, onBack, onOpenLab)
         else -> {
-            PlatformBackHandler(true, onBack)
+            NavigationBackHandler(
+                rememberNavigationEventState(NavigationEventInfo.None),
+                onBackCompleted = onBack,
+            )
             Box(Modifier.fillMaxSize()) {
                 BenchSurface(Modifier.matchParentSize())
                 val loading = state as? LabUiState.Loading
@@ -115,9 +120,9 @@ private fun LabBench(
     val requestLeave = {
         if (ui.completed || !session.touched) onBack() else layers.prompt = LabPrompt.Leave
     }
-    // Always enabled: App's handler stands aside for labs, so anything this one ignores falls
-    // through to the system and closes the app. Back peels off the topmost layer first.
-    PlatformBackHandler(enabled = true) {
+    // Back (Android's back, iOS's edge swipe, Escape on the web) goes through here before the
+    // NavHost, so it never leaves a lab without asking. It peels off the topmost layer first.
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
         when {
             session.coach != null -> session.dismissCoach()
             layers.prompt != null -> layers.prompt = null
