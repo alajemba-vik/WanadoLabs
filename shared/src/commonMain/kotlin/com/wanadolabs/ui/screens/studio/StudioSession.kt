@@ -213,12 +213,11 @@ class StudioSession(
                 return
             }
             val result = AuthoredLab(parseLab(json), json, LabAuthor.summaryOf(answer), 1)
-            val summary = result.summaryWords()
             lab = result
             title = result.spec.title
             blurb = result.spec.learned
             unsaved = true
-            say(UiText.Resource(Res.string.studio_example_done, summary))
+            say(UiText.Resource(Res.string.studio_example_done, result.summaryWords()))
             publishDraft()
             resultRevision += 1
         } catch (error: Exception) {
@@ -241,12 +240,12 @@ class StudioSession(
         request = ""
         try {
             val result = author.write(settings, fieldId, text, lab?.json) { status = it.words() }
-            val summary = result.summaryWords()
             lab = result
             example = false
             if (!titleEdited) title = result.spec.title.take(TITLE_LENGTH)
             if (!blurbEdited) blurb = result.spec.learned.take(SavedLabPart.BLURB.maxLength)
             unsaved = true
+            val summary = result.summaryWords()
             say(
                 if (result.attempts > 1)
                     UiText.Resource(Res.string.studio_fixed_in_tries, summary, result.attempts)
