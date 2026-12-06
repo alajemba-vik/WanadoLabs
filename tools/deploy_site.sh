@@ -20,6 +20,7 @@ rm -f "$SITE"/*.map
 cp -R firebase/public/packs "$SITE/packs"
 # App Links and Universal Links read these from the site's root (docs/SOCIAL_BACKEND.md).
 cp -R firebase/public/.well-known "$SITE/.well-known"
+cp firebase/public/privacy.html "$SITE/privacy.html"
 echo "Assembled $(du -sh "$SITE" | cut -f1) in $SITE"
 [ "${1:-}" = "--dry-run" ] && exit 0
 # The project is named here as well as in .firebaserc so a `firebase use` switch can't redirect a deploy.
