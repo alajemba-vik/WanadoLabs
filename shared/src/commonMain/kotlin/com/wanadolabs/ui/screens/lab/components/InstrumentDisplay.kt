@@ -173,15 +173,24 @@ private fun ReadoutWindow(
             Txt(source, Type.caption, Ink.muted)
         }
         if (rgb) {
-            Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Channel.entries.forEach { channel ->
-                        val initial = stringResource(channel.label).take(1)
-                        val current = fixed(instrument.channel(facts, channel), 1)
-                        Txt("$initial $current", Type.formula, Ink.ink, maxLines = 1)
+            // Each channel's letter over its current, the columns apart, with the unit once after
+            // them on the same line, so no number runs into the next letter.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Channel.entries.forEach { channel ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Txt(stringResource(channel.label).take(1), Type.caption, Ink.muted)
+                        Txt(
+                            fixed(instrument.channel(facts, channel), 1),
+                            ReadoutNumber,
+                            Ink.ink,
+                            maxLines = 1,
+                        )
                     }
                 }
-                Txt(MA, Type.caption, Ink.muted)
+                Txt(MA, Type.caption, Ink.muted, maxLines = 1)
             }
         } else {
             Column(Modifier.widthIn(max = VALUE_MAX_WIDTH), horizontalAlignment = Alignment.End) {
