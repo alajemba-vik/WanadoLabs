@@ -59,7 +59,6 @@
     <string name="safety_intro_start">Start safety lab</string>
     <string name="safety_intro_revisit">Revisit safety lab</string>
     <string name="safety_intro_complete">Bench-ready</string>
-    <string name="safety_intro_continue">Continue to experiment</string>
-    <string name="safety_intro_required">Complete your safety lab before starting this workshop.</string>
-    <string name="safety_intro_missing">The safety lab is not available. Update the workshop content and try again.</string>
+    <string name="safety_intro_continue">Back to your lab</string>
+    <string name="safety_offer">Take the 2-minute safety lab</string>
 </resources>

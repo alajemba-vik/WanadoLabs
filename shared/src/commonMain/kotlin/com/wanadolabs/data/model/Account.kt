@@ -37,6 +37,8 @@ enum class AccountProblem {
     MISSING_PASSWORD,
     TOO_MANY_ATTEMPTS,
     USER_DISABLED,
+    /** The account was deleted (on another device, say) while this one was still signed in. */
+    ACCOUNT_GONE,
     SIGN_IN_AGAIN,
     EMAIL_SIGN_IN_OFF,
     /** A Firebase code the app has no sentence for; the detail is the code made readable. */
@@ -53,3 +55,12 @@ class AccountException(
     val status: Int? = null,
     val detail: String = "",
 ) : Exception(listOfNotNull(problem.name, status, detail.ifBlank { null }).joinToString(" "))
+
+/** Why the app signed the learner out without them asking, for the notice that says so. */
+enum class AccountEnding {
+    /** They deleted their account on this device. */
+    DELETED_HERE,
+
+    /** The account was deleted elsewhere, or turned off, or its sign-in can't be renewed. */
+    ENDED_ELSEWHERE,
+}

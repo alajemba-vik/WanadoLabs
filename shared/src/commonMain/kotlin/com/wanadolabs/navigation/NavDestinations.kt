@@ -10,8 +10,6 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface NavDestinations {
-    @Serializable @SerialName("welcome") data object Onboarding : NavDestinations
-
     @Serializable @SerialName("home") data object Home : NavDestinations
 
     /** One workshop's path of chapters and labs. */
@@ -34,6 +32,14 @@ sealed interface NavDestinations {
         }
     }
 
+    /**
+     * Safety lab [labId], taken as a detour from the lab beneath it, which finishing it goes back
+     * to.
+     */
+    @Serializable
+    @SerialName("safety-lab")
+    data class SafetyLab(val labId: String) : NavDestinations
+
     @Serializable @SerialName("studio") data object Studio : NavDestinations
 
     @Serializable @SerialName("studio-edit") data class StudioEdit(val id: String) : NavDestinations
@@ -44,6 +50,9 @@ sealed interface NavDestinations {
     data class Profile(val mode: ProfileMode = ProfileMode.OVERVIEW) : NavDestinations
 
     @Serializable @SerialName("settings") data object Settings : NavDestinations
+
+    /** The open-source projects the app is built on, from Settings › About. */
+    @Serializable @SerialName("licences") data object Licences : NavDestinations
 
     /** Community: labs other learners shared. */
     @Serializable @SerialName("community") data object Community : NavDestinations

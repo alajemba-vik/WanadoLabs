@@ -10,9 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wanadolabs.AppConfig
+import com.wanadolabs.BuildKonfig
 import com.wanadolabs.data.isWeb
+import com.wanadolabs.data.link.ShareLink
 import com.wanadolabs.ui.components.ActionRow
 import com.wanadolabs.ui.components.DialogActions
 import com.wanadolabs.ui.components.FORM_PAGE_WIDTH
@@ -22,6 +26,7 @@ import com.wanadolabs.ui.components.IconTile
 import com.wanadolabs.ui.components.ListGroup
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
+import com.wanadolabs.ui.components.NavigationRow
 import com.wanadolabs.ui.components.SwitchRow
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
@@ -36,17 +41,22 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.account_sign_in
 import wanadolabs.shared.generated.resources.pref_label_components
 import wanadolabs.shared.generated.resources.settings_about_body
 import wanadolabs.shared.generated.resources.settings_about_title
-import wanadolabs.shared.generated.resources.settings_built_with
+import wanadolabs.shared.generated.resources.settings_contact
+import wanadolabs.shared.generated.resources.settings_contact_detail
 import wanadolabs.shared.generated.resources.settings_group_accessibility
+import wanadolabs.shared.generated.resources.settings_group_account
 import wanadolabs.shared.generated.resources.settings_group_bench
 import wanadolabs.shared.generated.resources.settings_group_guidance
 import wanadolabs.shared.generated.resources.settings_group_start_over
 import wanadolabs.shared.generated.resources.settings_haptics
 import wanadolabs.shared.generated.resources.settings_haptics_detail
 import wanadolabs.shared.generated.resources.settings_label_components_detail
+import wanadolabs.shared.generated.resources.settings_licences
+import wanadolabs.shared.generated.resources.settings_privacy
 import wanadolabs.shared.generated.resources.settings_puff
 import wanadolabs.shared.generated.resources.settings_puff_detail
 import wanadolabs.shared.generated.resources.settings_reduce_motion
@@ -59,19 +69,27 @@ import wanadolabs.shared.generated.resources.settings_reset_detail
 import wanadolabs.shared.generated.resources.settings_reset_failed
 import wanadolabs.shared.generated.resources.settings_reset_keeps
 import wanadolabs.shared.generated.resources.settings_reset_title
+import wanadolabs.shared.generated.resources.settings_sign_in_detail
+import wanadolabs.shared.generated.resources.settings_sign_out
+import wanadolabs.shared.generated.resources.settings_sign_out_body
+import wanadolabs.shared.generated.resources.settings_sign_out_cancel
+import wanadolabs.shared.generated.resources.settings_sign_out_title
 import wanadolabs.shared.generated.resources.settings_title
+import wanadolabs.shared.generated.resources.settings_version
 import wanadolabs.shared.generated.resources.settings_walkthroughs
 import wanadolabs.shared.generated.resources.settings_walkthroughs_detail
 
 /**
  * Settings: the learner shapes Puff-Puff's coaching, the bench and motion here, rather than in lab
- * chrome, signs out, and can reset WanadoLabs, after which [onReset] starts them afresh.
+ * chrome, signs in or out, and can reset WanadoLabs, after which [onReset] starts them afresh.
+ * About links to the privacy policy, contact and the open-source licences ([onLicences]).
  */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onReset: () -> Unit,
-    onModeration: () -> Unit,
+    onSignIn: () -> Unit,
+    onLicences: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -81,7 +99,13 @@ fun SettingsScreen(
     WorkshopPage(
         maxWidth = FORM_PAGE_WIDTH,
         header = { WorkshopHeader(stringResource(Res.string.settings_title), onBack) },
-        aside = if (aboutInRail) ({ AboutCard() }) else null,
+        aside =
+            if (aboutInRail)
+                ({
+                    AboutCard()
+                    AboutLinks(onLicences)
+                })
+            else null,
     ) {
         ListGroup(stringResource(Res.string.settings_group_guidance)) {
             SwitchRow(
@@ -132,19 +156,45 @@ fun SettingsScreen(
                 leading = { IconTile(Glyph.Motion, Ink.ink2) },
             )
         }
-        state.signedInAs?.let { email ->
-            SocialSettings(
-                email,
-                viewModel::signOut,
-                onDeleted = onBack,
-                onModeration = onModeration,
-            )
-        }
+        val email = state.signedInAs
+        if (email != null) SocialSettings(email, viewModel::askToSignOut, onDeleted = onBack)
+        else if (AppConfig.accountsEnabled) SignInGroup(onSignIn)
         StartOverGroup(viewModel::askToReset)
-        if (!aboutInRail) AboutCard()
+        if (!aboutInRail) {
+            AboutCard()
+            AboutLinks(onLicences)
+        }
     }
     if (state.confirmingReset) {
         ResetDialog(state.resetFailed, viewModel::cancelReset) { viewModel.reset(onReset) }
+    }
+    if (state.confirmingSignOut) SignOutDialog(viewModel::cancelSignOut, viewModel::signOut)
+}
+
+/** Signed out: the way to an account, which Settings would otherwise not mention at all. */
+@Composable
+private fun SignInGroup(onSignIn: () -> Unit) {
+    ListGroup(stringResource(Res.string.settings_group_account)) {
+        NavigationRow(
+            stringResource(Res.string.account_sign_in),
+            onSignIn,
+            detail = stringResource(Res.string.settings_sign_in_detail),
+            leading = { IconTile(Glyph.Profile, Ink.brand) },
+        )
+    }
+}
+
+/** Signing out is asked first, like the other account actions. */
+@Composable
+private fun SignOutDialog(cancel: () -> Unit, signOut: () -> Unit) {
+    WorkshopDialog(stringResource(Res.string.settings_sign_out_title), onClose = cancel) {
+        Txt(stringResource(Res.string.settings_sign_out_body), Type.body, Ink.ink)
+        DialogActions(
+            primary = stringResource(Res.string.settings_sign_out),
+            onPrimary = signOut,
+            secondary = stringResource(Res.string.settings_sign_out_cancel),
+            onSecondary = cancel,
+        )
     }
 }
 
@@ -173,8 +223,8 @@ private fun ResetDialog(
     reset: () -> Unit,
 ) {
     WorkshopDialog(stringResource(Res.string.settings_reset_title), onClose = cancel) {
-        Txt(stringResource(Res.string.settings_reset_body), Type.body, Ink.ink2)
-        Txt(stringResource(Res.string.settings_reset_keeps), Type.body, Ink.ink2)
+        Txt(stringResource(Res.string.settings_reset_body), Type.body, Ink.ink)
+        Txt(stringResource(Res.string.settings_reset_keeps), Type.body, Ink.ink)
         if (failed) Txt(stringResource(Res.string.settings_reset_failed), Type.caption, Ink.bad)
         DialogActions(
             primary = stringResource(Res.string.settings_reset_confirm),
@@ -186,7 +236,7 @@ private fun ResetDialog(
     }
 }
 
-/** What the app is and how it is made: the same code on Android, iOS and the web. */
+/** What the app is, and which version this is. */
 @Composable
 private fun AboutCard() {
     WorkshopCard(Modifier.fillMaxWidth()) {
@@ -199,10 +249,50 @@ private fun AboutCard() {
                 Txt(stringResource(Res.string.settings_about_title), Type.bodyStrong)
             }
             Txt(stringResource(Res.string.settings_about_body), Type.caption, Ink.ink2)
-            Txt(stringResource(Res.string.settings_built_with), Type.caption, Ink.ink2)
+            Txt(
+                stringResource(
+                    Res.string.settings_version,
+                    BuildKonfig.APP_VERSION,
+                    BuildKonfig.APP_BUILD,
+                ),
+                Type.caption,
+                Ink.muted,
+            )
         }
     }
 }
+
+/** The privacy policy, a way to write to us, and the open-source licences. */
+@Composable
+private fun AboutLinks(onLicences: () -> Unit) {
+    val uris = LocalUriHandler.current
+    ListGroup(stringResource(Res.string.settings_about_title)) {
+        NavigationRow(
+            stringResource(Res.string.settings_privacy),
+            { uris.openUri(PRIVACY_POLICY) },
+            leading = { IconTile(Glyph.Eye, Ink.brand) },
+        )
+        HairlineDivider()
+        ActionRow(
+            stringResource(Res.string.settings_contact),
+            { uris.openUri(CONTACT) },
+            detail = stringResource(Res.string.settings_contact_detail),
+            leading = { IconTile(Glyph.External, Ink.brand) },
+        )
+        HairlineDivider()
+        NavigationRow(
+            stringResource(Res.string.settings_licences),
+            onLicences,
+            leading = { IconTile(Glyph.Tag, Ink.brand) },
+        )
+    }
+}
+
+/** The privacy policy, on the app's own site. */
+private const val PRIVACY_POLICY = ShareLink.SITE + "/privacy.html"
+
+/** Where questions and feedback go: the same address as the privacy policy's. */
+private const val CONTACT = "mailto:alaje.vik@gmail.com"
 
 /**
  * Puff-Puff in an icon tile: a little smaller than the tile, so the tile's edge shows round him.

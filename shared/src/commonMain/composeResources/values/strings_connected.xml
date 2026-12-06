@@ -39,7 +39,7 @@
     <string name="social_day_streak">Day streak</string>
     <string name="social_decline">Decline</string>
     <string name="social_delete_account">Delete account</string>
-    <string name="social_delete_account_note">Permanently remove your account, own labs and personal data. Past shared results may remain without your name.</string>
+    <string name="social_delete_account_note">This permanently removes your account, profile, progress and the labs you made. Labs you published are withdrawn from the community library; people who saved one keep it in their library. Past shared results may stay, without your name.</string>
     <string name="social_delete_password">Confirm your password</string>
     <string name="social_deletion_incomplete">Account deletion didn’t finish. Continue to remove the remaining data.</string>
     <string name="social_description">Description</string>
@@ -169,6 +169,7 @@
     <string name="social_unblock">Unblock</string>
     <string name="social_unlike">Remove like</string>
     <string name="social_username">Username</string>
+    <string name="social_username_hint">Lower-case letters, numbers and _</string>
     <string name="social_view_results">View results</string>
     <string name="social_xp">XP</string>
     <string name="social_league_invitation_note">Join this league to play its rounds with your friends.</string>

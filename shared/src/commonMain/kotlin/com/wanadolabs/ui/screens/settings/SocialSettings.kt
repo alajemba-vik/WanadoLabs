@@ -16,8 +16,6 @@ import com.wanadolabs.ui.components.IconTile
 import com.wanadolabs.ui.components.LearnerName
 import com.wanadolabs.ui.components.ListGroup
 import com.wanadolabs.ui.components.ListRow
-import com.wanadolabs.ui.components.LocalExpanded
-import com.wanadolabs.ui.components.NavigationRow
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.SwitchRow
@@ -30,7 +28,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.moderation_title
 import wanadolabs.shared.generated.resources.settings_group_account
 import wanadolabs.shared.generated.resources.settings_sign_out
 import wanadolabs.shared.generated.resources.settings_signed_in_as
@@ -49,16 +46,14 @@ import wanadolabs.shared.generated.resources.social_unblock
 
 /**
  * The signed-in learner's part of Settings: activity and rematch preferences, blocked learners, and
- * the account group: signing out of [email], Moderation for a moderator (on phones; a desktop has
- * it in the sidebar), and deleting the account. Signing out changes where saved labs live, so it
- * sits with the account rather than beside the profile summary.
+ * the account group: signing out of [email] and deleting the account. Signing out changes where
+ * saved labs live, so it sits with the account rather than beside the profile summary.
  */
 @Composable
 fun SocialSettings(
     email: String,
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
-    onModeration: () -> Unit,
     model: SocialSettingsViewModel = koinViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -98,14 +93,6 @@ fun SocialSettings(
             leading = { IconTile(Glyph.SignOut, Ink.brandDark) },
         )
         HairlineDivider()
-        if (state.moderator && !LocalExpanded.current) {
-            NavigationRow(
-                stringResource(Res.string.moderation_title),
-                onModeration,
-                leading = { IconTile(Glyph.Check, Ink.brand) },
-            )
-            HairlineDivider()
-        }
         ActionRow(
             stringResource(Res.string.social_delete_account),
             { deleting = true },

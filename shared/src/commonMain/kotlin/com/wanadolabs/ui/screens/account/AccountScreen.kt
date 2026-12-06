@@ -76,7 +76,10 @@ fun AccountScreen(
     identityModel: IdentityViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+        viewModel.checkAccount()
+    }
     val account = state.account
     val identity by identityModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(account?.uid) { identityModel.refresh() }
@@ -138,7 +141,15 @@ fun AccountScreen(
         ) {
             if (overview) {
                 if (account == null) WhoYouAre(null)
-                else ScientificIdentity(account, identity, identityModel, onRanks)
+                else
+                    ScientificIdentity(
+                        account,
+                        identity,
+                        identityModel,
+                        onRanks,
+                        setupDue = state.profileSetupDue,
+                        onSetupShown = viewModel::profileSetupShown,
+                    )
                 if (!rail)
                     ProgressStats(
                         journey,

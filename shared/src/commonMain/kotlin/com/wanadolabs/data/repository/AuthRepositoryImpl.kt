@@ -6,12 +6,14 @@ import androidx.compose.runtime.setValue
 import com.wanadolabs.BuildKonfig
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Account
+import com.wanadolabs.data.model.AccountEnding
 import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.remote.FirebaseUrls
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.bodyOr
 import com.wanadolabs.data.remote.dto.AccountDeleteDto
+import com.wanadolabs.data.remote.dto.AccountLookupDto
 import com.wanadolabs.data.remote.dto.AuthReplyDto
 import com.wanadolabs.data.remote.dto.PasswordResetDto
 import com.wanadolabs.data.remote.dto.PasswordSignInDto
@@ -51,6 +53,9 @@ class AuthRepositoryImpl(
     override val signedIn: Boolean
         get() = account != null
 
+    override var ending by mutableStateOf<AccountEnding?>(null)
+        private set
+
     override suspend fun signUp(name: String, email: String, password: String) = networkResult {
         val displayName = name.trim()
         val created =
@@ -84,6 +89,24 @@ class AuthRepositoryImpl(
     override suspend fun deleteAccount(): Result<Unit> = networkResult {
         post("delete", AccountDeleteDto(token().getOrThrow()))
         signOut()
+        ending = AccountEnding.DELETED_HERE
+    }
+
+    override suspend fun verify(): Result<Unit> = networkResult {
+        if (account == null) return@networkResult
+        try {
+            post("lookup", AccountLookupDto(token().getOrThrow()))
+        } catch (ended: AccountException) {
+            if (ended.problem in ENDED) {
+                signOut()
+                ending = AccountEnding.ENDED_ELSEWHERE
+            }
+            throw ended
+        }
+    }
+
+    override fun dismissEnding() {
+        ending = null
     }
 
     /** A valid ID token for Firestore calls, refreshed a minute before it would expire. */
@@ -190,6 +213,14 @@ class AuthRepositoryImpl(
         private val REFRESH_MARGIN = 1.minutes
         private const val PREF_ACCOUNT = "account"
 
+        /** Problems that mean this account can't be used here any more. */
+        private val ENDED =
+            setOf(
+                AccountProblem.ACCOUNT_GONE,
+                AccountProblem.USER_DISABLED,
+                AccountProblem.SIGN_IN_AGAIN,
+            )
+
         /**
          * The failure a Firebase error [code] such as EMAIL_EXISTS names (the code may carry
          * details after a space or colon), or null when there is no code.
@@ -209,7 +240,8 @@ class AuthRepositoryImpl(
                     "USER_DISABLED" -> AccountProblem.USER_DISABLED
                     "TOKEN_EXPIRED",
                     "INVALID_REFRESH_TOKEN",
-                    "USER_NOT_FOUND" -> AccountProblem.SIGN_IN_AGAIN
+                    "INVALID_ID_TOKEN" -> AccountProblem.SIGN_IN_AGAIN
+                    "USER_NOT_FOUND" -> AccountProblem.ACCOUNT_GONE
                     "OPERATION_NOT_ALLOWED" -> AccountProblem.EMAIL_SIGN_IN_OFF
                     else ->
                         return AccountException(

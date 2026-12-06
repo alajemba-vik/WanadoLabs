@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * Whether the signed-in learner is a moderator, checked once per sign-in, for the desktop sidebar's
- * Moderation entry. A failed check shows no entry; Settings says why, and the rules refuse every
- * moderation write from anyone else whatever the app shows.
+ * Whether the signed-in learner is a moderator, checked once per sign-in, for the Moderation entry
+ * on Profile and in the desktop's account menu. A failed check shows no entry, and the rules refuse
+ * every moderation write from anyone else whatever the app shows.
  */
 class ModeratorRole(
     private val moderation: ModerationRepository,

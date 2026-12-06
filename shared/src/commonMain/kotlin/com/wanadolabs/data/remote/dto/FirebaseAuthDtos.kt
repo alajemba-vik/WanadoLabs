@@ -26,6 +26,9 @@ data class PasswordResetDto(val email: String, val requestType: String = "PASSWO
 /** Firebase Authentication REST: delete, which removes the account the token belongs to. */
 @Serializable data class AccountDeleteDto(val idToken: String)
 
+/** Firebase Authentication REST: lookup, which fails once the token's account is gone. */
+@Serializable data class AccountLookupDto(val idToken: String)
+
 /** What signUp, signInWithPassword and update answer. Fields a reply leaves out read as "". */
 @Serializable
 data class AuthReplyDto(

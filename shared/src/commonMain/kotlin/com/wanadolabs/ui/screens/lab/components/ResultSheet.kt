@@ -278,7 +278,7 @@ private val LabFinish.label: StringResource
             LabFinish.BackToStudio -> Res.string.result_back_to_studio
             is LabFinish.BackToSocial -> action
             LabFinish.NextInSequence -> Res.string.result_next_lab
-            LabFinish.ContinueRequested -> Res.string.safety_intro_continue
+            LabFinish.BackToLab -> Res.string.safety_intro_continue
         }
 
 /** The earned badge on a quiet glow, with Puff-Puff cheering beside it. */

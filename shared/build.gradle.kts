@@ -132,5 +132,9 @@ buildkonfig {
         // For local testing only: the host running the Firebase emulators (firebase.json's ports),
         // e.g. -PFIREBASE_EMULATOR_HOST=localhost. Blank, the default, uses the real Firebase.
         buildConfigField(STRING, "FIREBASE_EMULATOR_HOST", config("FIREBASE_EMULATOR_HOST", ""))
+        // What Settings › About shows. Keep them equal to androidApp's versionName and versionCode
+        // and iosApp's MARKETING_VERSION and CURRENT_PROJECT_VERSION.
+        buildConfigField(STRING, "APP_VERSION", config("APP_VERSION", "1.0"))
+        buildConfigField(STRING, "APP_BUILD", config("APP_BUILD", "1"))
     }
 }

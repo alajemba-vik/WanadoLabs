@@ -15,6 +15,7 @@ import com.wanadolabs.ui.components.WithSidebar
 import com.wanadolabs.ui.screens.account.AccountScreen
 import com.wanadolabs.ui.screens.home.HomeScreen
 import com.wanadolabs.ui.screens.pathway.PathwayScreen
+import com.wanadolabs.ui.screens.settings.LicencesScreen
 import com.wanadolabs.ui.screens.settings.SettingsScreen
 import com.wanadolabs.ui.screens.studio.StudioScreen
 import kotlin.reflect.typeOf
@@ -77,8 +78,14 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
             SettingsScreen(
                 onBack = back,
                 onReset = navController::startAfresh,
-                onModeration = { navController.navigate(NavDestinations.Moderation) },
+                onSignIn = {
+                    navController.navigate(NavDestinations.Profile(ProfileMode.SIGN_IN))
+                },
+                onLicences = { navController.navigate(NavDestinations.Licences) },
             )
         }
+    }
+    composable<NavDestinations.Licences> {
+        Page(NavDestinations.Licences) { LicencesScreen(back) }
     }
 }

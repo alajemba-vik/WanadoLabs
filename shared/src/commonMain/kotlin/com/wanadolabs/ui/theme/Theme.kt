@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
  *   saved lab: `brandLight`.
  * - `goodLight` says "done", including Lab Studio's note that a new lab is ready to preview.
  * - Error text: `bad`, except My labs' sync error, which is `brandDark` on Home and in Lab Studio.
+ * - A destructive button (one that can't be undone): `badDark`.
  * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for PC Hardware, `surfaceMuted` for a
  *   workshop this app version doesn't know.
  */
@@ -62,6 +63,8 @@ object Ink {
     val goodLight = Color(0xFFDAEEE4)
     val bad = Color(0xFFC65D68)
     val badLight = Color(0xFFF9CCD1)
+    // The face of a destructive button (Reset, Delete): the error red, deep enough for white text.
+    val badDark = Color(0xFF9A3A44)
 
     // Semantic tints, so the same idea always has the same strength.
     /** The hairline around a card. */
