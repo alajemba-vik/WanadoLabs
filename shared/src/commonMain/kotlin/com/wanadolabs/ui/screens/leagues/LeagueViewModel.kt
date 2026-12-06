@@ -1,0 +1,229 @@
+package com.wanadolabs.ui.screens.leagues
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.wanadolabs.data.challenge.ChallengeInvitationRepository
+import com.wanadolabs.data.challenge.ChallengePolicy
+import com.wanadolabs.data.challenge.ChallengeRepository
+import com.wanadolabs.data.identity.LearnerSummary
+import com.wanadolabs.data.identity.ProfileRepository
+import com.wanadolabs.data.league.League
+import com.wanadolabs.data.league.LeagueDetails
+import com.wanadolabs.data.league.LeagueInvitation
+import com.wanadolabs.data.league.LeagueInvitationRepository
+import com.wanadolabs.data.league.LeagueMember
+import com.wanadolabs.data.league.LeagueRepository
+import com.wanadolabs.data.league.LeagueRound
+import com.wanadolabs.data.league.LeagueRoundRepository
+import com.wanadolabs.data.league.RoundAttempt
+import com.wanadolabs.data.league.Standing
+import com.wanadolabs.data.league.StandingsCursor
+import com.wanadolabs.data.link.ShareLink
+import com.wanadolabs.data.remote.firestore.PageCursor
+import com.wanadolabs.data.repository.AuthRepository
+import com.wanadolabs.data.safety.SafetyRepository
+import com.wanadolabs.data.safety.blockedIds
+import com.wanadolabs.ui.components.UiText
+import com.wanadolabs.ui.screens.ParticipationStep
+import com.wanadolabs.ui.screens.SocialActions
+import com.wanadolabs.ui.screens.challenges.ChallengeChoice
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/** The league pages: the learner's leagues and invitations, or one league with its standings. */
+data class LeagueUiState(
+    val leagues: List<League> = emptyList(),
+    val invitations: List<LeagueInvitation> = emptyList(),
+    val next: PageCursor? = null,
+    val league: League? = null,
+    val round: LeagueRound? = null,
+    val attempt: RoundAttempt? = null,
+    val standings: List<Standing<LeagueMember>> = emptyList(),
+    val roundStandings: List<Standing<RoundAttempt>> = emptyList(),
+    val nextStanding: StandingsCursor? = null,
+    val nextRoundStanding: StandingsCursor? = null,
+    val learners: Map<String, LearnerSummary?> = emptyMap(),
+    val step: ParticipationStep = ParticipationStep.SIGN_IN,
+    val loading: Boolean = false,
+    val problem: UiText? = null,
+    val link: String? = null,
+)
+
+/**
+ * Leagues: the learner's leagues and invitations, and one league with its current round, its
+ * standings (league points, separate from XP) and the round's standings. Standings leave out
+ * learners the reader blocked.
+ */
+class LeagueViewModel(
+    private val leagues: LeagueRepository,
+    private val rounds: LeagueRoundRepository,
+    private val invitations: LeagueInvitationRepository,
+    private val profiles: ProfileRepository,
+    private val auth: AuthRepository,
+    private val challenges: ChallengeRepository,
+    private val challengeInvites: ChallengeInvitationRepository,
+    private val safety: SafetyRepository,
+) : ViewModel() {
+    private val _state = MutableStateFlow(LeagueUiState())
+    val state: StateFlow<LeagueUiState> = _state.asStateFlow()
+    private val actions =
+        SocialActions(
+            viewModelScope,
+            { busy -> _state.update { it.copy(loading = busy) } },
+            { problem -> _state.update { it.copy(problem = problem) } },
+        )
+
+    /** The signed-in learner's uid, to mark their own standing. */
+    val uid: String?
+        get() = auth.account?.uid
+
+    /** Reads the learner's leagues (or their next page) and the invitations waiting. */
+    fun refresh(append: Boolean = false) = actions.run {
+        val step = ParticipationStep.of(auth, profiles)
+        _state.update { it.copy(step = step) }
+        if (step != ParticipationStep.READY) return@run
+        val page = leagues.myLeagues(if (append) _state.value.next else null).getOrThrow()
+        val pending = invitations.received().getOrThrow()
+        _state.update {
+            it.copy(
+                leagues =
+                    (if (append) it.leagues + page.items else page.items).distinctBy { league ->
+                        league.id
+                    },
+                invitations = pending.items,
+                next = page.next,
+            )
+        }
+    }
+
+    /** Reads league [id], its current round and both standings. */
+    fun open(id: String) = actions.run { read(id) }
+
+    private suspend fun read(id: String) {
+        val league = leagues.league(id).getOrThrow()
+        val round = rounds.currentRound(id).getOrThrow()
+        val attempt =
+            if (round == null) null
+            else
+                uid?.let {
+                    rounds.attempt(id, round.id, it).getOrThrow()
+                }
+        _state.update { it.copy(league = league, round = round, attempt = attempt) }
+        readStandings(id, false)
+        if (round != null) readRound(id, round.id, false)
+    }
+
+    /** Reads the next page of standings. */
+    fun moreStandings(id: String) = actions.run { readStandings(id, true) }
+
+    /** Reads the next page of the round's standings. */
+    fun moreRound(id: String, roundId: String) = actions.run { readRound(id, roundId, true) }
+
+    private suspend fun readStandings(id: String, append: Boolean) {
+        val page =
+            rounds
+                .leagueStandings(
+                    id,
+                    if (append) _state.value.nextStanding else null,
+                )
+                .getOrThrow()
+        val blocked = safety.blockedIds().getOrThrow()
+        val visible = page.entries.filterNot { it.entry.uid in blocked }
+        val learners = profiles.learners(visible.map { it.entry.uid }).getOrThrow()
+        _state.update {
+            it.copy(
+                standings = if (append) it.standings + visible else visible,
+                nextStanding = page.next,
+                learners = it.learners + learners,
+            )
+        }
+    }
+
+    private suspend fun readRound(id: String, roundId: String, append: Boolean) {
+        val page =
+            rounds
+                .roundStandings(
+                    id,
+                    roundId,
+                    if (append) _state.value.nextRoundStanding else null,
+                )
+                .getOrThrow()
+        val blocked = safety.blockedIds().getOrThrow()
+        val visible = page.entries.filterNot { it.entry.uid in blocked }
+        val names = profiles.learners(visible.map { it.entry.uid }).getOrThrow()
+        _state.update {
+            it.copy(
+                roundStandings = if (append) it.roundStandings + visible else visible,
+                nextRoundStanding = page.next,
+                learners = it.learners + names,
+            )
+        }
+    }
+
+    /** Creates a league of up to [limit] members and opens it. */
+    fun create(details: LeagueDetails, limit: Int, onOpen: (String) -> Unit) = actions.run {
+        onOpen(leagues.create(details, limit).getOrThrow().id)
+    }
+
+    /** Makes an invitation link for the places [league] has left. */
+    fun invite(league: League) = actions.run {
+        val invitation =
+            invitations
+                .createLink(
+                    league.id,
+                    league.memberLimit - league.memberCount,
+                )
+                .getOrThrow()
+        _state.update { it.copy(link = ShareLink.League(invitation.id).url) }
+    }
+
+    /** Opens a new round of league [id] made from [choice]. */
+    fun openRound(id: String, choice: ChallengeChoice) = actions.run {
+        rounds.openRound(id, choice.scope, choice.difficulty, choice.length).getOrThrow()
+        read(id)
+    }
+
+    /** Accepts invitation [id] and opens its league. */
+    fun accept(id: String, open: (String) -> Unit) = actions.run {
+        open(invitations.accept(id).getOrThrow().id)
+    }
+
+    /** Declines invitation [id] and drops it from the list. */
+    fun decline(id: String) = actions.run {
+        invitations.decline(id).getOrThrow()
+        _state.update {
+            it.copy(invitations = it.invitations.filterNot { invite -> invite.id == id })
+        }
+    }
+
+    /** Challenges league member [memberId] one to one and opens the challenge. */
+    fun challengeMember(
+        leagueId: String,
+        memberId: String,
+        choice: ChallengeChoice,
+        open: (String) -> Unit,
+    ) = actions.run {
+        val challenge =
+            challenges
+                .create(
+                    choice.scope,
+                    choice.difficulty,
+                    choice.length,
+                    ChallengePolicy.MIN_PARTICIPANTS,
+                )
+                .getOrThrow()
+        challengeInvites.inviteLeagueMember(challenge.id, leagueId, memberId).getOrThrow()
+        open(challenge.id)
+    }
+
+    /** Leaves league [id]; an owner hands it on (see LeagueRepository.leave). */
+    fun leave(id: String, onLeft: () -> Unit) = actions.run {
+        leagues.leave(id).getOrThrow()
+        onLeft()
+    }
+
+    /** Closes the share link dialog. */
+    fun clearLink() = _state.update { it.copy(link = null) }
+}

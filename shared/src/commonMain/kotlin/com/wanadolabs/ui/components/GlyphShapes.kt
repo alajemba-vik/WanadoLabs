@@ -20,6 +20,22 @@ internal fun GlyphPen.draw(glyph: Glyph) {
         Glyph.ChevronDown -> polyline(.18f, .36f, .5f, .68f, .82f, .36f)
         Glyph.ChevronRight -> polyline(.36f, .18f, .68f, .5f, .36f, .82f)
         Glyph.More -> repeat(3) { i -> dot(.1f, .25f + i * .25f, .5f) }
+        Glyph.Community -> globe()
+        Glyph.Trophy -> trophy()
+        Glyph.Bell -> bell()
+        Glyph.Bookmark -> bookmark()
+        Glyph.Heart,
+        Glyph.HeartFilled -> heart(glyph == Glyph.HeartFilled)
+        Glyph.Share -> share()
+        Glyph.Flask -> flask()
+        Glyph.Atom -> atom()
+        Glyph.Magnet -> magnet()
+        Glyph.Chip -> chip()
+        Glyph.Rocket -> rocket()
+        Glyph.Prism -> prism()
+        Glyph.Search -> magnifier()
+        Glyph.Bolt -> bolt()
+        Glyph.Flame -> flame()
         Glyph.Home -> home()
         Glyph.Profile -> profile()
         Glyph.Settings -> gear()
@@ -257,4 +273,29 @@ private fun GlyphPen.eye() {
     scope.drawArc(color, 200f, 140f, false, at(.04f, .2f), size(.92f, .9f), style = stroke)
     scope.drawArc(color, 20f, 140f, false, at(.04f, -.1f), size(.92f, .9f), style = stroke)
     dot(.14f, .5f, .5f)
+}
+
+/** One shared heart silhouette, so selected and unselected states have identical geometry. */
+private fun GlyphPen.heart(filled: Boolean) {
+    val path =
+        Path().apply {
+            moveTo(at(.5f, .88f).x, at(.5f, .88f).y)
+            val a = at(.07f, .53f)
+            val b = at(.02f, .12f)
+            val c = at(.3f, .14f)
+            cubicTo(a.x, a.y, b.x, b.y, c.x, c.y)
+            val d = at(.42f, .14f)
+            val e = at(.5f, .28f)
+            cubicTo(d.x, d.y, e.x, e.y, e.x, e.y)
+            val f = at(.58f, .14f)
+            val g = at(.7f, .14f)
+            cubicTo(e.x, e.y, f.x, f.y, g.x, g.y)
+            val h = at(.98f, .12f)
+            val i = at(.93f, .53f)
+            val j = at(.5f, .88f)
+            cubicTo(h.x, h.y, i.x, i.y, j.x, j.y)
+            close()
+        }
+    if (filled) fill(path)
+    else scope.drawPath(path, color, style = Stroke(size(.09f, .09f).width, cap = StrokeCap.Round))
 }

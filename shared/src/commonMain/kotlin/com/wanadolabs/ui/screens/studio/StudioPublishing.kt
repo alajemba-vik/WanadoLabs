@@ -79,7 +79,8 @@ class StudioPublishing(
         get() {
             val shared = publication ?: return false
             val saved = userLabs.get(session.savedId) ?: return false
-            return Sha256.hex(saved.json.encodeToByteArray()) != shared.checksum
+            return Sha256.hex(saved.json.encodeToByteArray()) != shared.checksum ||
+                startingListing() != shared.listing
         }
 
     /**
@@ -88,16 +89,22 @@ class StudioPublishing(
      * no community library. Difficulty and duration start empty: only the author knows them.
      */
     fun startingListing(): LabListing? {
-        publication?.let {
-            return it.listing
-        }
         val saved = userLabs.get(session.savedId) ?: return null
         val workshop = CommunityWorkshop.of(saved.field) ?: return null
-        return LabListing(
-            title = saved.title.take(CommunityLimits.TITLE_MAX),
-            summary = saved.blurb.take(CommunityLimits.SUMMARY_MAX),
-            workshop = workshop,
-        )
+        val previous = publication?.listing
+        val description = saved.blurb.trim()
+        val summary = description.ifBlank { saved.title }.take(CommunityLimits.SUMMARY_MAX)
+        return (previous
+                ?: LabListing(
+                    title = saved.title.take(CommunityLimits.TITLE_MAX),
+                    summary = summary,
+                    workshop = workshop,
+                ))
+            .copy(
+                title = saved.title.take(CommunityLimits.TITLE_MAX),
+                summary = previous?.summary ?: summary,
+                description = description.takeIf { it.isNotBlank() },
+            )
     }
 
     /** Reads the open saved lab's publication. Nothing to read for a lab never saved. */

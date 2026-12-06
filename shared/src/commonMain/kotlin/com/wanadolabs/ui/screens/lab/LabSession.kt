@@ -12,10 +12,12 @@ import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.StepKind
+import com.wanadolabs.core.lab.Variant
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.PartText
+import com.wanadolabs.data.model.isUserLabId
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.ui.bench.BOARD_SELECTION
 import com.wanadolabs.ui.bench.Camera
@@ -42,14 +44,28 @@ class LabSession(
     val images: Map<String, ImageBitmap?>,
     private val progress: ProgressRepository,
     prefs: PreferencesManager,
+    private val startingVariant: Variant? = null,
+    val socialCompletion: SocialCompletion? = null,
+    val socialFinish: LabFinish? = null,
 ) {
+    /**
+     * Whether finishing earns XP: only a workshop lab does. A learner's own lab and one played for
+     * others (Community, a challenge, a round) don't.
+     */
+    val earnsXp: Boolean
+        get() = socialCompletion == null && !isUserLabId(info.id)
+
     val runner = LabRunner(lab, field, reactions, deferPredictionAdvance = true)
     val camera = Camera()
     /** What the camera frames; the lab's top bar and options zoom and refocus it directly. */
     internal val director = CameraDirector(camera, lab, renderer, runner)
     private val coaching = CoachController(progress)
     private val effects = BenchEffects()
-    private val events = RunEvents(info.id, runner, renderer, progress, effects)
+    private val events =
+        RunEvents(runner, renderer, effects) { stars ->
+            if (socialCompletion != null) socialCompletion.complete(stars)
+            else progress.record(info.id, stars)
+        }
 
     /** Smoke over burned parts and flashes of tested holes, for the bench to draw. */
     val smoke: List<Puff>
@@ -143,7 +159,8 @@ class LabSession(
     // ---- The run ---------------------------------------------------------------------------
 
     fun restart() {
-        runner.start()
+        if (socialCompletion?.state?.let { it != ResultSubmission.NotStarted } == true) return
+        startingVariant?.let(runner::start) ?: runner.start()
         puffGazeTarget = null
         selected = null
         detailOpen = false

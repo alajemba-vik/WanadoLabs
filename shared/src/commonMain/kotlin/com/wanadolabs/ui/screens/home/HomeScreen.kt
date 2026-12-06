@@ -18,6 +18,7 @@ import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.MyLabsSection
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.ProgressStats
@@ -26,6 +27,7 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.screens.activity.ActivityButton
 import com.wanadolabs.ui.screens.home.components.HomeHero
 import com.wanadolabs.ui.screens.home.components.HomeWorkshops
 import com.wanadolabs.ui.screens.studio.components.MyLabsSyncError
@@ -46,6 +48,8 @@ import wanadolabs.shared.generated.resources.home_open_studio
 import wanadolabs.shared.generated.resources.home_workshops
 import wanadolabs.shared.generated.resources.settings_title
 import wanadolabs.shared.generated.resources.sidebar_profile
+import wanadolabs.shared.generated.resources.social_challenges
+import wanadolabs.shared.generated.resources.social_community
 
 /**
  * Home: the next lab, the road ahead in its chapter (on a wide screen), the workshops, progress,
@@ -59,6 +63,9 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenProfile: (ProfileMode) -> Unit,
     onOpenStudio: () -> Unit,
+    onOpenActivity: () -> Unit,
+    onOpenCommunity: () -> Unit,
+    onOpenChallenges: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,7 +87,12 @@ fun HomeScreen(
         aside =
             if (wide)
                 ({
-                    ProgressStats(state.progress.journey, state.progress.totalLabs)
+                    ProgressStats(
+                        state.progress.journey,
+                        state.progress.totalLabs,
+                        state.progress.confirmedXp,
+                        state.progress.pendingXp,
+                    )
                     myLabs(Type.title)
                 })
             else null,
@@ -88,6 +100,7 @@ fun HomeScreen(
         if (!wide)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 BrandLockup(Modifier.weight(1f))
+                if (AppConfig.accountsEnabled) ActivityButton(onOpenActivity)
                 CircleButton(
                     stringResource(Res.string.sidebar_profile),
                     Glyph.Profile,
@@ -128,6 +141,22 @@ fun HomeScreen(
         if (state.workshops.isNotEmpty()) {
             Txt(stringResource(Res.string.home_workshops), Type.displayLg)
             HomeWorkshops(state.workshops, state.progress.stars, onOpenField)
+        }
+        if (AppConfig.accountsEnabled && LocalSideways.current) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                QuietButton(
+                    stringResource(Res.string.social_community),
+                    onOpenCommunity,
+                    Modifier.weight(1f),
+                    fillOnCompact = false,
+                )
+                QuietButton(
+                    stringResource(Res.string.social_challenges),
+                    onOpenChallenges,
+                    Modifier.weight(1f),
+                    fillOnCompact = false,
+                )
+            }
         }
         if (!wide) myLabs(Type.displayLg)
     }

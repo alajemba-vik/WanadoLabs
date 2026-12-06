@@ -120,6 +120,7 @@ fun DestructiveButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     PushButton(
         text,
@@ -128,6 +129,7 @@ fun DestructiveButton(
         fill = Ink.brandDark,
         edge = Ink.ink,
         textColor = Ink.surface,
+        enabled = enabled,
     )
 }
 

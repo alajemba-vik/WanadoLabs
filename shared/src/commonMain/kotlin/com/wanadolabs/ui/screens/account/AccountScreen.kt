@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,7 +26,6 @@ import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
-import com.wanadolabs.ui.components.MyLabsSection
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.ProgressStats
 import com.wanadolabs.ui.components.QuietButton
@@ -36,9 +34,13 @@ import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.screens.account.components.PuffAvatar
+import com.wanadolabs.ui.screens.account.components.ScientificIdentity
 import com.wanadolabs.ui.screens.account.components.SignInForm
 import com.wanadolabs.ui.screens.account.components.WarmTextInput
 import com.wanadolabs.ui.screens.account.components.WorkshopsProgress
+import com.wanadolabs.ui.screens.home.withConfirmed
+import com.wanadolabs.ui.screens.library.CreatorSummaryCard
+import com.wanadolabs.ui.screens.library.LibraryEntry
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -68,12 +70,20 @@ fun AccountScreen(
     onOpenSettings: () -> Unit,
     mode: ProfileMode,
     onOpenLab: (String) -> Unit,
+    onLibrary: () -> Unit,
+    onRanks: () -> Unit,
     viewModel: AccountViewModel = koinViewModel(),
+    identityModel: IdentityViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
     val account = state.account
+    val identity by identityModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(account?.uid) { identityModel.refresh() }
     val progress = state.progress
+    val confirmed = identity.progression
+    val summary = progress.withConfirmed(confirmed)
+    val journey = summary.journey
     var form by
         remember(account) { mutableStateOf(if (account == null) mode else ProfileMode.OVERVIEW) }
     val wide = LocalExpanded.current
@@ -115,24 +125,36 @@ fun AccountScreen(
                 }
             },
             aside =
-                if (rail && overview) ({ ProgressStats(progress.journey, progress.totalLabs) })
+                if (rail && overview)
+                    ({
+                        ProgressStats(
+                            journey,
+                            progress.totalLabs,
+                            summary.confirmedXp,
+                            summary.pendingXp,
+                        )
+                    })
                 else null,
         ) {
             if (overview) {
-                WhoYouAre(account)
-                if (!rail) ProgressStats(progress.journey, progress.totalLabs)
-                if (progress.journey.labsDone > 0)
-                    WorkshopsProgress(state.workshops, progress.journey)
+                if (account == null) WhoYouAre(null)
+                else ScientificIdentity(account, identity, identityModel, onRanks)
+                if (!rail)
+                    ProgressStats(
+                        journey,
+                        progress.totalLabs,
+                        summary.confirmedXp,
+                        summary.pendingXp,
+                    )
+                WorkshopsProgress(state.workshops, journey)
             }
             when {
                 // The same tiles as Home: a made lab is a lab, and here it opens like one.
                 account != null ->
-                    MyLabsSection(
-                        state.myLabs,
-                        progress.stars,
-                        onOpenLab,
-                        Modifier.padding(top = Space.sm),
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                        LibraryEntry(onLibrary)
+                        identity.contributions?.let { CreatorSummaryCard(it) }
+                    }
                 AppConfig.accountsEnabled -> AccountForms(form, state, viewModel) { form = it }
             }
         }

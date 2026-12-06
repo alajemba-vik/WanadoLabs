@@ -8,7 +8,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +31,7 @@ import com.wanadolabs.ui.screens.studio.components.StudioConversation
 import com.wanadolabs.ui.screens.studio.components.StudioDrawer
 import com.wanadolabs.ui.screens.studio.components.StudioMyLabs
 import com.wanadolabs.ui.screens.studio.components.StudioPreview
+import com.wanadolabs.ui.screens.studio.components.StudioPublishActions
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -56,6 +61,8 @@ fun StudioScreen(
     onBack: () -> Unit,
     onOpenLab: (String) -> Unit,
     onOpenAccount: () -> Unit,
+    initialSavedId: String? = null,
+    onOpenCommunity: (String) -> Unit = {},
     viewModel: StudioViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -63,7 +70,19 @@ fun StudioScreen(
     val screen = rememberStudioScreenState(session)
     val focus = LocalFocusManager.current
     val fit = studioFit()
-    val locked = !session.idle || state.deleting
+    val locked = !session.idle || state.deleting || viewModel.publishing.busy
+    var offeredInitial by rememberSaveable(initialSavedId) { mutableStateOf(false) }
+    LaunchedEffect(initialSavedId, state.myLabs.labs, locked) {
+        if (!offeredInitial && initialSavedId != null && !locked) {
+            state.myLabs.labs
+                .firstOrNull { it.id == initialSavedId }
+                ?.let {
+                    offeredInitial = true
+                    if (initialSavedId != session.savedId)
+                        screen.openSaved(it, locked, viewModel::open)
+                }
+        }
+    }
     val startNew = {
         screen.replaceDraft(locked) {
             session.startOver()
@@ -123,6 +142,14 @@ fun StudioScreen(
                         onSignIn = onOpenAccount,
                         onRefine = { screen.show(StudioView.Conversation) },
                         onDraw = { viewModel.drawPicture() },
+                        publishing = {
+                            StudioPublishActions(
+                                viewModel,
+                                state.myLabs.signedIn,
+                                locked,
+                                onOpenCommunity,
+                            )
+                        },
                         modifier = modifier,
                     )
             }

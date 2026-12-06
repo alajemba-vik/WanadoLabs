@@ -6,6 +6,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.bindToBrowserNavigation
 import androidx.navigation.toRoute
+import com.wanadolabs.data.link.ShareLink
 import kotlinx.browser.window
 import kotlinx.serialization.serializer
 import org.w3c.dom.PopStateEvent
@@ -19,7 +20,10 @@ import org.w3c.dom.events.Event
  */
 @OptIn(ExperimentalBrowserHistoryApi::class)
 actual suspend fun NavController.bindToPlatformNavigation() {
-    openAddressBar()
+    // A shared link (/c/…, /l/…, /lab/…) opens through the same path as on the phones.
+    val shared = ShareLink.parse(window.location.href)
+    if (shared != null && window.location.hash.isEmpty()) IncomingLinks.receive(shared.url)
+    else openAddressBar()
     val typedByHand: (Event) -> Unit = { event ->
         if ((event as PopStateEvent).state == null) openAddressBar()
     }
@@ -53,6 +57,28 @@ private fun NavController.openAddressBar() {
 private fun address(entry: NavBackStackEntry): String {
     val destination = entry.destination
     return when {
+        destination.hasRoute<NavDestinations.CommunityLab>() ->
+            "community-lab/${entry.toRoute<NavDestinations.CommunityLab>().id}"
+        destination.hasRoute<NavDestinations.Challenge>() ->
+            "challenge/${entry.toRoute<NavDestinations.Challenge>().id}"
+        destination.hasRoute<NavDestinations.League>() ->
+            "league/${entry.toRoute<NavDestinations.League>().id}"
+        destination.hasRoute<NavDestinations.JoinChallenge>() ->
+            "join-challenge/${entry.toRoute<NavDestinations.JoinChallenge>().token}"
+        destination.hasRoute<NavDestinations.JoinLeague>() ->
+            "join-league/${entry.toRoute<NavDestinations.JoinLeague>().token}"
+        destination.hasRoute<NavDestinations.StudioEdit>() ->
+            "studio-edit/${entry.toRoute<NavDestinations.StudioEdit>().id}"
+        destination.hasRoute<NavDestinations.CommunityBench>() ->
+            "community-bench/${entry.toRoute<NavDestinations.CommunityBench>().id}"
+        destination.hasRoute<NavDestinations.ChallengeBench>() ->
+            "challenge-bench/${entry.toRoute<NavDestinations.ChallengeBench>().id}"
+        destination.hasRoute<NavDestinations.ReviewBench>() ->
+            "review-bench/${entry.toRoute<NavDestinations.ReviewBench>().labId}"
+        destination.hasRoute<NavDestinations.RoundBench>() -> {
+            val route = entry.toRoute<NavDestinations.RoundBench>()
+            "round-bench/${route.leagueId}/${route.roundId}"
+        }
         destination.hasRoute<NavDestinations.Lab>() ->
             routeName<NavDestinations.Lab>() +
                 "/" +

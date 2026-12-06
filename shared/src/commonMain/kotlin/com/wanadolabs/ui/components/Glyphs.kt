@@ -47,6 +47,22 @@ enum class Glyph {
     // A password field's show and hide
     Eye,
     EyeOff,
+    Community,
+    Trophy,
+    Bell,
+    Bookmark,
+    Heart,
+    HeartFilled,
+    Share,
+    Flask,
+    Search,
+    Bolt,
+    Flame,
+    Atom,
+    Magnet,
+    Chip,
+    Rocket,
+    Prism,
 }
 
 /**

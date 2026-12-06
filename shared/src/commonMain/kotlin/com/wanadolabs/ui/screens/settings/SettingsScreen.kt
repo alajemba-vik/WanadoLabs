@@ -41,7 +41,6 @@ import wanadolabs.shared.generated.resources.settings_about_body
 import wanadolabs.shared.generated.resources.settings_about_title
 import wanadolabs.shared.generated.resources.settings_built_with
 import wanadolabs.shared.generated.resources.settings_group_accessibility
-import wanadolabs.shared.generated.resources.settings_group_account
 import wanadolabs.shared.generated.resources.settings_group_bench
 import wanadolabs.shared.generated.resources.settings_group_guidance
 import wanadolabs.shared.generated.resources.settings_group_start_over
@@ -60,8 +59,6 @@ import wanadolabs.shared.generated.resources.settings_reset_detail
 import wanadolabs.shared.generated.resources.settings_reset_failed
 import wanadolabs.shared.generated.resources.settings_reset_keeps
 import wanadolabs.shared.generated.resources.settings_reset_title
-import wanadolabs.shared.generated.resources.settings_sign_out
-import wanadolabs.shared.generated.resources.settings_signed_in_as
 import wanadolabs.shared.generated.resources.settings_title
 import wanadolabs.shared.generated.resources.settings_walkthroughs
 import wanadolabs.shared.generated.resources.settings_walkthroughs_detail
@@ -74,6 +71,7 @@ import wanadolabs.shared.generated.resources.settings_walkthroughs_detail
 fun SettingsScreen(
     onBack: () -> Unit,
     onReset: () -> Unit,
+    onModeration: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -134,31 +132,19 @@ fun SettingsScreen(
                 leading = { IconTile(Glyph.Motion, Ink.ink2) },
             )
         }
-        // Signing out changes where a learner's saved labs live, so it belongs with account
-        // preferences rather than beside the profile summary.
-        state.signedInAs?.let { email -> AccountGroup(email, viewModel::signOut) }
+        state.signedInAs?.let { email ->
+            SocialSettings(
+                email,
+                viewModel::signOut,
+                onDeleted = onBack,
+                onModeration = onModeration,
+            )
+        }
         StartOverGroup(viewModel::askToReset)
         if (!aboutInRail) AboutCard()
     }
     if (state.confirmingReset) {
         ResetDialog(state.resetFailed, viewModel::cancelReset) { viewModel.reset(onReset) }
-    }
-}
-
-/**
- * One action row, the way most apps show an account: Sign out, in the destructive colour, with the
- * account it signs out of beneath it. An action, so no chevron.
- */
-@Composable
-private fun AccountGroup(email: String, signOut: () -> Unit) {
-    ListGroup(stringResource(Res.string.settings_group_account)) {
-        ActionRow(
-            stringResource(Res.string.settings_sign_out),
-            signOut,
-            detail = stringResource(Res.string.settings_signed_in_as, email),
-            color = Ink.brandDark,
-            leading = { IconTile(Glyph.SignOut, Ink.brandDark) },
-        )
     }
 }
 

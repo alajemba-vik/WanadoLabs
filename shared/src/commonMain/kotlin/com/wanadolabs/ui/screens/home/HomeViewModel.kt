@@ -7,6 +7,8 @@ import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.model.inPathOrder
+import com.wanadolabs.data.progression.Progression
+import com.wanadolabs.data.progression.ProgressionRepository
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.ProgressRepository
@@ -14,6 +16,7 @@ import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.ui.screens.pathway.PathwayChapter
 import com.wanadolabs.ui.screens.studio.MyLabsState
 import com.wanadolabs.ui.screens.studio.myLabsState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,9 +74,13 @@ class HomeViewModel(
     private val progress: ProgressRepository,
     private val auth: AuthRepository,
     private val userLabs: UserLabsRepository,
+    private val progression: ProgressionRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    /** The signed-in learner's XP and rank as the server confirmed them, once read. */
+    private var confirmed: Progression? = null
+    private var confirmedJob: Job? = null
 
     init {
         refresh()
@@ -94,11 +101,25 @@ class HomeViewModel(
 
     /** Reads progress again, e.g. when the learner comes back from a lab. */
     fun refresh() {
+        if (!auth.signedIn) confirmed = null
         _uiState.update {
             it.copy(
                 workshops = content.catalog?.activeFields.orEmpty(),
-                progress = progress.summary(content, userLabs),
+                progress = progress.summary(content, userLabs).withConfirmed(confirmed),
             )
         }
+        confirmedJob?.cancel()
+        if (auth.signedIn)
+            confirmedJob = viewModelScope.launch {
+                val uid = auth.account?.uid
+                // Unread, Home keeps the device's own numbers; Profile says why it failed.
+                progression.progression().onSuccess { value ->
+                    if (auth.account?.uid != uid) return@onSuccess
+                    confirmed = value
+                    _uiState.update {
+                        it.copy(progress = progress.summary(content, userLabs).withConfirmed(value))
+                    }
+                }
+            }
     }
 }

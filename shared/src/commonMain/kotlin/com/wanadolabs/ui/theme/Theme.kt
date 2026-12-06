@@ -178,6 +178,16 @@ object Type {
                 fontWeight = FontWeight.SemiBold,
             )
 
+    /** The labels under the phone's navigation bar icons: five must fit across a phone. */
+    val navLabel
+        get() =
+            TextStyle(
+                fontFamily = Fonts.body,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
+            )
+
     val label
         get() =
             TextStyle(

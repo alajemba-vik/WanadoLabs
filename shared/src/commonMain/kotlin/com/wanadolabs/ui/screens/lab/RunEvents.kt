@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.core.lab.LabRunner
-import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.ui.bench.FieldRenderer
 
@@ -13,11 +12,10 @@ import com.wanadolabs.ui.bench.FieldRenderer
  * (a short circuit, a burned LED, a blown fuse), and the stars saved once the lab is done.
  */
 internal class RunEvents(
-    private val labId: String,
     private val runner: LabRunner,
     private val renderer: FieldRenderer,
-    private val progress: ProgressRepository,
     private val effects: BenchEffects,
+    private val record: (Int) -> Unit,
 ) {
     /** Goes up on every short circuit or burned part, so the screen can buzz. */
     var warnings by mutableStateOf(0)
@@ -42,7 +40,7 @@ internal class RunEvents(
         for (event in runner.pendingEvents) {
             if (event == LabRunner.LAB_COMPLETED) {
                 if (!recorded) {
-                    progress.record(labId, runner.stars)
+                    record(runner.stars)
                     recorded = true
                 }
                 completed = true

@@ -48,6 +48,9 @@ interface CommunityRepository {
      */
     suspend fun start(labId: String): Result<CommunityLabVersion>
 
+    /** Reads the immutable version pinned to a friendly challenge, without a new library start. */
+    suspend fun pinnedVersion(labId: String, version: Int): Result<CommunityLabVersion>
+
     /**
      * Records that the signed-in learner completed [labId], playing its [version] for [stars], and
      * says whether it was their first completion (only that one counts in `completers`, and only

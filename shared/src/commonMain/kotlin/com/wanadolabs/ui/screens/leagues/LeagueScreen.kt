@@ -1,0 +1,310 @@
+package com.wanadolabs.ui.screens.leagues
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wanadolabs.data.challenge.AttemptState
+import com.wanadolabs.data.league.League
+import com.wanadolabs.data.league.LeagueRole
+import com.wanadolabs.ui.components.DialogActions
+import com.wanadolabs.ui.components.HairlineDivider
+import com.wanadolabs.ui.components.LabCompletion
+import com.wanadolabs.ui.components.LearnerSafetyLink
+import com.wanadolabs.ui.components.LinkButton
+import com.wanadolabs.ui.components.PaddedCard
+import com.wanadolabs.ui.components.PushButton
+import com.wanadolabs.ui.components.QuietButton
+import com.wanadolabs.ui.components.SegmentedSwitch
+import com.wanadolabs.ui.components.ShareLinkDialog
+import com.wanadolabs.ui.components.SocialProblem
+import com.wanadolabs.ui.components.StandingRow
+import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.components.WorkshopCard
+import com.wanadolabs.ui.components.WorkshopDialog
+import com.wanadolabs.ui.components.WorkshopHeader
+import com.wanadolabs.ui.components.WorkshopPage
+import com.wanadolabs.ui.screens.challenges.ChallengeForm
+import com.wanadolabs.ui.theme.Ink
+import com.wanadolabs.ui.theme.Type
+import kotlin.time.Clock
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.social_cancel
+import wanadolabs.shared.generated.resources.social_completed
+import wanadolabs.shared.generated.resources.social_create_challenge
+import wanadolabs.shared.generated.resources.social_league_link
+import wanadolabs.shared.generated.resources.social_leagues
+import wanadolabs.shared.generated.resources.social_leave
+import wanadolabs.shared.generated.resources.social_leave_league
+import wanadolabs.shared.generated.resources.social_leave_league_note
+import wanadolabs.shared.generated.resources.social_members
+import wanadolabs.shared.generated.resources.social_more
+import wanadolabs.shared.generated.resources.social_no_results
+import wanadolabs.shared.generated.resources.social_no_round
+import wanadolabs.shared.generated.resources.social_open_round
+import wanadolabs.shared.generated.resources.social_owner
+import wanadolabs.shared.generated.resources.social_play_round
+import wanadolabs.shared.generated.resources.social_points
+import wanadolabs.shared.generated.resources.social_round
+import wanadolabs.shared.generated.resources.social_round_closed
+import wanadolabs.shared.generated.resources.social_round_standings
+import wanadolabs.shared.generated.resources.social_standings
+import wanadolabs.shared.generated.resources.social_stars_count
+
+/** Which standings a league page shows. */
+private enum class LeagueBoard {
+    /** The whole league, by league points. */
+    LEAGUE,
+
+    /** The current round, by labs finished and stars. */
+    ROUND,
+}
+
+/**
+ * One league: its card (with an invitation link for the owner), the current round, the league's or
+ * the round's standings, and leaving. A member can challenge another member from the standings.
+ */
+@Composable
+fun LeagueScreen(
+    id: String,
+    onBack: () -> Unit,
+    onPlay: (String, String) -> Unit,
+    onChallenge: (String) -> Unit,
+    model: LeagueViewModel = koinViewModel(),
+) {
+    val state by model.state.collectAsStateWithLifecycle()
+    var openingRound by remember { mutableStateOf(false) }
+    var opponent by remember { mutableStateOf<String?>(null) }
+    var leaving by remember { mutableStateOf(false) }
+    var board by rememberSaveable { mutableStateOf(LeagueBoard.LEAGUE) }
+    LaunchedEffect(id) { model.open(id) }
+    WorkshopPage(header = { WorkshopHeader(stringResource(Res.string.social_leagues), onBack) }) {
+        SocialProblem(state.problem, state.loading) { model.open(id) }
+        val league = state.league ?: return@WorkshopPage
+        LeagueCard(league, state, model)
+        RoundCard(league, state, model, onPlay) { openingRound = true }
+        SegmentedSwitch(
+            LeagueBoard.entries,
+            board,
+            {
+                stringResource(
+                    when (it) {
+                        LeagueBoard.LEAGUE -> Res.string.social_standings
+                        LeagueBoard.ROUND -> Res.string.social_round_standings
+                    }
+                )
+            },
+            { board = it },
+            Modifier.fillMaxWidth(),
+        )
+        when (board) {
+            LeagueBoard.LEAGUE -> LeagueStandings(id, state, model) { opponent = it }
+            LeagueBoard.ROUND -> RoundStandings(id, state, model)
+        }
+        LinkButton(
+            stringResource(Res.string.social_leave),
+            { leaving = true },
+            color = Ink.brandDark,
+        )
+    }
+    if (openingRound)
+        ChallengeForm(
+            stringResource(Res.string.social_open_round),
+            state.loading,
+            { openingRound = false },
+        ) {
+            openingRound = false
+            model.openRound(id, it)
+        }
+    opponent?.let { member ->
+        ChallengeForm(
+            stringResource(Res.string.social_create_challenge),
+            state.loading,
+            { opponent = null },
+        ) {
+            opponent = null
+            model.challengeMember(id, member, it, onChallenge)
+        }
+    }
+    if (leaving)
+        WorkshopDialog(stringResource(Res.string.social_leave_league), { leaving = false }) {
+            Txt(stringResource(Res.string.social_leave_league_note), Type.body, Ink.ink2)
+            DialogActions(
+                stringResource(Res.string.social_leave),
+                {
+                    leaving = false
+                    model.leave(id, onBack)
+                },
+                stringResource(Res.string.social_cancel),
+                { leaving = false },
+                destructive = true,
+            )
+        }
+    state.link?.let { ShareLinkDialog(it, model::clearLink) }
+}
+
+@Composable
+private fun LeagueCard(
+    league: League,
+    state: LeagueUiState,
+    model: LeagueViewModel,
+) {
+    PaddedCard(tint = Ink.mintLight) {
+        LeagueEmblemMark(league.details.emblem, LEAGUE_ART)
+        Txt(league.details.name, Type.displayLg)
+        Txt(
+            pluralStringResource(
+                Res.plurals.social_members,
+                league.memberCount,
+                league.memberCount,
+            ),
+            Type.caption,
+            Ink.ink2,
+        )
+        if (league.details.description.isNotBlank()) Txt(league.details.description, Type.body)
+        if (model.uid == league.ownerId && !league.isFull)
+            QuietButton(
+                stringResource(Res.string.social_league_link),
+                { model.invite(league) },
+                Modifier.fillMaxWidth(),
+                enabled = !state.loading,
+            )
+    }
+}
+
+/** The current round: progress and Play while it is open; the owner opens the next one. */
+@Composable
+private fun RoundCard(
+    league: League,
+    state: LeagueUiState,
+    model: LeagueViewModel,
+    onPlay: (String, String) -> Unit,
+    onOpenRound: () -> Unit,
+) {
+    val round = state.round
+    val open = round?.isOpenAt(Clock.System.now()) == true
+    PaddedCard(tint = Ink.canvasWarm) {
+        Txt(
+            if (round == null) stringResource(Res.string.social_no_round)
+            else stringResource(Res.string.social_round, round.number),
+            Type.title,
+        )
+        if (round != null) {
+            LabCompletion(state.attempt?.completedLabs ?: 0, round.sequence.labs.size)
+            val playable =
+                model.uid in round.eligible && state.attempt?.state != AttemptState.FINISHED
+            if (open && playable)
+                PushButton(
+                    stringResource(Res.string.social_play_round),
+                    { onPlay(league.id, round.id) },
+                    Modifier.fillMaxWidth(),
+                    enabled = !state.loading,
+                )
+            if (!open) Txt(stringResource(Res.string.social_round_closed), Type.caption, Ink.ink2)
+        }
+        if (model.uid == league.ownerId && !open)
+            PushButton(
+                stringResource(Res.string.social_open_round),
+                onOpenRound,
+                Modifier.fillMaxWidth(),
+                enabled = !state.loading,
+            )
+    }
+}
+
+@Composable
+private fun LeagueStandings(
+    id: String,
+    state: LeagueUiState,
+    model: LeagueViewModel,
+    onChallenge: (String) -> Unit,
+) {
+    if (state.standings.isEmpty()) {
+        Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
+        return
+    }
+    WorkshopCard(Modifier.fillMaxWidth()) {
+        state.standings.forEachIndexed { index, standing ->
+            if (index > 0) HairlineDivider()
+            val member = standing.entry
+            val learner = state.learners[member.uid]
+            val own = member.uid == model.uid
+            StandingRow(
+                place = standing.place,
+                learner = learner,
+                detail =
+                    if (member.role == LeagueRole.OWNER) stringResource(Res.string.social_owner)
+                    else null,
+                score =
+                    pluralStringResource(Res.plurals.social_points, member.points, member.points),
+                own = own,
+            ) {
+                if (!own && learner != null) {
+                    LinkButton(
+                        stringResource(Res.string.social_create_challenge),
+                        { onChallenge(member.uid) },
+                        style = Type.captionStrong,
+                    )
+                    LearnerSafetyLink(member.uid) { model.open(id) }
+                }
+            }
+        }
+    }
+    if (state.nextStanding != null)
+        QuietButton(
+            stringResource(Res.string.social_more),
+            { model.moreStandings(id) },
+            enabled = !state.loading,
+        )
+}
+
+@Composable
+private fun RoundStandings(
+    id: String,
+    state: LeagueUiState,
+    model: LeagueViewModel,
+) {
+    val round = state.round
+    if (round == null || state.roundStandings.isEmpty()) {
+        Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
+        return
+    }
+    WorkshopCard(Modifier.fillMaxWidth()) {
+        state.roundStandings.forEachIndexed { index, standing ->
+            if (index > 0) HairlineDivider()
+            val attempt = standing.entry
+            StandingRow(
+                place = standing.place,
+                learner = state.learners[attempt.uid],
+                detail =
+                    stringResource(
+                        Res.string.social_completed,
+                        attempt.completedLabs,
+                        round.sequence.labs.size,
+                    ),
+                score =
+                    pluralStringResource(
+                        Res.plurals.social_stars_count,
+                        attempt.totalStars,
+                        attempt.totalStars,
+                    ),
+                own = attempt.uid == model.uid,
+            )
+        }
+    }
+    if (state.nextRoundStanding != null)
+        QuietButton(
+            stringResource(Res.string.social_more),
+            { model.moreRound(id, round.id) },
+            enabled = !state.loading,
+        )
+}

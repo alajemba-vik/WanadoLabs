@@ -14,27 +14,30 @@ import com.wanadolabs.data.model.LabProgress
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.tile_achievements
-import wanadolabs.shared.generated.resources.tile_experience
+import wanadolabs.shared.generated.resources.social_day_streak
+import wanadolabs.shared.generated.resources.social_stars
+import wanadolabs.shared.generated.resources.social_sync_pending
+import wanadolabs.shared.generated.resources.social_xp
 import wanadolabs.shared.generated.resources.tile_journey
 import wanadolabs.shared.generated.resources.tile_journey_count
 import wanadolabs.shared.generated.resources.tile_labs_completed
 import wanadolabs.shared.generated.resources.tile_progress_first
 import wanadolabs.shared.generated.resources.tile_progress_title
-import wanadolabs.shared.generated.resources.tile_stars
-import wanadolabs.shared.generated.resources.tile_streak
-import wanadolabs.shared.generated.resources.tile_xp
 
 /**
  * Progress kept on this device: labs done, XP, stars and streak. Shared by Profile and Home's
  * desktop rail.
  */
 @Composable
-fun ProgressStats(progress: LabProgress, totalLabs: Int) {
-    val xp = progress.xp
+fun ProgressStats(
+    progress: LabProgress,
+    totalLabs: Int,
+    confirmedXp: Int? = null,
+    pendingXp: Int = 0,
+) {
+    val xp = confirmedXp ?: progress.xp
     // Tiles of zeros read as a report card before anything has happened. Until the first lab is
     // done, show what's ahead instead.
     if (progress.labsDone == 0 && xp == 0) return FirstStars()
@@ -49,27 +52,26 @@ fun ProgressStats(progress: LabProgress, totalLabs: Int) {
             progress.labsDone.toFloat() / totalLabs.coerceAtLeast(1),
             Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-            Stat(stringResource(Res.string.tile_xp, xp), stringResource(Res.string.tile_experience))
-            Stat(
-                pluralStringResource(
-                    Res.plurals.tile_stars,
-                    progress.totalStars,
-                    progress.totalStars,
-                ),
-                stringResource(Res.string.tile_achievements),
-            )
+        HairlineDivider()
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+            Stat(xp, stringResource(Res.string.social_xp), Glyph.Bolt)
+            Stat(progress.totalStars, stringResource(Res.string.social_stars), Glyph.Star)
+            Stat(progress.streak, stringResource(Res.string.social_day_streak), Glyph.Flame)
         }
-        val streak = progress.streak
-        if (streak > 0)
-            Txt(stringResource(Res.string.tile_streak, streak), Type.caption, Ink.brandDark)
+        if (pendingXp > 0)
+            Txt(
+                stringResource(Res.string.social_sync_pending, pendingXp),
+                Type.caption,
+                Ink.ink2,
+            )
     }
 }
 
 @Composable
-private fun RowScope.Stat(value: String, label: String) {
-    Column(Modifier.weight(1f)) {
-        Txt(value, Type.title)
+private fun RowScope.Stat(value: Int, label: String, glyph: Glyph) {
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        GlyphIcon(glyph, color = Ink.brand)
+        Txt(value.toString(), Type.number)
         Txt(label, Type.caption, Ink.ink2)
     }
 }

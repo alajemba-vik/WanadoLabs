@@ -35,6 +35,9 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
                 onOpenProfile = { navController.navigate(NavDestinations.Profile(it)) },
                 onOpenStudio = { navController.navigate(NavDestinations.Studio) },
+                onOpenActivity = { navController.navigate(NavDestinations.Activity) },
+                onOpenCommunity = { navController.navigate(NavDestinations.Community) },
+                onOpenChallenges = { navController.navigate(NavDestinations.Challenges) },
             )
         }
     }
@@ -50,6 +53,7 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenAccount = {
                     navController.navigate(NavDestinations.Profile(ProfileMode.SIGN_IN))
                 },
+                onOpenCommunity = { navController.navigate(NavDestinations.CommunityLab(it)) },
             )
         }
     }
@@ -63,12 +67,18 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
                 mode = route.mode,
                 onOpenLab = ::openLab,
+                onLibrary = { navController.navigate(NavDestinations.Library) },
+                onRanks = { navController.navigate(NavDestinations.Ranks) },
             )
         }
     }
     composable<NavDestinations.Settings> {
         Page(NavDestinations.Settings) {
-            SettingsScreen(onBack = back, onReset = navController::startAfresh)
+            SettingsScreen(
+                onBack = back,
+                onReset = navController::startAfresh,
+                onModeration = { navController.navigate(NavDestinations.Moderation) },
+            )
         }
     }
 }

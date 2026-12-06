@@ -8,6 +8,10 @@ import com.wanadolabs.core.lab.LabCheck
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
+import com.wanadolabs.data.challenge.ChallengeRepository
+import com.wanadolabs.data.community.CommunityRepository
+import com.wanadolabs.data.community.ModerationRepository
+import com.wanadolabs.data.league.LeagueRoundRepository
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.CORE_PACK
 import com.wanadolabs.data.model.LabInfo
@@ -59,16 +63,31 @@ sealed interface LabFinish {
 
     /** A Lab Studio draft being tried goes back to Lab Studio, where it is still being written. */
     data object BackToStudio : LabFinish
+
+    /**
+     * A lab played for Community, a challenge, a league round or a review goes back to where it was
+     * opened, once its result is confirmed; [action] names the button.
+     */
+    data class BackToSocial(val action: StringResource) : LabFinish
+
+    /** A challenge's or league round's next lab, on a fresh bench. */
+    data object NextInSequence : LabFinish
 }
 
 /** Opens one lab: fetches and checks its files, then runs it in a [LabSession]. */
 class LabViewModel(
-    private val labId: String,
+    private val request: LabRequest,
     private val content: ContentRepository,
     private val userLabs: UserLabsRepository,
     private val progress: ProgressRepository,
     private val prefs: PreferencesManager,
+    community: CommunityRepository,
+    challenges: ChallengeRepository,
+    rounds: LeagueRoundRepository,
+    moderation: ModerationRepository,
 ) : ViewModel() {
+    private val socialLoader = SocialRunLoader(content, community, challenges, rounds, moderation)
+    private val labId = (request as? LabRequest.Ordinary)?.id.orEmpty()
     private val _uiState = MutableStateFlow<LabUiState>(LabUiState.Loading())
     val uiState: StateFlow<LabUiState> = _uiState.asStateFlow()
     private var loading: Job? = null
@@ -112,6 +131,9 @@ class LabViewModel(
      * workshop only. A person's own lab has no next lab (see [LabFinish] for where it leads).
      */
     private fun finishOf(session: LabSession): LabFinish {
+        session.socialFinish?.let {
+            return it
+        }
         val savedId = savedLabIdOf(labId)
         return when {
             savedId == null ->
@@ -129,8 +151,13 @@ class LabViewModel(
     /** Fetches everything the lab needs and checks the lab file before it is opened. */
     private suspend fun open(onDownload: (done: Long, total: Long) -> Unit): LabSession {
         val savedId = savedLabIdOf(labId)
+        val social =
+            if (request is LabRequest.Ordinary) null
+            else socialLoader.open(request, onDownload, ::downloadFieldPacks)
         val (info, spec) =
-            if (savedId != null) openSavedLab(savedId, onDownload) else openCatalogLab(onDownload)
+            if (social != null) social.info to social.spec
+            else if (savedId != null) openSavedLab(savedId, onDownload)
+            else openCatalogLab(onDownload)
         val field =
             FieldRegistry.get(spec.field)
                 ?: throw LabOpenException(Res.string.labload_missing_field, spec.field)
@@ -141,7 +168,10 @@ class LabViewModel(
         if (problems.isNotEmpty())
             throw LabOpenException(Res.string.labload_problem, problems.first())
         // The pictures the opening bench draws, keyed "pack/path".
-        val opening = LabRunner(spec, field).also { it.start() }
+        val opening =
+            LabRunner(spec, field).also { runner ->
+                social?.variant?.let(runner::start) ?: runner.start()
+            }
         val images =
             renderer.imageKeys(opening.scene).associateWith { key ->
                 content.image(key.substringBefore('/'), key.substringAfter('/'))
@@ -156,6 +186,9 @@ class LabViewModel(
             images,
             progress,
             prefs,
+            startingVariant = social?.variant,
+            socialCompletion = social?.let { SocialCompletion(viewModelScope, it.submit) },
+            socialFinish = social?.finish,
         )
     }
 
