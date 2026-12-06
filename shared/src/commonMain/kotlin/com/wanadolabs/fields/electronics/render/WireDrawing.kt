@@ -23,9 +23,16 @@ internal fun DrawScope.drawJumper(
     val to = pins[Pin.B] ?: return
     val color = wireColor(WireColor.of(part.texts[PartKey.COLOR]))
     val cable = arc(from, to, s)
-    wire(cable, color, Cal.JUMPER_WIDTH.toFloat() * s, s)
-    leadEnd(from, cable.c1, s, color, !inTray && part.pins[Pin.A] != null)
-    leadEnd(to, cable.c2, s, color, !inTray && part.pins[Pin.B] != null)
+    val seatedA = !inTray && part.pins[Pin.A] != null
+    val seatedB = !inTray && part.pins[Pin.B] != null
+    wire(
+        trimmed(cable, shoulderOf(seatedA) * s, shoulderOf(seatedB) * s),
+        color,
+        Cal.JUMPER_WIDTH.toFloat() * s,
+        s,
+    )
+    leadEnd(from, cable.c1, s, color, seatedA)
+    leadEnd(to, cable.c2, s, color, seatedB)
 }
 
 /** The battery snap and its red and black leads, each coloured after its pin. */
