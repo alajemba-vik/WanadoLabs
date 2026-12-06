@@ -114,6 +114,22 @@ internal class BenchHand(
     fun plugEnd(partId: String, pin: String, socket: String): String? =
         plug(part(partId), pin, socket)
 
+    /**
+     * Pulls [partId]'s [pin] out of its hole, carries it away and back, and lets go over the hole
+     * it came from; returns what went wrong, or null.
+     */
+    fun liftAndReturn(partId: String, pin: String): String? {
+        val target = part(partId)
+        val socket = target.pins[pin] ?: return "${target.id}.$pin is not plugged in"
+        val home = socketPx(socket)
+        val start =
+            takeHold(target, pin) { it is Grab.Pin && it.part === target && it.pin == pin }
+                ?: return "can't take hold of ${target.id}.$pin"
+        carry(press(start), start, freeSpot(), back = home)
+        settle()
+        return null
+    }
+
     /** Presses at [from], drags to [to] in small mouse moves, and lets go. */
     fun dragBetween(from: Offset, to: Offset) {
         carry(press(from), from, to)

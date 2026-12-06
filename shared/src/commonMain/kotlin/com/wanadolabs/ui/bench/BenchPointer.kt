@@ -12,6 +12,7 @@ import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.Panel
 import com.wanadolabs.ui.screens.lab.arranging
+import com.wanadolabs.ui.screens.lab.carryLead
 import com.wanadolabs.ui.screens.lab.endTurn
 import com.wanadolabs.ui.screens.lab.hapticsOn
 import com.wanadolabs.ui.screens.lab.scaleTray
@@ -137,6 +138,8 @@ internal class BenchPointer(
                 if (grabbed is Grab.Pin && grabbed.fromTray) anchor(grabbed.part)
             }
         }
+        // A lead carried off its hole is down now: the steps judge where it went.
+        session.endTurn()
         drag.endGesture()
     }
 
@@ -151,7 +154,13 @@ internal class BenchPointer(
     private fun liftLead(grab: Grab?): LiftedLead? {
         val lead = grab as? Grab.Pin ?: return null
         val socket = lead.part.pins[lead.pin] ?: return null
-        if (lead.fromTray || !session.setPin(lead.part.id, lead.pin, null)) return null
+        if (lead.fromTray) return null
+        // Held before it comes out, so no step finishes on the moment it is out of its hole.
+        session.carryLead()
+        if (!session.setPin(lead.part.id, lead.pin, null)) {
+            session.endTurn()
+            return null
+        }
         return LiftedLead(lead, socket)
     }
 

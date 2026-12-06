@@ -13,6 +13,7 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.arranging
+import com.wanadolabs.ui.screens.lab.endTurn
 import kotlin.math.exp
 
 // Pointer input on the bench: the wheel zooms, and a press, drag, pinch or release goes to a
@@ -110,6 +111,8 @@ internal fun Modifier.benchGestures(
                 // the camera may frame the step again.
                 session.bench.puffGazeTarget = null
                 session.bench.gestureHeld = false
+                // A cancelled gesture never leaves the steps waiting for a dial or a lead.
+                session.endTurn()
             }
         }
     }

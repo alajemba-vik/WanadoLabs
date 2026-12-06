@@ -79,7 +79,16 @@ fun LabSession.turning(partId: String, value: Double) {
     act(partId, ActionKind.TURN, value)
 }
 
-/** The dial was let go: the steps judge the bench as it is now. */
+/**
+ * A lead end pulled out of its hole by a drag (a battery snap lifted, a wire end moved): until it
+ * is put down no step finishes, so a snap lifted and dropped back on its battery never finishes a
+ * step on the moment it was off. [endTurn] judges where it was put down.
+ */
+fun LabSession.carryLead() {
+    runner.holdSteps = true
+}
+
+/** The dial or the lead end was let go: the steps judge the bench as it is now. */
 fun LabSession.endTurn() {
     if (!runner.holdSteps) return
     runner.holdSteps = false

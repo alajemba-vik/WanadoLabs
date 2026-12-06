@@ -17,6 +17,9 @@ internal class SafetyGate(private val field: Field, private val scene: Scene) {
     var problem: SafetyProblem? = null
         private set
 
+    /** The supply's state when [problem] was refused: once it changes, the refusal is old news. */
+    private var refusedAt: SupplyState? = null
+
     var warnings = 0
         private set
 
@@ -44,6 +47,7 @@ internal class SafetyGate(private val field: Field, private val scene: Scene) {
     fun facts(): Map<String, Any> {
         val current = field.safety?.power(scene)
         power = current
+        if (problem != null && current?.state != refusedAt) problem = null
         return current
             ?.let {
                 mapOf(
@@ -57,6 +61,7 @@ internal class SafetyGate(private val field: Field, private val scene: Scene) {
     private fun assess(refusal: SafetyProblem?): Boolean {
         if (refusal == null) return true
         problem = refusal
+        refusedAt = field.safety?.power(scene)?.state
         warnings++
         return false
     }
