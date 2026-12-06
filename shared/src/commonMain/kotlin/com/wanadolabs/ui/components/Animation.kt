@@ -61,6 +61,10 @@ internal class Span(
     val end: Duration,
     private val easing: Easing = SmoothstepEasing,
 ) {
+    init {
+        require(end > begin) { "A span must end after it begins: $begin to $end" }
+    }
+
     /** How far through this span the moment [time] is, eased, from 0 to 1. */
     fun at(time: Duration): Float =
         easing.transform(((time - begin) / (end - begin)).toFloat().coerceIn(0f, 1f))

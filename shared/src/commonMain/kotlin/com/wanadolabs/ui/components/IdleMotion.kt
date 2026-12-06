@@ -51,27 +51,28 @@ class IdleMotion internal constructor() {
      * focus, motion is reduced) puts the picture back at rest at once.
      */
     internal suspend fun run(choices: List<IdleAnimation>) {
-        if (choices.isEmpty()) return
+        delay(FIRST_IDLE)
+        while (true) {
+            val next = choices.filter { it != lastPlayed }.ifEmpty { choices }.random()
+            // Counted before it plays: one cut short by leaving the page still counts.
+            lastPlayed = next
+            play(next)
+            delay(randomGap())
+        }
+    }
+
+    /**
+     * Plays [animation] to its end, or until cancelled, and leaves the picture at rest either way.
+     */
+    private suspend fun play(animation: IdleAnimation) {
+        playing = animation
         try {
-            delay(FIRST_IDLE)
-            while (true) {
-                val next = choices.filter { it != lastPlayed }.ifEmpty { choices }.random()
-                play(next)
-                lastPlayed = next
-                delay(randomGap())
-            }
+            val start = withFrameNanos { it }
+            while (elapsed < animation.length) elapsed = (withFrameNanos { it } - start).nanoseconds
         } finally {
             playing = null
             elapsed = Duration.ZERO
         }
-    }
-
-    private suspend fun play(animation: IdleAnimation) {
-        playing = animation
-        val start = withFrameNanos { it }
-        while (elapsed < animation.length) elapsed = (withFrameNanos { it } - start).nanoseconds
-        playing = null
-        elapsed = Duration.ZERO
     }
 }
 

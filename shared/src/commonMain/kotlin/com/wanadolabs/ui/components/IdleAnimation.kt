@@ -38,14 +38,17 @@ private class Pulse(
     private val rise: Span,
     private val fall: Span,
 ) {
+    /** When it has died away. */
+    val end: Duration
+        get() = fall.end
+
     fun at(time: Duration): Float = rise.at(time) - fall.at(time)
 }
 
 /**
  * The short animations a workshop page's picture plays now and then (see [IdleMotion]). Each one
  * has its own timeline, measured from when it starts, and ends exactly at [IdleFrame.Rest] so the
- * picture never jumps when it finishes. Which picture plays which is
- * [PoweredIllustration.idleAnimations].
+ * picture never jumps when it finishes. Which picture plays which is [PowerOn.idleAnimations].
  */
 internal enum class IdleAnimation {
     /** The LED glows a little brighter for a moment, then settles. */
@@ -68,7 +71,7 @@ internal enum class IdleAnimation {
             Pulse(Span(1.3.seconds, 1.7.seconds), Span(1.85.seconds, 2.6.seconds))
         /** How far it dims: not quite out, so it reads as a blink rather than a fault. */
         private val dimmest = 0.25f
-        override val length = 2.6.seconds
+        override val length = secondBlink.end
 
         override fun frameAt(time: Duration) =
             IdleFrame(ledLight = 1f - (1f - dimmest) * (firstBlink.at(time) + secondBlink.at(time)))
@@ -84,13 +87,12 @@ internal enum class IdleAnimation {
         private val overdrives = Span(Duration.ZERO, 2.seconds, EaseIn)
         private val peak = 1.5f
         /** Hidden under the flash, so the light seems to go out at once. */
-        private val goesOut = Span(2.seconds, 2.4.seconds)
+        private val goesOut = Span(overdrives.end, 2.4.seconds)
+        /** The flash is at its brightest, and the smoke starts to rise. */
+        private val blows = 2.1.seconds
         private val flash =
-            Pulse(
-                Span(1.95.seconds, 2.1.seconds, EaseOut),
-                Span(2.1.seconds, 2.7.seconds, EaseOut),
-            )
-        private val smokeRises = Span(2.1.seconds, 4.8.seconds, LinearOutSlowInEasing)
+            Pulse(Span(1.95.seconds, blows, EaseOut), Span(blows, 2.7.seconds, EaseOut))
+        private val smokeRises = Span(blows, 4.8.seconds, LinearOutSlowInEasing)
         private val cardDims = Span(2.05.seconds, 3.3.seconds)
         /** The LED and the card recover together, after the picture has sat dark for a while. */
         private val recovers = Span(6.6.seconds, 8.4.seconds)
@@ -107,18 +109,20 @@ internal enum class IdleAnimation {
         }
     },
 
-    /** The case fan turns two eased turns, as when the computer switches on. */
+    /** The case fan turns exactly as it does when the computer switches on. */
     FanTurn {
-        private val turns = Span(Duration.ZERO, POWER_ON)
-        override val length = POWER_ON
+        private val powersOn = Span(Duration.ZERO, POWER_ON, POWER_ON_EASING)
+        override val length = powersOn.end
 
         override fun frameAt(time: Duration) =
-            IdleFrame(fanDegrees = FAN_TURN_DEGREES * turns.at(time))
+            IdleFrame(fanDegrees = powerOnFanDegrees(powersOn.at(time)))
     },
 
     /** The case fan spins up, runs for a moment and takes longer to wind down than to start. */
     FanRunsUp {
-        private val runs = Span(Duration.ZERO, 4.5.seconds, CubicBezierEasing(.55f, 0f, .2f, 1f))
+        /** Gathers speed, then winds down over most of the run. */
+        private val windsDown = CubicBezierEasing(.55f, 0f, .2f, 1f)
+        private val runs = Span(Duration.ZERO, 4.5.seconds, windsDown)
         private val turns = 5
         override val length = runs.end
 
@@ -132,7 +136,7 @@ internal enum class IdleAnimation {
             Pulse(Span(Duration.ZERO, 0.6.seconds), Span(0.7.seconds, 1.4.seconds))
         private val secondBeat =
             Pulse(Span(1.5.seconds, 2.1.seconds), Span(2.2.seconds, 3.2.seconds))
-        override val length = 3.2.seconds
+        override val length = secondBeat.end
 
         override fun frameAt(time: Duration) =
             IdleFrame(processorGlow = firstBeat.at(time) + secondBeat.at(time))

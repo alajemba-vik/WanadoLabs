@@ -41,20 +41,13 @@ internal fun DrawScope.drawBlowFlash(
     haloRadius: Float,
     amount: Float,
 ) {
-    val radius = haloRadius * FLASH_REACH
-    drawCircle(
-        Brush.radialGradient(
-            listOf(
-                LED_HALO.copy(alpha = FLASH_STRENGTH * amount),
-                Ink.glow.copy(alpha = FLASH_STRENGTH / 2f * amount),
-                Color.Transparent,
-            ),
-            center,
-            radius,
-        ),
-        radius,
+    drawGlow(
         center,
-        blendMode = BlendMode.Screen,
+        haloRadius * FLASH_REACH,
+        listOf(
+            LED_HALO.copy(alpha = FLASH_STRENGTH * amount),
+            Ink.glow.copy(alpha = FLASH_EDGE_STRENGTH * amount),
+        ),
     )
 }
 
@@ -96,22 +89,15 @@ internal fun DrawScope.drawProcessorGlow(
     center: Offset,
     radius: Float,
     amount: Float,
-) {
-    drawCircle(
-        Brush.radialGradient(
-            listOf(PROCESSOR_LIGHT.copy(alpha = PROCESSOR_STRENGTH * amount), Color.Transparent),
-            center,
-            radius,
-        ),
-        radius,
-        center,
-        blendMode = BlendMode.Screen,
-    )
-}
+) = drawGlow(center, radius, listOf(PROCESSOR_LIGHT.copy(alpha = PROCESSOR_STRENGTH * amount)))
 
-/** How far the flash reaches, against the LED's usual halo, and how strong it is at its height. */
+/**
+ * How far the flash reaches, against the LED's usual halo, and how strong its inner and outer
+ * layers are at its height.
+ */
 private const val FLASH_REACH = 1.6f
 private const val FLASH_STRENGTH = .9f
+private const val FLASH_EDGE_STRENGTH = FLASH_STRENGTH / 2f
 
 // The wisp: how many puffs, how far apart they start (a share of the whole rise), how high and how
 // far sideways they go, how big they start and grow, and how quickly each one appears.
@@ -124,6 +110,7 @@ private const val PUFF_GROWTH = .04f
 private const val PUFF_FADE_IN = .2f
 private const val SMOKE_STRENGTH = .5f
 
+/** How strong the processor's glow is at its height. */
 private const val PROCESSOR_STRENGTH = .55f
 
 // The illustrations' own colours: an LED's glass with no light in it, thin smoke, and the cool

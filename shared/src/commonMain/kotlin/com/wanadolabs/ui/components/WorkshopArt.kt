@@ -1,6 +1,7 @@
 package com.wanadolabs.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -46,13 +47,11 @@ fun WorkshopArt(
 /**
  * The illustrations that can switch on, and how: the circuits' LED lights, the computer's case fan
  * spins up. Positions are shares of the picture's width and height, radii shares of its width, so
- * they hold at any size. [idleAnimations] are what the picture does now and then on its workshop's
- * page (see [IdleMotion]).
+ * they hold at any size.
  */
 enum class PoweredIllustration(
     val illustration: Illustration,
-    val effect: PowerOn,
-    internal val idleAnimations: List<IdleAnimation> = emptyList(),
+    internal val effect: PowerOn,
 ) {
     Circuit(
         Illustration.Circuit,
@@ -69,7 +68,6 @@ enum class PoweredIllustration(
             radius = .19f,
             glass = Rect(.275f, .07f, .47f, .325f),
         ),
-        listOf(IdleAnimation.LedSwell, IdleAnimation.LedBlink, IdleAnimation.LedBlowOut),
     ),
     Computer(
         Illustration.Computer,
@@ -79,14 +77,20 @@ enum class PoweredIllustration(
             processor = Offset(.5f, .49f),
             processorRadius = .075f,
         ),
-        listOf(IdleAnimation.FanTurn, IdleAnimation.FanRunsUp, IdleAnimation.ProcessorPulse),
     ),
 }
 
-/** How a [PoweredIllustration] switches on, and where the parts that light up or move are. */
-sealed interface PowerOn {
+/**
+ * How a [PoweredIllustration] switches on, where the parts that light up or move are, and which
+ * [IdleAnimation]s it plays on its workshop's page (see [IdleMotion]). The idle animations belong
+ * to the kind of effect, so an LED picture can only be given animations an LED can play.
+ */
+internal sealed interface PowerOn {
     /** How long after the picture is seen it switches on. */
     val delay: Duration
+
+    /** What the picture does now and then on its workshop's page. */
+    val idleAnimations: List<IdleAnimation>
 
     /**
      * The LED lights: a warm halo centred on [led]. [glass] is the LED's dome, which shows dark
@@ -98,6 +102,8 @@ sealed interface PowerOn {
         val glass: Rect,
     ) : PowerOn {
         override val delay = 350.milliseconds
+        override val idleAnimations =
+            listOf(IdleAnimation.LedSwell, IdleAnimation.LedBlink, IdleAnimation.LedBlowOut)
     }
 
     /**
@@ -111,13 +117,15 @@ sealed interface PowerOn {
         val processorRadius: Float,
     ) : PowerOn {
         override val delay = 650.milliseconds
+        override val idleAnimations =
+            listOf(IdleAnimation.FanTurn, IdleAnimation.FanRunsUp, IdleAnimation.ProcessorPulse)
     }
 }
 
 /**
  * A [PoweredIllustration] that switches on once it is seen, and again whenever [replayKey] changes
  * (a different lab or workshop). Given an [idle], it then plays the picture's idle animations now
- * and then. With reduced motion it is the still picture, switched on, without either.
+ * and then. With reduced motion it is the still picture alone, without either.
  */
 @Composable
 fun PoweredWorkshopArt(
@@ -138,9 +146,9 @@ fun PoweredWorkshopArt(
         if (image == null || !playback.canPlay) return@LaunchedEffect
         if (power.value < 1f) {
             delay(art.effect.delay)
-            power.animateTo(1f, tweenOver(POWER_ON))
+            power.animateTo(1f, tweenOver(POWER_ON, POWER_ON_EASING))
         }
-        idle?.run(art.idleAnimations)
+        idle?.run(art.effect.idleAnimations)
     }
     Box(modifier.then(playback.tracker)) {
         val bitmap = image ?: return@Box
@@ -164,13 +172,13 @@ fun PoweredWorkshopArt(
 private fun DrawScope.drawLed(
     bitmap: ImageBitmap,
     area: Rect,
-    led: PowerOn.LedGlow,
+    glow: PowerOn.LedGlow,
     power: Float,
     frame: IdleFrame,
 ) {
-    val center = area.at(led.led)
-    val radius = area.width * led.radius
-    val glass = Rect(area.at(led.glass.topLeft), area.at(led.glass.bottomRight))
+    val center = area.at(glow.led)
+    val radius = area.width * glow.radius
+    val glass = Rect(area.at(glow.glass.topLeft), area.at(glow.glass.bottomRight))
     val out = 1f - frame.ledLight.coerceAtMost(1f)
     if (out > 0f) drawUnlitGlass(bitmap, area, glass, out)
     val light = power * frame.ledLight
@@ -192,7 +200,7 @@ private fun DrawScope.drawComputer(
     power: Float,
     frame: IdleFrame,
 ) {
-    val degrees = FAN_TURN_DEGREES * smoothstep(power) + frame.fanDegrees
+    val degrees = powerOnFanDegrees(power) + frame.fanDegrees
     if (degrees % FULL_TURN != 0f) {
         val hub = area.at(computer.hub)
         clipPath(
@@ -224,6 +232,9 @@ internal fun DrawScope.drawPicture(
         colorFilter = colorFilter,
     )
 
+/** How far the case fan has turned, in degrees, when the computer is [power] of the way on. */
+internal fun powerOnFanDegrees(power: Float): Float = FAN_TURN_DEGREES * smoothstep(power)
+
 /**
  * A lit LED's warm halo, [light] from 0 (off) to 1 (its usual glow; up to [BRIGHTEST] when
  * overdriven). Shared by every illustrated circuit so an LED glows the same everywhere.
@@ -232,22 +243,31 @@ internal fun DrawScope.drawLedHalo(
     center: Offset,
     radius: Float,
     light: Float,
-) {
-    drawCircle(
-        Brush.radialGradient(
-            listOf(
-                LED_HALO.copy(alpha = LED_HALO_STRENGTH * light),
-                Ink.glow.copy(alpha = .26f * light),
-                Color.Transparent,
-            ),
-            center,
-            radius,
+) =
+    drawGlow(
+        center,
+        radius,
+        listOf(
+            LED_HALO.copy(alpha = LED_HALO_STRENGTH * light),
+            Ink.glow.copy(alpha = LED_HALO_EDGE_STRENGTH * light),
         ),
+    )
+
+/**
+ * A soft round light at [center], fading through [colors] from the middle out to nothing at
+ * [radius]. Screened over the picture, so it only ever brightens what is under it.
+ */
+internal fun DrawScope.drawGlow(
+    center: Offset,
+    radius: Float,
+    colors: List<Color>,
+) =
+    drawCircle(
+        Brush.radialGradient(colors + Color.Transparent, center, radius),
         radius,
         center,
         blendMode = BlendMode.Screen,
     )
-}
 
 /** The point at shares [share] of this rectangle's width and height. */
 internal fun Rect.at(share: Offset) = topLeft + Offset(width * share.x, height * share.y)
@@ -255,17 +275,21 @@ internal fun Rect.at(share: Offset) = topLeft + Offset(width * share.x, height *
 private val ImageBitmap.size
     get() = Size(width.toFloat(), height.toFloat())
 
-/** How long a picture takes to switch on. */
+/** How long a picture takes to switch on, and how it eases. */
 internal val POWER_ON = 1250.milliseconds
+internal val POWER_ON_EASING = FastOutSlowInEasing
+
 internal const val FULL_TURN = 360f
+
 /** How far the case fan turns as the computer switches on: two whole turns. */
-internal const val FAN_TURN_DEGREES = 2 * FULL_TURN
+private const val FAN_TURN_DEGREES = 2 * FULL_TURN
 
 /** How much wider the halo grows for each unit of light above the LED's usual glow. */
 private const val HALO_GROWTH = .6f
 
-/** How strong the halo's inner layer is in an LED's usual glow. */
+/** How strong the halo's inner and outer layers are in an LED's usual glow. */
 private const val LED_HALO_STRENGTH = .65f
+private const val LED_HALO_EDGE_STRENGTH = .26f
 
 /** The most light the halo shows: its strongest layer is fully opaque at this level. */
 private const val BRIGHTEST = 1f / LED_HALO_STRENGTH
