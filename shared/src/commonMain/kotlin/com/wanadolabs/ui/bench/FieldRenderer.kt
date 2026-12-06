@@ -134,6 +134,13 @@ interface FieldRenderer {
     fun socketCovering(part: Part, pin: String, at: PointMm): String? = null
 
     /**
+     * The end of [part] that is fixed at its source, and that source's socket: a PC power cable's
+     * PSU end. The learner carries only the other end; the fixed end goes in by itself when the
+     * part comes out of the tray, and is never picked up on its own. Null by default.
+     */
+    fun anchoredEnd(part: Part): Pair<String, String>? = null
+
+    /**
      * The dial position a tap at [at] on a fixed part's printed range marks picks, or null for a
      * tap on the knob itself, which clicks it one position round.
      */

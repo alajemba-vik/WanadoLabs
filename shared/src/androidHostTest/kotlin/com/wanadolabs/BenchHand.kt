@@ -273,7 +273,10 @@ internal class BenchHand(
                 return if (target.pins[pin] == socket) null
                 else "${target.id}.$pin went to ${target.pins[pin]}, aimed at $socket"
             settle()
+            // A cable's fixed end went into its source by itself.
+            if (socket != null && target.pins[pin] == socket) return null
         }
+        if (socket != null && target.pins[pin] == socket) return null
         val start =
             takeHold(target) { it is Grab.Pin && it.part === target && it.pin == pin }
                 ?: return "can't take hold of ${target.id}.$pin"

@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.isInstrument
+import com.wanadolabs.core.scene.Part
 import com.wanadolabs.ui.screens.lab.LabSession
 
 // What a press took hold of. The part drawn on top wins: a touch first goes to the topmost part
@@ -58,7 +59,10 @@ private fun grabOf(session: LabSession, view: PartView, at: Offset): Grab? {
         return probe?.let { Grab.Pin(part, it, false) } ?: Grab.Fixed(part)
     }
     if (type.freePins) {
-        val near = view.pins.minByOrNull { (_, pos) -> (pos - at).getDistance() } ?: return null
+        val near =
+            view.pins
+                .filter { (name, _) -> !isAnchored(session, part, name) }
+                .minByOrNull { (_, pos) -> (pos - at).getDistance() } ?: return null
         return Grab.Pin(part, near.key, false)
     }
     if (ActionKind.TURN in type.actions) return Grab.Turn(part, session.field.dialPosition(part))
@@ -96,13 +100,23 @@ private fun fromDrawer(session: LabSession, view: PartView): Grab {
     val part = view.part
     val type = session.field.partTypes.getValue(part.type)
     val first = type.pins.first()
-    if (type.freePins) return Grab.Pin(part, first, true)
+    if (type.freePins) {
+        // A cable fixed at one end comes out of the tray by its free end.
+        val held = type.pins.firstOrNull { it != session.renderer.anchoredEnd(part)?.first }
+        return Grab.Pin(part, held ?: first, true)
+    }
     val natural = session.renderer.naturalPins(part)
     val unit = natural.mapValues { (_, mm) -> Offset(mm.x.toFloat(), mm.y.toFloat()) }
     val middle = session.renderer.bounds(part, unit, 1f, session.camera, true).center
     val anchor = unit[first] ?: middle
     return Grab.Whole(part, first, (anchor - middle) * session.camera.scale, true)
 }
+
+/** True when [pin] is [part]'s fixed end and sits in its source: it is not picked up alone. */
+private fun isAnchored(session: LabSession, part: Part, pin: String): Boolean =
+    session.renderer.anchoredEnd(part)?.let { (end, source) ->
+        end == pin && part.pins[pin] == source
+    } == true
 
 /** With nothing under the press: the nearest lead end within reach, as a finger would take it. */
 private fun nearestLeadEnd(
@@ -118,6 +132,7 @@ private fun nearestLeadEnd(
         val type = session.field.partTypes[view.part.type] ?: continue
         if (view.part.fixed || view.inTray || !type.freePins) continue
         for ((name, pos) in view.pins) {
+            if (isAnchored(session, view.part, name)) continue
             // A meter probe hanging at the meter is held anywhere along the handle the renderer
             // draws; once it touches the circuit it is held by its tip.
             val handleEnd =

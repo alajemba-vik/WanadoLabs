@@ -7,6 +7,7 @@ import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.StepKind
+import com.wanadolabs.core.scene.Part
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.Panel
@@ -121,9 +122,20 @@ internal class BenchPointer(
         when {
             multi -> lifted?.putBack(session)
             !drag.moved -> tapAt(tray, grabbed)
-            !drag.trayScrolling -> drop(tray, grabbed)
+            !drag.trayScrolling -> {
+                drop(tray, grabbed)
+                if (grabbed is Grab.Pin && grabbed.fromTray) anchor(grabbed.part)
+            }
         }
         drag.endGesture()
+    }
+
+    /** Plugs a part's fixed end into its source once the part is out of the tray. */
+    private fun anchor(part: Part) {
+        if (part.inTray) return
+        val (end, source) = session.renderer.anchoredEnd(part) ?: return
+        if (part.pins[end] == null && session.runner.canSetPin(part.id, end, source))
+            session.setPin(part.id, end, source)
     }
 
     private fun liftLead(grab: Grab?): LiftedLead? {

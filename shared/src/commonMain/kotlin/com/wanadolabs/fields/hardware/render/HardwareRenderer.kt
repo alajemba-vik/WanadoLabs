@@ -156,6 +156,11 @@ object HardwareRenderer : FieldRenderer {
         )
     }
 
+    override fun anchoredEnd(part: Part): Pair<String, String>? =
+        if (part.type == PcPart.CABLE)
+            Case.sourceOf(part.texts[PcKey.KIND])?.let { PcPin.END_A to it }
+        else null
+
     override fun touches(
         part: Part,
         pins: Map<String, Offset>,

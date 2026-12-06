@@ -154,4 +154,19 @@ class BenchHitTest {
             assertEquals(mapOf("a" to "PSU_PCIE", "b" to "GPU1_PWR"), cable.pins.toMap())
         }
     }
+
+    /** Fix 38a: a power cable comes out of the tray by its free end, its PSU end already in. */
+    @Test
+    fun aPowerCableComesOutOfTheTrayAnchoredAtThePsu() {
+        val lab = parseLab(TestPacks.current("hardware-p4", "labs/14.json"))
+        val version = lab.versions.first()
+        val solution = version.solution
+        val firstCable = solution.indexOfFirst { it.toString().contains("cpcie") }
+        val hand = BenchHand(lab, HardwareField, HardwareRenderer, reactions("hardware"), version)
+        assertNull(hand.play(solution, firstCable))
+        val cable = checkNotNull(hand.session.runner.scene.part("cpcie"))
+        assertTrue(cable.inTray)
+        assertNull(hand.plugEnd("cpcie", "b", "GPU1_PWR"))
+        assertEquals(mapOf("a" to "PSU_PCIE", "b" to "GPU1_PWR"), cable.pins.toMap())
+    }
 }
