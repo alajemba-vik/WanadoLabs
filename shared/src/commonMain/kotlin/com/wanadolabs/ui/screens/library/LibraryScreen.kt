@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import com.wanadolabs.navigation.showAddress
 import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.Illustration
+import com.wanadolabs.ui.components.LocalTopLevel
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
@@ -121,12 +123,17 @@ fun LibraryScreen(
         )
         WorkshopFixedPage(
             header = {
-                WorkshopHeader(
-                    stringResource(
-                        if (oneLab) Res.string.social_about else Res.string.library_title
-                    ),
-                    { if (closesLab) detailsOpen = false else actions.onBack() },
-                )
+                // One open lab is a step down from the Library, so it keeps its back button.
+                CompositionLocalProvider(
+                    LocalTopLevel provides (LocalTopLevel.current && !oneLab)
+                ) {
+                    WorkshopHeader(
+                        stringResource(
+                            if (oneLab) Res.string.social_about else Res.string.library_title
+                        ),
+                        { if (closesLab) detailsOpen = false else actions.onBack() },
+                    )
+                }
             }
         ) {
             if (!oneLab) {

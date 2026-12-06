@@ -54,6 +54,12 @@ val LocalShellActions = compositionLocalOf<(@Composable RowScope.() -> Unit)?> {
 val LocalBottomBarSpace = compositionLocalOf { 0.dp }
 
 /**
+ * True on a page the phone's capsule leads to (Home, Library, Challenges, Profile): it is a top
+ * level, so its header has no back button, as in other apps' tab bars.
+ */
+val LocalTopLevel = compositionLocalOf { false }
+
+/**
  * A page in the app's frame. On a desktop: the sidebar on the left (collapsible to a rail of
  * pictures, and a rail by itself below [FULL_SIDEBAR_FROM] until the learner chooses), and a top
  * bar with [actions] over the page. On a phone held upright, the main pages sit above
@@ -73,7 +79,10 @@ fun WithSidebar(
         // On phones the bell sits on Home and Profile only, as most apps keep notifications to
         // the home screen and the account; the desktop's bar shows it on every page.
         val bell = current == NavDestinations.Home || current is NavDestinations.Profile
-        CompositionLocalProvider(LocalShellActions provides actions.takeIf { bell }) {
+        CompositionLocalProvider(
+            LocalShellActions provides actions.takeIf { bell },
+            LocalTopLevel provides (primary && AppConfig.accountsEnabled && !LocalSideways.current),
+        ) {
             if (!AppConfig.accountsEnabled || LocalSideways.current || !primary) content()
             else
             // The capsule floats over the page: the page runs the full height behind it, and

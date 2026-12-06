@@ -135,6 +135,9 @@ internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations
                             Type.navLabel,
                             if (selected) Ink.brand else Ink.ink2,
                             align = TextAlign.Center,
+                            // One line even at the largest text size, so the capsule keeps its
+                            // height.
+                            maxLines = 1,
                         )
                     }
                 }

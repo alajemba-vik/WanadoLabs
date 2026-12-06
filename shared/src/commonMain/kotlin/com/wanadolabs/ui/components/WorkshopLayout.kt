@@ -286,9 +286,10 @@ fun WorkshopHeader(
         horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         // With the sidebar on screen, every destination is one click away, so pages skip the back
-        // button and show their title large, like a desktop app.
+        // button and show their title large, like a desktop app. A phone's capsule pages skip it
+        // too: they are where the capsule leads, not a step from somewhere.
         val wide = LocalExpanded.current
-        if (!wide)
+        if (!wide && !LocalTopLevel.current)
             CircleButton(
                 stringResource(Res.string.action_back),
                 Glyph.Back,
