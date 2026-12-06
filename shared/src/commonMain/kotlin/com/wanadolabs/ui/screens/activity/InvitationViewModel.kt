@@ -75,7 +75,8 @@ class InvitationViewModel(
                     InvitationPreview.Challenge(challenges.preview(link.token).getOrThrow())
                 is ShareLink.League ->
                     InvitationPreview.League(leagues.preview(link.token).getOrThrow())
-                is ShareLink.Lab -> return@run
+                is ShareLink.Lab,
+                is ShareLink.OfficialLab -> return@run
             }
         val step = ParticipationStep.of(auth, profiles)
         val inviterId =

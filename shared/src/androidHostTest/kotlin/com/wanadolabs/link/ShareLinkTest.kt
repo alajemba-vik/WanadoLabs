@@ -38,6 +38,19 @@ class ShareLinkTest {
     }
 
     @Test
+    fun anOfficialLabsAddressOpensThatLab() {
+        listOf("electronics-p1-01", "hardware-p4-14", "electronics-p0-00").forEach { address ->
+            val link = ShareLink.parse("https://wanadolabs.web.app/lab/$address")
+            assertEquals(ShareLink.OfficialLab(address), link, address)
+            assertEquals("https://wanadolabs.web.app/lab/$address", link?.url)
+        }
+        // A community lab's 20-character id stays a community lab, even one shaped like an address.
+        val lookalike = "abcdefghijklmn-p1-01"
+        assertEquals(20, lookalike.length)
+        assertEquals(ShareLink.Lab(lookalike), ShareLink.parse("https://x.app/lab/$lookalike"))
+    }
+
+    @Test
     fun anythingElseIsNoLink() {
         listOf(
                 "",
@@ -51,6 +64,10 @@ class ShareLinkTest {
                 "https://wanadolabs.web.app/c/$token/more",
                 "https://wanadolabs.web.app/lab/${labId.dropLast(1)}*",
                 "/c/$token",
+                "https://wanadolabs.web.app/lab/electronics",
+                "https://wanadolabs.web.app/lab/electronics-p1",
+                "https://wanadolabs.web.app/lab/Electronics-p1-01",
+                "https://wanadolabs.web.app/lab/electronics/p1/01",
             )
             .forEach { assertNull(ShareLink.parse(it), it) }
     }

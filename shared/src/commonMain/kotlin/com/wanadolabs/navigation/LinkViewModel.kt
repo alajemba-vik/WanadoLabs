@@ -52,7 +52,8 @@ class LinkViewModel(
     fun opened() {
         val opened = _link.value
         _link.value = null
-        if (auth.signedIn || opened is ShareLink.Lab) store.clear()
+        if (auth.signedIn || opened is ShareLink.Lab || opened is ShareLink.OfficialLab)
+            store.clear()
     }
 }
 
@@ -62,4 +63,5 @@ internal fun ShareLink.destination(): NavDestinations =
         is ShareLink.Challenge -> NavDestinations.JoinChallenge(token)
         is ShareLink.League -> NavDestinations.JoinLeague(token)
         is ShareLink.Lab -> NavDestinations.CommunityLab(labId)
+        is ShareLink.OfficialLab -> NavDestinations.Lab(NavDestinations.Lab.idFromAddress(address))
     }

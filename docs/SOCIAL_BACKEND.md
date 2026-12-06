@@ -984,6 +984,7 @@ anywhere in Firestore, so nothing remains to anonymise.
 | `https://wanadolabs.web.app/c/{token}` | a challenge invitation |
 | `https://wanadolabs.web.app/l/{token}` | a league invitation |
 | `https://wanadolabs.web.app/lab/{labId}` | a community lab (public or unlisted) |
+| `https://wanadolabs.web.app/lab/{address}` | an official lab, by its web address (`electronics-p1-01`); a 20-character id is always a community lab |
 
 No emails, uids or other ids in links beyond the resource's own random id or token.
 

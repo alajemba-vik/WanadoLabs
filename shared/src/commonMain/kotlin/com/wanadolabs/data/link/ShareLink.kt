@@ -3,10 +3,11 @@ package com.wanadolabs.data.link
 import com.wanadolabs.data.remote.firestore.DocumentIds
 
 /**
- * Where a shared link leads: a challenge invitation, a league invitation or a community lab. The
- * same HTTPS address opens the app where it is installed (App Links, Universal Links) and the web
- * app everywhere else (firebase.json rewrites the routes to it). A link carries only the
- * invitation's token or the lab's random id: never an email, a uid or anything guessable.
+ * Where a shared link leads: a challenge invitation, a league invitation, a community lab or one of
+ * the app's own labs. The same HTTPS address opens the app where it is installed (App Links,
+ * Universal Links) and the web app everywhere else (firebase.json rewrites the routes to it). A
+ * link carries only the invitation's token or the lab's random id: never an email, a uid or
+ * anything guessable.
  */
 sealed interface ShareLink {
     /** The id or token the link carries. */
@@ -37,6 +38,16 @@ sealed interface ShareLink {
         override val route = Route.LAB
     }
 
+    /**
+     * One of the app's own labs, `/lab/{address}`, with the address as the web shows it:
+     * electronics/p1/01 reads electronics-p1-01. It shares the route with [Lab]: a community lab's
+     * id is a random 20 characters, an official address is a field, a chapter and a number.
+     */
+    data class OfficialLab(val address: String) : ShareLink {
+        override val key = address
+        override val route = Route.LAB
+    }
+
     /** The first path segment of each route, as firebase.json and the app manifests list it. */
     enum class Route(val segment: String) {
         CHALLENGE("c"),
@@ -62,10 +73,20 @@ sealed interface ShareLink {
             return when (Route.entries.firstOrNull { it.segment == segment }) {
                 Route.CHALLENGE -> Challenge(key).takeIf { DocumentIds.isToken(key) }
                 Route.LEAGUE -> League(key).takeIf { DocumentIds.isToken(key) }
-                Route.LAB -> Lab(key).takeIf { isDocumentId(key) }
+                Route.LAB ->
+                    when {
+                        isDocumentId(key) -> Lab(key)
+                        OFFICIAL_ADDRESS.matches(key) -> OfficialLab(key)
+                        else -> null
+                    }
                 null -> null
             }
         }
+
+        /**
+         * An official lab's address: a field, its chapter and the lab's number, electronics-p1-01.
+         */
+        private val OFFICIAL_ADDRESS = Regex("[a-z]+-p[0-9]+-[0-9]+")
 
         /** Whether [text] could be an id [DocumentIds.newDocumentId] made. */
         private fun isDocumentId(text: String): Boolean =
