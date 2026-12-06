@@ -5,16 +5,18 @@ import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.dto.AuthReplyDto
 import com.wanadolabs.data.remote.dto.ErrorReplyDto
-import com.wanadolabs.data.remote.dto.FirestoreListDto
 import com.wanadolabs.data.remote.dto.TokenRefreshReplyDto
-import com.wanadolabs.data.remote.dto.toFirestoreDocument
+import com.wanadolabs.data.remote.dto.UserLabDocument
+import com.wanadolabs.data.remote.dto.toDocument
 import com.wanadolabs.data.remote.dto.toUserLab
+import com.wanadolabs.data.remote.firestore.FirestoreValues
 import com.wanadolabs.studio.ChatReplyDto
 import com.wanadolabs.studio.ClaudeReplyDto
 import com.wanadolabs.studio.ImageReplyDto
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.serialization.json.JsonObject
 
 /** Replies as the services really send them, read through the app's DTOs. */
 class NetworkDtoTest {
@@ -74,48 +76,39 @@ class NetworkDtoTest {
 
     @Test
     fun firestoreDocumentBecomesAUserLab() {
-        val page =
-            NetworkJson.decodeFromString<FirestoreListDto>(
+        val fields =
+            NetworkJson.decodeFromString<JsonObject>(
                 """
                 {
-                  "documents": [
-                    {
-                      "name": "projects/wanadolabs/databases/(default)/documents/users/u1/labs/abc123",
-                      "fields": {
-                        "title": {"stringValue": "Blink"},
-                        "field": {"stringValue": "electronics"},
-                        "activity": {"stringValue": "build"},
-                        "json": {"stringValue": "{\"title\":\"Blink\"}"},
-                        "updatedAt": {"integerValue": "1764590000000"},
-                        "blurb": {"stringValue": "An LED that blinks."}
-                      },
-                      "createTime": "2026-12-01T10:00:00.000000Z",
-                      "updateTime": "2026-12-01T10:00:00.000000Z"
-                    },
-                    {"name": "projects/p/databases/(default)/documents/users/u1/labs/empty"}
-                  ],
-                  "nextPageToken": "next"
+                  "title": {"stringValue": "Blink"},
+                  "field": {"stringValue": "electronics"},
+                  "activity": {"stringValue": "build"},
+                  "json": {"stringValue": "{\"title\":\"Blink\"}"},
+                  "updatedAt": {"integerValue": "1764590000000"},
+                  "blurb": {"stringValue": "An LED that blinks."}
                 }
                 """
             )
-        assertEquals("next", page.nextPageToken)
-        val lab = page.documents[0].toUserLab()!!
+        val lab = FirestoreValues.decode(UserLabDocument.serializer(), fields).toUserLab("abc123")!!
         assertEquals("abc123", lab.id)
         assertEquals("Blink", lab.title)
         assertEquals(1764590000000L, lab.updatedAt)
         assertEquals("", lab.picture)
         // A document without a lab file is skipped.
-        assertNull(page.documents[1].toUserLab())
+        assertNull(UserLabDocument(title = "Empty").toUserLab("empty"))
     }
 
     @Test
     fun userLabRoundTripsThroughFirestore() {
         val lab = UserLab("id1", "Title", "hardware", "fix", "{}", 42L, "blurb", "cGlj")
-        val document = lab.toFirestoreDocument().copy(name = "a/b/labs/id1")
-        assertEquals(lab, document.toUserLab())
-        // The body sent to Firestore carries no name and tags numbers as text.
-        val sent = NetworkJson.encodeToString(lab.toFirestoreDocument())
-        assertEquals(false, sent.contains("\"name\""))
+        val fields = FirestoreValues.encode(UserLabDocument.serializer(), lab.toDocument())
+        assertEquals(
+            lab,
+            FirestoreValues.decode(UserLabDocument.serializer(), fields).toUserLab("id1"),
+        )
+        // The document carries no id (it is the document's own) and tags numbers as text.
+        val sent = NetworkJson.encodeToString(fields)
+        assertEquals(false, sent.contains("\"id\""))
         assertEquals(true, sent.contains("\"updatedAt\":{\"integerValue\":\"42\"}"))
     }
 

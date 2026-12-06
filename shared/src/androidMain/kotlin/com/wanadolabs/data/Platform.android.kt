@@ -33,3 +33,7 @@ actual suspend fun packCacheWrite(path: String, bytes: ByteArray) =
 actual val packCacheIsPersistent: Boolean = true
 
 actual val isWeb: Boolean = false
+
+private val secureRandom = java.security.SecureRandom()
+
+actual fun secureRandomBytes(size: Int): ByteArray = ByteArray(size).also(secureRandom::nextBytes)

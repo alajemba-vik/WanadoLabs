@@ -1,28 +1,42 @@
 package com.wanadolabs.ui.components
 
+import com.wanadolabs.data.invitation.InvitationException
+import com.wanadolabs.data.invitation.InvitationProblem
 import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.remote.NetworkException
+import com.wanadolabs.data.remote.firestore.FirestoreException
+import com.wanadolabs.data.remote.firestore.FirestoreProblem
 import com.wanadolabs.data.repository.PackException
 import com.wanadolabs.data.repository.PackProblem
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.problem_conflict
 import wanadolabs.shared.generated.resources.problem_download_stopped
 import wanadolabs.shared.generated.resources.problem_email_exists
 import wanadolabs.shared.generated.resources.problem_email_sign_in_off
 import wanadolabs.shared.generated.resources.problem_invalid_email
+import wanadolabs.shared.generated.resources.problem_invitation_closed
+import wanadolabs.shared.generated.resources.problem_invitation_expired
+import wanadolabs.shared.generated.resources.problem_invitation_invalid
+import wanadolabs.shared.generated.resources.problem_invitation_not_for_you
+import wanadolabs.shared.generated.resources.problem_invitation_revoked
+import wanadolabs.shared.generated.resources.problem_invitation_sign_in
+import wanadolabs.shared.generated.resources.problem_invitation_used_up
 import wanadolabs.shared.generated.resources.problem_lab_file_missing
-import wanadolabs.shared.generated.resources.problem_lab_not_found
-import wanadolabs.shared.generated.resources.problem_labs_unreachable
+import wanadolabs.shared.generated.resources.problem_missing_index
 import wanadolabs.shared.generated.resources.problem_missing_password
 import wanadolabs.shared.generated.resources.problem_no_database
 import wanadolabs.shared.generated.resources.problem_not_allowed
+import wanadolabs.shared.generated.resources.problem_not_found
 import wanadolabs.shared.generated.resources.problem_pack_http
+import wanadolabs.shared.generated.resources.problem_rate_limited
 import wanadolabs.shared.generated.resources.problem_refresh_failed
 import wanadolabs.shared.generated.resources.problem_server_error
 import wanadolabs.shared.generated.resources.problem_sign_in_again
 import wanadolabs.shared.generated.resources.problem_sign_in_for_labs
 import wanadolabs.shared.generated.resources.problem_sign_in_to_save
 import wanadolabs.shared.generated.resources.problem_too_many_attempts
+import wanadolabs.shared.generated.resources.problem_unavailable
 import wanadolabs.shared.generated.resources.problem_unknown_pack
 import wanadolabs.shared.generated.resources.problem_unreachable
 import wanadolabs.shared.generated.resources.problem_user_disabled
@@ -38,6 +52,19 @@ internal fun dataProblemWords(error: Throwable): UiText? =
         is NetworkException -> UiText.Resource(Res.string.problem_unreachable, error.host)
         is AccountException -> error.words()
         is PackException -> error.words()
+        is FirestoreException -> error.words()
+        is InvitationException -> error.words()
+        // Social areas: each adds one branch for its own problem family, inside its markers.
+        // area A (identity, progression): begin
+        // area A: end
+        // area B (challenges, invitations): begin
+        // area B: end
+        // area C (leagues): begin
+        // area C: end
+        // area D (community library): begin
+        // area D: end
+        // area E (activity, safety, links): begin
+        // area E: end
         else -> null
     }
 
@@ -56,14 +83,23 @@ private fun AccountException.words(): UiText =
         AccountProblem.USER_DISABLED -> UiText.Resource(Res.string.problem_user_disabled)
         AccountProblem.SIGN_IN_AGAIN -> UiText.Resource(Res.string.problem_sign_in_again)
         AccountProblem.EMAIL_SIGN_IN_OFF -> UiText.Resource(Res.string.problem_email_sign_in_off)
-        AccountProblem.NOT_ALLOWED -> UiText.Resource(Res.string.problem_not_allowed)
-        AccountProblem.NO_DATABASE -> UiText.Resource(Res.string.problem_no_database)
-        AccountProblem.LAB_NOT_FOUND -> UiText.Resource(Res.string.problem_lab_not_found)
-        AccountProblem.LABS_UNREACHABLE ->
-            UiText.Resource(Res.string.problem_labs_unreachable, status ?: 0)
         // Text from the server itself, shown as it came.
-        AccountProblem.OTHER_CODE,
-        AccountProblem.SERVER_MESSAGE -> UiText.Plain(detail)
+        AccountProblem.OTHER_CODE -> UiText.Plain(detail)
+    }
+
+private fun FirestoreException.words(): UiText =
+    when (problem) {
+        FirestoreProblem.PERMISSION_DENIED -> UiText.Resource(Res.string.problem_not_allowed)
+        FirestoreProblem.NOT_FOUND -> UiText.Resource(Res.string.problem_not_found)
+        FirestoreProblem.NO_DATABASE -> UiText.Resource(Res.string.problem_no_database)
+        FirestoreProblem.CONFLICT -> UiText.Resource(Res.string.problem_conflict)
+        FirestoreProblem.MISSING_INDEX -> UiText.Resource(Res.string.problem_missing_index)
+        FirestoreProblem.RATE_LIMITED -> UiText.Resource(Res.string.problem_rate_limited)
+        FirestoreProblem.UNAVAILABLE -> UiText.Resource(Res.string.problem_unavailable)
+        // The server's own explanation when it gave one.
+        FirestoreProblem.UNEXPECTED ->
+            if (detail.isNotBlank()) UiText.Plain(detail)
+            else UiText.Resource(Res.string.problem_server_error, status ?: 0)
     }
 
 private fun PackException.words(): UiText =
@@ -74,3 +110,16 @@ private fun PackException.words(): UiText =
         PackProblem.HTTP_FAILED ->
             UiText.Resource(Res.string.problem_pack_http, status ?: 0, detail)
     }
+
+private fun InvitationException.words(): UiText =
+    UiText.Resource(
+        when (problem) {
+            InvitationProblem.INVALID -> Res.string.problem_invitation_invalid
+            InvitationProblem.EXPIRED -> Res.string.problem_invitation_expired
+            InvitationProblem.REVOKED -> Res.string.problem_invitation_revoked
+            InvitationProblem.USED_UP -> Res.string.problem_invitation_used_up
+            InvitationProblem.NOT_FOR_YOU -> Res.string.problem_invitation_not_for_you
+            InvitationProblem.CLOSED -> Res.string.problem_invitation_closed
+            InvitationProblem.SIGN_IN_FIRST -> Res.string.problem_invitation_sign_in
+        }
+    )

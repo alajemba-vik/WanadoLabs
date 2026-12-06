@@ -1,0 +1,71 @@
+package com.wanadolabs
+
+import com.wanadolabs.data.model.SavedLabPart
+import com.wanadolabs.data.progression.LeaguePointsPolicy
+import com.wanadolabs.data.progression.RewardPolicy
+import com.wanadolabs.data.remote.firestore.RateLimits
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The security rules repeat numbers the app decides (rewards, limits), because they check every
+ * write without server code. Each rules constant, a function such as `function xpPerStar() { return
+ * 10; }`, must equal its Kotlin twin, and every such constant must be listed here.
+ */
+class RulesMirrorTest {
+    /** Each rules constant and the Kotlin value it mirrors. Areas add theirs in their section. */
+    private val mirrored: Map<String, Long> =
+        mapOf(
+                "xpPerStar" to RewardPolicy.XP_PER_STAR,
+                "challengeXpPerLab" to RewardPolicy.CHALLENGE_XP_PER_LAB,
+                "challengeRewardsPerDay" to RewardPolicy.CHALLENGE_REWARDS_PER_DAY,
+                "communityLabXp" to RewardPolicy.COMMUNITY_LAB_XP,
+                "communityRewardsPerDay" to RewardPolicy.COMMUNITY_REWARDS_PER_DAY,
+                "contributionXp" to RewardPolicy.CONTRIBUTION_XP,
+                "leagueFinishPoints" to LeaguePointsPolicy.FINISH_POINTS,
+                "leaguePointsPerStar" to LeaguePointsPolicy.POINTS_PER_STAR,
+                "rateWindowHours" to RateLimits.WINDOW.inWholeHours.toInt(),
+                "labTitleMax" to SavedLabPart.TITLE.maxLength,
+                "labBlurbMax" to SavedLabPart.BLURB.maxLength,
+                "labPictureMax" to SavedLabPart.PICTURE.maxLength,
+                "labFileMax" to SavedLabPart.LAB_FILE.maxLength,
+                // area A (identity, progression): begin
+                // area A: end
+                // area B (challenges, invitations): begin
+                // area B: end
+                // area C (leagues): begin
+                // area C: end
+                // area D (community library): begin
+                // area D: end
+                // area E (activity, safety, links): begin
+                // area E: end
+            )
+            .mapValues { (_, value) -> value.toLong() }
+
+    @Test
+    fun rulesConstantsEqualTheAppsPolicy() {
+        assertEquals(mirrored, rulesConstants())
+    }
+
+    @Test
+    fun rewardWindowIsTheRateWindow() {
+        // The daily reward caps are rate limits, so they count in the same window.
+        assertEquals(RateLimits.WINDOW, RewardPolicy.REWARD_WINDOW)
+    }
+
+    /** Every `function name() { return <integer>; }` in firebase/firestore.rules. */
+    private fun rulesConstants(): Map<String, Long> =
+        CONSTANT.findAll(rulesFile().readText()).associate { match ->
+            match.groupValues[1] to match.groupValues[2].toLong()
+        }
+
+    private fun rulesFile(): File =
+        listOf("firebase", "../firebase", "../../firebase")
+            .map { File(it, "firestore.rules") }
+            .firstOrNull { it.isFile } ?: error("firebase/firestore.rules not found")
+
+    private companion object {
+        val CONSTANT = Regex("""function (\w+)\(\)\s*\{\s*return (-?\d+);\s*\}""")
+    }
+}

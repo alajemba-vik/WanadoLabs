@@ -25,3 +25,9 @@ expect val packCacheIsPersistent: Boolean
  * reached).
  */
 expect val isWeb: Boolean
+
+/**
+ * [size] bytes from the platform's cryptographically secure generator, for identifiers that must
+ * not be guessed (invitation tokens, document ids).
+ */
+expect fun secureRandomBytes(size: Int): ByteArray

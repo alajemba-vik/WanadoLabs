@@ -6,6 +6,7 @@ import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.remote.BundledPackSource
 import com.wanadolabs.data.remote.RemotePackSource
 import com.wanadolabs.data.remote.createHttpClient
+import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.AuthRepositoryImpl
 import com.wanadolabs.data.repository.ContentRepository
@@ -50,7 +51,26 @@ val dataModule = module {
     // Its second parameter, the day, has a default the app uses; tests pass their own.
     single<ProgressRepository> { ProgressRepositoryImpl(get()) }
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
+    // Its third parameter, the project, has a default the app uses; tests pass their own.
+    single { FirestoreClient(get(), get()) }
     singleOf(::UserLabsRepositoryImpl) bind UserLabsRepository::class
+}
+
+/**
+ * The social and community repositories (docs/SOCIAL_BACKEND.md). Each area declares its own
+ * definitions between its markers, so areas built in parallel never edit the same lines.
+ */
+val socialModule = module {
+    // area A (identity, progression): begin
+    // area A: end
+    // area B (challenges, invitations): begin
+    // area B: end
+    // area C (leagues): begin
+    // area C: end
+    // area D (community library): begin
+    // area D: end
+    // area E (activity, safety, links): begin
+    // area E: end
 }
 
 val studioModule = module {
@@ -89,5 +109,7 @@ fun initKoin() {
     // An Android activity is created again on rotation; Koin is started only the first time.
     if (KoinPlatformTools.defaultContext().getOrNull() != null) return
     registerFields()
-    startKoin { modules(platformModule, dataModule, studioModule, viewModelModule) }
+    startKoin {
+        modules(platformModule, dataModule, socialModule, studioModule, viewModelModule)
+    }
 }

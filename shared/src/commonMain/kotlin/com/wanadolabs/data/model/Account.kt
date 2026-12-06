@@ -18,7 +18,8 @@ data class Account(
 )
 
 /**
- * Why an account or saved-labs call failed. The screens put each into words (strings_screens.xml).
+ * Why an account call failed. The screens put each into words (strings_screens.xml). Database
+ * failures are a [com.wanadolabs.data.remote.firestore.FirestoreProblem].
  */
 enum class AccountProblem {
     /** A call that needs an account was made while nobody is signed in. */
@@ -40,21 +41,12 @@ enum class AccountProblem {
     EMAIL_SIGN_IN_OFF,
     /** A Firebase code the app has no sentence for; the detail is the code made readable. */
     OTHER_CODE,
-    // The saved-labs database.
-    NOT_ALLOWED,
-    NO_DATABASE,
-    LAB_NOT_FOUND,
-    /** The labs could not be reached or read; the status says how. */
-    LABS_UNREACHABLE,
-    /** The database explained the failure itself; the detail is its message. */
-    SERVER_MESSAGE,
 }
 
 /**
- * An account or saved-labs call failed because of [problem]. [status] is the HTTP status where it
- * matters to the words; [detail] is text from the server for [AccountProblem.OTHER_CODE] and
- * [AccountProblem.SERVER_MESSAGE]. The message is for logs only: what people read comes from
- * [problem].
+ * An account call failed because of [problem]. [status] is the HTTP status where it matters to the
+ * words; [detail] is text from the server for [AccountProblem.OTHER_CODE]. The message is for logs
+ * only: what people read comes from [problem].
  */
 class AccountException(
     val problem: AccountProblem,

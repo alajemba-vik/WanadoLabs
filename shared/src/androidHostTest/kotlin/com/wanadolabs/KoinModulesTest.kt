@@ -2,6 +2,7 @@ package com.wanadolabs
 
 import com.wanadolabs.di.dataModule
 import com.wanadolabs.di.platformModule
+import com.wanadolabs.di.socialModule
 import com.wanadolabs.di.studioModule
 import com.wanadolabs.di.viewModelModule
 import com.wanadolabs.ui.screens.lab.LabViewModel
@@ -20,7 +21,9 @@ import org.koin.test.verify.verify
 class KoinModulesTest {
     @Test
     fun everyDefinitionHasItsDependencies() {
-        module { includes(platformModule, dataModule, studioModule, viewModelModule) }
+        module {
+                includes(platformModule, dataModule, socialModule, studioModule, viewModelModule)
+            }
             .verify(
                 // The client is built by createHttpClient(), not its constructor, so what its
                 // constructor takes needn't be declared.

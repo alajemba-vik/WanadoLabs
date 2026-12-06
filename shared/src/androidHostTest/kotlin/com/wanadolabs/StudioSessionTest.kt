@@ -7,6 +7,7 @@ import com.wanadolabs.data.model.PackInfo
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.PackSource
+import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepositoryImpl
 import com.wanadolabs.data.repository.UserLabsRepositoryImpl
@@ -62,7 +63,11 @@ class StudioSessionTest {
             UserLabsRepositoryImpl(
                 SignedOut,
                 prefs,
-                HttpClient(MockEngine { respondError(NOT_USED) }),
+                FirestoreClient(
+                    HttpClient(MockEngine { respondError(NOT_USED) }),
+                    SignedOut,
+                    projectId = "test",
+                ),
             ),
             LabAuthor(ContentRepositoryImpl(NoPacks, NoPacks, prefs), ai),
             ai,

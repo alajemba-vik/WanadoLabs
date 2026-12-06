@@ -179,9 +179,12 @@
     <string name="problem_sign_in_again">Please sign in again.</string>
     <string name="problem_email_sign_in_off">Email sign-in is not switched on for this app yet.</string>
     <string name="problem_not_allowed">Your account isn’t allowed to do that. Try signing out and in again.</string>
-    <string name="problem_no_database">The labs database isn’t set up yet (Firestore).</string>
-    <string name="problem_lab_not_found">That lab wasn’t found.</string>
-    <string name="problem_labs_unreachable">Could not reach your labs (%1$d).</string>
+    <string name="problem_no_database">The WanadoLabs database isn’t set up yet (Firestore).</string>
+    <string name="problem_not_found">That isn’t there any more.</string>
+    <string name="problem_conflict">That changed while you were working on it. Try again.</string>
+    <string name="problem_missing_index">This list isn’t ready on the server yet. Try again later.</string>
+    <string name="problem_rate_limited">That’s a lot at once. Wait a minute and try again.</string>
+    <string name="problem_unavailable">WanadoLabs’ server is busy. Try again in a moment.</string>
     <string name="problem_labs_load_failed">Could not load your labs.</string>
     <string name="problem_unknown_pack">Unknown pack ‘%1$s’</string>
     <string name="problem_download_stopped">The download stopped. Check your connection and try again.</string>

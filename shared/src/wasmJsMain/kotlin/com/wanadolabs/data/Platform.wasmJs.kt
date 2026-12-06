@@ -13,3 +13,13 @@ actual suspend fun packCacheWrite(path: String, bytes: ByteArray) {
 actual val packCacheIsPersistent: Boolean = false
 
 actual val isWeb: Boolean = true
+
+/** [size] bytes from the browser's `crypto.getRandomValues`, as hexadecimal text. */
+private fun secureRandomHex(size: Int): String =
+    js(
+        """Array.from(crypto.getRandomValues(new Uint8Array(size)),
+            (b) => b.toString(16).padStart(2, '0')).join('')"""
+    )
+
+actual fun secureRandomBytes(size: Int): ByteArray =
+    secureRandomHex(size).chunked(2).map { it.toInt(16).toByte() }.toByteArray()

@@ -1,5 +1,7 @@
 package com.wanadolabs.data.model
 
+import com.wanadolabs.data.progression.RewardPolicy
+
 /** What the learner has done so far: stars for each lab they finished, and their daily streak. */
 data class LabProgress(val starsByLab: Map<String, Int> = emptyMap(), val streak: Int = 0) {
     fun stars(labId: String): Int = starsByLab[labId] ?: 0
@@ -15,10 +17,5 @@ data class LabProgress(val starsByLab: Map<String, Int> = emptyMap(), val streak
         get() = starsByLab.values.sum()
 
     val xp: Int
-        get() = totalStars * XP_PER_STAR
-
-    companion object {
-        /** Experience points are stars, scaled up so progress feels bigger. */
-        const val XP_PER_STAR = 10
-    }
+        get() = totalStars * RewardPolicy.XP_PER_STAR
 }

@@ -3,6 +3,7 @@ package com.wanadolabs.data.repository
 import com.wanadolabs.data.local.LearnerKeys
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabProgress
+import com.wanadolabs.data.progression.RewardPolicy
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 import kotlin.time.Clock
@@ -34,7 +35,7 @@ class ProgressRepositoryImpl(
 
     override fun totalStars(labIds: List<String>): Int = labIds.sumOf { stars(it) }
 
-    override fun xp(labIds: List<String>): Int = totalStars(labIds) * LabProgress.XP_PER_STAR
+    override fun xp(labIds: List<String>): Int = totalStars(labIds) * RewardPolicy.XP_PER_STAR
 
     override fun streak(): Int {
         val last = lastActiveDay() ?: return 0

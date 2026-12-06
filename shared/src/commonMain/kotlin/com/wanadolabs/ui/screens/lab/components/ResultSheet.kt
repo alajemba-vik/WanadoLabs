@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.lab.LabRunner
-import com.wanadolabs.data.model.LabProgress
+import com.wanadolabs.data.progression.RewardPolicy
 import com.wanadolabs.ui.components.Callout
 import com.wanadolabs.ui.components.DIALOG_WIDTH_EXPANDED
 import com.wanadolabs.ui.components.FloatingCard
@@ -182,7 +182,7 @@ private fun ResultScore(ui: LabUi) {
     )
     val xp by
         animateIntAsState(
-            if (counting) ui.stars * LabProgress.XP_PER_STAR else 0,
+            if (counting) ui.stars * RewardPolicy.XP_PER_STAR else 0,
             Motion.tween(XP_COUNT),
         )
     Row(

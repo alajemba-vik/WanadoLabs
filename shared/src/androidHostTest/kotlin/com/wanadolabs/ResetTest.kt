@@ -8,6 +8,7 @@ import com.wanadolabs.data.model.Account
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.userLabId
 import com.wanadolabs.data.remote.NetworkJson
+import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ProgressRepositoryImpl
 import com.wanadolabs.data.repository.UserLabsRepositoryImpl
@@ -79,6 +80,9 @@ class ResetTest {
 
     /** Firestore that accepts every save, or one that can't be reached when [online] is false. */
     private fun firestore(online: Boolean) =
+        FirestoreClient(http(online), SignedIn, projectId = "test")
+
+    private fun http(online: Boolean) =
         HttpClient(
             MockEngine {
                 if (online) respondOk() else respondError(HttpStatusCode.ServiceUnavailable)

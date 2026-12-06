@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Words for the social and community features (docs/SOCIAL_BACKEND.md). The foundation's strings
+  come first; each feature area adds its own between its markers only, so areas built in parallel
+  never edit the same lines.
+-->
+<resources>
+    <!-- Foundation: why an invitation could not be used (InvitationProblem). -->
+    <string name="problem_invitation_invalid">That invitation link doesn’t work. Check it was copied whole.</string>
+    <string name="problem_invitation_expired">That invitation has expired. Ask for a new one.</string>
+    <string name="problem_invitation_revoked">That invitation was withdrawn.</string>
+    <string name="problem_invitation_used_up">Every place this invitation offered is taken.</string>
+    <string name="problem_invitation_not_for_you">That invitation is for someone else.</string>
+    <string name="problem_invitation_closed">That challenge or league isn’t taking anyone new.</string>
+    <string name="problem_invitation_sign_in">Sign in to accept the invitation. We’ll bring you straight back to it.</string>
+
+    <!-- area A (identity, progression): begin -->
+    <!-- area A: end -->
+    <!-- area B (challenges, invitations): begin -->
+    <!-- area B: end -->
+    <!-- area C (leagues): begin -->
+    <!-- area C: end -->
+    <!-- area D (community library): begin -->
+    <!-- area D: end -->
+    <!-- area E (activity, safety, links): begin -->
+    <!-- area E: end -->
+</resources>

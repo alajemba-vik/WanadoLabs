@@ -1,16 +1,76 @@
 rules_version = '2';
 
-// Each person's labs live at users/{uid}/labs/{labId}. Only that signed-in person can read or write
-// them; nothing else in the database is readable or writable from the app.
+// WanadoLabs' Firestore security rules. There is no server code (the project stays on the free
+// Spark plan), so these rules are the only authority over what the app may read and write.
+// docs/SOCIAL_BACKEND.md describes every collection, document and invariant checked here.
+//
+// Deny by default: a path no rule below matches is refused.
+//
+// Layout: the foundation (helpers, policy numbers, shared collections) comes first. Then each
+// feature area has one section between "area X: begin" and "area X: end"; an area edits only its
+// own section, so areas built in parallel merge cleanly.
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // =============================================================================================
+    // Foundation: policy numbers. Each must equal its Kotlin twin (RulesMirrorTest checks): the
+    // reward numbers are in data/progression/ProgressionPolicy.kt, the lab limits in
+    // data/model/UserLab.kt (SavedLabPart), the rate window in data/remote/firestore/RateLimits.kt.
+    // =============================================================================================
+
+    function xpPerStar() { return 10; }
+    function challengeXpPerLab() { return 10; }
+    function challengeRewardsPerDay() { return 3; }
+    function communityLabXp() { return 10; }
+    function communityRewardsPerDay() { return 5; }
+    function contributionXp() { return 50; }
+    function leagueFinishPoints() { return 5; }
+    function leaguePointsPerStar() { return 1; }
+    function rateWindowHours() { return 24; }
+    function labTitleMax() { return 200; }
+    function labBlurbMax() { return 600; }
+    function labPictureMax() { return 400000; }
+    function labFileMax() { return 300000; }
+
+    // =============================================================================================
+    // Foundation: helpers every area uses.
+    // =============================================================================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return signedIn() && me() == uid;
+    }
+
+    // A document path from the database root, such as docPath('profiles/' + uid).
+    function docPath(relative) {
+      return path('/databases/' + database + '/documents/' + relative);
+    }
+
+    // Moderators are listed in admins/{uid}; only the Firebase console writes that collection.
+    function isAdmin() {
+      return signedIn() && exists(docPath('admins/' + me()));
+    }
+
+    // The learner has an account that is not being deleted (see accounts/{uid} below).
+    function isActiveLearner() {
+      return signedIn()
+        && exists(docPath('accounts/' + me()))
+        && get(docPath('accounts/' + me())).data.status == 'active';
     }
 
     function isStringUpTo(value, maxLength) {
       return value is string && value.size() <= maxLength;
+    }
+
+    function isStringBetween(value, minLength, maxLength) {
+      return value is string && value.size() >= minLength && value.size() <= maxLength;
     }
 
     // An optional field: either absent, or a string of at most maxLength characters.
@@ -18,29 +78,201 @@ service cloud.firestore {
       return !(field in data) || isStringUpTo(data[field], maxLength);
     }
 
-    // A lab saved from Lab Studio. `json` is the lab file itself; `blurb` (the person's own
-    // description) and `picture` (a small base64 JPEG for its card) are optional.
-    // The length limits must match SavedLabPart in
-    // shared/src/commonMain/kotlin/com/wanadolabs/data/model/UserLab.kt, which checks them before
-    // saving so the app can say what is too long.
-    function isValidLab(lab) {
-      return lab.keys().hasOnly(['title', 'field', 'activity', 'json', 'updatedAt', 'blurb', 'picture'])
-        && isStringUpTo(lab.title, 200)
-        && isStringUpTo(lab.field, 40)
-        && isStringUpTo(lab.activity, 40)
-        && isStringUpTo(lab.json, 300000)
-        && lab.updatedAt is int
-        && isOptionalStringUpTo(lab, 'blurb', 600)
-        && isOptionalStringUpTo(lab, 'picture', 400000);
+    function isIntBetween(value, low, high) {
+      return value is int && value >= low && value <= high;
     }
 
+    function isListUpTo(value, maxSize) {
+      return value is list && value.size() <= maxSize;
+    }
+
+    // An id this app makes itself (DocumentIds.kt): 20 URL-safe characters.
+    function isDocumentId(value) {
+      return value is string && value.matches('^[A-Za-z0-9_-]{20}$');
+    }
+
+    // An invitation token (DocumentIds.newToken): 22 URL-safe characters, 132 random bits.
+    function isToken(value) {
+      return value is string && value.matches('^[A-Za-z0-9_-]{22}$');
+    }
+
+    // The only keys a document may have.
+    function hasOnlyKeys(data, allowed) {
+      return data.keys().hasOnly(allowed);
+    }
+
+    // An update changes nothing but these keys.
+    function changesOnly(allowed) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowed);
+    }
+
+    // A timestamp field the client asked the server to set (FieldTransform.ServerTime).
+    function isNow(value) {
+      return value == request.time;
+    }
+
+    // The calendar day (days since 1970) of `time` for a learner whose clock is offsetMinutes ahead
+    // of UTC. Rules know no time zones, so a learner keeps a fixed offset (docs: "Streaks").
+    function dayOf(time, offsetMinutes) {
+      return math.floor((time.toMillis() + offsetMinutes * 60000) / 86400000);
+    }
+
+    // A counter moved by exactly `by` (+1 or -1) from before to after; absent counts as 0.
+    function movedBy(before, after, field, by) {
+      return after.get(field, 0) == before.get(field, 0) + by;
+    }
+
+    // ---- Rate limits -----------------------------------------------------------------------------
+    // limits/{uid}/actions/{action} holds {count, start}: how often the learner did `action` in
+    // the window that opened at `start`. A limited write counts itself there in the same commit.
+
+    function rateWindowPath(uid, action) {
+      return docPath('limits/' + uid + '/actions/' + action);
+    }
+
+    // `after` is `before` counted once more: in the same window, or a new window opened now.
+    // `before` is an empty map when the action was never counted.
+    function isRateStep(before, after) {
+      return hasOnlyKeys(after, ['count', 'start'])
+        && (('start' in before
+            && request.time < before.start + duration.value(rateWindowHours(), 'h'))
+          ? after.start == before.start && after.count == before.count + 1
+          : after.start == request.time && after.count == 1);
+    }
+
+    // This commit counts one more `action` for the signed-in learner, and it is at most the
+    // max-th in its window.
+    function withinRateLimit(action, max) {
+      let windowPath = rateWindowPath(me(), action);
+      let before = exists(windowPath) ? get(windowPath).data : {};
+      return existsAfter(windowPath)
+        && isRateStep(before, getAfter(windowPath).data)
+        && getAfter(windowPath).data.count <= max;
+    }
+
+    // ---- Challenge attempts ----------------------------------------------------------------------
+    // Shared by direct challenges (area B) and league rounds (area C): one attempt per learner,
+    // with the learner's uid as its id. Results arrive in order, one lab at a time.
+
+    // A new attempt: joined now, nothing played. `invitation` (optional) is the id of the
+    // invitation used to join, which the joining rule checks was used in the same commit.
+    function isAttemptJoin(attempt, uid) {
+      return hasOnlyKeys(attempt,
+          ['uid', 'state', 'joinedAt', 'stars', 'totalStars', 'completedLabs', 'invitation'])
+        && attempt.uid == uid
+        && attempt.state == 'joined'
+        && isNow(attempt.joinedAt)
+        && attempt.stars == []
+        && attempt.totalStars == 0
+        && attempt.completedLabs == 0;
+    }
+
+    // One allowed step of an attempt in a sequence of labCount labs: start playing, record the
+    // next lab's stars (finishing with the last), or withdraw. Nothing after finishing.
+    function isAttemptStep(before, after, labCount) {
+      let played = before.stars.size();
+      let start = before.state == 'joined' && after.state == 'playing'
+        && isNow(after.startedAt)
+        && after.diff(before).affectedKeys().hasOnly(['state', 'startedAt']);
+      let result = before.state == 'playing'
+        && after.stars.size() == played + 1
+        && played < labCount
+        && after.stars[0:played] == before.stars
+        && isIntBetween(after.stars[played], 1, 3)
+        && after.totalStars == before.totalStars + after.stars[played]
+        && after.completedLabs == played + 1
+        && (after.completedLabs == labCount
+          ? after.state == 'finished' && isNow(after.finishedAt)
+            && after.diff(before).affectedKeys()
+              .hasOnly(['stars', 'totalStars', 'completedLabs', 'state', 'finishedAt'])
+          : after.state == 'playing'
+            && after.diff(before).affectedKeys().hasOnly(['stars', 'totalStars', 'completedLabs']));
+      let withdraw = before.state in ['joined', 'playing'] && after.state == 'withdrawn'
+        && after.diff(before).affectedKeys().hasOnly(['state']);
+      return start || result || withdraw;
+    }
+
+    // =============================================================================================
+    // Foundation: shared collections.
+    // =============================================================================================
+
+    // Moderators. Written only in the Firebase console; a moderator may check their own entry.
+    match /admins/{uid} {
+      allow get: if isOwner(uid);
+    }
+
+    // A learner's account record: {status, createdAt}. Created active at identity setup; marked
+    // 'deleting' when account deletion starts and 'deleted' when it ends. It is never removed, so
+    // a deleted account can't come back with fresh rate limits.
+    match /accounts/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && hasOnlyKeys(request.resource.data, ['status', 'createdAt'])
+        && request.resource.data.status == 'active'
+        && isNow(request.resource.data.createdAt);
+      allow update: if isOwner(uid)
+        && changesOnly(['status'])
+        && ((resource.data.status == 'active' && request.resource.data.status == 'deleting')
+          || (resource.data.status == 'deleting' && request.resource.data.status == 'deleted'));
+    }
+
+    // Rate-limit windows (see withinRateLimit). Removed only while the account is being deleted.
+    match /limits/{uid}/actions/{action} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && isRateStep(resource == null ? {} : resource.data, request.resource.data);
+      allow delete: if isOwner(uid)
+        && get(docPath('accounts/' + uid)).data.status == 'deleting';
+    }
+
+    // =============================================================================================
+    // area A (identity, progression): begin
+    // Owns: profiles, usernames, progress/{uid} with labs, rewards and days.
+    // area A: end
+    // =============================================================================================
+
+    // =============================================================================================
+    // area B (challenges, invitations): begin
+    // Owns: challenges with attempts, challengeInvitations.
+    // area B: end
+    // =============================================================================================
+
+    // =============================================================================================
+    // area C (leagues): begin
+    // Owns: leagues with members, rounds (and their attempts) and points, leagueInvitations.
+    // area C: end
+    // =============================================================================================
+
+    // =============================================================================================
+    // area D (community library): begin
+    // Owns: users/{uid}/labs, users/{uid}/saved, communityLabs with versions, likes and learners,
+    // moderation.
+
+    // A lab saved from Lab Studio. `json` is the lab file itself; `blurb` (the person's own
+    // description) and `picture` (a small base64 JPEG for its card) are optional.
+    function isValidLab(lab) {
+      return hasOnlyKeys(lab, ['title', 'field', 'activity', 'json', 'updatedAt', 'blurb', 'picture'])
+        && isStringUpTo(lab.title, labTitleMax())
+        && isStringUpTo(lab.field, 40)
+        && isStringUpTo(lab.activity, 40)
+        && isStringUpTo(lab.json, labFileMax())
+        && lab.updatedAt is int
+        && isOptionalStringUpTo(lab, 'blurb', labBlurbMax())
+        && isOptionalStringUpTo(lab, 'picture', labPictureMax());
+    }
+
+    // Each person's own labs: only that signed-in person reads or writes them.
     match /users/{uid}/labs/{labId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) && isValidLab(request.resource.data);
     }
+    // area D: end
+    // =============================================================================================
 
-    match /{document=**} {
-      allow read, write: if false;
-    }
+    // =============================================================================================
+    // area E (activity, safety, links): begin
+    // Owns: users/{uid}/activity, users/{uid}/blocks, users/{uid}/settings, reports.
+    // area E: end
+    // =============================================================================================
   }
 }

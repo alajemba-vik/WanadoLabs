@@ -13,6 +13,9 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
+import platform.Security.SecRandomCopyBytes
+import platform.Security.errSecSuccess
+import platform.Security.kSecRandomDefault
 import platform.posix.memcpy
 
 /** The pack cache, in the app's Application Support folder. */
@@ -55,3 +58,14 @@ actual suspend fun packCacheWrite(path: String, bytes: ByteArray) =
 actual val packCacheIsPersistent: Boolean = true
 
 actual val isWeb: Boolean = false
+
+@OptIn(ExperimentalForeignApi::class)
+actual fun secureRandomBytes(size: Int): ByteArray {
+    val bytes = ByteArray(size)
+    if (size == 0) return bytes
+    val status = bytes.usePinned {
+        SecRandomCopyBytes(kSecRandomDefault, size.toULong(), it.addressOf(0))
+    }
+    check(status == errSecSuccess) { "The secure random generator failed ($status)" }
+    return bytes
+}
