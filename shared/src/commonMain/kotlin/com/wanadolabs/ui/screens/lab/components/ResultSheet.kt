@@ -58,10 +58,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.action_back_home
-import wanadolabs.shared.generated.resources.action_back_to_studio
 import wanadolabs.shared.generated.resources.guide_lab_complete
 import wanadolabs.shared.generated.resources.guide_tidy_up
+import wanadolabs.shared.generated.resources.result_back_home
+import wanadolabs.shared.generated.resources.result_back_to_studio
 import wanadolabs.shared.generated.resources.result_back_to_workshop
 import wanadolabs.shared.generated.resources.result_brilliant
 import wanadolabs.shared.generated.resources.result_inspect
@@ -242,8 +242,8 @@ private val LabFinish.label: StringResource
         when (this) {
             is LabFinish.NextLab -> Res.string.result_next_lab
             LabFinish.BackToWorkshop -> Res.string.result_back_to_workshop
-            LabFinish.Home -> Res.string.action_back_home
-            LabFinish.BackToStudio -> Res.string.action_back_to_studio
+            LabFinish.Home -> Res.string.result_back_home
+            LabFinish.BackToStudio -> Res.string.result_back_to_studio
         }
 
 /** The earned badge on a quiet glow, with Puff-Puff cheering beside it. */

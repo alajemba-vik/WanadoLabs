@@ -124,6 +124,8 @@
     <string name="result_takeaway">The takeaway</string>
     <string name="result_next_lab">Next lab</string>
     <string name="result_back_to_workshop">Back to workshop</string>
+    <string name="result_back_home">Back to Home</string>
+    <string name="result_back_to_studio">Back to Lab Studio</string>
     <string name="result_replay">Replay</string>
     <string name="result_inspect">Inspect build</string>
     <string name="labscreen_see_results">See results</string>
