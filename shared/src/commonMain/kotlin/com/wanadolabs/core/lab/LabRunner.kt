@@ -64,6 +64,10 @@ class LabRunner(
     val destroyed: Int
         get() = score.destroyed
 
+    /** Hints taken so far, on every step. */
+    val hintsUsed: Int
+        get() = score.hintsUsed
+
     /** The stars the run has earned, out of [MAX_STARS]; none until the lab is [completed]. */
     val stars: Int
         get() = score.stars(completed)
