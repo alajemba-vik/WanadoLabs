@@ -1,15 +1,14 @@
 package com.wanadolabs.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -18,28 +17,32 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
+import com.wanadolabs.ui.theme.tweenOver
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.artwork_hero_description
 
 /*
  * Home's Electronics hero: the parts of a first circuit drop onto a breadboard, then two jumper
- * leads plug in and the LED lights. Everything is drawn in the picture's own pixels ([Hero]) on a
- * timeline measured in seconds ([Timeline]).
+ * leads plug in and the LED lights. Everything is drawn in the picture's own pixels ([Hero]) on one
+ * [Timeline]; the leads themselves are drawn by [HeroLead].
  */
 
 /** The loose parts that assemble at the start, each on its own layer the size of the scene. */
@@ -75,20 +78,14 @@ fun ElectronicsHero(modifier: Modifier = Modifier) {
     val clock = remember { Animatable(0f) }
     LaunchedEffect(ready, playback.canPlay, Motion.reduced) {
         if (Motion.reduced) {
-            clock.snapTo(Timeline.STILL)
+            clock.snapTo(Timeline.STILL.toClock())
             return@LaunchedEffect
         }
         if (!ready || !playback.canPlay) return@LaunchedEffect
         while (true) {
-            if (clock.value >= Timeline.LOOP_END) clock.snapTo(Timeline.LOOP_START)
-            val remaining = (Timeline.LOOP_END - clock.value).toDouble().seconds
-            clock.animateTo(
-                Timeline.LOOP_END,
-                tween(
-                    remaining.inWholeMilliseconds.toInt().coerceAtLeast(1),
-                    easing = LinearEasing,
-                ),
-            )
+            if (clock.time >= Timeline.LOOP_END) clock.snapTo(Timeline.LOOP_START.toClock())
+            val remaining = (Timeline.LOOP_END - clock.time).coerceAtLeast(1.milliseconds)
+            clock.animateTo(Timeline.LOOP_END.toClock(), tweenOver(remaining, LinearEasing))
         }
     }
     Box(modifier.then(playback.tracker)) {
@@ -97,7 +94,7 @@ fun ElectronicsHero(modifier: Modifier = Modifier) {
             val frame = fitCentered(Hero.SIZE)
             if (frame.isEmpty) return@Canvas
             val fit = frame.width / Hero.SIZE.width
-            val time = if (Motion.reduced || !ready) Timeline.STILL else clock.value
+            val time = if (Motion.reduced || !ready) Timeline.STILL else clock.time
             translate(frame.left, frame.top) {
                 scale(fit, fit, Offset.Zero) {
                     if (parts != null && time < Timeline.ASSEMBLED)
@@ -114,7 +111,7 @@ fun ElectronicsHero(modifier: Modifier = Modifier) {
 
 /** The parts drop into place one by one, then the finished picture fades over them. */
 private fun DrawScope.drawAssembly(
-    time: Float,
+    time: Duration,
     parts: HeroParts,
     picture: ImageBitmap,
 ) {
@@ -145,12 +142,22 @@ private fun DrawScope.drawAssembly(
 private fun dropped(height: Float, landed: Float) = Offset(0f, -height * (1f - landed))
 
 /**
+ * The hero's clock: an [Animatable] needs a Float, so it counts seconds, and [time] reads it as a
+ * [Duration] for the [Timeline].
+ */
+private val Animatable<Float, AnimationVector1D>.time: Duration
+    get() = value.toDouble().seconds
+
+private fun Duration.toClock(): Float = toDouble(DurationUnit.SECONDS).toFloat()
+
+/**
  * The lesson, the same as lab 2's. A breadboard only connects the holes of one short strip. The
  * purple lead from battery minus goes into the resistor's strip. The orange lead from battery plus
  * first lands one strip off, an empty one, so the LED stays dark; then it is lifted and moved into
  * the LED's strip, which closes the circuit and lights it. Then both leads come out and it repeats.
+ * The leads fade in as they start to move, as the parts before them did.
  */
-private fun DrawScope.drawWiring(time: Float) {
+private fun DrawScope.drawWiring(time: Duration) {
     val pass = if (time >= Timeline.LOOP.start) Timeline.LOOP else Timeline.FIRST_PASS
     val elapsed = time - pass.start
     val wireTime = elapsed - pass.wiresFrom
@@ -168,33 +175,27 @@ private fun DrawScope.drawWiring(time: Float) {
     val orangeTip = lerp(orangePlugged, Hero.ORANGE_LOOSE, reset)
     val purpleTip =
         lerp(lerp(Hero.PURPLE_LOOSE, Hero.PURPLE_HOLE, purpleIn), Hero.PURPLE_LOOSE, reset)
-    drawLead(orangeLeadPath(orangeTip), orangeTip, ORANGE_LEAD)
-    drawLead(purpleLeadPath(purpleTip), purpleTip, PURPLE_LEAD)
+    withAlpha(Timeline.LEADS_APPEAR.at(time)) {
+        HeroLead.Orange.draw(this, orangeTip)
+        HeroLead.Purple.draw(this, purpleTip)
+    }
 }
 
 /**
- * The orange lead: from battery plus over the top of the board and down to its plug at [tip]. The
- * control points follow the lead in the picture.
+ * Draws [content] faded to [alpha] as one layer, so where a lead's cable, shine and plug overlap
+ * they fade together instead of showing through each other.
  */
-private fun orangeLeadPath(tip: Offset) =
-    Path().apply {
-        moveTo(733.5f, 96f)
-        cubicTo(672f, -1.5f, 265.5f, 1.5f, 266.25f, 263.25f)
-        val end = tip - Offset(0f, Hero.WIRE_END_ABOVE_TIP)
-        cubicTo(267f, 369f, tip.x - 67.5f, tip.y - 126f, end.x, end.y)
-    }
-
-/**
- * The purple lead: from battery minus round the right of the board and down to its plug at [tip].
- * The control points follow the lead in the picture.
- */
-private fun purpleLeadPath(tip: Offset) =
-    Path().apply {
-        moveTo(836.25f, 133.5f)
-        cubicTo(1008.75f, 105.75f, 1017.75f, 303.75f, 922.5f, 342.75f)
-        val end = tip - Offset(0f, Hero.WIRE_END_ABOVE_TIP)
-        cubicTo(862.5f, 369f, tip.x + 37.5f, tip.y - 108.75f, end.x, end.y)
-    }
+private fun DrawScope.withAlpha(
+    alpha: Float,
+    content: DrawScope.() -> Unit,
+) {
+    if (alpha >= 1f) return content()
+    if (alpha <= 0f) return
+    val faded = Paint().also { paint -> paint.alpha = alpha }
+    drawIntoCanvas { canvas -> canvas.saveLayer(Rect(Offset.Zero, Hero.SIZE), faded) }
+    content()
+    drawIntoCanvas { canvas -> canvas.restore() }
+}
 
 /** The LED's halo and its lit glass, at [light] from 0 to 1. */
 private fun DrawScope.drawLedLight(light: Float) {
@@ -217,110 +218,62 @@ private fun DrawScope.drawLedLight(light: Float) {
     }
 }
 
-/** The colours of one jumper lead, from the illustration. */
-private class LeadColors(
-    val shadow: Color,
-    val body: Color,
-    val shine: Color,
-    val connector: Color,
-)
-
-private val ORANGE_LEAD =
-    LeadColors(Color(0xFF88532F), Color(0xFFE99640), Color(0xFFFFD38B), Color(0xFFB7824E))
-private val PURPLE_LEAD =
-    LeadColors(Color(0xFF432B55), Color(0xFF76538C), Color(0xFFB69BCE), Color(0xFF80618E))
-
-/** A jumper lead along [path]: a shadowed cable with a shine, its plug and metal pin at [tip]. */
-private fun DrawScope.drawLead(
-    path: Path,
-    tip: Offset,
-    colors: LeadColors,
-) {
-    drawPath(path, colors.shadow, style = Stroke(Lead.SHADOW_WIDTH, cap = StrokeCap.Round))
-    drawPath(path, colors.body, style = Stroke(Lead.BODY_WIDTH, cap = StrokeCap.Round))
-    translate(Lead.SHINE_SHIFT.x, Lead.SHINE_SHIFT.y) {
-        drawPath(
-            path,
-            colors.shine.copy(alpha = .72f),
-            style = Stroke(Lead.SHINE_WIDTH, cap = StrokeCap.Round),
-        )
-    }
-    val plugLeft = tip.x - Lead.PLUG.width / 2f
-    drawRoundRect(
-        Brush.horizontalGradient(
-            listOf(colors.shadow, colors.connector, colors.shadow),
-            plugLeft,
-            plugLeft + Lead.PLUG.width,
-        ),
-        Offset(plugLeft, tip.y - Lead.PLUG_TOP_ABOVE_TIP),
-        Lead.PLUG,
-        CornerRadius(Lead.PLUG_CORNER, Lead.PLUG_CORNER),
-    )
-    drawLine(
-        CONNECTOR_PIN,
-        Offset(tip.x, tip.y - Lead.PIN_LENGTH),
-        tip,
-        Lead.PIN_WIDTH,
-        StrokeCap.Round,
-    )
-}
-
-/** A stretch of the timeline, in seconds. */
-private class Span(val begin: Float, val end: Float) {
-    /** How far through this span the moment [time] is, eased, from 0 to 1. */
-    fun at(time: Float): Float = smoothstep((time - begin) / (end - begin))
-}
-
 /**
- * One pass of the wiring lesson. Times are seconds since [start]: the leads begin to move at
+ * One pass of the wiring lesson. Times are measured from [start]: the leads begin to move at
  * [wiresFrom], the LED goes out during [lightOff] and the leads come out during [reset].
  */
 private class WiringPass(
-    val start: Float,
-    val wiresFrom: Float,
+    val start: Duration,
+    val wiresFrom: Duration,
     val lightOff: Span,
     val reset: Span,
 )
 
-/** When things happen, in seconds. */
+/** When things happen. */
 private object Timeline {
     /** The parts have assembled and the wiring begins. */
-    const val ASSEMBLED = 2.2f
+    val ASSEMBLED = 2.2.seconds
     /** A moment with the circuit finished and the LED off, shown still when motion is reduced. */
-    const val STILL = 8f
+    val STILL = 8.seconds
     /** The span that loops for ever after the first pass. */
-    const val LOOP_START = 11.2f
-    const val LOOP_END = 20.8f
+    val LOOP_START = 11.2.seconds
+    val LOOP_END = 20.8.seconds
 
     // Assembly, from the start.
-    val BOARD_DROPS = Span(0f, .8f)
-    val LED_DROPS = Span(.75f, 1.48f)
-    val RESISTOR_DROPS = Span(.92f, 1.6f)
-    val BATTERY_SLIDES = Span(1.6f, ASSEMBLED)
-    val PICTURE_FADES_IN = Span(2.05f, ASSEMBLED)
+    val BOARD_DROPS = Span(Duration.ZERO, 0.8.seconds)
+    val LED_DROPS = Span(0.75.seconds, 1.48.seconds)
+    val RESISTOR_DROPS = Span(0.92.seconds, 1.6.seconds)
+    val BATTERY_SLIDES = Span(1.6.seconds, ASSEMBLED)
+    val PICTURE_FADES_IN = Span(2.05.seconds, ASSEMBLED)
 
     // Wiring, from when the leads begin to move (see [WiringPass]).
-    val PURPLE_PLUGS_IN = Span(0f, 1.2f)
-    val ORANGE_PLUGS_IN = Span(1.3f, 2.5f)
-    val ORANGE_HOPS = Span(3.5f, 4.3f)
-    val LED_LIGHTS = Span(4.3f, 4.9f)
+    val PURPLE_PLUGS_IN = Span(Duration.ZERO, 1.2.seconds)
+    val ORANGE_PLUGS_IN = Span(1.3.seconds, 2.5.seconds)
+    val ORANGE_HOPS = Span(3.5.seconds, 4.3.seconds)
+    val LED_LIGHTS = Span(4.3.seconds, 4.9.seconds)
+
+    /**
+     * The leads fade in once the parts have assembled, overlapping the start of their motion (which
+     * eases in) so they arrive as softly as the parts did instead of popping in.
+     */
+    val LEADS_APPEAR = Span(ASSEMBLED, ASSEMBLED + 0.8.seconds)
 
     /** The first pass: the leads move once the parts have assembled. */
     val FIRST_PASS =
         WiringPass(
-            start = 0f,
+            start = Duration.ZERO,
             wiresFrom = ASSEMBLED,
-            lightOff = Span(10f, 10.25f),
-            reset = Span(10.25f, LOOP_START),
+            lightOff = Span(10.seconds, 10.25.seconds),
+            reset = Span(10.25.seconds, LOOP_START),
         )
 
     /** Every later loop: the leads move a moment after the reset. */
     val LOOP =
         WiringPass(
             start = LOOP_START,
-            wiresFrom = .35f,
-            lightOff = Span(8.05f, 8.3f),
-            reset = Span(8.3f, 9.35f),
+            wiresFrom = 0.35.seconds,
+            lightOff = Span(8.05.seconds, 8.3.seconds),
+            reset = Span(8.3.seconds, 9.35.seconds),
         )
 }
 
@@ -357,23 +310,6 @@ private object Hero {
 
     /** How high the orange lead is lifted as it moves from the wrong strip to the right one. */
     const val HOP_HEIGHT = 30f
-
-    /** The cable ends inside its plug, this far above the pin's tip. */
-    const val WIRE_END_ABOVE_TIP = 33.75f
-}
-
-/** A jumper lead's cable, plug and pin, in the picture's pixels. */
-private object Lead {
-    const val SHADOW_WIDTH = 17.25f
-    const val BODY_WIDTH = 13.5f
-    const val SHINE_WIDTH = 3f
-    /** The shine sits up and to the left, towards the light. */
-    val SHINE_SHIFT = Offset(-1.5f, -2.25f)
-    val PLUG = Size(19.5f, 30f)
-    const val PLUG_CORNER = 6f
-    const val PLUG_TOP_ABOVE_TIP = 39.75f
-    const val PIN_LENGTH = 9.75f
-    const val PIN_WIDTH = 6.75f
 }
 
 // The finished scene and the parts' layers, inside files/illustrations.
@@ -383,7 +319,6 @@ private const val LED_FILE = "electronics-hero/led.webp"
 private const val RESISTOR_FILE = "electronics-hero/resistor.webp"
 private const val BATTERY_FILE = "electronics-hero/battery.webp"
 
-// The illustration's own colours: the board's shadow, the LED's lit core and the leads' pins.
+// The illustration's own colours: the board's shadow and the LED's lit core.
 private val BOARD_SHADOW = Color(0xFF705185)
 private val LED_CORE = Color(0xFFFFFFE8)
-private val CONNECTOR_PIN = Color(0xFFC2B9BA)

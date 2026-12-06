@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.components
 
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +47,24 @@ internal fun rememberPlayback(): Playback {
 /** Eases [value], clamped to 0..1, in and out: slow at both ends. */
 internal fun smoothstep(value: Float): Float =
     value.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+
+/** [smoothstep] as an [Easing], the default for a [Span]. */
+internal val SmoothstepEasing = Easing(::smoothstep)
+
+/**
+ * A stretch of an illustration's timeline, from [begin] to [end]. Drawn animations (Home's hero, a
+ * workshop's idle animations) work out every part's state from one clock, so each change is a span
+ * of it rather than an animation of its own.
+ */
+internal class Span(
+    val begin: Duration,
+    val end: Duration,
+    private val easing: Easing = SmoothstepEasing,
+) {
+    /** How far through this span the moment [time] is, eased, from 0 to 1. */
+    fun at(time: Duration): Float =
+        easing.transform(((time - begin) / (end - begin)).toFloat().coerceIn(0f, 1f))
+}
 
 /** How far a card rises as it fades in. */
 private val RISE = 10.dp
