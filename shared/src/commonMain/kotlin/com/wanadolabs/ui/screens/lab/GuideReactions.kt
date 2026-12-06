@@ -6,8 +6,9 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * What Puff-Puff is reacting to on the guide card, and whether it is still fresh: the lab's latest
- * message, or the session's own [note], each shown for [REACTION] after it was said. Times are on
- * the session's clock ([LabSession.time]).
+ * message, or the session's own [note], each shown for [REACTION] after it was said. News of a
+ * fault (a short, a burned LED) stays up while the fault is on the bench. Times are on the
+ * session's clock ([LabSession.time]).
  */
 internal class GuideReactions(private val runner: LabRunner) {
     /** The session's own news, shown like a reaction until the lab says something new. */
@@ -25,12 +26,22 @@ internal class GuideReactions(private val runner: LabRunner) {
         saidAt = null
     }
 
-    /** Picks up a new message from the lab, said at [time]; it replaces the session's note. */
-    fun catchUp(time: Float) {
-        if (runner.messageSeq == lastMessage) return
+    /**
+     * Picks up a new message from the lab, said at [time]; it replaces the session's note. Returns
+     * true when there was one.
+     */
+    fun catchUp(time: Float): Boolean {
+        if (runner.messageSeq == lastMessage) return false
         lastMessage = runner.messageSeq
         saidAt = time
         note = null
+        return true
+    }
+
+    /** Stops showing the latest reaction, as when the learner moves on to a new step or round. */
+    fun clear() {
+        note = null
+        saidAt = null
     }
 
     /** The session says [note] at [time], until the lab says something new. */
@@ -42,6 +53,7 @@ internal class GuideReactions(private val runner: LabRunner) {
     /** True at [time] while the latest reaction is fresh enough to show. */
     fun fresh(time: Float): Boolean {
         val at = saidAt ?: return false
+        if (note == null && runner.faultStanding) return true
         return time - at < REACTION.clockSeconds && (note != null || runner.coachMessage != null)
     }
 

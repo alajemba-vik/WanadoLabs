@@ -109,6 +109,14 @@ object ElectronicsField : Field {
 
     override fun socketGroup(socket: String): String = Breadboard.group(socket)
 
+    /** The same column above and below the centre gap: strips "U12" and "L12". */
+    override fun acrossGap(socket: String, other: String): Boolean {
+        val halves = setOf(Breadboard.group(socket), Breadboard.group(other))
+        return halves.size == 2 &&
+            halves.map { it.drop(1) }.toSet().size == 1 &&
+            halves.map { it.first() }.toSet() == setOf(UPPER_STRIP, LOWER_STRIP)
+    }
+
     /** Only the snap connector's cap goes on the battery; everything else goes in the board. */
     override fun pinAllowed(
         part: Part,
@@ -340,4 +348,8 @@ object ElectronicsField : Field {
 
     /** Holes between a push button's left and right legs. */
     internal const val BUTTON_SPAN = 2
+
+    /** How [Breadboard.group] names a column's strip above and below the centre gap. */
+    private const val UPPER_STRIP = 'U'
+    private const val LOWER_STRIP = 'L'
 }

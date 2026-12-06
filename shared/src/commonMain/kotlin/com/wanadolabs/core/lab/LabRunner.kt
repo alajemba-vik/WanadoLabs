@@ -9,6 +9,7 @@ import com.wanadolabs.core.field.SafetyProblem
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.Scene
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Runs one lab: owns the scene, applies the learner's actions, asks the field's simulator what
@@ -96,6 +97,8 @@ class LabRunner(
     private val answers = GuideAnswers(progress, coach, score, field, scene)
     private val startingParts = StartingParts(lab, field, scene)
     private val eventsAll = LinkedHashSet<String>()
+    /** Events whose broken part the learner has replaced at least once. */
+    private val repaired = HashSet<String>()
     private val probes = ProbeTaps()
     private var started = false
 
@@ -107,18 +110,17 @@ class LabRunner(
 
     /** What the learner is asked to do now. */
     val guidance: CoachMessage
-        get() {
-            val step =
-                currentStep
-                    ?: return when {
-                        completed -> CoachMessage.Text("")
-                        // Every step done but the goal not met yet (a part one hole off, so the LED
-                        // stays dark): never go quiet, or the learner has no idea what is missing.
-                        lab.goalSay.isBlank() -> CoachMessage.GoalNotMet(lab.goalLabel)
-                        else -> CoachMessage.Text(lab.goalSay)
-                    }
-            return CoachMessage.Text(progress.stepWords(step))
-        }
+        get() = if (completed) CoachMessage.Text("") else progress.guidance(idle >= STALLED)
+
+    /**
+     * Whether Puff-Puff's latest message reports a fault that is still on the bench (a short, a
+     * reversed LED, a burned part), so the screen keeps it up until it is fixed.
+     */
+    val faultStanding: Boolean
+        get() = coach.faultStanding(facts)
+
+    /** How long the bench has gone unchanged since the last accepted move. */
+    private var idle = Duration.ZERO
 
     /** The words of [guidance] when the lab wrote them, otherwise empty. */
     val instruction: String
@@ -138,12 +140,14 @@ class LabRunner(
 
     private fun reset() {
         eventsAll.clear()
+        repaired.clear()
         progress.reset()
         probes.clear()
         pendingEvents.clear()
         completed = false
         score.reset()
         coach.reset()
+        idle = Duration.ZERO
         started = false
     }
 
@@ -155,8 +159,13 @@ class LabRunner(
     fun fit(partId: String, anchor: String): Map<String, String>? = field.fit(scene, partId, anchor)
 
     /** Places a part that moves as one piece. Returns false if it does not fit there. */
-    fun place(partId: String, anchor: String): Boolean =
-        checked(partId, BenchChange.Place) { field.place(scene, partId, anchor) }
+    fun place(partId: String, anchor: String): Boolean {
+        val step = currentStep
+        val done = checked(partId, BenchChange.Place) { field.place(scene, partId, anchor) }
+        if (done && currentStep === step)
+            scene.part(partId)?.let { WrongMoves.placed(step, it, field) }?.let(::sayWrong)
+        return done
+    }
 
     /**
      * Puts a part down on the bench, out of any socket, with each connector at the given spot
@@ -164,7 +173,7 @@ class LabRunner(
      * cannot be moved.
      */
     fun rest(partId: String, at: Map<String, PointMm>): Boolean =
-        checked(partId, BenchChange.Rest(at.keys)) { scene.rest(partId, at) }
+        offBoard(partId) { checked(partId, BenchChange.Rest(at.keys)) { scene.rest(partId, at) } }
 
     /** Whether one free connector (a wire end, a probe) may go into [socket]. */
     fun canSetPin(partId: String, pin: String, socket: String): Boolean =
@@ -178,7 +187,7 @@ class LabRunner(
 
     /** Puts a part back in the parts tray, out of every socket. */
     fun toTray(partId: String): Boolean =
-        checked(partId, BenchChange.Store) { scene.toTray(partId) }
+        offBoard(partId) { checked(partId, BenchChange.Store) { scene.toTray(partId) } }
 
     /**
      * Applies [action] to a part, if it supports it. [value] is a press's depth or a dial's turn.
@@ -261,13 +270,16 @@ class LabRunner(
 
     /** Restores the damaged part as it began the lab, and forgets the event that broke it. */
     fun recover(option: Recover): Boolean {
-        return checked(option.replace, BenchChange.Repair) {
-            if (!startingParts.restore(option.replace)) false
-            else {
-                eventsAll.remove(option.after)
-                true
+        val done =
+            checked(option.replace, BenchChange.Repair) {
+                if (!startingParts.restore(option.replace)) false
+                else {
+                    eventsAll.remove(option.after)
+                    true
+                }
             }
-        }
+        if (done) repaired.add(option.after)
+        return done
     }
 
     /** Advances time by [elapsed]: things heat up and burn, and timed conditions count. */
@@ -296,11 +308,28 @@ class LabRunner(
     /** After an accepted move, clear any previous safety warning and solve the scene. */
     private fun changed(done: Boolean): Boolean {
         if (done) {
+            idle = Duration.ZERO
             safetyGate.accepted()
             update(Duration.ZERO)
         }
         return done
     }
+
+    /**
+     * Runs [move], which takes part [partId] off the board; when the step wanted another part out,
+     * says which.
+     */
+    private inline fun offBoard(partId: String, move: () -> Boolean): Boolean {
+        val step = currentStep
+        val part = scene.part(partId)
+        val wasIn = part?.pins?.values?.any { it != null } == true
+        val done = move()
+        if (done && wasIn && currentStep === step && part != null)
+            WrongMoves.removed(step, part, scene, field)?.let(::sayWrong)
+        return done
+    }
+
+    private fun sayWrong(message: CoachMessage) = coach.say(message, FeedbackKind.BAD)
 
     /** Whether part [id] is on the bench and broken, as the field judges it. */
     private fun isDamaged(id: String): Boolean = scene.part(id)?.let(field::isDamaged) == true
@@ -316,18 +345,27 @@ class LabRunner(
             eventsAll.add(event)
             pendingEvents.add(event)
             score.broke()
-            coach.reactTo(
-                EVENT_PREFIX + event,
-                event.substringBeforeLast('.'),
-                FeedbackKind.BAD,
-                facts,
-            )
+            val owner = event.substringBefore('.')
+            val before = coach.seq
+            // A part fitted after the same break went into the circuit that broke the last one.
+            val again = scene.part(owner)?.takeIf { event in repaired }
+            if (again != null) sayWrong(CoachMessage.SameFault(field.label(again)))
+            else
+                coach.reactTo(
+                    EVENT_PREFIX + event,
+                    event.substringBeforeLast('.'),
+                    FeedbackKind.BAD,
+                    facts,
+                )
+            // A broken part's news stays up while it is still broken.
+            if (coach.seq != before) coach.standUntilFixed { isDamaged(owner) }
         }
     }
 
     /** Refreshes, then moves past every step that is now done, and checks the goal. */
     private fun update(elapsed: Duration) {
         refresh(elapsed)
+        if (stepsDone && !completed) idle += elapsed
         if (started) score.mistake(coach.reactToChanges(facts))
         fun context(state: MutableMap<Int, Double>) =
             ConditionContext(facts, scene, field, eventsAll, state, elapsed)
@@ -362,5 +400,10 @@ class LabRunner(
         const val MAX_STARS = 3
         /** A safety cap on how many steps one update may finish. */
         private const val MAX_STEPS_PER_UPDATE = 8
+        /**
+         * How long the bench may sit with every step done and the goal unmet before the guide asks
+         * the learner to check their work.
+         */
+        private val STALLED = 30.seconds
     }
 }

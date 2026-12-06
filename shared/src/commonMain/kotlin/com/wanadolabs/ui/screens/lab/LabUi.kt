@@ -18,6 +18,8 @@ import org.jetbrains.compose.resources.StringResource
 data class LabUi(
     val step: Int = 0,
     val totalSteps: Int = 1,
+    /** What the lab is for, shown once every step is done and the bench has yet to show it. */
+    val goal: String = "",
     val completed: Boolean = false,
     val stars: Int = 0,
     val mistakes: Int = 0,
@@ -79,6 +81,7 @@ internal fun LabRunner.toUi(
     return LabUi(
         step = stepIndex,
         totalSteps = lab.steps.size.coerceAtLeast(1),
+        goal = lab.goalLabel,
         completed = completed,
         stars = stars,
         mistakes = mistakes,

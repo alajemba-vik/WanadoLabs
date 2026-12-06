@@ -62,9 +62,24 @@ internal class StepProgress(private val lab: LabSpec) {
     /** The option chosen for the prediction at [step], or null if it has not been answered. */
     fun choice(step: Int): Int? = choices[step]
 
-    /** The words of the current step, or the current pick round's. */
-    fun stepWords(step: StepSpec): String =
-        if (step.kind == StepKind.PICK) step.rounds.getOrNull(round)?.say ?: step.say else step.say
+    /**
+     * What the learner is asked to do now: the step's words (or its pick round's), and once every
+     * step is done, the lab's words for its goal. Without those it names the goal, never going
+     * quiet, and asks the learner to check their work once they have [stalled].
+     */
+    fun guidance(stalled: Boolean): CoachMessage {
+        val step =
+            current
+                ?: return when {
+                    lab.goalSay.isNotBlank() -> CoachMessage.Text(lab.goalSay)
+                    stalled -> CoachMessage.GoalNotMet(lab.goalLabel)
+                    else -> CoachMessage.Goal(lab.goalLabel)
+                }
+        return CoachMessage.Text(
+            if (step.kind == StepKind.PICK) step.rounds.getOrNull(round)?.say ?: step.say
+            else step.say
+        )
+    }
 
     /** The current step's own hints, or the lab's when it has none. */
     fun hints(): List<String> = current?.hints?.takeIf { it.isNotEmpty() } ?: lab.hints

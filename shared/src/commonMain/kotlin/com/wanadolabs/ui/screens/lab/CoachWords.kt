@@ -4,11 +4,16 @@ import androidx.compose.runtime.Composable
 import com.wanadolabs.core.lab.CoachMessage
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.coach_goal
 import wanadolabs.shared.generated.resources.coach_goal_not_met
+import wanadolabs.shared.generated.resources.coach_other_half
 import wanadolabs.shared.generated.resources.coach_pick_right
 import wanadolabs.shared.generated.resources.coach_pick_right_named
 import wanadolabs.shared.generated.resources.coach_pick_wrong
+import wanadolabs.shared.generated.resources.coach_same_fault
 import wanadolabs.shared.generated.resources.coach_stay_in_column
+import wanadolabs.shared.generated.resources.coach_wrong_removal
+import wanadolabs.shared.generated.resources.coach_wrong_spot
 import wanadolabs.shared.generated.resources.guide_not_quite
 import wanadolabs.shared.generated.resources.guide_right
 
@@ -27,7 +32,15 @@ internal fun CoachMessage.words(): String =
             else stringResource(Res.string.coach_pick_right_named, part)
         is CoachMessage.WrongPick -> stringResource(Res.string.coach_pick_wrong, picked)
         is CoachMessage.StayInColumn -> stringResource(Res.string.coach_stay_in_column, column)
+        is CoachMessage.Goal -> stringResource(Res.string.coach_goal, goal)
         is CoachMessage.GoalNotMet -> stringResource(Res.string.coach_goal_not_met, goal)
+        is CoachMessage.WrongSpot ->
+            stringResource(Res.string.coach_wrong_spot, part, placed, wanted)
+        is CoachMessage.OtherHalf ->
+            stringResource(Res.string.coach_other_half, part, placed, wanted)
+        is CoachMessage.WrongRemoval ->
+            stringResource(Res.string.coach_wrong_removal, removed, wanted)
+        is CoachMessage.SameFault -> stringResource(Res.string.coach_same_fault, part)
     }
 
 /** True when there is nothing to say: finished words that are blank. */

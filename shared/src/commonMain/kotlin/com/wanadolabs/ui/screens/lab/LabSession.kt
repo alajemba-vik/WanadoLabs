@@ -152,8 +152,11 @@ class LabSession(
 
     private val reactions = GuideReactions(runner)
     private val tidy = TidyCheck(runner)
-    /** The step whose start was last handled (its names and hints); null before the first. */
-    private var lastStep: Int? = null
+    /**
+     * The step, and pick round, whose start was last handled (its names, hints and reactions); null
+     * before the first.
+     */
+    private var lastStep: Pair<Int, Int>? = null
 
     init {
         restart()
@@ -194,9 +197,13 @@ class LabSession(
 
     private fun refresh() {
         if (events.handle(ui.facts)) showNets = lab.showNetsOnDone
-        reactions.catchUp(time)
-        if (runner.stepIndex != lastStep) {
-            lastStep = runner.stepIndex
+        val news = reactions.catchUp(time)
+        val step = runner.stepIndex to runner.roundIndex
+        if (step != lastStep) {
+            // An answer's note belongs to its own step: on a new step or round, old news goes,
+            // and so does the old hint. News made by the move that finished the step stays.
+            if (lastStep != null && !news) reactions.clear()
+            lastStep = step
             if (runner.currentStep?.namesOn == true) namesOn = true
             hints.reset()
         }

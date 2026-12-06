@@ -20,13 +20,18 @@
     <string name="coach_pick_right_named">Yes. That is the %1$s.</string>
     <string name="coach_pick_wrong">That is the %1$s. Try again.</string>
     <string name="coach_stay_in_column">Stay in column %1$s for now.</string>
-    <string name="coach_goal_not_met">Almost there: the bench isn’t showing “%1$s” yet. Check where your last part went against the step, then adjust it.</string>
+    <string name="coach_goal">Last of all, make the bench show “%1$s”.</string>
+    <string name="coach_goal_not_met">The bench still isn’t showing “%1$s”. Compare each part with the steps, hole by hole, then adjust the one that is off.</string>
+    <string name="coach_wrong_spot">The %1$s went in at %2$s, but this step wants it at %3$s. Move it there.</string>
+    <string name="coach_other_half">That’s the other half of the board: the %1$s is in %2$s, but the gap in the middle splits the board, so nothing joins across it. Put it in %3$s.</string>
+    <string name="coach_wrong_removal">That was the %1$s, which this step needs in place. Put it back where it was, then take out the %2$s.</string>
+    <string name="coach_same_fault">The new %1$s went into the same circuit that broke the last one, so it broke too. Fix the cause first (check the resistor), then fit another.</string>
 
     <!-- The guide card -->
     <string name="guide_step">Step %1$d</string>
     <string name="guide_review_step">Review step %1$d</string>
     <string name="guide_lab_complete">Lab complete</string>
-    <string name="guide_almost_there">Almost there</string>
+    <string name="guide_goal">Goal: %1$s</string>
     <string name="guide_done_text">Nicely done. The bench is still live, so keep experimenting.</string>
     <string name="guide_close">Close the guide</string>
     <string name="guide_open">Open the guide</string>
