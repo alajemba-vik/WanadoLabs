@@ -158,6 +158,7 @@ class LabRunnerTest {
     @Test
     fun placementRules() {
         val run = runner()
+        run.answer(1)
         run.isolate()
         assertFalse(run.place("r470", "D:27"), "runs off the board")
         assertFalse(run.place("r470", "T+:8"), "rigid parts do not go in rails")
@@ -169,6 +170,17 @@ class LabRunnerTest {
         assertFalse(run.setPin("feed", "b", "E:7"), "occupied hole")
         assertFalse(run.setPin("feed", "b", "BAT"), "only the connector fits the battery")
         assertTrue(run.setPin("feed", "b", "B:7"))
+    }
+
+    /** While a question waits for its answer the bench stays as it is, and says so. */
+    @Test
+    fun theBenchWaitsForTheAnswer() {
+        val run = runner()
+        assertFalse(run.setPin("conn", "cap", null))
+        assertEquals(CoachMessage.AnswerFirst, run.coachMessage)
+        run.answer(1)
+        run.isolate()
+        assertTrue(run.place("r470", "D:7"))
     }
 
     @Test

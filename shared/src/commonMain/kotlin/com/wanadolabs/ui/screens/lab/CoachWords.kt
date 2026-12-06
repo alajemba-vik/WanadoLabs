@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.wanadolabs.core.lab.CoachMessage
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.coach_answer_first
 import wanadolabs.shared.generated.resources.coach_goal
 import wanadolabs.shared.generated.resources.coach_goal_not_met
 import wanadolabs.shared.generated.resources.coach_other_half
@@ -41,6 +42,7 @@ internal fun CoachMessage.words(): String =
         is CoachMessage.WrongRemoval ->
             stringResource(Res.string.coach_wrong_removal, removed, wanted)
         is CoachMessage.SameFault -> stringResource(Res.string.coach_same_fault, part)
+        CoachMessage.AnswerFirst -> stringResource(Res.string.coach_answer_first)
     }
 
 /** True when there is nothing to say: finished words that are blank. */

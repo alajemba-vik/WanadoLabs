@@ -84,6 +84,7 @@ class LabFilesTest {
     fun aSingleEightPinCableCannotSupplyThe320WCard() {
         val lab = parseLab(TestPacks.current("hardware-p3", "labs/10.json"))
         val runner = LabRunner(lab, HardwareField, reactions("hardware")).also { it.start() }
+        runner.answer(0)
         assertTrue(runner.power(PowerCommand.SHUT_DOWN))
         assertTrue(runner.power(PowerCommand.DISCONNECT))
         val cable = checkNotNull(runner.scene.part("cpcie"))

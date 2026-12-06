@@ -192,7 +192,8 @@ class LabRunner(
      * Whether part [partId] may come out of its place now. A refusal shows its safety warning, so a
      * drop that fits nowhere still says why the part may not move while the power is on.
      */
-    fun mayRemove(partId: String): Boolean = safetyGate.allows(partId, BenchChange.Store)
+    fun mayRemove(partId: String): Boolean =
+        !answerFirst() && safetyGate.allows(partId, BenchChange.Store)
 
     /** Puts a part back in the parts tray, out of every socket. */
     fun toTray(partId: String): Boolean =
@@ -316,8 +317,20 @@ class LabRunner(
         change: BenchChange,
         apply: () -> Boolean,
     ): Boolean {
+        if (answerFirst()) return false
         if (!safetyGate.allows(partId, change)) return false
         return changed(apply())
+    }
+
+    /**
+     * While a question waits for its answer the bench stays as it is, so the build can't give the
+     * answer away or run ahead of it; a move then says to answer first. True when it refused.
+     */
+    private fun answerFirst(): Boolean {
+        val asking =
+            !completed && currentStep?.kind == StepKind.PREDICT && !progress.predictionAnswered
+        if (asking) coach.say(CoachMessage.AnswerFirst, FeedbackKind.INFO)
+        return asking
     }
 
     /** After an accepted move, clear any previous safety warning and solve the scene. */

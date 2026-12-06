@@ -46,6 +46,9 @@ sealed interface CoachMessage {
     /** The learner took out the [removed] part, but the step asks for the [wanted] one. */
     data class WrongRemoval(val removed: String, val wanted: String) : CoachMessage
 
+    /** A move on the bench while a question waits for its answer. */
+    data object AnswerFirst : CoachMessage
+
     /** A fresh [part] went into the circuit that broke the last one, so it broke too. */
     data class SameFault(val part: String) : CoachMessage
 }
