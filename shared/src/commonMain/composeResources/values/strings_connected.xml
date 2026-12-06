@@ -107,10 +107,10 @@
     <string name="social_publication_updates">Publication updates</string>
     <string name="social_publish">Publish lab</string>
     <string name="social_publish_approved">Published</string>
-    <string name="social_publish_confirm_withdraw">Take this lab out of the community? Your private lab stays.</string>
+    <string name="social_publish_confirm_withdraw">Take this lab out of Explore? It stays in your labs.</string>
     <string name="social_publish_note">Public labs appear after review.</string>
     <string name="social_publish_pending">Waiting for review</string>
-    <string name="social_publish_public">Submit to community</string>
+    <string name="social_publish_public">Submit to Explore</string>
     <string name="social_publish_rejected">Not approved</string>
     <string name="social_publish_restricted">Unavailable</string>
     <string name="social_publish_stop">Stop sharing</string>
@@ -140,9 +140,9 @@
     <string name="social_round_standings">Round standings</string>
     <string name="social_safety">Safety</string>
     <string name="social_safety_actions">Learner safety</string>
-    <string name="social_save">Add to my library</string>
+    <string name="social_save">Save</string>
     <string name="social_save_first">Save your lab before sharing it.</string>
-    <string name="social_saved">Saved to library</string>
+    <string name="social_saved">Saved. Find it in Library, under Saved.</string>
     <string name="social_search">Search labs</string>
     <string name="social_send_report">Send report</string>
     <string name="social_share">Share link</string>
@@ -203,7 +203,7 @@
     <string name="moderation_empty">Nothing is waiting for review.</string>
     <string name="moderation_version">Version %1$d is waiting</string>
     <string name="moderation_play">Try it on the bench</string>
-    <string name="moderation_approve">Approve for Community</string>
+    <string name="moderation_approve">Approve for Explore</string>
     <string name="moderation_reason">Reason, if you reject or restrict it</string>
     <string name="moderation_reject">Reject this version</string>
     <string name="moderation_restrict">Restrict</string>
@@ -255,4 +255,5 @@
     <string name="library_status_link_only">Link only</string>
     <string name="library_older_version">Older version shared</string>
     <string name="library_lab_page">Lab page</string>
+    <string name="library_see_mine">See your labs in Library</string>
 </resources>

@@ -2,8 +2,6 @@ package com.wanadolabs.ui.screens.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -25,12 +23,10 @@ import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.PaddedCard
-import com.wanadolabs.ui.components.Pill
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.SocialProblem
-import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopHeader
@@ -50,7 +46,6 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.library_lab_page
 import wanadolabs.shared.generated.resources.library_mine_empty
 import wanadolabs.shared.generated.resources.library_mine_note
-import wanadolabs.shared.generated.resources.library_older_version
 import wanadolabs.shared.generated.resources.library_saved_empty
 import wanadolabs.shared.generated.resources.library_saved_note
 import wanadolabs.shared.generated.resources.library_sign_in_note
@@ -169,7 +164,6 @@ private val EMPTY_ART = 144.dp
  * One of the learner's labs: its picture, title and status chips, then playing it, editing it in
  * Lab Studio and, while its link works, its page in Explore.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MineRow(entry: MineEntry, actions: LibraryActions) {
     val lab = entry.lab
@@ -191,14 +185,7 @@ private fun MineRow(entry: MineEntry, actions: LibraryActions) {
                     Type.bodyStrong,
                     maxLines = 2,
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Space.xs),
-                    verticalArrangement = Arrangement.spacedBy(Space.xs),
-                ) {
-                    Pill(stringResource(entry.status.label()), tone = entry.status.tone())
-                    if (entry.olderVersionShared)
-                        Pill(stringResource(Res.string.library_older_version), tone = Tone.Warm)
-                }
+                MineChips(entry.status, entry.olderVersionShared)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {

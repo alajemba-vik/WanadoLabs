@@ -3,7 +3,9 @@ package com.wanadolabs.ui.screens.library
 import com.wanadolabs.data.community.LabVisibility
 import com.wanadolabs.data.community.Publication
 import com.wanadolabs.data.community.PublicationStatus
+import com.wanadolabs.data.community.PublishingRepository
 import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.utils.Sha256
 
 /** The Library's tabs. */
@@ -106,6 +108,30 @@ fun mineEntries(
             .map { MineEntry(null, it, MineStatus.of(it), olderVersionShared = false) }
     return own + orphans
 }
+
+/**
+ * Everything the learner shared, read a page at a time up to [maxPages] (far more than anyone
+ * shares), for Mine and Lab Studio's My labs.
+ */
+suspend fun PublishingRepository.allMyPublications(
+    maxPages: Int = MAX_PUBLICATION_PAGES
+): Result<List<Publication>> {
+    val all = mutableListOf<Publication>()
+    var cursor: PageCursor? = null
+    var pages = 0
+    do {
+        val page =
+            myPublications(cursor).getOrElse {
+                return Result.failure(it)
+            }
+        all += page.items
+        cursor = page.next
+        pages += 1
+    } while (cursor != null && pages < maxPages)
+    return Result.success(all.distinctBy { it.id })
+}
+
+private const val MAX_PUBLICATION_PAGES = 10
 
 /** SHA-256 of a lab file, as a publication's checksum records it. */
 fun labChecksum(json: String): String = Sha256.hex(json.encodeToByteArray())

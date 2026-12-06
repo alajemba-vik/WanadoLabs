@@ -215,6 +215,8 @@ private fun MyLabsDrawer(
     onOpenLab: (String) -> Unit,
     onOpenAccount: () -> Unit,
 ) {
+    // Each opening reads the statuses again, so a lab just shared or reviewed shows it.
+    LaunchedEffect(Unit) { viewModel.loadStatuses() }
     StudioDrawer(stringResource(Res.string.tile_my_labs), { screen.drawerOpen = false }) {
         PushButton(
             stringResource(Res.string.studio_new_lab),
@@ -225,6 +227,7 @@ private fun MyLabsDrawer(
         StudioMyLabs(
             viewModel.session,
             state.myLabs,
+            state.statuses,
             state.workshops,
             state.myLabsProblem,
             locked,

@@ -3,17 +3,24 @@ package com.wanadolabs.ui.screens.studio
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.community.LabListing
+import com.wanadolabs.data.community.Publication
+import com.wanadolabs.data.community.PublishingRepository
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.ui.components.UiText
+import com.wanadolabs.ui.screens.library.MineEntry
+import com.wanadolabs.ui.screens.library.allMyPublications
+import com.wanadolabs.ui.screens.library.mineEntries
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_delete_failed
 import wanadolabs.shared.generated.resources.studio_open_failed
@@ -25,6 +32,8 @@ data class StudioUiState(
     val deleting: Boolean = false,
     /** Why the last saved lab could not be opened or deleted, shown in My labs until the next. */
     val myLabsProblem: UiText? = null,
+    /** Where each saved lab stands (shared, in review, published...), by its id. */
+    val statuses: Map<String, MineEntry> = emptyMap(),
 )
 
 /**
@@ -38,7 +47,13 @@ class StudioViewModel(
     content: ContentRepository,
     private val auth: AuthRepository,
     private val userLabs: UserLabsRepository,
+    private val sharing: PublishingRepository,
 ) : ViewModel() {
+    /**
+     * The learner's publications once read (null until then), to give each saved lab its status.
+     */
+    private var publications: List<Publication>? = null
+
     private val _uiState =
         MutableStateFlow(StudioUiState(workshops = content.catalog?.activeFields.orEmpty()))
     val uiState: StateFlow<StudioUiState> = _uiState.asStateFlow()
@@ -49,6 +64,7 @@ class StudioViewModel(
         viewModelScope.launch {
             myLabsState(auth, userLabs).collect { mine ->
                 _uiState.update { it.copy(myLabs = mine) }
+                regroup()
             }
         }
         viewModelScope.launch {
@@ -57,6 +73,34 @@ class StudioViewModel(
                 publishing.load()
             }
         }
+        loadStatuses()
+    }
+
+    /**
+     * Reads where each saved lab stands, for My labs' status chips. Without a connection the chips
+     * keep what they showed; a lab with none read yet shows none.
+     */
+    fun loadStatuses() {
+        if (!auth.signedIn) return
+        viewModelScope.launch {
+            sharing.allMyPublications().onSuccess {
+                publications = it
+                regroup()
+            }
+        }
+    }
+
+    /**
+     * Puts the saved labs and their publications together, hashing lab files off the main thread.
+     */
+    private suspend fun regroup() {
+        val shared = publications ?: return
+        val labs = _uiState.value.myLabs.labs
+        val statuses =
+            withContext(Dispatchers.Default) {
+                mineEntries(labs, shared).mapNotNull { entry -> entry.lab?.let { it.id to entry } }
+            }
+        _uiState.update { it.copy(statuses = statuses.toMap()) }
     }
 
     fun send() = unlessDeleting { session.send() }

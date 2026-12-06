@@ -2,6 +2,8 @@ package com.wanadolabs.ui.screens.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -11,6 +13,8 @@ import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.IconTile
 import com.wanadolabs.ui.components.NavigationRow
 import com.wanadolabs.ui.components.PaddedCard
+import com.wanadolabs.ui.components.Pill
+import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
@@ -22,7 +26,9 @@ import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.library_explore
 import wanadolabs.shared.generated.resources.library_mine
+import wanadolabs.shared.generated.resources.library_older_version
 import wanadolabs.shared.generated.resources.library_saved
+import wanadolabs.shared.generated.resources.library_see_mine
 import wanadolabs.shared.generated.resources.library_status_draft
 import wanadolabs.shared.generated.resources.library_status_link_only
 import wanadolabs.shared.generated.resources.social_creator_labs
@@ -67,6 +73,29 @@ fun MineStatus.tone(): Tone =
         MineStatus.WITHDRAWN -> Tone.Quiet
     }
 
+/**
+ * Where one of the learner's labs stands, as chips that wrap: its [status], and "Older version
+ * shared" when others open an older version than the one saved now. Mine, Lab Studio's My labs and
+ * its publishing block show the same chips.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MineChips(
+    status: MineStatus,
+    olderVersionShared: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(Space.xs),
+        verticalArrangement = Arrangement.spacedBy(Space.xs),
+    ) {
+        Pill(stringResource(status.label()), tone = status.tone())
+        if (olderVersionShared)
+            Pill(stringResource(Res.string.library_older_version), tone = Tone.Warm)
+    }
+}
+
 /** Profile's way into the Library's Mine tab. */
 @Composable
 fun LibraryEntry(onOpen: () -> Unit) {
@@ -79,9 +108,12 @@ fun LibraryEntry(onOpen: () -> Unit) {
     }
 }
 
-/** What the learner's shared labs have done: real counts from the server, nothing invented. */
+/**
+ * What the learner's shared labs have done: real counts from the server, nothing invented. [onOpen]
+ * opens the labs themselves in the Library's Mine tab.
+ */
 @Composable
-fun CreatorSummaryCard(summary: CreatorSummary) {
+fun CreatorSummaryCard(summary: CreatorSummary, onOpen: () -> Unit) {
     PaddedCard(tint = Ink.canvasWarm) {
         Txt(stringResource(Res.string.social_creator_stats), Type.title)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -97,5 +129,6 @@ fun CreatorSummaryCard(summary: CreatorSummary) {
                     }
                 }
         }
+        QuietButton(stringResource(Res.string.library_see_mine), onOpen, Modifier.fillMaxWidth())
     }
 }

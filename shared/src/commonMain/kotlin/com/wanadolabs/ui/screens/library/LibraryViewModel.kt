@@ -101,24 +101,16 @@ class LibraryViewModel(
         }
     }
 
-    /** The learner's labs and every publication of theirs, a page at a time up to a limit. */
+    /** The learner's labs and every publication of theirs. */
     private suspend fun loadMine() {
         userLabs.refresh()
         userLabs.error?.let(::problem)
-        val all = mutableListOf<Publication>()
-        var cursor: PageCursor? = null
-        var pages = 0
-        do {
-            val page =
-                publishing.myPublications(cursor).getOrElse { error ->
-                    problem(error)
-                    return
-                }
-            all += page.items
-            cursor = page.next
-            pages += 1
-        } while (cursor != null && pages < MAX_PUBLICATION_PAGES)
-        _state.update { it.copy(publications = all.distinctBy { item -> item.id }) }
+        val all =
+            publishing.allMyPublications().getOrElse { error ->
+                problem(error)
+                return
+            }
+        _state.update { it.copy(publications = all) }
         regroup()
     }
 
@@ -170,10 +162,5 @@ class LibraryViewModel(
 
     private fun problem(error: Throwable) {
         _state.update { it.copy(problem = UiText.of(error, Res.string.social_error)) }
-    }
-
-    private companion object {
-        /** How many pages of publications Mine reads; far more than anyone shares. */
-        const val MAX_PUBLICATION_PAGES = 10
     }
 }
