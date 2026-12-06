@@ -64,7 +64,7 @@ fun StudioMyLabs(
             )
             return@PaddedCard
         }
-        myLabs.error?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
+        MyLabsSyncError(myLabs)
         if (myLabs.labs.isEmpty())
             Txt(
                 stringResource(
@@ -124,4 +124,13 @@ private fun SavedLabRow(
             )
         }
     }
+}
+
+/**
+ * Why My labs could not sync, shown the same on Home and in Lab Studio. In `brandDark` rather than
+ * `bad`: a list that could not refresh is not a failed action.
+ */
+@Composable
+fun MyLabsSyncError(myLabs: MyLabsState) {
+    myLabs.error?.let { Txt(it.resolve(), Type.caption, Ink.brandDark) }
 }

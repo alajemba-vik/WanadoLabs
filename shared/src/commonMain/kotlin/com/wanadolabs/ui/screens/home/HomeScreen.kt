@@ -26,9 +26,9 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
-import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.home.components.HomeHero
 import com.wanadolabs.ui.screens.home.components.HomeWorkshops
+import com.wanadolabs.ui.screens.studio.components.MyLabsSyncError
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -156,7 +156,7 @@ private fun MyLabs(
         instead = if (signedIn) null else ({ StudioInvite(onOpenStudio, onSignIn) }),
     ) {
         if (signedIn) QuietButton(openStudio, onOpenStudio, Modifier.fillMaxWidth())
-        myLabs.error?.let { Txt(it.resolve(), Type.caption, Ink.brandDark) }
+        MyLabsSyncError(myLabs)
     }
 }
 
