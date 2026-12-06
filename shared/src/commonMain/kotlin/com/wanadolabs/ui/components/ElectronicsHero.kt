@@ -13,7 +13,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
@@ -45,8 +44,13 @@ import wanadolabs.shared.generated.resources.artwork_hero_description
  * [Timeline]; the leads themselves are drawn by [HeroLead].
  */
 
-/** The loose parts that assemble at the start, each on its own layer the size of the scene. */
+/**
+ * The loose parts that assemble at the start, each on its own layer the size of the scene, and the
+ * table they land on: [table] arrives with the board, [batteryShadow] with the battery.
+ */
 private class HeroParts(
+    val table: ImageBitmap,
+    val batteryShadow: ImageBitmap,
     val board: ImageBitmap,
     val led: ImageBitmap,
     val resistor: ImageBitmap,
@@ -55,13 +59,20 @@ private class HeroParts(
 
 @Composable
 private fun rememberHeroParts(): HeroParts? {
+    val table = rememberIllustration(TABLE_FILE)
+    val batteryShadow = rememberIllustration(BATTERY_SHADOW_FILE)
     val board = rememberIllustration(BOARD_FILE)
     val led = rememberIllustration(LED_FILE)
     val resistor = rememberIllustration(RESISTOR_FILE)
     val battery = rememberIllustration(BATTERY_FILE)
-    return if (board != null && led != null && resistor != null && battery != null)
-        HeroParts(board, led, resistor, battery)
-    else null
+    return HeroParts(
+        table = table ?: return null,
+        batteryShadow = batteryShadow ?: return null,
+        board = board ?: return null,
+        led = led ?: return null,
+        resistor = resistor ?: return null,
+        battery = battery ?: return null,
+    )
 }
 
 /**
@@ -109,7 +120,10 @@ fun ElectronicsHero(modifier: Modifier = Modifier) {
     }
 }
 
-/** The parts drop into place one by one, then the finished picture fades over them. */
+/**
+ * The parts drop into place one by one, each bringing its own shadow on the table, then the
+ * finished picture, which the layers add up to, takes over from them.
+ */
 private fun DrawScope.drawAssembly(
     time: Duration,
     parts: HeroParts,
@@ -119,17 +133,12 @@ private fun DrawScope.drawAssembly(
     val led = Timeline.LED_DROPS.at(time)
     val resistor = Timeline.RESISTOR_DROPS.at(time)
     val battery = Timeline.BATTERY_SLIDES.at(time)
-    drawOval(
-        Brush.radialGradient(
-            listOf(BOARD_SHADOW.copy(alpha = BOARD_SHADOW_STRENGTH * board), Color.Transparent),
-            Hero.SHADOW_CENTER,
-            Hero.SHADOW_RADIUS,
-        ),
-        Hero.SHADOW_TOP_LEFT,
-        Hero.SHADOW_SIZE,
-    )
-    if (battery > 0f)
-        drawImage(parts.battery, topLeft = Hero.BATTERY_SLIDE * (1f - battery), alpha = battery)
+    drawImage(parts.table, alpha = board)
+    if (battery > 0f) {
+        val slid = Hero.BATTERY_SLIDE * (1f - battery)
+        drawImage(parts.batteryShadow, topLeft = slid, alpha = battery)
+        drawImage(parts.battery, topLeft = slid, alpha = battery)
+    }
     drawImage(parts.board, topLeft = dropped(Hero.BOARD_DROP, board), alpha = board)
     if (led > 0f) drawImage(parts.led, topLeft = dropped(Hero.LED_DROP, led), alpha = led)
     if (resistor > 0f)
@@ -277,12 +286,6 @@ private object Timeline {
 private object Hero {
     val SIZE = Size(1152f, 768f)
 
-    // The soft shadow under the board as it lands.
-    val SHADOW_CENTER = Offset(540f, 626f)
-    const val SHADOW_RADIUS = 370f
-    val SHADOW_TOP_LEFT = Offset(190f, 565f)
-    val SHADOW_SIZE = Size(730f, 170f)
-
     // How far each part travels into place.
     val BATTERY_SLIDE = Offset(42f, 25f)
     const val BOARD_DROP = 55f
@@ -308,19 +311,18 @@ private object Hero {
     const val HOP_HEIGHT = 30f
 }
 
-// The finished scene and the parts' layers, inside files/illustrations.
+// The finished scene and the parts' layers, inside files/illustrations. The table's two layers are
+// made from the scene by tools/make_hero_table.py.
 private const val SCENE_FILE = "electronics-hero/scene.webp"
+private const val TABLE_FILE = "electronics-hero/table.webp"
+private const val BATTERY_SHADOW_FILE = "electronics-hero/battery-shadow.webp"
 private const val BOARD_FILE = "electronics-hero/board.webp"
 private const val LED_FILE = "electronics-hero/led.webp"
 private const val RESISTOR_FILE = "electronics-hero/resistor.webp"
 private const val BATTERY_FILE = "electronics-hero/battery.webp"
 
-/** How dark the board's shadow is once it has landed. */
-private const val BOARD_SHADOW_STRENGTH = .22f
-
 /** How strong the warm edge round the LED's lit core is, against the core itself. */
 private const val LED_CORE_EDGE_STRENGTH = .6f
 
-// The illustration's own colours: the board's shadow and the LED's lit core.
-private val BOARD_SHADOW = Color(0xFF705185)
+// The illustration's own colour: the LED's lit core.
 private val LED_CORE = Color(0xFFFFFFE8)
