@@ -1,6 +1,7 @@
 package com.wanadolabs.data.league
 
 import com.wanadolabs.data.challenge.ChallengeScope
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 
 /**
@@ -35,7 +36,7 @@ interface LeagueRoundRepository {
     suspend fun currentRound(leagueId: String): Result<LeagueRound?>
 
     /** "Round history": the league's rounds, newest first. */
-    suspend fun rounds(leagueId: String, after: PageCursor? = null): Result<LeaguePage<LeagueRound>>
+    suspend fun rounds(leagueId: String, after: PageCursor? = null): Result<ItemPage<LeagueRound>>
 
     /** [uid]'s attempt at a round, or null when they haven't entered it. */
     suspend fun attempt(leagueId: String, roundId: String, uid: String): Result<RoundAttempt?>
@@ -85,5 +86,5 @@ interface LeagueRoundRepository {
         leagueId: String,
         uid: String,
         after: PageCursor? = null,
-    ): Result<LeaguePage<RoundPoints>>
+    ): Result<ItemPage<RoundPoints>>
 }

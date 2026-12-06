@@ -1,5 +1,6 @@
 package com.wanadolabs.data.league
 
+import com.wanadolabs.data.challenge.AttemptState
 import com.wanadolabs.data.challenge.ChallengeScore
 import com.wanadolabs.data.challenge.ChallengeSequence
 import com.wanadolabs.data.remote.firestore.PageCursor
@@ -89,16 +90,6 @@ data class LeagueRound(
     fun isOpenAt(now: Instant): Boolean = now < closesAt && finishedCount < eligible.size
 }
 
-/** Where a learner stands in one attempt: the same states as a challenge's attempt. */
-@Serializable
-enum class AttemptState {
-    /** Entered the round, no lab started yet. */
-    @SerialName("joined") JOINED,
-    @SerialName("playing") PLAYING,
-    @SerialName("finished") FINISHED,
-    @SerialName("withdrawn") WITHDRAWN,
-}
-
 /**
  * One member's attempt at a round: [stars] per lab played, in sequence order. The next lab to play
  * is at position `stars.size`.
@@ -125,9 +116,6 @@ data class RoundPoints(
     val points: Int,
     val createdAt: Instant,
 )
-
-/** One page of a list, and [next] when there may be more (null on the last page). */
-data class LeaguePage<T>(val items: List<T>, val next: PageCursor?)
 
 /** One row of standings: [entry] holds [place]; equal results share a place (1, 1, 3). */
 data class Standing<T>(val place: Int, val entry: T)

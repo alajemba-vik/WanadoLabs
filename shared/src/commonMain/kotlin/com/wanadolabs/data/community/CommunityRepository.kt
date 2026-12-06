@@ -1,5 +1,6 @@
 package com.wanadolabs.data.community
 
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 
 /**
@@ -24,7 +25,7 @@ interface CommunityRepository {
     suspend fun discover(
         shelf: LibraryShelf,
         after: PageCursor? = null,
-    ): Result<CommunityPage<CommunityLabCard>>
+    ): Result<ItemPage<CommunityLabCard>>
 
     /**
      * A lab's detail page, with the signed-in learner's saved, liked and played state and what they
@@ -79,7 +80,7 @@ interface CommunityRepository {
      * comes back with no card, so the library can say so and offer to remove it. Journey: My
      * library, Saved.
      */
-    suspend fun savedLabs(after: PageCursor? = null): Result<CommunityPage<SavedCommunityLab>>
+    suspend fun savedLabs(after: PageCursor? = null): Result<ItemPage<SavedCommunityLab>>
 
     /**
      * What [authorId]'s public labs add up to, and the creator achievements they earned. Journey: a

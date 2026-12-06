@@ -1,5 +1,6 @@
 package com.wanadolabs.data.community
 
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 
 /**
@@ -16,7 +17,7 @@ interface ModerationRepository {
     suspend fun isModerator(): Result<Boolean>
 
     /** One page of the labs waiting for a decision, oldest first. */
-    suspend fun queue(after: PageCursor? = null): Result<CommunityPage<Publication>>
+    suspend fun queue(after: PageCursor? = null): Result<ItemPage<Publication>>
 
     /**
      * The version of [labId] waiting for a decision (its latest), to read and try before deciding.

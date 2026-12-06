@@ -4,8 +4,8 @@ import com.wanadolabs.TestAuth
 import com.wanadolabs.TestFirestore
 import com.wanadolabs.TestFirestore.Companion.failure
 import com.wanadolabs.TestFirestore.Companion.json
-import com.wanadolabs.data.league.AttemptDocument
-import com.wanadolabs.data.league.AttemptState
+import com.wanadolabs.data.challenge.AttemptDocument
+import com.wanadolabs.data.challenge.AttemptState
 import com.wanadolabs.data.league.InvitationDocument
 import com.wanadolabs.data.league.InvitationPreview
 import com.wanadolabs.data.league.LeagueDocument

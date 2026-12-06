@@ -6,6 +6,7 @@ import com.wanadolabs.data.remote.firestore.DocumentWrite
 import com.wanadolabs.data.remote.firestore.FieldTransform
 import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.remote.firestore.FirestoreDocument
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.data.remote.firestore.Precondition
 import com.wanadolabs.data.remote.firestore.RateLimits
@@ -38,14 +39,14 @@ class PublishingRepositoryImpl(
             ?.let { it.data.toPublication(it.id) }
     }
 
-    override suspend fun myPublications(after: PageCursor?): Result<CommunityPage<Publication>> =
+    override suspend fun myPublications(after: PageCursor?): Result<ItemPage<Publication>> =
         networkResult {
             val page =
                 firestore.query<CommunityLabDocument>(
                     LibraryQueries.authorLabs(signedIn()),
                     after,
                 )
-            CommunityPage(page.items.map { it.data.toPublication(it.id) }, page.next)
+            ItemPage(page.items.map { it.data.toPublication(it.id) }, page.next)
         }
 
     override suspend fun shareByLink(lab: ValidatedLab, listing: LabListing) =

@@ -6,7 +6,6 @@ import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.toJson
 import com.wanadolabs.core.lab.LabFileKey
 import com.wanadolabs.data.community.CommunityException
-import com.wanadolabs.data.community.CommunityPage
 import com.wanadolabs.data.community.CommunityProblem
 import com.wanadolabs.data.community.LabListing
 import com.wanadolabs.data.community.Publication
@@ -16,6 +15,7 @@ import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.PackInfo
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.remote.PackSource
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.data.repository.ContentRepositoryImpl
 import com.wanadolabs.data.repository.UserLabsRepository
@@ -145,7 +145,7 @@ class StudioPublishingTest {
         override suspend fun publicationOf(lab: UserLab) = Result.success<Publication?>(null)
 
         override suspend fun myPublications(after: PageCursor?) =
-            Result.success(CommunityPage<Publication>(emptyList(), null))
+            Result.success(ItemPage<Publication>(emptyList(), null))
 
         override suspend fun shareByLink(lab: ValidatedLab, listing: LabListing) = published(lab)
 

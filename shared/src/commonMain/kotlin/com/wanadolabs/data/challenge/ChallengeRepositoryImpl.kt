@@ -6,6 +6,7 @@ import com.wanadolabs.data.remote.firestore.DocumentIds
 import com.wanadolabs.data.remote.firestore.Filter
 import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.remote.firestore.FirestoreQuery
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.Operator
 import com.wanadolabs.data.remote.firestore.Order
 import com.wanadolabs.data.remote.firestore.PageCursor
@@ -152,7 +153,7 @@ class ChallengeRepositoryImpl(
         StandingsPage(standings, next)
     }
 
-    override suspend fun history(after: PageCursor?): Result<ChallengePage<ChallengeEntry>> =
+    override suspend fun history(after: PageCursor?): Result<ItemPage<ChallengeEntry>> =
         networkResult {
             val uid = signedInUid()
             // League rounds keep attempts of the same name; the group query finds those too, and
@@ -179,7 +180,7 @@ class ChallengeRepositoryImpl(
                     ChallengeEntry(it.toChallenge(), attempt.toAttempt(id))
                 }
             }
-            ChallengePage(entries, page.next)
+            ItemPage(entries, page.next)
         }
 
     override suspend fun rematch(previousId: String, mode: RematchMode): Result<Challenge> =

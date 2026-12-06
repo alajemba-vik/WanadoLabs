@@ -1,5 +1,6 @@
 package com.wanadolabs.data.challenge
 
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 
 /** What a rematch plays: newly drawn labs, or the very same labs again as a friendly replay. */
@@ -91,7 +92,7 @@ interface ChallengeRepository {
     ): Result<StandingsPage>
 
     /** Journey: "My challenges". The challenges the learner joined, newest first, 20 a page. */
-    suspend fun history(after: PageCursor? = null): Result<ChallengePage<ChallengeEntry>>
+    suspend fun history(after: PageCursor? = null): Result<ItemPage<ChallengeEntry>>
 
     /**
      * Journey: "Rematch". A new challenge after [previousId], which the learner took part in, for

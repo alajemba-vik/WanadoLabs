@@ -147,3 +147,9 @@ class PageCursor internal constructor(internal val values: List<JsonObject>)
  * One page of a query: its documents, and [next] when there may be more (null on the last page).
  */
 data class Page<T>(val items: List<FirestoreDocument<T>>, val next: PageCursor?)
+
+/**
+ * One page of a list a repository returns (challenges, leagues, community labs, invitations): its
+ * [items], and [next] to pass back for the following page (null on the last page).
+ */
+data class ItemPage<T>(val items: List<T>, val next: PageCursor?)

@@ -819,8 +819,9 @@ reason?, at}`, admins only (read and create; never changed). `reason` is a code 
 approval, worded by strings. Each decision is one commit: the entry (created, random id) and the
 lab, whose `moderation.entryId` names it. Approval commit: lab `published`, `public`,
 `approvedVersion`, the version's listing, `publishedAt` (first time), the log entry, and (first
-approval of this lab) the author's contribution reward and `publication_approved` activity, which
-area A's and E's rules allow admins to write (added at integration).
+approval of this lab, when the author has a profile) the author's contribution reward, which area
+A's rules allow admins to write. `publication_approved` and `publication_rejected` reach the author's
+feed in their own commit afterwards (see Integration).
 
 Reports are area E's (`reports/{reporter}~lab~{labId}`); restricting a reported lab is
 `ModerationRepository.restrict`.
@@ -902,10 +903,11 @@ an outcome; restricting a lab is D's moderation commit.
 
 1. `accounts/{uid}.status → 'deleting'` (from then on the rules allow removing the ledger and
    limits).
-2. Leagues: for each league I own, transfer ownership to the longest-standing member, or close
-   and delete it if I'm alone; then delete my memberships (`memberCount − 1`).
-3. Challenges: withdraw unfinished attempts; cancel open challenges where I'm the only participant.
-   Finished results stay: they hold only my uid, shown as "Former learner".
+2. Challenges: withdraw unfinished attempts; cancel open challenges where I'm the only participant.
+   Finished results, and league round attempts (a round takes no withdrawals and closes by its
+   time), stay: they hold only my uid, shown as "Former learner".
+3. Leagues: leave each one through `LeagueRepository.leave`, which hands a league I own to its
+   longest-standing member, or closes it when I'm alone, in the same commit as my departure.
 4. Community labs: every lab of mine → `withdrawn`, `private` (no consent remains to keep
    publishing; old challenge references become unplayable, which their screens explain). My
    likes and saves are removed with their counters (likes found by a collection-group query on
@@ -988,9 +990,12 @@ Deviations from the text above, and why:
   D's library screens call it rather than keeping a second report path.
 - **Account deletion** (`AccountDeletion.delete(password)`): the password is checked by signing in
   before anything changes and again just before `accounts:delete`, so Firebase always sees a recent
-  sign-in. Attempts (challenge and league round) are withdrawn before leaving leagues, so a round's
-  attempt is withdrawn while its learner is still a member. A withdrawal the rules refuse because
-  the challenge or round has closed is left as it is (it can't change and holds only the uid).
+  sign-in. Challenge attempts are withdrawn (or a challenge the learner is alone in cancelled) with
+  area B's own writes, which count the withdrawal on the challenge as its rules require; league
+  round attempts are left as they are. A withdrawal the rules refuse because the challenge has
+  closed is left as it is (it can't change and holds only the uid). Leagues are left through
+  `LeagueRepository.leave` and labs withdrawn through `PublishingRepository.withdraw` (restricted
+  labs stay locked), so their rules see the same commits as from their own screens.
   A learner who never set up an identity (no `accounts/{uid}`) has only `users/{uid}` collections,
   which are removed without status changes. Kept: `limits/{uid}/actions/*` (owners may only `get`
   them, so the app can't list them; they hold a count and a time), reports the learner filed (the
@@ -1015,11 +1020,49 @@ Deviations from the text above, and why:
 
 Rules other areas must allow for deletion (status `deleting`, so `isActiveLearner()` is false):
 B: withdrawing one's own attempt and cancelling one's own open challenge; C: transferring
-ownership, leaving (member delete + `memberCount − 1`), and deleting a league with its owner's
-member document when the owner is alone; D: withdrawing one's own lab (`status 'withdrawn'`,
+ownership, leaving (member delete + `memberCount − 1`), and closing a league when its owner is
+alone (all through `leave`); D: withdrawing one's own lab (`status 'withdrawn'`,
 `visibility 'private'`, `updatedAt`), and deleting one's own like or saved entry with its counter
 whatever the lab's state; A: deleting `progress/{uid}` with `labs`, `rewards`, `days`, the profile and
 the username. Collection-group `list` on `attempts`, `members` and `likes` where `uid == me()`.
+
+## Integration
+
+The five areas were built apart and joined in `backend/integration`. What one area's confirmed event
+sets off in another goes through one place, `data/social/SocialFollowUps` (the `FollowUps`
+interface the repositories take):
+
+- **Every follow-up is its own commit, after the event's commit succeeded.** No event's commit grows
+  past the rules' budget, and the rules check each follow-up against state, not against the event's
+  commit: a challenge reward needs the attempt `finished`, a community reward the learner record
+  `completed`, an activity entry its relationship proof. Each is idempotent (deterministic ids), so
+  a result sent again after a lost reply is followed up again safely. A failed follow-up doesn't fail
+  the event (it happened): it is kept in `SocialFollowUps.problem` for the screens, like
+  `ProgressionRepository.syncProblem`. Being signed out or without an identity isn't a failure.
+- **`labPlayed(reward)`** after each lab result the server holds: `recordActiveDay()`, then
+  `reward(claim)` when the result earned one, then the rank. Called from `ChallengeResults` (every
+  confirmed result; a ranked challenge's last one claims `RewardClaim.Challenge`),
+  `LeagueRoundRepositoryImpl.submitResult` (no XP: rounds earn league points) and, through
+  `communityLabCompleted`, `CommunityRepositoryImpl.recordCompletion`, which now takes the version
+  played and the stars: it queues `submitCommunityCompletion` and claims
+  `RewardClaim.CommunityLab` on the first completion.
+- **Ranks**: a rank reached is delivered as `rank_promotion` to the learner's own feed but not
+  acknowledged; the screens still show the promotion and call `acknowledgeRank`. The entry id names
+  the rank, so it is written once. Ranks reached through official labs are announced each time the
+  progression outbox shrinks (`announceRanksAfterSyncs`, started from Koin).
+- **Activity** (`notify`): `challenge_invitation`, `challenge_accepted` (links and direct
+  invitations), `challenge_declined`, `challenge_completed` (to the other participants, after the
+  finishing result), `league_invitation`, `league_member_joined` (to the owner), `league_round_started`
+  (to each eligible member but the owner), `league_round_completed` (sent by the last finisher, to the
+  others), `publication_approved` and `publication_rejected` (from the moderator).
+- **Contribution reward**: the one cross-area write inside an event's commit, because its rule
+  reads the lab as published with `getAfter`; it is added only when the author has a profile.
+- **Shared types**: `AttemptState`, `AttemptDocument`, `AttemptResult` and `AttemptStep` live once in
+  `data/challenge/AttemptRecord.kt` for challenges and rounds; lists that repositories page through
+  are `ItemPage<T>` (`data/remote/firestore`).
+- **Account deletion** uses B's writes, C's `leave` and D's `withdraw` (section 8); the rules let an
+  author withdraw their lab while their account is `deleting`.
+- **Reports**: a lab is reported with `SafetyRepository.reportLab`; area D has no report path.
 
 ## 9. Aggregates
 

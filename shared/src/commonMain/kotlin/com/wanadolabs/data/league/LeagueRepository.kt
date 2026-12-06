@@ -1,5 +1,6 @@
 package com.wanadolabs.data.league
 
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 
 /**
@@ -24,7 +25,7 @@ interface LeagueRepository {
     suspend fun edit(leagueId: String, details: LeagueDetails): Result<League>
 
     /** "My leagues": the leagues the learner belongs to, most recently joined first. */
-    suspend fun myLeagues(after: PageCursor? = null): Result<LeaguePage<League>>
+    suspend fun myLeagues(after: PageCursor? = null): Result<ItemPage<League>>
 
     /** One league the learner belongs to; [LeagueProblem.NOT_A_MEMBER] otherwise. */
     suspend fun league(leagueId: String): Result<League>

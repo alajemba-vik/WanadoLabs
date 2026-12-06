@@ -1,5 +1,6 @@
 package com.wanadolabs.data.league
 
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 
 /**
@@ -53,7 +54,7 @@ interface LeagueInvitationRepository {
     /**
      * Direct invitations waiting for the learner's answer, newest first; expired ones are left out.
      */
-    suspend fun received(after: PageCursor? = null): Result<LeaguePage<LeagueInvitation>>
+    suspend fun received(after: PageCursor? = null): Result<ItemPage<LeagueInvitation>>
 
     /**
      * The owner's invitations into the league that still work, newest first, to share or revoke.
@@ -61,5 +62,5 @@ interface LeagueInvitationRepository {
     suspend fun sent(
         leagueId: String,
         after: PageCursor? = null,
-    ): Result<LeaguePage<LeagueInvitation>>
+    ): Result<ItemPage<LeagueInvitation>>
 }

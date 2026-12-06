@@ -2,17 +2,7 @@ package com.wanadolabs.data.challenge
 
 import com.wanadolabs.data.remote.firestore.PageCursor
 import kotlin.time.Instant
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-
-/** Where an attempt is, as stored. The rules allow only the steps [Attempt] describes. */
-@Serializable
-enum class AttemptState {
-    @SerialName("joined") JOINED,
-    @SerialName("playing") PLAYING,
-    @SerialName("finished") FINISHED,
-    @SerialName("withdrawn") WITHDRAWN,
-}
 
 /**
  * A participant's state as screens show it ([Attempt.participantState]). Invited, accepted and
@@ -99,6 +89,3 @@ data class StandingsPage(val standings: List<Standing>, val next: StandingsCurso
 
 /** A challenge in the learner's history, with their own attempt in it. */
 data class ChallengeEntry(val challenge: Challenge, val attempt: Attempt)
-
-/** One page of a list; [next] is null on the last page. */
-data class ChallengePage<T>(val items: List<T>, val next: PageCursor?)

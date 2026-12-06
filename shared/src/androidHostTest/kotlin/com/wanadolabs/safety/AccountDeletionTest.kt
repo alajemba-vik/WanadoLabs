@@ -9,6 +9,8 @@ import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.model.AccountProblem
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.safety.AccountDeletion
+import com.wanadolabs.safety.DeletionFakes.LeavingLeagues
+import com.wanadolabs.safety.DeletionFakes.WithdrawingPublishing
 import com.wanadolabs.safety.Replies.collectionOf
 import com.wanadolabs.safety.Replies.fields
 import com.wanadolabs.safety.Replies.path
@@ -32,7 +34,9 @@ import kotlinx.coroutines.runBlocking
 class AccountDeletionTest {
     private val auth = DeletingAuth()
     private val firestore = TestFirestore(auth)
-    private val deletion = AccountDeletion(auth, firestore.client)
+    private val leagues = LeavingLeagues()
+    private val publishing = WithdrawingPublishing()
+    private val deletion = AccountDeletion(auth, firestore.client, leagues, publishing)
 
     /** Documents by path for gets, query replies by `parent|collection`. */
     private val documents = HashMap<String, String>()
@@ -55,25 +59,12 @@ class AccountDeletionTest {
             )
         documents["challenges/c1"] = challenge(creator = "u2", participants = 2)
         documents["challenges/c2"] = challenge(creator = "u1", participants = 1)
-        queries["|members"] =
-            Replies.query(
-                member("leagues/l1/members/u1", "owner"),
-                member("leagues/l2/members/u1", "member"),
-                member("leagues/l3/members/u1", "owner"),
-            )
-        queries["leagues/l1|members"] =
-            Replies.query(
-                member("leagues/l1/members/u1", "owner"),
-                member("leagues/l1/members/u5", "member"),
-            )
-        queries["leagues/l3|members"] = Replies.query(member("leagues/l3/members/u1", "owner"))
+        leagues.joined += listOf("l1", "l2")
         queries["|communityLabs"] =
             Replies.query(
-                Replies.document(
-                    "communityLabs/lab1",
-                    "status" to Replies.string("published"),
-                    "visibility" to Replies.string("public"),
-                )
+                lab("communityLabs/lab1", "published"),
+                lab("communityLabs/lab2", "restricted"),
+                lab("communityLabs/lab3", "withdrawn"),
             )
         queries["|likes"] = Replies.query(Replies.document("communityLabs/lab9/likes/u1"))
         queries["users/u1|saved"] = Replies.query(Replies.document("users/u1/saved/lab8"))
@@ -87,13 +78,9 @@ class AccountDeletionTest {
         assertEquals(
             listOf(
                 listOf("accounts/u1"),
-                listOf("challenges/c1/attempts/u1"),
+                // Withdrawing counts on the challenge, as the rules require.
+                listOf("challenges/c1/attempts/u1", "challenges/c1"),
                 listOf("challenges/c2"),
-                listOf("leagues/l1", "leagues/l1/members/u5", "leagues/l1/members/u1"),
-                listOf("leagues/l1/members/u1", "leagues/l1"),
-                listOf("leagues/l2/members/u1", "leagues/l2"),
-                listOf("leagues/l3/members/u1", "leagues/l3"),
-                listOf("communityLabs/lab1"),
                 listOf("communityLabs/lab9/likes/u1", "communityLabs/lab9"),
                 listOf("users/u1/saved/lab8", "communityLabs/lab8"),
                 listOf("users/u1/labs/own"),
@@ -108,8 +95,9 @@ class AccountDeletionTest {
         assertEquals(Replies.string("deleting").json(), deleting.fields()["status"])
         assertEquals(Replies.string("withdrawn").json(), withdrawn.fields()["state"])
         assertEquals(Replies.string("cancelled").json(), cancelled.fields()["status"])
-        assertEquals(Replies.string("u5").json(), commits()[3][0].fields()["ownerId"])
-        assertEquals(Replies.string("private").json(), commits()[7][0].fields()["visibility"])
+        // Leagues and labs go through their own areas; restricted and withdrawn labs stay.
+        assertEquals(listOf("l1", "l2"), leagues.left)
+        assertEquals(listOf("lab1"), publishing.withdrawn)
         assertEquals(Replies.string("deleted").json(), commits().last()[0].fields()["status"])
         // Signed in to check the password, and again just before the account goes.
         assertEquals(listOf("sign in", "sign in", "delete"), auth.calls)
@@ -228,12 +216,8 @@ class AccountDeletionTest {
         fun attempt(path: String, state: String) =
             Replies.document(path, "uid" to Replies.string("u1"), "state" to Replies.string(state))
 
-        fun member(path: String, role: String) =
-            Replies.document(
-                path,
-                "uid" to Replies.string(path.substringAfterLast('/')),
-                "role" to Replies.string(role),
-            )
+        fun lab(path: String, status: String) =
+            Replies.document(path, "status" to Replies.string(status))
 
         fun challenge(creator: String, participants: Int) =
             Replies.document(

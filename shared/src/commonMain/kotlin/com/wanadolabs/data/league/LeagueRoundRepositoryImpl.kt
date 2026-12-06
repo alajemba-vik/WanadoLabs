@@ -2,6 +2,9 @@ package com.wanadolabs.data.league
 
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.data.activity.ActivityNotice
+import com.wanadolabs.data.challenge.AttemptDocument
+import com.wanadolabs.data.challenge.AttemptState
+import com.wanadolabs.data.challenge.AttemptStep
 import com.wanadolabs.data.challenge.ChallengeGenerator
 import com.wanadolabs.data.challenge.ChallengeScope
 import com.wanadolabs.data.challenge.ChallengeSequence
@@ -16,6 +19,7 @@ import com.wanadolabs.data.remote.firestore.FirestoreDocument
 import com.wanadolabs.data.remote.firestore.FirestoreException
 import com.wanadolabs.data.remote.firestore.FirestoreProblem
 import com.wanadolabs.data.remote.firestore.FirestoreQuery
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.Operator
 import com.wanadolabs.data.remote.firestore.Order
 import com.wanadolabs.data.remote.firestore.PageCursor
@@ -85,7 +89,7 @@ class LeagueRoundRepositoryImpl(
     override suspend fun rounds(
         leagueId: String,
         after: PageCursor?,
-    ): Result<LeaguePage<LeagueRound>> = networkResult {
+    ): Result<ItemPage<LeagueRound>> = networkResult {
         auth.leagueUid()
         val page = asMember {
             firestore.query<RoundDocument>(
@@ -97,7 +101,7 @@ class LeagueRoundRepositoryImpl(
                 after,
             )
         }
-        LeaguePage(page.items.map { it.toRound() }, page.next)
+        ItemPage(page.items.map { it.toRound() }, page.next)
     }
 
     override suspend fun attempt(
@@ -204,7 +208,7 @@ class LeagueRoundRepositoryImpl(
         leagueId: String,
         uid: String,
         after: PageCursor?,
-    ): Result<LeaguePage<RoundPoints>> = networkResult {
+    ): Result<ItemPage<RoundPoints>> = networkResult {
         auth.leagueUid()
         val page = asMember {
             firestore.query<PointsDocument>(
@@ -217,7 +221,7 @@ class LeagueRoundRepositoryImpl(
                 after,
             )
         }
-        LeaguePage(page.items.map { it.data.toPoints() }, page.next)
+        ItemPage(page.items.map { it.data.toPoints() }, page.next)
     }
 
     /** The learner's new attempt at an open round they are eligible for. */

@@ -6,6 +6,7 @@ import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.remote.firestore.FirestoreDocument
 import com.wanadolabs.data.remote.firestore.FirestoreException
 import com.wanadolabs.data.remote.firestore.FirestoreProblem
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.data.remote.firestore.Precondition
 import com.wanadolabs.data.remote.networkResult
@@ -29,14 +30,13 @@ class CommunityRepositoryImpl(
     override suspend fun discover(
         shelf: LibraryShelf,
         after: PageCursor?,
-    ): Result<CommunityPage<CommunityLabCard>> = networkResult {
-        val query =
-            LibraryQueries.of(shelf) ?: return@networkResult CommunityPage(emptyList(), null)
+    ): Result<ItemPage<CommunityLabCard>> = networkResult {
+        val query = LibraryQueries.of(shelf) ?: return@networkResult ItemPage(emptyList(), null)
         val page = firestore.query<CommunityLabDocument>(query, after)
         val found =
             if (shelf !is LibraryShelf.Search) page.items
             else page.items.filter { Keywords.matches(it.data.listing.keywords, shelf.text) }
-        CommunityPage(found.map { it.data.toCard(it.id) }, page.next)
+        ItemPage(found.map { it.data.toCard(it.id) }, page.next)
     }
 
     override suspend fun detail(labId: String): Result<CommunityLabDetail> = networkResult {
@@ -201,7 +201,7 @@ class CommunityRepositoryImpl(
         }
     }
 
-    override suspend fun savedLabs(after: PageCursor?): Result<CommunityPage<SavedCommunityLab>> =
+    override suspend fun savedLabs(after: PageCursor?): Result<ItemPage<SavedCommunityLab>> =
         networkResult {
             val page = firestore.query<SavedDocument>(LibraryQueries.saved(signedIn()), after)
             val entries = coroutineScope {
@@ -217,7 +217,7 @@ class CommunityRepositoryImpl(
                     }
                     .awaitAll()
             }
-            CommunityPage(entries, page.next)
+            ItemPage(entries, page.next)
         }
 
     override suspend fun creatorSummary(authorId: String): Result<CreatorSummary> = networkResult {

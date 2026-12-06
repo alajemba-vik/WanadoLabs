@@ -1,5 +1,13 @@
 package com.wanadolabs.data.safety
 
+import com.wanadolabs.data.challenge.ChallengePaths
+import com.wanadolabs.data.challenge.ChallengeWrites
+import com.wanadolabs.data.community.CommunityLabDocument
+import com.wanadolabs.data.community.CommunityPaths
+import com.wanadolabs.data.community.LibraryQueries
+import com.wanadolabs.data.community.PublicationStatus
+import com.wanadolabs.data.community.PublishingRepository
+import com.wanadolabs.data.league.LeagueRepository
 import com.wanadolabs.data.remote.firestore.Direction
 import com.wanadolabs.data.remote.firestore.DocumentWrite
 import com.wanadolabs.data.remote.firestore.FieldTransform
@@ -27,8 +35,9 @@ import com.wanadolabs.data.repository.AuthRepository
  *
  * The policy:
  * - challenge attempts still in play are withdrawn; a challenge only the learner is in is
- *   cancelled. Finished results stay, holding only the uid, shown as "Former learner";
- * - each league the learner owns passes to its longest-standing member, or is deleted when they are
+ *   cancelled. Finished results, and league round attempts (a round takes no withdrawals), stay,
+ *   holding only the uid, shown as "Former learner";
+ * - each league the learner owns passes to its longest-standing member, or is closed when they are
  *   alone in it; then they leave every league;
  * - every lab they published is withdrawn and made private (nobody remains to consent to it being
  *   shown); their likes and saves are taken back with their counters;
@@ -40,6 +49,8 @@ import com.wanadolabs.data.repository.AuthRepository
 class AccountDeletion(
     private val auth: AuthRepository,
     private val firestore: FirestoreClient,
+    private val leagues: LeagueRepository,
+    private val publishing: PublishingRepository,
 ) {
     /** At launch: whether this learner started deleting their account and it didn't finish. */
     suspend fun unfinished(): Result<Boolean> = networkResult {
@@ -64,7 +75,7 @@ class AccountDeletion(
             else -> {
                 if (record.data.status == AccountStatus.ACTIVE) mark(record, AccountStatus.DELETING)
                 leaveChallenges(uid)
-                leaveLeagues(uid)
+                leaveLeagues()
                 withdrawLabs(uid)
                 takeBackLikes(uid)
                 takeBackSaves(uid)
@@ -89,107 +100,45 @@ class AccountDeletion(
             )
         )
 
-    /** Withdraws every attempt still in play, or cancels a challenge only this learner is in. */
+    /**
+     * Withdraws every challenge attempt still in play, or cancels a challenge only this learner is
+     * in, with the same writes as [com.wanadolabs.data.challenge.ChallengeRepository]. League round
+     * attempts stay as they are: a round takes no withdrawals and closes by its time.
+     */
     private suspend fun leaveChallenges(uid: String) =
         forEachPage<AttemptView>(byLearner(ATTEMPTS, uid, JOINED_AT)) { attempt ->
-            if (!attempt.data.unfinished) return@forEachPage
-            val challengePath = attempt.path.substringBefore("/$ATTEMPTS/")
+            val challengeId = ChallengePaths.challengeIdOfAttempt(attempt.path)
+            if (!attempt.data.unfinished || challengeId == null) return@forEachPage
             val challenge =
-                if (challengePath.startsWith("$CHALLENGES/"))
-                    firestore.get<ChallengeView>(challengePath)
-                else null // a league round's attempt, withdrawn like a challenge's
+                firestore.get<ChallengeView>(ChallengePaths.challenge(challengeId))
+                    ?: return@forEachPage
             unlessClosed {
-                if (challenge?.data?.isOnlyWith(uid) == true)
-                    firestore.commit(
-                        DocumentWrite.set(
-                            challengePath,
-                            ChallengeStatusChange(ChallengeStatus.CANCELLED),
-                            SetMode.MERGE,
-                            precondition = Precondition.UpdatedAt(challenge.updateTime),
-                        )
-                    )
-                else
-                    firestore.commit(
-                        DocumentWrite.set(
-                            attempt.path,
-                            AttemptView(AttemptState.WITHDRAWN),
-                            SetMode.MERGE,
-                            precondition = Precondition.UpdatedAt(attempt.updateTime),
-                        )
-                    )
+                if (challenge.data.isOnlyWith(uid))
+                    firestore.commit(ChallengeWrites.cancel(challengeId))
+                else firestore.commit(ChallengeWrites.withdraw(challengeId, uid))
             }
         }
 
-    /** Hands on or deletes each league this learner owns, then leaves every league. */
-    private suspend fun leaveLeagues(uid: String) =
-        forEachPage<MemberView>(byLearner(MEMBERS, uid, JOINED_AT)) { membership ->
-            val leaguePath = membership.path.substringBefore("/$MEMBERS/")
-            val leave =
-                listOf(
-                    DocumentWrite.delete(membership.path, Precondition.Exists(true)),
-                    DocumentWrite.transform(
-                        leaguePath,
-                        listOf(FieldTransform.Increment(MEMBER_COUNT, -1)),
-                    ),
-                )
-            if (membership.data.role != MemberRole.OWNER) return@forEachPage firestore.commit(leave)
-            val successor = longestStandingOther(leaguePath, uid)
-            if (successor == null) {
-                firestore.commit(
-                    DocumentWrite.delete(membership.path, Precondition.Exists(true)),
-                    DocumentWrite.delete(leaguePath),
-                )
-            } else {
-                firestore.commit(
-                    DocumentWrite.set(leaguePath, LeagueOwner(successor), SetMode.MERGE),
-                    DocumentWrite.set(
-                        "$leaguePath/$MEMBERS/$successor",
-                        MemberView(MemberRole.OWNER),
-                        SetMode.MERGE,
-                        precondition = Precondition.Exists(true),
-                    ),
-                    DocumentWrite.set(
-                        membership.path,
-                        MemberView(MemberRole.MEMBER),
-                        SetMode.MERGE,
-                    ),
-                )
-                firestore.commit(leave)
-            }
-        }
-
-    /** The member of [leaguePath] who joined first, other than [uid]; null when nobody else. */
-    private suspend fun longestStandingOther(leaguePath: String, uid: String): String? {
-        val query =
-            FirestoreQuery(
-                MEMBERS,
-                parent = leaguePath,
-                orderBy = listOf(Order(JOINED_AT)),
-                limit = 2,
-            )
-        return firestore.query<MemberView>(query).items.map { it.id }.firstOrNull { it != uid }
+    /**
+     * Leaves every league through [leagues], which hands a league the learner owns to its
+     * longest-standing member, or closes it when they are alone in it. Each departure takes the
+     * membership out of the list, so the first page is read again until it is empty.
+     */
+    private suspend fun leaveLeagues() {
+        do {
+            val joined = leagues.myLeagues().getOrThrow().items
+            for (league in joined) leagues.leave(league.id).getOrThrow()
+        } while (joined.isNotEmpty())
     }
 
-    private suspend fun withdrawLabs(uid: String) {
-        val mine =
-            FirestoreQuery(
-                COMMUNITY_LABS,
-                filters = listOf(Filter(AUTHOR_ID, Operator.EQUAL, uid)),
-                orderBy = listOf(Order(UPDATED_AT, Direction.DESCENDING)),
-            )
-        forEachPage<LabPublication>(mine) { lab ->
-            if (lab.data == LabPublication.WITHDRAWN) return@forEachPage
-            firestore.commit(
-                DocumentWrite.set(
-                    lab.path,
-                    LabPublication.WITHDRAWN,
-                    SetMode.MERGE,
-                    transforms = listOf(FieldTransform.ServerTime(UPDATED_AT)),
-                    precondition = Precondition.UpdatedAt(lab.updateTime),
-                )
-            )
+    /** Withdraws each lab the learner shared, through [publishing]; restricted labs stay locked. */
+    private suspend fun withdrawLabs(uid: String) =
+        forEachPage<CommunityLabDocument>(LibraryQueries.authorLabs(uid)) { lab ->
+            val status = lab.data.status
+            if (status == PublicationStatus.WITHDRAWN || status == PublicationStatus.RESTRICTED)
+                return@forEachPage
+            publishing.withdraw(lab.id).getOrThrow()
         }
-    }
 
     private suspend fun takeBackLikes(uid: String) =
         forEachPage<DocumentRef>(byLearner(LIKES, uid, orderedBy = null)) { like ->
@@ -207,7 +156,7 @@ class AccountDeletion(
             firestore.commit(
                 DocumentWrite.delete(saved.path, Precondition.Exists(true)),
                 DocumentWrite.transform(
-                    "$COMMUNITY_LABS/${saved.id}",
+                    CommunityPaths.lab(saved.id),
                     listOf(FieldTransform.Increment(SAVES_COUNT, -1)),
                 ),
             )
@@ -257,18 +206,12 @@ class AccountDeletion(
 
     private companion object {
         const val ATTEMPTS = "attempts"
-        const val CHALLENGES = "challenges"
-        const val MEMBERS = "members"
         const val LIKES = "likes"
         const val SAVED = "saved"
-        const val COMMUNITY_LABS = "communityLabs"
         const val PROFILES = "profiles"
         const val USERNAMES = "usernames"
         const val UID = "uid"
         const val JOINED_AT = "joinedAt"
-        const val AUTHOR_ID = "authorId"
-        const val UPDATED_AT = "updatedAt"
-        const val MEMBER_COUNT = "memberCount"
         const val LIKES_COUNT = "stats.likes"
         const val SAVES_COUNT = "stats.saves"
         val STARTED = setOf(AccountStatus.DELETING, AccountStatus.DELETED)

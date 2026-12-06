@@ -8,6 +8,7 @@ import com.wanadolabs.data.remote.firestore.Filter
 import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.remote.firestore.FirestoreDocument
 import com.wanadolabs.data.remote.firestore.FirestoreQuery
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.Operator
 import com.wanadolabs.data.remote.firestore.Order
 import com.wanadolabs.data.remote.firestore.PageCursor
@@ -90,7 +91,7 @@ class LeagueRepositoryImpl(
             league.toLeague().copy(details = details)
         }
 
-    override suspend fun myLeagues(after: PageCursor?): Result<LeaguePage<League>> = networkResult {
+    override suspend fun myLeagues(after: PageCursor?): Result<ItemPage<League>> = networkResult {
         val uid = auth.leagueUid()
         val memberships =
             firestore.query<MemberDocument>(
@@ -106,7 +107,7 @@ class LeagueRepositoryImpl(
         val paths =
             memberships.items.map { it.path.substringBeforeLast("/${LeaguePaths.MEMBERS}/") }
         val leagues = firestore.getAll(paths, LeagueDocument.serializer())
-        LeaguePage(paths.mapNotNull { leagues[it]?.toLeague() }, memberships.next)
+        ItemPage(paths.mapNotNull { leagues[it]?.toLeague() }, memberships.next)
     }
 
     override suspend fun league(leagueId: String): Result<League> = networkResult {

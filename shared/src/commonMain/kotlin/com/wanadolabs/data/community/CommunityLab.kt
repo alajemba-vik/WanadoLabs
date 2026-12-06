@@ -1,6 +1,5 @@
 package com.wanadolabs.data.community
 
-import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.hardware.HardwareField
 import kotlin.time.Duration
@@ -198,9 +197,6 @@ data class CommunityLabVersion(
  * removes it.
  */
 data class SavedCommunityLab(val labId: String, val savedAt: Instant?, val lab: CommunityLabCard?)
-
-/** A list of the library's labs, one page at a time. [next] is null on the last page. */
-data class CommunityPage<T>(val items: List<T>, val next: PageCursor?)
 
 /** The lists the community library offers. Every one is public labs only, one page at a time. */
 sealed interface LibraryShelf {

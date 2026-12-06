@@ -1,6 +1,7 @@
 package com.wanadolabs.data.community
 
 import com.wanadolabs.data.model.UserLab
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 
 /**
@@ -30,7 +31,7 @@ interface PublishingRepository {
      * One page of everything the author shared, in any state, most recently changed first. Journey:
      * My library, Published.
      */
-    suspend fun myPublications(after: PageCursor? = null): Result<CommunityPage<Publication>>
+    suspend fun myPublications(after: PageCursor? = null): Result<ItemPage<Publication>>
 
     /**
      * Opens [lab] to anyone with its link: shares it for the first time (version 1), or writes a

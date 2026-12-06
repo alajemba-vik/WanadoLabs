@@ -8,6 +8,7 @@ import com.wanadolabs.data.remote.firestore.DocumentIds
 import com.wanadolabs.data.remote.firestore.DocumentWrite
 import com.wanadolabs.data.remote.firestore.FieldTransform
 import com.wanadolabs.data.remote.firestore.FirestoreClient
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.data.remote.firestore.Precondition
 import com.wanadolabs.data.remote.firestore.SetMode
@@ -27,13 +28,11 @@ class ModerationRepositoryImpl(
         firestore.get<PresenceDocument>(CommunityPaths.admin(uid)) != null
     }
 
-    override suspend fun queue(after: PageCursor?): Result<CommunityPage<Publication>> =
-        networkResult {
-            signedIn()
-            val page =
-                firestore.query<CommunityLabDocument>(LibraryQueries.moderationQueue(), after)
-            CommunityPage(page.items.map { it.data.toPublication(it.id) }, page.next)
-        }
+    override suspend fun queue(after: PageCursor?): Result<ItemPage<Publication>> = networkResult {
+        signedIn()
+        val page = firestore.query<CommunityLabDocument>(LibraryQueries.moderationQueue(), after)
+        ItemPage(page.items.map { it.data.toPublication(it.id) }, page.next)
+    }
 
     override suspend fun versionToReview(labId: String): Result<CommunityLabVersion> =
         networkResult {

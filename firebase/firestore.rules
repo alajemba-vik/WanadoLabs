@@ -1479,7 +1479,7 @@ service cloud.firestore {
     function communityEngineVersion() { return 1; }
     function communityVersionsPerDay() { return 20; }
 
-    // ---- Private labs ----------------------------------------------------------------------------
+    // ---- Private labs ---------------------------------------------------------------------------
 
     // A lab saved from Lab Studio. `json` is the lab file itself; `blurb` (the person's own
     // description) and `picture` (a small base64 JPEG for its card) are optional, and so is
@@ -1503,7 +1503,7 @@ service cloud.firestore {
       allow create, update: if isOwner(uid) && isValidLab(request.resource.data);
     }
 
-    // ---- Community labs: who reads them ----------------------------------------------------------
+    // ---- Community labs: who reads them ---------------------------------------------------------
 
     function communityLabPath(labId) {
       return docPath('communityLabs/' + labId);
@@ -1538,7 +1538,7 @@ service cloud.firestore {
           && number <= (lab.visibility == 'public' ? lab.approvedVersion : lab.version));
     }
 
-    // ---- Community labs: what authors write ------------------------------------------------------
+    // ---- Community labs: what authors write -----------------------------------------------------
 
     // What an author writes about a lab, stored whole in every version and in the lab.
     // Objectives' own lengths and the keywords' content are the app's to check.
@@ -1602,13 +1602,18 @@ service cloud.firestore {
           .get('communityLabId', '') == labId;
     }
 
-    // An author moves their lab: a new version, or a new state. Nothing after it is locked.
+    // An author moves their lab: a new version, or a new state. Nothing after it is locked. While
+    // their account is being deleted they may still withdraw it, and nothing else.
     function communityIsAuthorUpdate(labId, before, after) {
       return communityIsAuthor(before)
         && !communityIsLocked(before)
-        && isActiveLearner()
         && isNow(after.updatedAt)
-        && (communityIsNewVersion(labId, before, after) || communityIsStateChange(before, after));
+        && ((isActiveLearner()
+            && (communityIsNewVersion(labId, before, after)
+              || communityIsStateChange(before, after)))
+          || (identityDeleting(me())
+            && communityIsStateChange(before, after)
+            && after.status == 'withdrawn'));
     }
 
     // The lab moves to its next version, written in the same commit. A lab in the library keeps
@@ -1640,7 +1645,7 @@ service cloud.firestore {
           || (after.status == 'withdrawn' && after.visibility == 'private'));
     }
 
-    // ---- Community labs: counters ----------------------------------------------------------------
+    // ---- Community labs: counters ---------------------------------------------------------------
 
     // Anyone signed in moves a counter, only together with their own record it counts.
     function communityIsCounterUpdate(labId, before, after) {
@@ -1693,7 +1698,7 @@ service cloud.firestore {
       return communityIsShared(lab) && lab.authorId != me();
     }
 
-    // ---- Community labs: moderation --------------------------------------------------------------
+    // ---- Community labs: moderation -------------------------------------------------------------
 
     // A moderator's decision, logged in moderation/{entryId} in the same commit.
     function communityIsModeration(labId, before, after) {
@@ -1745,7 +1750,7 @@ service cloud.firestore {
         && after.visibility == 'private';
     }
 
-    // ---- Learner records -------------------------------------------------------------------------
+    // ---- Learner records ------------------------------------------------------------------------
 
     // One step of a learner's record of a lab: opened, started, completed, only forward; `starts`
     // rises by at most one; each time is set once, by the server.
@@ -1767,7 +1772,7 @@ service cloud.firestore {
           : !('completedAt' in after));
     }
 
-    // ---- Collections -----------------------------------------------------------------------------
+    // ---- Collections ----------------------------------------------------------------------------
 
     // A shared lab's card, state and counters. Listing queries must ask for public labs only, or
     // for the learner's own; a missing lab reads as missing.

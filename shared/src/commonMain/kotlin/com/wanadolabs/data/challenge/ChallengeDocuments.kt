@@ -53,20 +53,6 @@ internal data class ChallengeDocument(
     val rematchOf: String? = null,
 )
 
-/** challenges/{challengeId}/attempts/{uid}: participation, attempt and results in one. */
-@Serializable
-internal data class AttemptDocument(
-    val uid: String,
-    val state: AttemptState,
-    val stars: List<Int>,
-    val totalStars: Int,
-    val completedLabs: Int,
-    val joinedAt: Instant? = null,
-    val startedAt: Instant? = null,
-    val finishedAt: Instant? = null,
-    val invitation: String? = null,
-)
-
 /**
  * This attempt after the next lab's [stars] in a sequence of [labCount] labs: the last lab finishes
  * it, as the rules' isAttemptStep requires.

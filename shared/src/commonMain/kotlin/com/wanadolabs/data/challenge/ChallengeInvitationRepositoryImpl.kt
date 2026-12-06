@@ -10,6 +10,7 @@ import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.remote.firestore.FirestoreException
 import com.wanadolabs.data.remote.firestore.FirestoreProblem
 import com.wanadolabs.data.remote.firestore.FirestoreQuery
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.Operator
 import com.wanadolabs.data.remote.firestore.Order
 import com.wanadolabs.data.remote.firestore.PageCursor
@@ -156,7 +157,7 @@ class ChallengeInvitationRepositoryImpl(
         }
     }
 
-    override suspend fun pending(after: PageCursor?): Result<ChallengePage<ChallengeInvitation>> =
+    override suspend fun pending(after: PageCursor?): Result<ItemPage<ChallengeInvitation>> =
         networkResult {
             val uid = invitedUid()
             list(
@@ -175,7 +176,7 @@ class ChallengeInvitationRepositoryImpl(
     override suspend fun sent(
         challengeId: String,
         after: PageCursor?,
-    ): Result<ChallengePage<ChallengeInvitation>> = networkResult {
+    ): Result<ItemPage<ChallengeInvitation>> = networkResult {
         val uid = creatorUid()
         list(
             listOf(
@@ -269,7 +270,7 @@ class ChallengeInvitationRepositoryImpl(
     private suspend fun list(
         filters: List<Filter>,
         after: PageCursor?,
-    ): ChallengePage<ChallengeInvitation> {
+    ): ItemPage<ChallengeInvitation> {
         val query =
             FirestoreQuery(
                 ChallengePaths.INVITATIONS,
@@ -278,6 +279,6 @@ class ChallengeInvitationRepositoryImpl(
                     listOf(Order(ChallengeFields.INVITATION_CREATED_AT, Direction.DESCENDING)),
             )
         val page = firestore.query<InvitationDocument>(query, after)
-        return ChallengePage(page.items.map { it.toInvitation() }, page.next)
+        return ItemPage(page.items.map { it.toInvitation() }, page.next)
     }
 }

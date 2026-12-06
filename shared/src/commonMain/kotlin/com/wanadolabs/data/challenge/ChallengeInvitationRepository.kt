@@ -1,5 +1,6 @@
 package com.wanadolabs.data.challenge
 
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.PageCursor
 
 /**
@@ -65,11 +66,11 @@ interface ChallengeInvitationRepository {
     suspend fun revoke(id: String): Result<ChallengeInvitation>
 
     /** Direct invitations waiting for the signed-in learner, newest first, 20 a page. */
-    suspend fun pending(after: PageCursor? = null): Result<ChallengePage<ChallengeInvitation>>
+    suspend fun pending(after: PageCursor? = null): Result<ItemPage<ChallengeInvitation>>
 
     /** The invitations the signed-in learner made for [challengeId], newest first, 20 a page. */
     suspend fun sent(
         challengeId: String,
         after: PageCursor? = null,
-    ): Result<ChallengePage<ChallengeInvitation>>
+    ): Result<ItemPage<ChallengeInvitation>>
 }

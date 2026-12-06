@@ -1,5 +1,6 @@
 package com.wanadolabs.data.league
 
+import com.wanadolabs.data.challenge.AttemptDocument
 import com.wanadolabs.data.challenge.ChallengeSequence
 import com.wanadolabs.data.remote.firestore.DocumentWrite
 import com.wanadolabs.data.remote.firestore.FieldTransform
@@ -99,28 +100,6 @@ internal data class RoundDocument(
     val participantCount: Int = 0,
     val finishedCount: Int = 0,
     val openedAt: Instant? = null,
-)
-
-/** leagues/{leagueId}/rounds/{roundId}/attempts/{uid}, in the shape challenge attempts share. */
-@Serializable
-internal data class AttemptDocument(
-    val uid: String,
-    val state: AttemptState,
-    val stars: List<Int> = emptyList(),
-    val totalStars: Int = 0,
-    val completedLabs: Int = 0,
-    val joinedAt: Instant? = null,
-    val startedAt: Instant? = null,
-    val finishedAt: Instant? = null,
-)
-
-/** The fields one lab's result changes in an attempt (written with [SetMode.MERGE]). */
-@Serializable
-internal data class AttemptResult(
-    val stars: List<Int>,
-    val totalStars: Int,
-    val completedLabs: Int,
-    val state: AttemptState,
 )
 
 /** leagues/{leagueId}/points/{roundId}~{uid}. */

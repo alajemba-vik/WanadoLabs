@@ -1,10 +1,10 @@
 package com.wanadolabs.league
 
+import com.wanadolabs.data.challenge.AttemptDocument
+import com.wanadolabs.data.challenge.AttemptState
+import com.wanadolabs.data.challenge.AttemptStep
 import com.wanadolabs.data.challenge.ChallengeScore
 import com.wanadolabs.data.challenge.standingPlaces
-import com.wanadolabs.data.league.AttemptDocument
-import com.wanadolabs.data.league.AttemptState
-import com.wanadolabs.data.league.AttemptStep
 import com.wanadolabs.data.league.standingsPage
 import com.wanadolabs.data.progression.LeaguePointsPolicy
 import com.wanadolabs.data.remote.firestore.PageCursor

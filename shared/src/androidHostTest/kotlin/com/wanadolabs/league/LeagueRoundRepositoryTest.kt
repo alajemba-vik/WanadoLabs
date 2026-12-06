@@ -4,10 +4,10 @@ import com.russhwolf.settings.MapSettings
 import com.wanadolabs.RecordedFollowUps
 import com.wanadolabs.TestAuth
 import com.wanadolabs.TestPacks
+import com.wanadolabs.data.challenge.AttemptState
 import com.wanadolabs.data.challenge.ChallengeLab
 import com.wanadolabs.data.challenge.ChallengeScope
 import com.wanadolabs.data.challenge.ChallengeSequence
-import com.wanadolabs.data.league.AttemptState
 import com.wanadolabs.data.league.LeagueException
 import com.wanadolabs.data.league.LeaguePaths
 import com.wanadolabs.data.league.LeaguePolicy

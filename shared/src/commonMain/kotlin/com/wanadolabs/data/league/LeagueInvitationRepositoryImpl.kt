@@ -13,6 +13,7 @@ import com.wanadolabs.data.remote.firestore.FirestoreDocument
 import com.wanadolabs.data.remote.firestore.FirestoreException
 import com.wanadolabs.data.remote.firestore.FirestoreProblem
 import com.wanadolabs.data.remote.firestore.FirestoreQuery
+import com.wanadolabs.data.remote.firestore.ItemPage
 import com.wanadolabs.data.remote.firestore.Operator
 import com.wanadolabs.data.remote.firestore.Order
 import com.wanadolabs.data.remote.firestore.PageCursor
@@ -127,7 +128,7 @@ class LeagueInvitationRepositoryImpl(
             firestore.commit(stateWrite(invitationId, LeagueInvitationState.REVOKED))
     }
 
-    override suspend fun received(after: PageCursor?): Result<LeaguePage<LeagueInvitation>> =
+    override suspend fun received(after: PageCursor?): Result<ItemPage<LeagueInvitation>> =
         networkResult {
             val uid = auth.leagueUid()
             liveInvitations(
@@ -146,7 +147,7 @@ class LeagueInvitationRepositoryImpl(
     override suspend fun sent(
         leagueId: String,
         after: PageCursor?,
-    ): Result<LeaguePage<LeagueInvitation>> = networkResult {
+    ): Result<ItemPage<LeagueInvitation>> = networkResult {
         val uid = auth.leagueUid()
         liveInvitations(
             listOf(
@@ -166,7 +167,7 @@ class LeagueInvitationRepositoryImpl(
     private suspend fun liveInvitations(
         filters: List<Filter>,
         after: PageCursor?,
-    ): LeaguePage<LeagueInvitation> {
+    ): ItemPage<LeagueInvitation> {
         val createdAt = InvitationDocument::createdAt.name
         val oldestLive = clock.now() - LeaguePolicy.INVITATION_TIME
         val page =
@@ -178,7 +179,7 @@ class LeagueInvitationRepositoryImpl(
                 ),
                 after,
             )
-        return LeaguePage(page.items.map { it.toInvitation() }, page.next)
+        return ItemPage(page.items.map { it.toInvitation() }, page.next)
     }
 
     /** The league [uid] owns and may still invite into. */
