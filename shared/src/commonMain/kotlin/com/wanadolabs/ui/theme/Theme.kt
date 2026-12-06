@@ -19,11 +19,16 @@ import androidx.compose.ui.unit.sp
  * - Primary action: `apricot` face, `apricotDark` lower edge. Destructive action: `brandDark`.
  * - Interactive ink (links, icons, secondary buttons): `brand`.
  * - Text: `ink`, then `ink2` for secondary, `muted` for captions and labels.
- * - Accents with a meaning: `glow` progress and reward, `electricDark` tools and hints, `goodLight`
- *   success, `bad` danger.
- * - Selected, current and up next: `selectedFill` with a `selectedLine` edge. Never `goodLight`,
- *   which says "done".
- * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for the hardware workshop.
+ * - Accents with a meaning: `glow` progress and reward, `electricDark` tools and hints.
+ * - A selected or next item in a list (the sidebar, lab tiles, a chapter's next lab):
+ *   `selectedFill` with a `selectedLine` edge.
+ * - Lilac tint for panels and badges, including a chapter's up-next badge and Lab Studio's open
+ *   saved lab: `brandLight`.
+ * - `goodLight` says "done"; its one other use is the numbered steps in Lab Studio's "how it
+ *   works".
+ * - Error text: `bad`, except My labs' sync error, which is `brandDark` on Home and in Lab Studio.
+ * - Workshop tints: `canvasWarm` for Electronics, `mintLight` for PC Hardware, `surfaceMuted` for a
+ *   workshop this app version doesn't know.
  */
 object Ink {
     // A quiet paper field lets the lilac objects, amber glass and mint casings do the expressive
@@ -64,7 +69,7 @@ object Ink {
     val cardLine = line.copy(alpha = .72f)
     /** A hairline between rows inside a card or group. */
     val divider = line.copy(alpha = .65f)
-    /** Fill and edge of whatever is selected, current or up next. */
+    /** Fill and edge of a selected or next item in a list. */
     val selectedFill = brandLight.copy(alpha = .6f)
     val selectedLine = brand.copy(alpha = .45f)
     /** The outline of a secondary button. */
@@ -186,7 +191,8 @@ object Type {
 
     /**
      * Any number that changes or sits in a column (lab numbers, XP, stars, counts): equal-width
-     * digits.
+     * digits. Small numbered badges ([com.wanadolabs.ui.components.NumberBadge], Lab Studio's step
+     * numbers) use [label] instead.
      */
     val number
         get() =
@@ -265,7 +271,11 @@ object Dim {
     val radiusCard = 22.dp
     /** Dialogs, sheets and the large hero card. */
     val radiusLg = 28.dp
-    /** Minimum height of a tappable list row. */
+    /**
+     * Minimum height of a tappable list row in a grouped list. Compact rows inside a card are the
+     * exception: a chapter's lab rows are at least 48dp, padded [Space.md] by [Space.sm], and
+     * Profile's workshop progress rows are padded [Space.rowH] by [Space.sm].
+     */
     val row = 56.dp
     /** Depth of the bench's parts rack. */
     val tray = 80.dp
