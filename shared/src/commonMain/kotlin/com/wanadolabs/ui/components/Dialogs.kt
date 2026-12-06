@@ -97,7 +97,7 @@ fun CardHeader(
  * The buttons of every dialog, laid out one way everywhere. On a phone held upright they fill the
  * dialog and stack, the main action on top. Anywhere wider they share one row, equal widths, the
  * main action on the right. Labels are a word or two: the dialog's text explains, the buttons only
- * act.
+ * act. A [destructive] main action is a [DestructiveButton].
  */
 @Composable
 fun DialogActions(
@@ -105,16 +105,21 @@ fun DialogActions(
     onPrimary: () -> Unit,
     secondary: String? = null,
     onSecondary: () -> Unit = {},
+    destructive: Boolean = false,
 ) {
+    @Composable
+    fun Primary(modifier: Modifier) =
+        if (destructive) DestructiveButton(primary, onPrimary, modifier)
+        else PushButton(primary, onPrimary, modifier)
     if (LocalCompact.current || secondary == null) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            PushButton(primary, onPrimary, Modifier.fillMaxWidth())
+            Primary(Modifier.fillMaxWidth())
             if (secondary != null) QuietButton(secondary, onSecondary, Modifier.fillMaxWidth())
         }
     } else {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             QuietButton(secondary, onSecondary, Modifier.weight(1f))
-            PushButton(primary, onPrimary, Modifier.weight(1f))
+            Primary(Modifier.weight(1f))
         }
     }
 }

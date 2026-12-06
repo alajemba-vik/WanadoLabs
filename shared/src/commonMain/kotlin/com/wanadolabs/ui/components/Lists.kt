@@ -134,17 +134,21 @@ fun SwitchRow(
     }
 }
 
-/** An action in a group: the whole row is the button. Actions get no chevron. */
+/**
+ * An action in a group: the whole row is the button, its [title] in [color] over an optional
+ * [detail]. Actions get no chevron.
+ */
 @Composable
 fun ActionRow(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    detail: String = "",
     color: Color = Ink.ink,
     leading: (@Composable () -> Unit)? = null,
 ) {
     ListRow(modifier.clickable(role = Role.Button, onClick = onClick), leading) {
-        Txt(title, Type.bodyStrong, color, Modifier.weight(1f))
+        RowText(title, detail, color)
     }
 }
 
@@ -179,9 +183,13 @@ private fun ListRow(
 }
 
 @Composable
-private fun RowScope.RowText(title: String, detail: String) {
+private fun RowScope.RowText(
+    title: String,
+    detail: String,
+    titleColor: Color = Ink.ink,
+) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Txt(title, Type.bodyStrong)
+        Txt(title, Type.bodyStrong, titleColor)
         // Never cut a description short; the row grows to fit it.
         if (detail.isNotBlank()) Txt(detail, Type.caption, Ink.muted)
     }

@@ -111,6 +111,26 @@ fun PushButton(
 
 private val BUTTON_FACE = Dim.touch + 2.dp
 
+/**
+ * The [PushButton] for an action that destroys something and can't be undone, such as a reset:
+ * `brandDark` over the darker `ink` edge, with light text.
+ */
+@Composable
+fun DestructiveButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PushButton(
+        text,
+        onClick,
+        modifier,
+        fill = Ink.brandDark,
+        edge = Ink.ink,
+        textColor = Ink.surface,
+    )
+}
+
 @Composable
 private fun Modifier.compactFill(enabled: Boolean): Modifier =
     if (enabled && LocalCompact.current) fillMaxWidth() else this
