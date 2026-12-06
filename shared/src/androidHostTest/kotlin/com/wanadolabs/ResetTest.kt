@@ -34,7 +34,7 @@ import kotlinx.coroutines.runBlocking
  */
 class ResetTest {
     private val prefs = PreferencesManager(MapSettings())
-    private val progress = ProgressRepositoryImpl(prefs, { DAY })
+    private val progress = ProgressRepositoryImpl(prefs, { _, _ -> }, { DAY })
 
     @Test
     fun resetForgetsProgressAndKeepsOwnLabsAndSettings() = runBlocking {

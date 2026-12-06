@@ -11,7 +11,7 @@ class ProgressRepositoryTest {
     private var day = 100L
     private val settings = MapSettings()
 
-    private fun repo() = ProgressRepositoryImpl(PreferencesManager(settings), { day })
+    private fun repo() = ProgressRepositoryImpl(PreferencesManager(settings), { _, _ -> }, { day })
 
     @Test
     fun keepsBestStars() {

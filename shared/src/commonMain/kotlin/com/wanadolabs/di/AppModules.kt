@@ -2,7 +2,11 @@ package com.wanadolabs.di
 
 import com.wanadolabs.BuildKonfig
 import com.wanadolabs.core.field.FieldRegistry
+import com.wanadolabs.data.identity.ProfileRepository
+import com.wanadolabs.data.identity.ProfileRepositoryImpl
 import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.progression.ProgressionRepository
+import com.wanadolabs.data.progression.ProgressionRepositoryImpl
 import com.wanadolabs.data.remote.BundledPackSource
 import com.wanadolabs.data.remote.RemotePackSource
 import com.wanadolabs.data.remote.createHttpClient
@@ -30,6 +34,9 @@ import com.wanadolabs.ui.screens.settings.SettingsViewModel
 import com.wanadolabs.ui.screens.splash.SplashViewModel
 import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.screens.studio.StudioViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
@@ -48,8 +55,11 @@ val dataModule = module {
             else RemotePackSource(BuildKonfig.PACKS_BASE_URL, get())
         ContentRepositoryImpl(remote, BundledPackSource(), get())
     }
-    // Its second parameter, the day, has a default the app uses; tests pass their own.
-    single<ProgressRepository> { ProgressRepositoryImpl(get()) }
+    // Its last parameter, the day, has a default the app uses; tests pass their own. Finished
+    // labs also go to the learner's server progression (socialModule, area A).
+    single<ProgressRepository> {
+        ProgressRepositoryImpl(get(), get<ProgressionRepository>()::submitOfficialCompletion)
+    }
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     // Its third parameter, the project, has a default the app uses; tests pass their own.
     single { FirestoreClient(get(), get()) }
@@ -62,6 +72,13 @@ val dataModule = module {
  */
 val socialModule = module {
     // area A (identity, progression): begin
+    // Their clock and day offset have defaults the app uses; tests pass their own.
+    single<ProfileRepository> { ProfileRepositoryImpl(get(), get()) }
+    single<ProgressionRepository> {
+        // Sends run on the main thread, where the outbox is changed (see PendingCompletions).
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        ProgressionRepositoryImpl(get(), get(), get(), get(), scope).apply { syncOnSignIn() }
+    }
     // area A: end
     // area B (challenges, invitations): begin
     // area B: end

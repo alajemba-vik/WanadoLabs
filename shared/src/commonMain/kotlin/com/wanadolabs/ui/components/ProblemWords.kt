@@ -1,5 +1,6 @@
 package com.wanadolabs.ui.components
 
+import com.wanadolabs.data.identity.ProfileException
 import com.wanadolabs.data.invitation.InvitationException
 import com.wanadolabs.data.invitation.InvitationProblem
 import com.wanadolabs.data.model.AccountException
@@ -56,6 +57,7 @@ internal fun dataProblemWords(error: Throwable): UiText? =
         is InvitationException -> error.words()
         // Social areas: each adds one branch for its own problem family, inside its markers.
         // area A (identity, progression): begin
+        is ProfileException -> error.words()
         // area A: end
         // area B (challenges, invitations): begin
         // area B: end

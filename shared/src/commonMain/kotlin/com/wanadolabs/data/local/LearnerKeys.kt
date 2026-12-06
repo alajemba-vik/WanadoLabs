@@ -16,6 +16,15 @@ object LearnerKeys {
     const val STREAK_DAY = "streak.day"
     const val STREAK_COUNT = "streak.count"
 
+    /**
+     * Completions made signed out, waiting for the next account that syncs on this device
+     * ([com.wanadolabs.data.progression.PendingCompletions]).
+     */
+    const val PENDING_ON_DEVICE = "progression.pending.device"
+
+    /** The device's stars from before syncing were added to [PENDING_ON_DEVICE], once. */
+    const val PROGRESS_SEEDED = "progression.seeded"
+
     /** The best stars for [labId], a catalog lab or one of the learner's own. */
     fun stars(labId: String) = STARS + labId
 
@@ -31,6 +40,14 @@ object LearnerKeys {
     private const val STARS = "stars."
     private const val COACH_SEEN = "coach."
     private const val WORKSPACE = "bench.workspace."
-    private val SINGLE_KEYS = setOf(WELCOME_SEEN, ROTATE_HINT_SEEN, STREAK_DAY, STREAK_COUNT)
+    private val SINGLE_KEYS =
+        setOf(
+            WELCOME_SEEN,
+            ROTATE_HINT_SEEN,
+            STREAK_DAY,
+            STREAK_COUNT,
+            PENDING_ON_DEVICE,
+            PROGRESS_SEEDED,
+        )
     private val PREFIXES = listOf(STARS, COACH_SEEN, WORKSPACE)
 }

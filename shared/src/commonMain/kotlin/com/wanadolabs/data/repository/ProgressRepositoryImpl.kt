@@ -10,15 +10,18 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Stars, streak, tips seen and settings, stored as simple key-value pairs on the device. [today] is
- * the current day as whole days since 1970 (tests pass their own).
+ * Stars, streak, tips seen and settings, stored as simple key-value pairs on the device. Each
+ * finished lab also goes to [sendCompletion] (the app passes
+ * [com.wanadolabs.data.progression.ProgressionRepository.submitOfficialCompletion]), which keeps it
+ * for the server when the learner is signed in. [today] is the current day as whole days since 1970
+ * (tests pass their own).
  */
 class ProgressRepositoryImpl(
     private val prefs: PreferencesManager,
+    private val sendCompletion: (labId: String, stars: Int) -> Unit,
     private val today: () -> Long = ::utcEpochDay,
 ) : ProgressRepository {
-    override fun stars(labId: String): Int =
-        prefs.getString(LearnerKeys.stars(labId))?.toIntOrNull() ?: 0
+    override fun stars(labId: String): Int = prefs.bestStars(labId)
 
     override fun completed(labId: String): Boolean = stars(labId) > 0
 
@@ -31,6 +34,7 @@ class ProgressRepositoryImpl(
             prefs.putString(LearnerKeys.STREAK_COUNT, streak.toString())
             prefs.putString(LearnerKeys.STREAK_DAY, day.toString())
         }
+        sendCompletion(labId, stars)
     }
 
     override fun totalStars(labIds: List<String>): Int = labIds.sumOf { stars(it) }
@@ -72,6 +76,10 @@ class ProgressRepositoryImpl(
                 prefs.putFlag(key, value)
         }
 }
+
+/** The best stars kept on this device for [labId]; 0 when it was never finished. */
+internal fun PreferencesManager.bestStars(labId: String): Int =
+    getString(LearnerKeys.stars(labId))?.toIntOrNull() ?: 0
 
 /** Whole days since 1 January 1970 in UTC, the day the daily streak counts in. */
 private fun utcEpochDay(): Long = Clock.System.now().toEpochMilliseconds().milliseconds.inWholeDays

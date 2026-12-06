@@ -8,7 +8,11 @@ interface ProgressRepository {
 
     fun completed(labId: String): Boolean
 
-    /** Records a finished lab, keeping the best result, and updates the daily streak. */
+    /**
+     * Records a finished lab, keeping the best result, and updates the daily streak. Signed in, an
+     * official lab is also queued for the server (ProgressionRepository); signed out it waits on
+     * the device for the next account that syncs.
+     */
     fun record(labId: String, stars: Int)
 
     fun totalStars(labIds: List<String>): Int
@@ -34,9 +38,14 @@ interface ProgressRepository {
     /**
      * Forgets everything the learner has done on this device, as on a first launch: the stars of
      * every lab (their own included), the streak, the welcome, every tip and hint already shown and
-     * where they moved the bench's panels (the keys in [com.wanadolabs.data.local.LearnerKeys]).
-     * Their settings, account and own labs stay. Progress is never synced to an account, so there
-     * is nothing to clear on the server.
+     * where they moved the bench's panels, and completions made signed out that no account has
+     * taken yet (the keys in [com.wanadolabs.data.local.LearnerKeys]). Their settings, account and
+     * own labs stay.
+     *
+     * A reset is about this device only. A signed-in learner's progress on the server (stars per
+     * lab, XP, rank, streak) is their earned record and stays: the rules only ever let XP rise, and
+     * only deleting the account removes it. Completions already queued for their account are still
+     * sent, since they were earned before the reset.
      */
     fun reset(): Result<Unit>
 }

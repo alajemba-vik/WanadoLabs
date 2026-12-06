@@ -15,6 +15,21 @@
     <string name="problem_invitation_sign_in">Sign in to accept the invitation. We’ll bring you straight back to it.</string>
 
     <!-- area A (identity, progression): begin -->
+    <!-- Why a profile or progression call failed (ProfileProblem). -->
+    <string name="problem_profile_sign_in">Sign in to choose a username and take part.</string>
+    <string name="problem_profile_not_set_up">Choose a username first. It takes a moment, and your labs keep working without it.</string>
+    <string name="problem_profile_already_set_up">You already have a username. You can change it from your profile.</string>
+    <string name="problem_profile_account_closing">This account is being deleted, so it can’t take part any more.</string>
+    <string name="problem_username_too_short">A username needs at least %1$d characters.</string>
+    <string name="problem_username_too_long">A username can have at most %1$d characters.</string>
+    <string name="problem_username_characters">Use only lower-case letters, numbers and _ in a username.</string>
+    <string name="problem_username_reserved">That username is kept for WanadoLabs. Try another.</string>
+    <string name="problem_username_taken">Someone already has that username. Try another.</string>
+    <string name="problem_username_too_soon">You can change your username once every %1$d days.</string>
+    <string name="problem_display_name_length">A display name needs %1$d to %2$d characters.</string>
+    <string name="problem_display_name_characters">Start your display name with a letter or number, and use only letters, numbers, spaces, dots, dashes, underscores and apostrophes.</string>
+    <string name="problem_display_name_contact">Leave contact details out of your display name: no phone numbers or web addresses.</string>
+    <string name="problem_display_name_words">Please pick a kinder display name.</string>
     <!-- area A: end -->
     <!-- area B (challenges, invitations): begin -->
     <!-- area B: end -->
