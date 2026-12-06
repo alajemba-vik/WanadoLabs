@@ -64,9 +64,9 @@ Leave either Firebase value blank and the app hides accounts and "My labs". None
 
 ## Judge's walkthrough
 
-1. **Start safely.** The app opens on Home. Its first card suggests *Start with safety*, a 2-minute bench check with Puff-Puff, your lab guide, or lets you jump straight into Lab 1.
+1. **Start safely.** The app opens on Home. On a first visit its first card suggests *Start with safety*, a 2-minute bench check with Puff-Puff, your lab guide, or lets you jump straight into Lab 1; after that it offers your next lab.
 2. **Build a circuit.** On Home, open the *Electronics* workshop and start its first lab. Drag parts from the parts rack onto the breadboard and follow Puff-Puff's steps. Tap the hint when you are stuck.
-3. **Break something on purpose.** In a lab with an LED, leave out the resistor: the simulator burns the LED and Puff-Puff explains why.
+3. **Break something on purpose.** In Electronics Lab 4, *Choose the right resistor*, fit the 100 Ω resistor and power the circuit: the simulator burns the LED and Puff-Puff explains why.
 4. **Measure it.** In a multimeter lab, turn the dial and touch the probes to the circuit. The reading is what the simulator computes.
 5. **Build a PC.** Open *PC Hardware*, seat the CPU and memory, wire the power supply and read the debug lights when it will not boot.
 6. **Turn the phone sideways.** The parts rack moves down the right side; portrait stays fully usable.
