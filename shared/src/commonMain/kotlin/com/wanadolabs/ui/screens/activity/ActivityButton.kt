@@ -35,7 +35,8 @@ fun ActivityButton(
     auth: AuthRepository = koinInject(),
 ) {
     val count by unread.count.collectAsStateWithLifecycle()
-    val uid = auth.account?.uid
+    // Activity belongs to an account: signed out (Profile's sign-in form, say) there is no bell.
+    val uid = auth.account?.uid ?: return
     LaunchedEffect(uid) {
         while (true) {
             unread.refresh()

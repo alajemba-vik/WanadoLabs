@@ -65,6 +65,7 @@ fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo
             onOwnLab = playOwn,
             onCommunityLab = community,
             onEdit = { nav.navigate(NavDestinations.StudioEdit(it)) },
+            onStudio = { nav.navigate(NavDestinations.Studio) },
             onPlayCommunity = playCommunity,
             onChallenge = challenge,
             onTab = { tab ->

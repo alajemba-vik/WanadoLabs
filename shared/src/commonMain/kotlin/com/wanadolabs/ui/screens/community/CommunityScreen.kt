@@ -1,18 +1,22 @@
 package com.wanadolabs.ui.screens.community
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,10 +33,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.QuietButton
-import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
@@ -118,7 +122,10 @@ fun CommunityScreen(
             }
         ) {
             // The Library's tabs, except over one lab's page on a phone.
-            if (split || !showDetail) tabs()
+            if (split || !showDetail) {
+                tabs()
+                Spacer(Modifier.height(Space.section))
+            }
             val select: (String) -> Unit = {
                 viewModel.select(it)
                 detailsOpen = true
@@ -207,13 +214,20 @@ private fun CommunityList(
             Modifier.fillMaxWidth(),
             placeholder = stringResource(Res.string.social_search),
         )
-        SegmentedSwitch(
-            CommunityFilter.entries,
-            state.filter,
-            { stringResource(it.label()) },
-            model::filter,
-            Modifier.fillMaxWidth(),
-        )
+        // The workshop filter is a row of chips, so it never reads as a second set of tabs under
+        // Explore, Mine and Saved.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            CommunityFilter.entries.forEach { filter ->
+                Chip(
+                    stringResource(filter.label()),
+                    filter == state.filter,
+                    { model.filter(filter) },
+                )
+            }
+        }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             state = listState,

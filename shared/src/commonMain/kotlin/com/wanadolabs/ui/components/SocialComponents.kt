@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.community.LabArtwork
 import com.wanadolabs.data.identity.LearnerSummary
@@ -119,10 +120,15 @@ fun SocialProblem(
 ) {
     when {
         loading -> Txt(stringResource(Res.string.social_loading), Type.body, Ink.ink2)
-        problem != null -> {
-            Txt(problem.resolve(), Type.body, Ink.bad)
-            QuietButton(stringResource(Res.string.social_retry), retry)
-        }
+        problem != null ->
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = Space.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Space.md),
+            ) {
+                Txt(problem.resolve(), Type.body, Ink.bad, align = TextAlign.Center)
+                QuietButton(stringResource(Res.string.social_retry), retry)
+            }
     }
 }
 

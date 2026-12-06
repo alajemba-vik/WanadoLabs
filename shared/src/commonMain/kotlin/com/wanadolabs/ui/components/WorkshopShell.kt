@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.local.PreferencesManager
@@ -42,6 +44,13 @@ import org.koin.compose.koinInject
  * page's own actions, and on a desktop they sit in the bar above the page.
  */
 val LocalShellActions = compositionLocalOf<(@Composable RowScope.() -> Unit)?> { null }
+
+/**
+ * The height the phone's floating capsule takes at the bottom of the screen (with the system bar
+ * under it), or zero when there is none. A page draws behind it and pads its scrolling content's
+ * end by this much.
+ */
+val LocalBottomBarSpace = compositionLocalOf { 0.dp }
 
 /**
  * A page in the app's frame. On a desktop: the sidebar on the left (collapsible to a rail of
@@ -63,9 +72,19 @@ fun WithSidebar(
         CompositionLocalProvider(LocalShellActions provides actions.takeIf { primary }) {
             if (!AppConfig.accountsEnabled || LocalSideways.current || !primary) content()
             else
-                Column(Modifier.fillMaxSize().background(Ink.paper)) {
-                    Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-                    FloatingNavigation(current, goTo)
+            // The capsule floats over the page: the page runs the full height behind it, and
+            // its scrolling content ends [LocalBottomBarSpace] higher so nothing stays hidden.
+            Box(Modifier.fillMaxSize().background(Ink.paper)) {
+                    val density = LocalDensity.current
+                    var barHeight by remember { mutableStateOf(0.dp) }
+                    CompositionLocalProvider(LocalBottomBarSpace provides barHeight) { content() }
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).onSizeChanged {
+                            barHeight = with(density) { it.height.toDp() }
+                        }
+                    ) {
+                        FloatingNavigation(current, goTo)
+                    }
                 }
         }
         return

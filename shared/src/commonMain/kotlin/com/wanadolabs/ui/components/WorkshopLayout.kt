@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -141,8 +143,15 @@ private fun PageLayout(
     modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val bar = LocalBottomBarSpace.current
+    // Under the floating capsule the page runs to the bottom edge; the capsule keeps the system
+    // bar's inset itself, and the scrolling column ends above it.
+    val insets =
+        if (bar > 0.dp)
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        else WindowInsets.safeDrawing
     Box(modifier.fillMaxSize().background(Ink.paper)) {
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
             val wide = LocalExpanded.current
             val sideways = LocalSideways.current
             val side = aside != null && (this.maxWidth >= RAIL_BESIDE_WIDTH || sideways)
@@ -156,7 +165,8 @@ private fun PageLayout(
                     .padding(
                         horizontal = margin,
                         vertical = if (wide) Space.xxl else Space.screenTop,
-                    ),
+                    )
+                    .padding(bottom = bar),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Every desktop page sits on the same grid: one page width, content starting at the
@@ -235,11 +245,17 @@ fun WorkshopFixedPage(
             sideways -> Space.sm
             else -> Space.screenTop
         }
+    val bar = LocalBottomBarSpace.current
+    val insets =
+        if (bar > 0.dp)
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        else WindowInsets.safeDrawing
     Box(
         Modifier.fillMaxSize()
             .background(Ink.paper)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = if (wide) Space.xxxl else Space.screen, vertical = edge),
+            .windowInsetsPadding(insets)
+            .padding(horizontal = if (wide) Space.xxxl else Space.screen, vertical = edge)
+            .padding(bottom = bar),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(

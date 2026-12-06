@@ -2,10 +2,13 @@ package com.wanadolabs.ui.screens.lab.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.field.BenchPower
 import com.wanadolabs.core.field.PowerCommand
 import com.wanadolabs.core.field.SafetyProblem
@@ -62,58 +66,67 @@ internal fun SafetyRail(
 ) {
     val isolated = power.state == SupplyState.ISOLATED
     val accent = if (isolated) Ink.mint else Ink.glow
-    val shape = RoundedCornerShape(Dim.radiusSm)
-    Column(
-        Modifier.fillMaxWidth()
-            .padding(horizontal = Space.sm, vertical = Space.xs)
-            .clip(shape)
-            .background(Ink.night)
-            .padding(horizontal = Space.md, vertical = Space.xs),
-        verticalArrangement = Arrangement.spacedBy(Space.xxs),
+    // A status pill centred under the lab's top bar, as a status chip or snackbar sits, rather
+    // than a strip across the whole window; a refusal under it rounds it into a small card.
+    val shape = if (problem == null) CircleShape else RoundedCornerShape(Dim.radiusMd)
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = Space.sm, vertical = Space.xs),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            Modifier.widthIn(max = RAIL_MAX)
+                .clip(shape)
+                .background(Ink.night)
+                .padding(horizontal = Space.md, vertical = Space.xs),
+            verticalArrangement = Arrangement.spacedBy(Space.xxs),
         ) {
-            GlyphIcon(if (isolated) Glyph.Check else Glyph.Bolt, Dim.iconSm, accent)
-            Txt(
-                stringResource(power.label),
-                Type.captionStrong,
-                accent,
-                Modifier.weight(1f),
-            )
-            if (power.kind == SupplyKind.MAINS && !session.arranging) {
-                val command = power.nextCommand
-                LinkButton(
-                    stringResource(command.label),
-                    { session.power(command) },
-                    color = Ink.paper,
-                    style = Type.captionStrong,
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlyphIcon(if (isolated) Glyph.Check else Glyph.Bolt, Dim.iconSm, accent)
+                Txt(
+                    stringResource(power.label),
+                    Type.captionStrong,
+                    accent,
+                    Modifier.weight(1f, fill = false),
                 )
+                if (power.kind == SupplyKind.MAINS && !session.arranging) {
+                    val command = power.nextCommand
+                    LinkButton(
+                        stringResource(command.label),
+                        { session.power(command) },
+                        color = Ink.paper,
+                        style = Type.captionStrong,
+                    )
+                }
             }
-        }
-        problem?.let {
-            Txt(
-                stringResource(it.label),
-                Type.caption,
-                // The refusal in the "bad" colour; its light tint, since Ink.bad itself is too dark
-                // to read on the rail's night background (3.5:1).
-                Ink.badLight,
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            onTakeSafetyLab?.let { take ->
-                LinkButton(
-                    stringResource(Res.string.safety_offer),
-                    take,
-                    color = Ink.paper,
-                    style = Type.captionStrong,
-                    trailing = Glyph.ChevronRight,
+            problem?.let {
+                Txt(
+                    stringResource(it.label),
+                    Type.caption,
+                    // The refusal in the "bad" colour; its light tint, since Ink.bad itself is too
+                    // dark
+                    // to read on the rail's night background (3.5:1).
+                    Ink.badLight,
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
+                onTakeSafetyLab?.let { take ->
+                    LinkButton(
+                        stringResource(Res.string.safety_offer),
+                        take,
+                        color = Ink.paper,
+                        style = Type.captionStrong,
+                        trailing = Glyph.ChevronRight,
+                    )
+                }
             }
         }
     }
 }
+
+/** The widest the status pill grows, so a refusal wraps instead of crossing a desktop window. */
+private val RAIL_MAX = 560.dp
 
 private val BenchPower.label: StringResource
     get() =

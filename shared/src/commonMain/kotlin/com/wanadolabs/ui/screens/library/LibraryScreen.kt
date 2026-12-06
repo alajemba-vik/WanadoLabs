@@ -47,6 +47,7 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.library_lab_page
 import wanadolabs.shared.generated.resources.library_mine_empty
 import wanadolabs.shared.generated.resources.library_mine_note
+import wanadolabs.shared.generated.resources.library_open_studio
 import wanadolabs.shared.generated.resources.library_saved_empty
 import wanadolabs.shared.generated.resources.library_saved_note
 import wanadolabs.shared.generated.resources.library_sign_in_note
@@ -73,6 +74,8 @@ class LibraryActions(
     val onChallenge: (String) -> Unit,
     /** Moves to another tab's own page, so the address names the tab shown. */
     val onTab: (LibraryTab) -> Unit = {},
+    /** Opens Lab Studio, where the learner makes a new lab; on phones Mine is its way in. */
+    val onStudio: () -> Unit = {},
 )
 
 /**
@@ -137,6 +140,8 @@ private fun OwnShelves(
             }
         }
     ) {
+        if (state.tab == LibraryTab.MINE)
+            PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
         if (!state.signedIn) {
             Txt(stringResource(Res.string.library_sign_in_note), Type.body, Ink.ink2)
             PushButton(stringResource(Res.string.social_sign_in), actions.onAccount)

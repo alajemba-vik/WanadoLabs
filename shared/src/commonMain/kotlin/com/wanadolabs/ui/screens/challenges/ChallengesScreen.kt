@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.challenge.Challenge
@@ -195,10 +197,23 @@ private fun ChallengeHistory(
 /** No challenges yet: what one is, and where to start it. */
 @Composable
 private fun NoChallenges() {
-    PaddedCard {
-        WorkshopArt(Illustration.Challenge, Modifier.size(CHALLENGE_ART))
-        Txt(stringResource(Res.string.social_no_challenges_title), Type.title)
-        Txt(stringResource(Res.string.social_no_challenges), Type.body, Ink.ink2)
+    // The trophy already heads the page in Challenge friends, so the empty note is words only.
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = Space.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Txt(
+            stringResource(Res.string.social_no_challenges_title),
+            Type.title,
+            align = TextAlign.Center,
+        )
+        Txt(
+            stringResource(Res.string.social_no_challenges),
+            Type.body,
+            Ink.ink2,
+            align = TextAlign.Center,
+        )
     }
 }
 
