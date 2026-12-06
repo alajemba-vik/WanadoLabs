@@ -37,20 +37,27 @@ import kotlinx.serialization.json.JsonElement
 object ElectronicsRenderer : FieldRenderer {
     override val workspaceBounds = RectMm(0.0, 0.0, Breadboard.WIDTH, Breadboard.HEIGHT)
 
+    /** Room kept below where the probes rest, in mm, so their tips aren't on the frame's edge. */
+    private const val PROBE_REST_ROOM = 6.0
+
     /** How far past the knob's edge (mm) the printed range marks reach, for taps on them. */
     private const val METER_MARKS_REACH = 11.0
 
     /** Half the distance between the battery's terminals, in millimetres. */
     private const val BATTERY_STUDS_HALF_SPAN = 6.35f
 
-    /** With the multimeter out, every step's framing keeps its display (and dial) in view. */
+    /**
+     * With the multimeter out, every step's framing keeps its display, its dial and its probes
+     * where they rest in view: a step that zoomed past them left the learner hunting for the probes
+     * it asked them to use.
+     */
     override fun keepInView(scene: Scene): RectMm? =
         if (scene.parts.any { it.type == Type.METER && !it.inTray })
             RectMm(
                 Cal.METER_LCD.x,
                 Cal.METER_LCD.y,
                 Cal.METER_LCD.w,
-                Cal.METER_DIAL.y - Cal.METER_LCD.y,
+                Cal.PROBE_REST_RED.y + PROBE_REST_ROOM - Cal.METER_LCD.y,
             )
         else null
 

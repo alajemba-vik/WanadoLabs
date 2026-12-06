@@ -10,6 +10,9 @@ import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.Panel
+import com.wanadolabs.ui.screens.lab.arranging
+import com.wanadolabs.ui.screens.lab.hapticsOn
+import com.wanadolabs.ui.screens.lab.scaleTray
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.bench_no_fit
 import wanadolabs.shared.generated.resources.bench_plug_keyed

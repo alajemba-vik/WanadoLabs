@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.arranging
 import kotlin.math.exp
 
 // Pointer input on the bench: the wheel zooms, and a press, drag, pinch or release goes to a

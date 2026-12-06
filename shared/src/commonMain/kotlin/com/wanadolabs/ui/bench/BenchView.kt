@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.pickHighlight
+import com.wanadolabs.ui.screens.lab.setViewport
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Motion
 import kotlin.math.sin

@@ -31,6 +31,7 @@ import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
+import com.wanadolabs.ui.screens.lab.selectedText
 import com.wanadolabs.ui.screens.lab.words
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink

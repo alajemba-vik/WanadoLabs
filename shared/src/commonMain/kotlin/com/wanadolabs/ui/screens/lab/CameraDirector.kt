@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
-import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
@@ -56,6 +55,8 @@ internal class CameraDirector(
      * that produced them, so keeping this lets the spotlight be reframed correctly after rotation.
      */
     private var spotlightPart: RectMm? = null
+    /** The learner's camera moves ([Camera.moves]) when the director last framed the bench. */
+    private var movesAtFraming = 0
 
     /**
      * The step the lab is on now, as the camera frames it: finishing the lab counts as a new one.
@@ -100,6 +101,8 @@ internal class CameraDirector(
                 framed = currentStep
             }
             entryOverview -> camera.fit(overviewRect(), viewWidth, viewHeight, padding, snap = true)
+            // The learner zoomed or panned since: a panel opening or closing keeps their view.
+            camera.moves != movesAtFraming -> framed = currentStep
             else -> refocus(snap = true)
         }
     }
@@ -118,6 +121,7 @@ internal class CameraDirector(
             snap || Motion.reduced,
             cap = stepZoomCap(),
         )
+        movesAtFraming = camera.moves
     }
 
     /** Frames the current step now, whatever the camera was doing. */
@@ -217,11 +221,9 @@ internal class CameraDirector(
         val work =
             (if (runner.completed) lab.overview else runner.currentStep?.focus ?: lab.overview)
                 ?: renderer.workspaceBounds
-        // A question about the circuit diagram needs the diagram in view.
-        val withCard =
-            if (lab.card != null && runner.currentStep?.kind == StepKind.PICK)
-                work.union(renderer.cardRect)
-            else work
+        // A lab's reference card (the circuit to build, the colour code) is its instructions: every
+        // step's framing keeps it in view.
+        val withCard = if (lab.card != null) work.union(renderer.cardRect) else work
         // Keep what must stay readable (the meter's display) inside the frame.
         val keep = renderer.keepInView(runner.scene) ?: return withCard
         return withCard.union(keep)

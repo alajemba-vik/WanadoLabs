@@ -10,7 +10,6 @@ import com.wanadolabs.core.field.PowerCommand
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
-import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.core.lab.Variant
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.data.local.PreferencesManager
@@ -43,7 +42,7 @@ class LabSession(
     reactions: Map<String, String>,
     val partTexts: Map<String, PartText>,
     val images: Map<String, ImageBitmap?>,
-    private val progress: ProgressRepository,
+    internal val progress: ProgressRepository,
     prefs: PreferencesManager,
     private val startingVariant: Variant? = null,
     val socialCompletion: SocialCompletion? = null,
@@ -108,7 +107,7 @@ class LabSession(
         private set
 
     /** True after the learner closed the result to look at, or tidy, the finished bench. */
-    private var resultDismissed by mutableStateOf(false)
+    internal var resultDismissed by mutableStateOf(false)
 
     /** Goes up on every short circuit or burned part, so the screen can buzz. */
     val warningFeedback: Int
@@ -136,7 +135,7 @@ class LabSession(
      * True while the guide card is tucked into Puff-Puff. Hiding it changes nothing about the step.
      */
     var guideTucked by mutableStateOf(false)
-        private set
+        internal set
 
     /** What the bench reports as it draws and as the pointer moves. */
     val bench = BenchSignals()
@@ -330,34 +329,6 @@ class LabSession(
         refresh()
     }
 
-    /** Tucks the guide card into Puff-Puff, where it stays until [untuckGuide]. */
-    fun tuckGuide() {
-        guideTucked = true
-    }
-
-    fun untuckGuide() {
-        guideTucked = false
-    }
-
-    // ---- The result --------------------------------------------------------------------------
-
-    /** True while the result is up: the lab is done and the learner has not closed it. */
-    val resultOpen: Boolean
-        get() = ui.completed && !resultDismissed
-
-    /** True once the learner closed the result to look at, or tidy, the finished bench. */
-    val resultClosed: Boolean
-        get() = ui.completed && resultDismissed
-
-    /** Closes the result to look at, or tidy, the finished bench. */
-    fun dismissResult() {
-        resultDismissed = true
-    }
-
-    fun showResult() {
-        resultDismissed = false
-    }
-
     // ---- A part's spotlight ------------------------------------------------------------------
 
     /**
@@ -384,27 +355,7 @@ class LabSession(
         director.endSpotlight()
     }
 
-    val selectedText: PartText?
-        get() = selected?.let { id -> runner.scene.part(id)?.type ?: id }?.let { partTexts[it] }
-
-    val pickHighlight: String
-        get() =
-            runner.currentStep
-                ?.takeIf { it.kind == StepKind.PICK }
-                ?.rounds
-                ?.getOrNull(runner.roundIndex)
-                ?.highlight ?: ""
-
     // ---- The camera --------------------------------------------------------------------------
-
-    /** See [CameraDirector.setViewport]. */
-    fun setViewport(
-        width: Float,
-        height: Float,
-        padding: Float,
-        left: Float,
-        top: Float = 0f,
-    ) = director.setViewport(width, height, padding, left, top)
 
     fun showOverview() {
         detailOpen = false
@@ -412,12 +363,6 @@ class LabSession(
     }
 
     // ---- Puff-Puff and the learner's preferences ---------------------------------------------
-
-    val puffPuffOn: Boolean
-        get() = progress.puffPuffOn
-
-    val hapticsOn: Boolean
-        get() = progress.hapticsOn
 
     /** The coaching tip showing, if any. */
     val coach: CoachPrompt?
@@ -436,12 +381,6 @@ class LabSession(
     }
 
     // ---- The workspace -----------------------------------------------------------------------
-
-    /** True while the learner is arranging the workspace; see [Workspace.arranging]. */
-    val arranging: Boolean
-        get() = workspace.arranging
-
-    fun scaleTray(scale: Float, save: Boolean = true) = workspace.scaleTray(scale, save)
 
     /**
      * Called when the learner lets go of a panel they moved. The first time ever, Puff-Puff

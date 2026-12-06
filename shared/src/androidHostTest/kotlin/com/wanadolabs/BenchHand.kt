@@ -38,6 +38,7 @@ import com.wanadolabs.ui.bench.hit
 import com.wanadolabs.ui.bench.homes
 import com.wanadolabs.ui.bench.trayDockFor
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.setViewport
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds

@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.sp
 import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.arranging
+import com.wanadolabs.ui.screens.lab.pickHighlight
 import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
 import kotlin.math.min

@@ -24,6 +24,7 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
+import com.wanadolabs.ui.screens.lab.arranging
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink

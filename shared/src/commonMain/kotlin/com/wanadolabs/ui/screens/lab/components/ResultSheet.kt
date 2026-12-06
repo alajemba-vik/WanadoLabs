@@ -53,6 +53,8 @@ import com.wanadolabs.ui.screens.lab.LabFinish
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
 import com.wanadolabs.ui.screens.lab.ResultSubmission
+import com.wanadolabs.ui.screens.lab.dismissResult
+import com.wanadolabs.ui.screens.lab.puffPuffOn
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
 import com.wanadolabs.ui.theme.Space

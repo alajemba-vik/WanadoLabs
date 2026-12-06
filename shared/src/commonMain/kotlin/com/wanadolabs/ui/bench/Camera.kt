@@ -23,6 +23,13 @@ class Camera {
     var targetScale = scale
         private set
 
+    /**
+     * Counts the learner's own pans and zooms, so the lab can tell its framing from theirs and
+     * leave theirs alone.
+     */
+    var moves = 0
+        private set
+
     /** Screen position of the camera centre, in pixels. */
     var ox = 0f
     var oy = 0f
@@ -85,6 +92,7 @@ class Camera {
      * Zooms smoothly by [factor] around the middle of the view, for the zoom buttons and keyboard.
      */
     fun zoomStep(factor: Float) {
+        moves++
         targetScale = (targetScale * factor).coerceIn(MIN_SCALE, MAX_SCALE)
     }
 
@@ -100,6 +108,7 @@ class Camera {
     }
 
     fun panBy(delta: Offset) {
+        moves++
         cx -= delta.x / scale
         cy -= delta.y / scale
         targetHere()
@@ -110,6 +119,7 @@ class Camera {
         // calculateZoom() return 0, Infinity or NaN. Multiplied into scale, a NaN spreads through
         // every later zoom and pan and freezes the whole bench, so bad factors are rejected here.
         if (!factor.isFinite() || factor <= 0f) return
+        moves++
         val before = toMm(around)
         val next = (scale * factor).coerceIn(MIN_SCALE, MAX_SCALE)
         if (!next.isFinite()) return

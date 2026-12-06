@@ -30,6 +30,9 @@ import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
 import com.wanadolabs.ui.screens.lab.Panel
 import com.wanadolabs.ui.screens.lab.Workspace
+import com.wanadolabs.ui.screens.lab.puffPuffOn
+import com.wanadolabs.ui.screens.lab.tuckGuide
+import com.wanadolabs.ui.screens.lab.untuckGuide
 import com.wanadolabs.ui.theme.Dim
 import kotlin.math.max
 import kotlin.math.roundToInt
