@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,6 +41,7 @@ import wanadolabs.shared.generated.resources.guide_answer_correct
 import wanadolabs.shared.generated.resources.guide_answer_yours
 import wanadolabs.shared.generated.resources.guide_bench_tidy
 import wanadolabs.shared.generated.resources.guide_check_no_power
+import wanadolabs.shared.generated.resources.guide_check_not_yet
 import wanadolabs.shared.generated.resources.guide_check_power
 import wanadolabs.shared.generated.resources.guide_check_powered
 import wanadolabs.shared.generated.resources.guide_check_untested
@@ -171,8 +173,9 @@ private fun AnswerChoice(
 }
 
 /**
- * The holes to test. Each one says what the test found: "power" on a live hole, "no power" on a
- * dead one. A dead hole is a correct finding too, but it must never look like part of the connected
+ * The holes to test, as a readout of what each test found: "power" on a live hole, "no power" on a
+ * dead one. Testing happens on the board, so these are plain status marks, never shaped like
+ * buttons. A dead hole is a correct finding too, but it must never look like part of the connected
  * group.
  */
 @Composable
@@ -184,48 +187,70 @@ internal fun CheckProgress(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
         checks.forEach { check ->
             val socket = holeOf(check)
-            val done = socket in tested
-            val powered = socket in live
-            val shape = RoundedCornerShape(Dim.radiusSm)
-            val tone =
-                when {
-                    !done -> null
-                    powered -> Tone.Good
-                    else -> Tone.Warm
-                }
-            val state =
-                stringResource(
-                    when {
-                        !done -> Res.string.guide_check_untested
-                        powered -> Res.string.guide_check_powered
-                        else -> Res.string.guide_check_no_power
-                    }
-                )
-            Column(
-                Modifier.weight(1f)
-                    .heightIn(min = Dim.touch)
-                    .clip(shape)
-                    .background(tone?.fill ?: Ink.surface)
-                    .border(Border.hairline, tone?.edge ?: Ink.line, shape)
-                    .semantics { stateDescription = state },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Txt(check, Type.label, if (done) Ink.ink else Ink.muted, maxLines = 1)
-                if (done)
-                    Txt(
-                        stringResource(
-                            if (powered) Res.string.guide_check_power
-                            else Res.string.guide_check_no_power
-                        ),
-                        Type.label,
-                        if (powered) Ink.brand else Ink.ink2,
-                        maxLines = 1,
-                    )
-            }
+            CheckMark(
+                check,
+                tested = socket in tested,
+                powered = socket in live,
+                Modifier.weight(1f),
+            )
         }
     }
 }
+
+/** One hole's status: a dot coloured by what the test found, the hole's name and the finding. */
+@Composable
+private fun CheckMark(
+    check: String,
+    tested: Boolean,
+    powered: Boolean,
+    modifier: Modifier,
+) {
+    val tone =
+        when {
+            !tested -> null
+            powered -> Tone.Good
+            else -> Tone.Warm
+        }
+    val state =
+        stringResource(
+            when {
+                !tested -> Res.string.guide_check_untested
+                powered -> Res.string.guide_check_powered
+                else -> Res.string.guide_check_no_power
+            }
+        )
+    Column(
+        modifier.semantics(mergeDescendants = true) { stateDescription = state },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.xxs),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.xs),
+        ) {
+            Box(Modifier.size(CHECK_DOT).clip(CircleShape).background(tone?.ink ?: Ink.line))
+            Txt(check, Type.label, if (tested) Ink.ink else Ink.muted, maxLines = 1)
+        }
+        Txt(
+            stringResource(
+                when {
+                    !tested -> Res.string.guide_check_not_yet
+                    powered -> Res.string.guide_check_power
+                    else -> Res.string.guide_check_no_power
+                }
+            ),
+            Type.label,
+            when {
+                !tested -> Ink.muted
+                powered -> Ink.brand
+                else -> Ink.ink2
+            },
+            maxLines = 1,
+        )
+    }
+}
+
+private val CHECK_DOT = 8.dp
 
 /** The bench's hole a check names: "a12" on the card is the hole "a:12" on the breadboard. */
 private fun holeOf(check: String): String =

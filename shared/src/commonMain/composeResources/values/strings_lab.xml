@@ -54,6 +54,7 @@
     <string name="guide_check_untested">not tested yet</string>
     <string name="guide_check_powered">has power</string>
     <string name="guide_check_power">power</string>
+    <string name="guide_check_not_yet">not yet</string>
     <string name="guide_check_no_power">no power</string>
     <string name="guide_tidy_up">Tidy up</string>
     <string name="guide_bench_tidy">Bench tidy</string>
