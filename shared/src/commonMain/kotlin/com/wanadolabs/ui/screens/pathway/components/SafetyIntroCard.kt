@@ -12,16 +12,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.ChapterInfo
 import com.wanadolabs.data.model.LabInfo
-import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
-import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
 import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.mascot.Mascot
 import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.screens.pathway.PathwayUiState
@@ -44,17 +43,14 @@ internal fun SafetyIntroCard(
     state: PathwayUiState,
     onOpenLab: (String) -> Unit,
 ) {
-    val hardware = fieldId == HardwareField.ID
-    PaddedCard(tint = if (hardware) Ink.mintLight else Ink.canvasWarm) {
+    val look = WorkshopLook.forField(fieldId)
+    PaddedCard(tint = look.tint) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.inline),
         ) {
             Box(Modifier.size(ART_SIZE)) {
-                WorkshopArt(
-                    if (hardware) Illustration.SafetyHardware else Illustration.SafetyElectronics,
-                    Modifier.matchParentSize(),
-                )
+                look.safetyArt?.let { WorkshopArt(it, Modifier.matchParentSize()) }
                 if (state.puffPuffOn)
                     Mascot(
                         MascotPose.Point,

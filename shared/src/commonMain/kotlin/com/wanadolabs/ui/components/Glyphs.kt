@@ -20,6 +20,7 @@ enum class Glyph {
     Back,
     Close,
     Restart,
+    Undo,
     More,
     Profile,
     Settings,

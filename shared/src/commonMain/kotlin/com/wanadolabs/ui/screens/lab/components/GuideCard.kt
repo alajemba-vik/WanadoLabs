@@ -38,6 +38,8 @@ import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.mascot.TappableMascot
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
+import com.wanadolabs.ui.screens.lab.arranging
+import com.wanadolabs.ui.screens.lab.puffPuffOn
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion

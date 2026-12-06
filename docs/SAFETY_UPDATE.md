@@ -30,9 +30,16 @@ Do not label the candidate submission-ready until these gates pass.
   button. Electronics uses the existing physically movable battery snap connector.
 - Unsafe changes are refused at LabRunner's action boundary. They do not award or deduct points.
   Existing operating controls and voltage measurements remain available when appropriate.
-  Current and continuity configuration require battery isolation. Warnings are localised,
-  independent of Show Puff-Puff, and use an accessible live region. Puff-Puff's alarm pose
+  The multimeter follows a real meter: while it is OFF or on volts its probes move freely on a
+  live circuit; current and continuity are set up with the battery off, so on a live circuit
+  their probes stay put and the dial doesn't turn to or from them while a probe touches the
+  circuit; turning the dial to OFF is always allowed. A clipped battery stays refused while
+  continuity probes touch the circuit. Warnings are localised, independent of Show Puff-Puff,
+  and use an accessible live region; a warning shows until it is dealt with (the power state
+  changes, an accepted move, a new step) or for at most 8 seconds. Puff-Puff's alarm pose
   supplements them when enabled.
+- Undo (Lab options, or Ctrl/Cmd+Z on the bench) takes the last bench move back. It is refused
+  with a word when the interlocks would refuse moving those parts by hand (the power is on).
 - New safety induction artwork uses the original Puff-Puff guide and five separate sculptural
   equipment/achievement images. No human figures are used in these new assets.
 - Lab Studio's prompt and recorded electronics example teach isolation. Old generated experiments

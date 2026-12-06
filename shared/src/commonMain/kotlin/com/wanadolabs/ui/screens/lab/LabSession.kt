@@ -3,8 +3,6 @@ package com.wanadolabs.ui.screens.lab
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.Field
@@ -21,12 +19,14 @@ import com.wanadolabs.data.model.PartText
 import com.wanadolabs.data.model.isUserLabId
 import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.ui.bench.BOARD_SELECTION
+import com.wanadolabs.ui.bench.BenchStack
 import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
 import com.wanadolabs.ui.bench.clockSeconds
 import com.wanadolabs.ui.components.UiText
 import kotlin.time.Duration
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.lab_undo_power_off
 import wanadolabs.shared.generated.resources.labsession_tidy_done
 
 /**
@@ -43,7 +43,7 @@ class LabSession(
     reactions: Map<String, String>,
     val partTexts: Map<String, PartText>,
     val images: Map<String, ImageBitmap?>,
-    private val progress: ProgressRepository,
+    internal val progress: ProgressRepository,
     prefs: PreferencesManager,
     private val startingVariant: Variant? = null,
     val socialCompletion: SocialCompletion? = null,
@@ -70,6 +70,9 @@ class LabSession(
                 else -> progress.record(info.id, stars)
             }
         }
+
+    /** The order parts lie on the bench; the bench draws and hit-tests by it. */
+    val stack = BenchStack()
 
     /** Smoke over burned parts and flashes of tested holes, for the bench to draw. */
     val smoke: List<Puff>
@@ -105,7 +108,7 @@ class LabSession(
         private set
 
     /** True after the learner closed the result to look at, or tidy, the finished bench. */
-    private var resultDismissed by mutableStateOf(false)
+    internal var resultDismissed by mutableStateOf(false)
 
     /** Goes up on every short circuit or burned part, so the screen can buzz. */
     val warningFeedback: Int
@@ -133,25 +136,15 @@ class LabSession(
      * True while the guide card is tucked into Puff-Puff. Hiding it changes nothing about the step.
      */
     var guideTucked by mutableStateOf(false)
-        private set
+        internal set
 
-    /**
-     * Where the selected part sits on screen this frame, in bench pixels. BenchView sets it while
-     * drawing.
-     */
-    var selectedScreenRect: Rect? = null
-
-    /**
-     * Where Puff-Puff looks, in root coordinates: the part, lead end, dial or button being dragged,
-     * or null when nothing is. The bench sets it during a drag and clears it when the drag ends.
-     */
-    internal var puffGazeTarget by mutableStateOf<Offset?>(null)
-
-    /** Where the bench's top left is, in root coordinates, to turn a pointer into a gaze target. */
-    internal var benchInRoot = Offset.Zero
+    /** What the bench reports as it draws and as the pointer moves. */
+    val bench = BenchSignals()
 
     private val reactions = GuideReactions(runner)
     private val tidy = TidyCheck(runner)
+    private val safety = SafetyNotice(runner)
+    internal val history = BenchHistory(runner)
     /**
      * The step, and pick round, whose start was last handled (its names, hints and reactions); null
      * before the first.
@@ -168,17 +161,20 @@ class LabSession(
     fun restart() {
         if (socialCompletion?.state?.let { it != ResultSubmission.NotStarted } == true) return
         startingVariant?.let(runner::start) ?: runner.start()
-        puffGazeTarget = null
+        bench.puffGazeTarget = null
         selected = null
         detailOpen = false
         showNets = false
         resultDismissed = false
         events.reset()
         tidy.reset()
+        safety.reset()
+        history.clear()
         reactions.reset()
         hints.reset()
         touched = false
         effects.clear()
+        stack.clear()
         director.reset()
         lastStep = null
         namesOn = progress.namesOn || (runner.currentStep?.namesOn ?: false)
@@ -209,27 +205,33 @@ class LabSession(
             if (runner.currentStep?.namesOn == true) namesOn = true
             hints.reset()
         }
-        director.refocus()
+        if (!bench.gestureHeld) director.refocus()
         if (tidy.update()) reactions.say(TIDY_DONE, time)
-        ui = runner.toUi(lab, reactions.fresh(time), reactions.note, hints.open, tidy.left)
+        ui =
+            runner.toUi(
+                lab,
+                reactions.fresh(time),
+                reactions.note,
+                hints.open,
+                tidy.left,
+                safety.current(time),
+            )
         frame++
     }
 
     // ---- Events from the bench ---------------------------------------------------------------
 
-    fun place(partId: String, anchor: String): Boolean = changed { runner.place(partId, anchor) }
+    fun place(partId: String, anchor: String): Boolean =
+        moved(partId) { runner.place(partId, anchor) }
 
     fun setPin(
         partId: String,
         pin: String,
         socket: String?,
-    ): Boolean = changed {
-        runner.setPin(partId, pin, socket)
-    }
+    ): Boolean = moved(partId) { runner.setPin(partId, pin, socket) }
 
-    fun rest(partId: String, at: Map<String, PointMm>): Boolean = changed {
-        runner.rest(partId, at)
-    }
+    fun rest(partId: String, at: Map<String, PointMm>): Boolean =
+        moved(partId) { runner.rest(partId, at) }
 
     /** Says [text] like one of Puff-Puff's reactions, until the lab says something new. */
     fun notice(text: UiText, kind: FeedbackKind) {
@@ -237,14 +239,15 @@ class LabSession(
         refresh()
     }
 
-    fun toTray(partId: String): Boolean = changed {
-        val stored = runner.toTray(partId)
-        if (stored && selected == partId) {
-            selected = null
-            closeSpotlight()
+    fun toTray(partId: String): Boolean =
+        moved(partId) {
+            val stored = runner.toTray(partId)
+            if (stored && selected == partId) {
+                selected = null
+                closeSpotlight()
+            }
+            stored
         }
-        stored
-    }
 
     /** Controls the simulated mains connection, without changing the camera or layout. */
     fun power(command: PowerCommand): Boolean = changed { runner.power(command) }
@@ -254,7 +257,7 @@ class LabSession(
         action: ActionKind,
         value: Double = 1.0,
     ) {
-        changed { runner.act(partId, action, value) }
+        moved(partId) { runner.act(partId, action, value) }
     }
 
     fun pick(target: String) {
@@ -274,6 +277,29 @@ class LabSession(
         selected = if (id == selected) null else id
         if (selected == null) closeSpotlight()
         refresh()
+    }
+
+    /**
+     * A change the learner made to [partId]: Undo can take it back, and when the lab takes it the
+     * part goes on top.
+     */
+    private inline fun moved(partId: String, change: () -> Boolean): Boolean = changed {
+        history.beforeMove(if (bench.gestureHeld) bench.gesture else -1)
+        change().also { taken ->
+            if (taken) stack.raise(partId) else history.refused()
+        }
+    }
+
+    /**
+     * Takes the last move on the bench back. With the power on it is refused with a word, as moving
+     * those parts by hand would be.
+     */
+    fun undo() {
+        if (!canUndo) return
+        if (history.undo()) {
+            touched = true
+            refresh()
+        } else notice(UiText.Resource(Res.string.lab_undo_power_off), FeedbackKind.BAD)
     }
 
     /** Runs a change the learner made, marks the run as touched, and publishes the result. */
@@ -308,34 +334,6 @@ class LabSession(
         refresh()
     }
 
-    /** Tucks the guide card into Puff-Puff, where it stays until [untuckGuide]. */
-    fun tuckGuide() {
-        guideTucked = true
-    }
-
-    fun untuckGuide() {
-        guideTucked = false
-    }
-
-    // ---- The result --------------------------------------------------------------------------
-
-    /** True while the result is up: the lab is done and the learner has not closed it. */
-    val resultOpen: Boolean
-        get() = ui.completed && !resultDismissed
-
-    /** True once the learner closed the result to look at, or tidy, the finished bench. */
-    val resultClosed: Boolean
-        get() = ui.completed && resultDismissed
-
-    /** Closes the result to look at, or tidy, the finished bench. */
-    fun dismissResult() {
-        resultDismissed = true
-    }
-
-    fun showResult() {
-        resultDismissed = false
-    }
-
     // ---- A part's spotlight ------------------------------------------------------------------
 
     /**
@@ -345,7 +343,7 @@ class LabSession(
     fun openPartDetails() {
         if (selectedText?.long?.isNotEmpty() != true) return
         detailOpen = true
-        selectedScreenRect?.let(director::spotlight)
+        bench.selectedScreenRect?.let(director::spotlight)
     }
 
     /**
@@ -362,27 +360,7 @@ class LabSession(
         director.endSpotlight()
     }
 
-    val selectedText: PartText?
-        get() = selected?.let { id -> runner.scene.part(id)?.type ?: id }?.let { partTexts[it] }
-
-    val pickHighlight: String
-        get() =
-            runner.currentStep
-                ?.takeIf { it.kind == StepKind.PICK }
-                ?.rounds
-                ?.getOrNull(runner.roundIndex)
-                ?.highlight ?: ""
-
     // ---- The camera --------------------------------------------------------------------------
-
-    /** See [CameraDirector.setViewport]. */
-    fun setViewport(
-        width: Float,
-        height: Float,
-        padding: Float,
-        left: Float,
-        top: Float = 0f,
-    ) = director.setViewport(width, height, padding, left, top)
 
     fun showOverview() {
         detailOpen = false
@@ -390,12 +368,6 @@ class LabSession(
     }
 
     // ---- Puff-Puff and the learner's preferences ---------------------------------------------
-
-    val puffPuffOn: Boolean
-        get() = progress.puffPuffOn
-
-    val hapticsOn: Boolean
-        get() = progress.hapticsOn
 
     /** The coaching tip showing, if any. */
     val coach: CoachPrompt?
@@ -414,12 +386,6 @@ class LabSession(
     }
 
     // ---- The workspace -----------------------------------------------------------------------
-
-    /** True while the learner is arranging the workspace; see [Workspace.arranging]. */
-    val arranging: Boolean
-        get() = workspace.arranging
-
-    fun scaleTray(scale: Float, save: Boolean = true) = workspace.scaleTray(scale, save)
 
     /**
      * Called when the learner lets go of a panel they moved. The first time ever, Puff-Puff

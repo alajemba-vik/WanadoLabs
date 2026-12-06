@@ -31,6 +31,7 @@ import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
+import com.wanadolabs.ui.screens.lab.selectedText
 import com.wanadolabs.ui.screens.lab.words
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -108,13 +109,7 @@ internal fun ColumnScope.GuideBody(
     ) {
         if (!pinQuestion) Txt(text, Type.bubble, modifier = spoken)
         if (session.info.induction) {
-            val reference = session.lab.steps.getOrNull(viewed)?.illustration
-            val art =
-                when (reference) {
-                    "safety-goggles" -> Illustration.SafetyGoggles
-                    "safety-wrist-strap" -> Illustration.SafetyWristStrap
-                    else -> null
-                }
+            val art = Illustration.byId(session.lab.steps.getOrNull(viewed)?.illustration)
             art?.let { WorkshopArt(it, Modifier.fillMaxWidth().height(SAFETY_ART_HEIGHT)) }
         }
         if (current) CurrentStep(session, ui, text) else ReviewedStep(session, viewed)

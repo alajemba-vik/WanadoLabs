@@ -16,6 +16,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import com.wanadolabs.ui.screens.lab.FLASH_LIFETIME
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.pickHighlight
 import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
 import kotlin.math.max

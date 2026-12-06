@@ -51,6 +51,21 @@ internal fun GlyphPen.draw(glyph: Glyph) {
             polyline(.68f, .32f, .86f, .5f, .68f, .68f)
         }
         Glyph.Restart -> restart()
+        // An arrow that turns back on itself: take the last move back.
+        Glyph.Undo -> {
+            scope.drawArc(
+                color,
+                startAngle = -90f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = at(.34f, .3f),
+                size = size(.4f, .4f),
+                style = stroke,
+            )
+            polyline(.54f, .3f, .2f, .3f)
+            polyline(.34f, .16f, .2f, .3f, .34f, .44f)
+            polyline(.54f, .7f, .3f, .7f)
+        }
         Glyph.Rotate -> rotate()
         // A magnifying glass with a minus: "see the whole bench again".
         Glyph.ZoomOut -> {

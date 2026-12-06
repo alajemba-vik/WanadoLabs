@@ -13,6 +13,8 @@
 
     <!-- The session's own news -->
     <string name="labsession_tidy_done">Bench tidy. Everything is back where the next person will look for it.</string>
+    <string name="bench_no_fit">It doesn’t fit there, so it went back. Let go when the rings show where it will go.</string>
+    <string name="bench_plug_keyed">That plug doesn’t fit there. Each plug is shaped to go only into its own kind of socket.</string>
     <string name="labsession_wrong_drawer">That drawer is for %1$s. Put %2$s back with the %2$s.</string>
 
     <!-- Puff-Puff's own lines while a lab runs (the lab's words come from its pack) -->

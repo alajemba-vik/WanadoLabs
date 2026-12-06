@@ -30,6 +30,8 @@
     <string name="lab_options_camera">Camera</string>
     <string name="lab_options_this_lab">This lab</string>
     <string name="lab_restart">Restart lab</string>
+    <string name="lab_undo">Undo last move</string>
+    <string name="lab_undo_power_off">Turn the power off first: parts can’t be moved back while it’s on.</string>
     <string name="lab_restart_title">Restart this lab?</string>
     <string name="lab_restart_body">The bench resets to the first step. Any stars you already earned are kept.</string>
     <string name="lab_leave_title">Leave this lab?</string>

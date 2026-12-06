@@ -24,6 +24,7 @@ import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.arranging
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -96,7 +97,9 @@ internal fun SafetyRail(
             Txt(
                 stringResource(it.label),
                 Type.caption,
-                Ink.glow,
+                // The refusal in the "bad" colour; its light tint, since Ink.bad itself is too dark
+                // to read on the rail's night background (3.5:1).
+                Ink.badLight,
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             onTakeSafetyLab?.let { take ->

@@ -1,6 +1,9 @@
 package com.wanadolabs.ui.bench
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -14,9 +17,21 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
@@ -28,6 +43,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.pickHighlight
+import com.wanadolabs.ui.screens.lab.setViewport
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Motion
 import kotlin.math.sin
@@ -73,6 +90,10 @@ fun BenchView(
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val drag = remember(session) { DragState() }
+    // The bench takes the keyboard (Ctrl or Cmd+Z undoes the last move) from the start, and again
+    // whenever it is pressed.
+    val keys = remember { FocusRequester() }
+    LaunchedEffect(session) { runCatching { keys.requestFocus() } }
     val dp = density.density
     val trayPx = with(density) { Dim.tray.toPx() }
     val sidePx = with(density) { TRAY_SIDE_WIDTH.toPx() }
@@ -152,8 +173,9 @@ fun BenchView(
             .fillMaxSize()
             .clipToBounds()
             .onSizeChanged { canvasSize = it }
-            .onGloballyPositioned { session.benchInRoot = it.positionInRoot() }
+            .onGloballyPositioned { session.bench.benchInRoot = it.positionInRoot() }
             .benchWheel(session, drag, { trayFor(it) }, dp)
+            .benchKeys(session, keys)
             .benchGestures(session, drag, { trayFor(it) }, dp, haptics)
     ) {
         session.frame // redraw every frame
@@ -169,6 +191,26 @@ fun BenchView(
         drawBench(session, drag, trayFor(size), ctx, tagTop = topPx + TAG_GAP * dp)
     }
 }
+
+/** Ctrl+Z (Cmd+Z on a Mac) takes the last move on the bench back. */
+private fun Modifier.benchKeys(session: LabSession, keys: FocusRequester): Modifier =
+    focusRequester(keys)
+        .onPreviewKeyEvent { event ->
+            val undo =
+                event.type == KeyEventType.KeyDown &&
+                    event.key == Key.Z &&
+                    (event.isCtrlPressed || event.isMetaPressed) &&
+                    !event.isShiftPressed
+            if (undo) session.undo()
+            undo
+        }
+        .focusable()
+        .pointerInput(keys) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                runCatching { keys.requestFocus() }
+            }
+        }
 
 /** The mat's grid, the board and, when a lab reveals them, the joined sockets. */
 internal fun DrawScope.drawBenchBase(session: LabSession, camera: Camera, ctx: RenderCtx) {
@@ -192,7 +234,7 @@ private fun DrawScope.drawBench(
     val dp = ctx.density
     val all = buildViews(session, tray, dp, drag)
     // Tell the lab where the selected part is on screen, for its spotlight.
-    session.selectedScreenRect = selectedRect(session, all)
+    session.bench.selectedScreenRect = selectedRect(session, all)
     val still = Motion.reduced
     val pulse = if (still) .55f else .55f + .4f * sin(session.time * 4f)
     val target =
@@ -212,9 +254,9 @@ private fun DrawScope.drawBench(
 
     val held = drag.grab.partForPlacement().takeIf { drag.moved && !drag.trayScrolling }
     val placed = all.filter { !it.inTray && it.part !== held }
-    // Scene order records when a part was added; it is not a physical z-index. Rendering by a
-    // field-defined layer keeps leads behind the things plugged into the same board holes.
-    val layered = placed.sortedBy { session.renderer.partRenderLayer(it.part) }
+    // Parts lie in the order the learner last moved them, within the field's fixed layers; touches
+    // take them in the reverse order, so what is drawn on top is what a press picks up.
+    val layered = session.stack.order(placed, session.renderer) { it.part }
     with(session.renderer) {
         for (view in layered) drawPart(view.part, view.pins, view.pxPerMm, cam, false, ctx)
         for (view in placed) drawEffects(view.part, view.pins, view.pxPerMm, ctx)

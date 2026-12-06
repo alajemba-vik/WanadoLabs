@@ -40,8 +40,8 @@ data class LabUi(
     val recoverButtons: List<String> = emptyList(),
     val facts: Map<String, Any> = emptyMap(),
     val power: BenchPower? = null,
+    /** A refused move the learner hasn't dealt with yet; see [SafetyNotice]. */
     val safetyProblem: SafetyProblem? = null,
-    val safetyWarnings: Int = 0,
     val checks: List<String> = emptyList(),
     val testedChecks: Set<String> = emptySet(),
     val liveChecks: Set<String> = emptySet(),
@@ -57,7 +57,8 @@ data class LabUi(
 
 /**
  * What the screen shows of the run this frame. [reacting] while the latest reaction is fresh;
- * [note] is the session's own news, which outranks the runner's message. [tidyLeft] as in [LabUi].
+ * [note] is the session's own news, which outranks the runner's message. [tidyLeft] and
+ * [safetyProblem] as in [LabUi].
  */
 internal fun LabRunner.toUi(
     lab: LabSpec,
@@ -65,6 +66,7 @@ internal fun LabRunner.toUi(
     note: SessionNote?,
     hintOpen: Boolean,
     tidyLeft: Int?,
+    safetyProblem: SafetyProblem?,
 ): LabUi {
     val step = currentStep
     val kind = if (safetyProblem != null) FeedbackKind.BAD else note?.kind ?: messageKind
@@ -103,7 +105,6 @@ internal fun LabRunner.toUi(
         facts = facts,
         power = benchPower,
         safetyProblem = safetyProblem,
-        safetyWarnings = safetyWarnings,
         checks = step?.checks.orEmpty(),
         testedChecks = testedSockets,
         liveChecks = liveSockets,

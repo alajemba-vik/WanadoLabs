@@ -26,6 +26,7 @@ import com.wanadolabs.ui.components.SwitchRow
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.screens.lab.LabSession
+import com.wanadolabs.ui.screens.lab.canUndo
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -52,6 +53,7 @@ import wanadolabs.shared.generated.resources.lab_options_title
 import wanadolabs.shared.generated.resources.lab_restart
 import wanadolabs.shared.generated.resources.lab_restart_body
 import wanadolabs.shared.generated.resources.lab_restart_title
+import wanadolabs.shared.generated.resources.lab_undo
 import wanadolabs.shared.generated.resources.pref_label_components
 
 /**
@@ -141,6 +143,10 @@ internal fun LabOptions(
         ListGroup(stringResource(Res.string.lab_options_this_lab)) {
             // Leaving is the back button's job, which every lab screen shows; the menu only acts
             // on the lab itself.
+            if (session.canUndo) {
+                OptionAction(Res.string.lab_undo, Glyph.Undo, andClose(session::undo))
+                HairlineDivider()
+            }
             OptionAction(Res.string.lab_restart, Glyph.Restart, onRestart)
         }
     }

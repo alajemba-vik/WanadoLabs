@@ -22,7 +22,6 @@ import com.wanadolabs.fields.electronics.sim.netOf
 import com.wanadolabs.utils.ohmsLabel
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
@@ -231,18 +230,9 @@ object ElectronicsField : Field {
                 part.pins[Pin.ANODE] = part.pins[Pin.CATHODE]
                 part.pins[Pin.CATHODE] = anode
             }
-            Type.METER to TURN -> {
-                val modes = MeterMode.entries
-                part.texts[PartKey.MODE] =
-                    modes[value.roundToInt().coerceIn(0, modes.lastIndex)].label
-            }
-            Type.METER to TOGGLE -> {
-                val modes = MeterMode.entries
-                // An unknown mode counts as before OFF, so the next press turns the dial to OFF.
-                val label = part.texts[PartKey.MODE] ?: MeterMode.OFF.label
-                val next = (modes.indexOfFirst { it.label == label } + 1) % modes.size
-                part.texts[PartKey.MODE] = modes[next].label
-            }
+            Type.METER to TURN -> part.texts[PartKey.MODE] = MeterMode.at(value).label
+            Type.METER to TOGGLE ->
+                part.texts[PartKey.MODE] = MeterMode.after(part.texts[PartKey.MODE]).label
             else -> return false
         }
         return true
