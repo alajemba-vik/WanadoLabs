@@ -17,6 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.wanadolabs.AppConfig
 import com.wanadolabs.data.model.userLabId
 import com.wanadolabs.ui.components.DialogActions
@@ -79,6 +82,12 @@ fun StudioScreen(
         onDispose { leaveGuard?.ask = null }
     }
     val leave = { screen.leave(onBack) }
+    // The system Back (a phone's gesture or button) asks the same way while the lab is unsaved.
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = session.unsaved,
+        onBackCompleted = leave,
+    )
     var offeredInitial by rememberSaveable(initialSavedId) { mutableStateOf(false) }
     LaunchedEffect(initialSavedId, state.myLabs.labs, locked) {
         if (!offeredInitial && initialSavedId != null && !locked) {
