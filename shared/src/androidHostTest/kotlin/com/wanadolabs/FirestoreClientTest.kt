@@ -94,7 +94,15 @@ class FirestoreClientTest {
 
     @Test
     fun aMissingDocumentIsNullButAMissingDatabaseFails() = runBlocking {
-        setReply { failure(HttpStatusCode.NotFound, "NOT_FOUND", "Document not found") }
+        // Firestore names the missing document's path, which contains "databases".
+        setReply {
+            failure(
+                HttpStatusCode.NotFound,
+                "NOT_FOUND",
+                "Document \"projects/p/databases/(default)/documents/users/u1/entries/none\" " +
+                    "not found.",
+            )
+        }
         assertNull(client().get<Entry>("users/u1/entries/none"))
 
         setReply {

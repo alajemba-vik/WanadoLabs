@@ -8,6 +8,7 @@ import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Account
 import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.model.AccountProblem
+import com.wanadolabs.data.remote.FirebaseUrls
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.bodyOr
 import com.wanadolabs.data.remote.dto.AccountDeleteDto
@@ -183,8 +184,8 @@ class AuthRepositoryImpl(
     }
 
     companion object {
-        private const val ACCOUNTS_URL = "https://identitytoolkit.googleapis.com/v1/accounts"
-        private const val TOKEN_URL = "https://securetoken.googleapis.com/v1/token"
+        private val ACCOUNTS_URL = FirebaseUrls.accounts
+        private val TOKEN_URL = FirebaseUrls.token
         private val TOKEN_LIFETIME = 1.hours
         private val REFRESH_MARGIN = 1.minutes
         private const val PREF_ACCOUNT = "account"

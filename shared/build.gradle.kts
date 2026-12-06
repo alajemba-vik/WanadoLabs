@@ -109,7 +109,8 @@ val localProperties =
         rootProject.file("local.properties").takeIf { it.isFile }?.reader()?.use(::load)
     }
 
-fun config(name: String, default: String): String = localProperties.getProperty(name) ?: default
+fun config(name: String, default: String): String =
+    localProperties.getProperty(name) ?: providers.gradleProperty(name).orNull ?: default
 
 buildkonfig {
     packageName = "com.wanadolabs"
@@ -128,5 +129,8 @@ buildkonfig {
             config("FIREBASE_API_KEY", "AIzaSyC05QbDGhpZmLviqVg1BURs54WFgBAwlx8"),
         )
         buildConfigField(STRING, "FIREBASE_PROJECT_ID", config("FIREBASE_PROJECT_ID", "wanadolabs"))
+        // For local testing only: the host running the Firebase emulators (firebase.json's ports),
+        // e.g. -PFIREBASE_EMULATOR_HOST=localhost. Blank, the default, uses the real Firebase.
+        buildConfigField(STRING, "FIREBASE_EMULATOR_HOST", config("FIREBASE_EMULATOR_HOST", ""))
     }
 }

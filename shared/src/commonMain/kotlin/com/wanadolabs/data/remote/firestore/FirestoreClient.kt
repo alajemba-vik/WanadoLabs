@@ -1,6 +1,7 @@
 package com.wanadolabs.data.remote.firestore
 
 import com.wanadolabs.BuildKonfig
+import com.wanadolabs.data.remote.FirebaseUrls
 import com.wanadolabs.data.remote.NetworkJson
 import com.wanadolabs.data.remote.send
 import com.wanadolabs.data.repository.AuthRepository
@@ -226,7 +227,9 @@ class FirestoreClient(
         )
 
     companion object {
-        private const val BASE_URL = "https://firestore.googleapis.com/v1"
+        private val BASE_URL = FirebaseUrls.firestore
+        private val NO_DATABASE_MESSAGE =
+            Regex("""database \S+ does not exist""", RegexOption.IGNORE_CASE)
         private const val COUNT = "count"
         /** Firestore's limit on the writes in one commit. */
         const val MAX_WRITES = 500
@@ -244,8 +247,10 @@ class FirestoreClient(
                 when (status) {
                     "PERMISSION_DENIED",
                     "UNAUTHENTICATED" -> FirestoreProblem.PERMISSION_DENIED
+                    // A missing document's message names its path (".../databases/(default)/
+                    // documents/..."), so only "the database ... does not exist" means no database.
                     "NOT_FOUND" ->
-                        if (message.contains("database", ignoreCase = true))
+                        if (NO_DATABASE_MESSAGE.containsMatchIn(message))
                             FirestoreProblem.NO_DATABASE
                         else FirestoreProblem.NOT_FOUND
                     "ALREADY_EXISTS",
