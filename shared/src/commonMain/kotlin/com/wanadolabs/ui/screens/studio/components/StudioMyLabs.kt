@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.UserLab
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.data.model.labId
-import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.DialogActions
@@ -31,6 +30,7 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.components.WorkshopLook
+import com.wanadolabs.ui.components.rememberLabPicture
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.components.savedLabTitle
 import com.wanadolabs.ui.screens.studio.MyLabsState
@@ -144,7 +144,7 @@ private fun SavedLabRow(
     onMenu: () -> Unit,
 ) {
     val look = WorkshopLook.forField(lab.field)
-    val image = remember(lab.picture) { pictureFrom(lab.picture) }
+    val image = rememberLabPicture(lab.picture)
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

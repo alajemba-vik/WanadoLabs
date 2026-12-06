@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -14,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,11 +34,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.wanadolabs.ui.components.CardHeader
+import com.wanadolabs.ui.components.sidePanelWidth
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Motion
@@ -76,40 +78,50 @@ fun StudioDrawer(
     // language.
     val away = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
-        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Column(
-                Modifier.padding(Space.sm)
-                    .widthIn(max = DRAWER_WIDTH)
-                    .fillMaxWidth(DRAWER_SHARE)
-                    .fillMaxHeight()
-                    .graphicsLayer { translationX = away * size.width * (1f - shown.value) }
-                    .clip(RoundedCornerShape(Dim.radiusLg))
-                    .background(Ink.paper)
-                    .padding(Space.card),
-                verticalArrangement = Arrangement.spacedBy(Space.md),
-            ) {
-                CardHeader(title, close)
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(Space.md),
-                    content = content,
-                )
-            }
-            val closeLabel = stringResource(Res.string.action_close)
-            // The rest of the window, dimmed by the dialog: a tap there closes the drawer.
-            Spacer(
-                Modifier.weight(1f)
-                    .fillMaxHeight()
-                    .clickable(null, null, role = Role.Button, onClick = close)
-                    .semantics { contentDescription = closeLabel }
-            )
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            DrawerRow(title, sidePanelWidth(maxWidth), away, shown.value, close, content)
         }
     }
 }
 
-/** The drawer's widest, and its share of a phone's width, leaving a strip to tap beside it. */
-private val DRAWER_WIDTH = 360.dp
-private const val DRAWER_SHARE = 0.92f
+/** The sheet, [width] wide and [shown] of the way in, and the strip beside it that closes it. */
+@Composable
+private fun DrawerRow(
+    title: String,
+    width: Dp,
+    away: Float,
+    shown: Float,
+    close: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.padding(Space.sm)
+                .width(width)
+                .fillMaxHeight()
+                .graphicsLayer { translationX = away * size.width * (1f - shown) }
+                .clip(RoundedCornerShape(Dim.radiusLg))
+                .background(Ink.paper)
+                .padding(Space.card),
+            verticalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            CardHeader(title, close)
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.md),
+                content = content,
+            )
+        }
+        val closeLabel = stringResource(Res.string.action_close)
+        // The rest of the window, dimmed by the dialog: a tap there closes the drawer.
+        Spacer(
+            Modifier.weight(1f)
+                .fillMaxHeight()
+                .clickable(null, null, role = Role.Button, onClick = close)
+                .semantics { contentDescription = closeLabel }
+        )
+    }
+}
 
 private val SLIDE_IN = 240.milliseconds
 private val SLIDE_OUT = 180.milliseconds
