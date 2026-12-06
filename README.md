@@ -132,7 +132,11 @@ Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewMod
   python3 tools/make_labs.py && python3 tools/make_hardware_labs.py && python3 tools/build_packs.py
   ```
 
-  and run the tests. Never edit the pack JSON by hand; the next rebuild overwrites it.
+  and run the tests. Never edit the pack JSON by hand; the next rebuild overwrites it. A few things the generators handle that are easy to miss:
+  - Every workshop's reactions (what the guide says when the bench shows a status or an event) are generated too: `REACTIONS` in `make_labs.py` for Electronics and in `make_hardware_labs.py` for Hardware.
+  - A lab's hints can carry a `hintsDone` list (written with `labkit.hinted(...)`): one condition per hint, or null. A hint whose condition already holds on the bench is skipped, so the next hint is about what is still missing.
+  - A circuit card with `"names": false` draws its symbols without their names, for labs where the symbols are the question.
+  - `build_packs.py` refuses a layout that plugs a part into a hole under another part's body (a trimmer's), checked by `tools/layout_check.py` from the preplaced parts through the solution.
 - **Lab Studio** sends the person's request to their chosen AI together with what the app knows about the workshop: its parts, sockets, the facts its simulator reports and the bundled labs as examples. The answer is validated with the same checker the bundled labs use, and its solution is replayed on the simulator. Problems go back to the AI to fix, up to three times. The person's API key stays on their device and is sent only to their provider.
 - **Accounts, progression and learning together** call Firebase Authentication and Firestore's REST endpoints with Ktor, so the same code runs on every platform without a Firebase SDK. The project stays on Firebase's free plan, so `firebase/firestore.rules` is the whole backend: it checks every write, from XP that only rises with a ledger entry to invitation limits, and `RulesMirrorTest` keeps the rules' numbers equal to the Kotlin ones. The Firebase key and project come from `BuildKonfig` (see Configuration).
 
