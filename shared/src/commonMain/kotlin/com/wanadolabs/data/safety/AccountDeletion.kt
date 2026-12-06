@@ -8,6 +8,8 @@ import com.wanadolabs.data.community.LibraryQueries
 import com.wanadolabs.data.community.PublicationStatus
 import com.wanadolabs.data.community.PublishingRepository
 import com.wanadolabs.data.league.LeagueRepository
+import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.data.progression.OutboxKeys
 import com.wanadolabs.data.remote.firestore.Direction
 import com.wanadolabs.data.remote.firestore.DocumentWrite
 import com.wanadolabs.data.remote.firestore.FieldTransform
@@ -44,13 +46,17 @@ import com.wanadolabs.data.repository.AuthRepository
  * - their private data goes: own labs, activity, blocks, settings, progress, rewards, days, the
  *   public profile and the username, which becomes free;
  * - the account record stays as a `deleted` tombstone, and the Firebase Authentication account, the
- *   only place the email ever was, is deleted last.
+ *   only place the email ever was, is deleted last;
+ * - on this device, the account's progression outbox (completions and reward claims still waiting
+ *   for the server, kept in [prefs]) goes with it. The rest of the device is the learner's, as
+ *   after Reset WanadoLabs.
  */
 class AccountDeletion(
     private val auth: AuthRepository,
     private val firestore: FirestoreClient,
     private val leagues: LeagueRepository,
     private val publishing: PublishingRepository,
+    private val prefs: PreferencesManager,
 ) {
     /** At launch: whether this learner started deleting their account and it didn't finish. */
     suspend fun unfinished(): Result<Boolean> = networkResult {
@@ -88,6 +94,7 @@ class AccountDeletion(
         }
         auth.signIn(account.email, password).getOrThrow()
         auth.deleteAccount().getOrThrow()
+        prefs.removeAll { OutboxKeys.isOutboxOf(uid, it) }
     }
 
     private suspend fun mark(record: FirestoreDocument<AccountRecord>, status: AccountStatus) =

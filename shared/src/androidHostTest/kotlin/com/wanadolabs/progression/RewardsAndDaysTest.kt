@@ -2,6 +2,7 @@ package com.wanadolabs.progression
 
 import com.russhwolf.settings.MapSettings
 import com.wanadolabs.TestAuth
+import com.wanadolabs.data.identity.ProfileException
 import com.wanadolabs.data.identity.ProfileProblem
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.progression.LearnerDay
@@ -53,8 +54,13 @@ class RewardsAndDaysTest {
             deviceOffset
         }
 
+    /** A learner with identity set up: claims wait until there is a progression record. */
+    private fun storeProgress() =
+        documents.put(PROGRESS, ProgressDocument(0, NOW - 30.days, StreakDocument()))
+
     @Test
     fun aRankedChallengePaysPerLabAndCountsAgainstTheDailyLimit() = runBlocking {
+        storeProgress()
         val outcome = progression.reward(RewardClaim.Challenge("c1", labCount = 5)).getOrThrow()
 
         assertEquals(RewardOutcome.GRANTED, outcome)
@@ -74,6 +80,7 @@ class RewardsAndDaysTest {
 
     @Test
     fun aRewardIsPaidOnce() = runBlocking {
+        storeProgress()
         documents.put(
             "$PROGRESS/rewards/community~lab1",
             RewardDocument("community", "lab1", 10),
@@ -98,6 +105,7 @@ class RewardsAndDaysTest {
 
     @Test
     fun theDailyLimitIsCheckedBeforeSending() = runBlocking {
+        storeProgress()
         documents.put("limits/$UID/actions/challengeXp", RateWindow(3, NOW - 1.hours))
         val outcome = progression.reward(RewardClaim.Challenge("c2", labCount = 3)).getOrThrow()
         assertEquals(RewardOutcome.DAILY_LIMIT_REACHED, outcome)
@@ -105,11 +113,14 @@ class RewardsAndDaysTest {
     }
 
     @Test
-    fun aRewardWithoutAProfileAsksForIdentitySetup() = runBlocking {
+    fun aRewardWithoutAProfileWaitsForIdentitySetup() = runBlocking {
+        storeProgress()
         documents.failNextCommit(HttpStatusCode.NotFound, "NOT_FOUND")
-        assertProblem(ProfileProblem.NOT_SET_UP) {
-            progression.reward(RewardClaim.Challenge("c3", labCount = 3)).getOrThrow()
-        }
+        val claim = RewardClaim.Challenge("c3", labCount = 3)
+        assertEquals(RewardOutcome.PENDING, progression.reward(claim).getOrThrow())
+        val problem = progression.syncProblem
+        assertEquals(ProfileProblem.NOT_SET_UP, (problem as? ProfileException)?.problem)
+        assertEquals(listOf<RewardClaim>(claim), progression.pendingRewards)
     }
 
     @Test

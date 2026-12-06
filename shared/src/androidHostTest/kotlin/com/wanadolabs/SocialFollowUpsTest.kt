@@ -79,6 +79,7 @@ class SocialFollowUpsTest {
         var newRank: Rank? = null
         var failure: Exception? = null
         override val pending = emptyList<PendingCompletion>()
+        override val pendingRewards = emptyList<RewardClaim>()
         override val syncProblem: Throwable? = null
 
         override suspend fun progression() =

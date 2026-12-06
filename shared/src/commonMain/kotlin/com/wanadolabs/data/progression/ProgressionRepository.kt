@@ -19,9 +19,13 @@ interface ProgressionRepository {
     /** The signed-in learner's completions still waiting for the server, oldest first. */
     val pending: List<PendingCompletion>
 
+    /** The signed-in learner's reward claims still waiting for the server, oldest first. */
+    val pendingRewards: List<RewardClaim>
+
     /**
      * Why the last sync stopped, or null when it finished (or is waiting for identity setup). The
-     * completions it couldn't send stay in [pending].
+     * completions and claims it couldn't send stay in [pending] and [pendingRewards]. A claim the
+     * rules refused for good is dropped, and the refusal is kept here too.
      */
     val syncProblem: Throwable?
 
@@ -44,9 +48,9 @@ interface ProgressionRepository {
     fun submitCommunityCompletion(communityLabId: String, version: Int, stars: Int)
 
     /**
-     * Sends every waiting completion, in order, and stops at the first that fails (it stays
-     * waiting). The app calls this itself when a lab is finished and at sign-in; screens may call
-     * it to retry.
+     * Sends every waiting completion, then every waiting reward claim, in order, one at a time, and
+     * stops at the first that fails (it stays waiting). The app calls this itself when a lab is
+     * finished and at sign-in; screens may call it to retry.
      */
     suspend fun sync(): Result<Unit>
 
@@ -60,6 +64,13 @@ interface ProgressionRepository {
     /**
      * Pays the XP [claim] earns, once: a ranked challenge finished, or someone else's community lab
      * completed for the first time. Call it after the result's own commit is confirmed.
+     *
+     * The claim is kept on the device first and sent behind any claims already waiting. When it
+     * can't be answered now (offline, or another failure that may pass) it stays in
+     * [pendingRewards] and the outcome is [RewardOutcome.PENDING]; the next [sync] sends it again,
+     * and its ledger id is deterministic, so it is never paid twice. Fails, with the claim dropped,
+     * only when the rules refuse it for good (the challenge or lab is no longer eligible, or the
+     * account is being deleted), and when nobody is signed in (nothing can be kept then).
      */
     suspend fun reward(claim: RewardClaim): Result<RewardOutcome>
 

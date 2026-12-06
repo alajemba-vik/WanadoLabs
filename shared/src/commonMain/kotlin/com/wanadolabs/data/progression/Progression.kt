@@ -1,6 +1,7 @@
 package com.wanadolabs.data.progression
 
 import kotlin.time.Instant
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -60,13 +61,19 @@ data class PendingCompletion(
 
 /**
  * A reward another feature claims after its own result is confirmed. The rules recompute the XP
- * from the result itself, so a claim can't ask for more.
+ * from the result itself, so a claim can't ask for more. Claims wait on the device until the server
+ * answers them for good ([PendingClaims]); the serial names are how they are stored.
  */
+@Serializable
 sealed interface RewardClaim {
     /** [challengeId] was finished; it is ranked and has [labCount] labs. */
+    @Serializable
+    @SerialName("challenge")
     data class Challenge(val challengeId: String, val labCount: Int) : RewardClaim
 
     /** [communityLabId], published by someone else, was completed for the first time. */
+    @Serializable
+    @SerialName("community")
     data class CommunityLab(val communityLabId: String) : RewardClaim
 }
 
@@ -76,6 +83,15 @@ enum class RewardOutcome {
     GRANTED,
     /** The reward was already paid, by an earlier call or another device. */
     ALREADY_GRANTED,
-    /** Today's limit for this kind of reward is reached; the result stands, without XP. */
+    /**
+     * The day's limit for this kind of reward is reached; the result stands, without XP. A claim
+     * sent late counts against the day it is sent, not the day it was earned.
+     */
     DAILY_LIMIT_REACHED,
+    /**
+     * Not answered yet: the server couldn't be reached, or another failure that may pass (the
+     * reason is in [ProgressionRepository.syncProblem]), or the learner has no identity yet. The
+     * claim is kept on the device and sent with the next sync.
+     */
+    PENDING,
 }

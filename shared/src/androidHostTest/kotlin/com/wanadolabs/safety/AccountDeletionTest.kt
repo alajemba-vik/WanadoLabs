@@ -1,9 +1,11 @@
 package com.wanadolabs.safety
 
+import com.russhwolf.settings.MapSettings
 import com.wanadolabs.TestFirestore
 import com.wanadolabs.TestFirestore.Companion.DOCUMENTS_URL
 import com.wanadolabs.TestFirestore.Companion.failure
 import com.wanadolabs.TestFirestore.Companion.json
+import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Account
 import com.wanadolabs.data.model.AccountException
 import com.wanadolabs.data.model.AccountProblem
@@ -24,6 +26,7 @@ import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -36,7 +39,8 @@ class AccountDeletionTest {
     private val firestore = TestFirestore(auth)
     private val leagues = LeavingLeagues()
     private val publishing = WithdrawingPublishing()
-    private val deletion = AccountDeletion(auth, firestore.client, leagues, publishing)
+    private val prefs = PreferencesManager(MapSettings())
+    private val deletion = AccountDeletion(auth, firestore.client, leagues, publishing, prefs)
 
     /** Documents by path for gets, query replies by `parent|collection`. */
     private val documents = HashMap<String, String>()
@@ -143,9 +147,28 @@ class AccountDeletionTest {
     @Test
     fun aWrongPasswordChangesNothing() = runBlocking {
         auth.wrongPassword = true
+        prefs.putString(CLAIMS, "[]")
         val failure = deletion.delete("nope").exceptionOrNull()
         assertEquals(AccountProblem.WRONG_CREDENTIALS, assertIs<AccountException>(failure).problem)
         assertTrue(firestore.requests.isEmpty())
+        assertEquals("[]", prefs.getString(CLAIMS))
+    }
+
+    @Test
+    fun theAccountsWaitingCompletionsAndClaimsGoWithIt() = runBlocking {
+        val kept =
+            listOf(
+                "progression.pending.device",
+                "progression.pending.account.u2",
+                "progression.claims.account.u2",
+            )
+        (kept + COMPLETIONS + CLAIMS).forEach { prefs.putString(it, "[]") }
+
+        deletion.delete(PASSWORD).getOrThrow()
+
+        assertNull(prefs.getString(COMPLETIONS))
+        assertNull(prefs.getString(CLAIMS))
+        kept.forEach { assertEquals("[]", prefs.getString(it)) }
     }
 
     private fun account(status: String) {
@@ -212,6 +235,9 @@ class AccountDeletionTest {
 
     private companion object {
         const val PASSWORD = "secret"
+        /** u1's outbox on the device. */
+        const val COMPLETIONS = "progression.pending.account.u1"
+        const val CLAIMS = "progression.claims.account.u1"
 
         fun attempt(path: String, state: String) =
             Replies.document(path, "uid" to Replies.string("u1"), "state" to Replies.string(state))

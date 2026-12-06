@@ -47,14 +47,10 @@ internal class PendingCompletions(private val prefs: PreferencesManager) {
     private fun save(uid: String?, completions: List<PendingCompletion>) =
         prefs.putString(key(uid), json.encodeToString(serializer, completions))
 
-    private fun key(uid: String?) = uid?.let { ACCOUNT_KEY + it } ?: LearnerKeys.PENDING_ON_DEVICE
+    private fun key(uid: String?) =
+        uid?.let(OutboxKeys::completions) ?: LearnerKeys.PENDING_ON_DEVICE
 
     private companion object {
-        /**
-         * Completions owed to an account. Not learner state: resetting the device keeps them, since
-         * they were earned by that account and are only waiting to be sent.
-         */
-        const val ACCOUNT_KEY = "progression.pending.account."
         val serializer = ListSerializer(PendingCompletion.serializer())
         val json = Json { ignoreUnknownKeys = true }
     }

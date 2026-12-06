@@ -366,7 +366,8 @@ progress is rewarded once.
   - `suspend fun recordActiveDay(): Result<Streak>`: idempotent, its own commit.
   - `suspend fun reward(claim: RewardClaim): Result<RewardOutcome>` with
     `RewardClaim.Challenge(challengeId, labCount)` or `RewardClaim.CommunityLab(communityLabId)`;
-    `GRANTED`, `ALREADY_GRANTED` or `DAILY_LIMIT_REACHED`.
+    `GRANTED`, `ALREADY_GRANTED`, `DAILY_LIMIT_REACHED`, or `PENDING` when it couldn't be answered
+    yet and waits in the outbox (below). It fails only on a refusal for good, or signed out.
   - `fun submitCommunityCompletion(communityLabId, version, stars)`: the learner's stars in a
     community lab (`c~{id}` document), through the outbox.
   - `internal fun RewardLedger.contributionWrites(authorUid, communityLabId): List<DocumentWrite>`
@@ -391,6 +392,20 @@ progress is rewarded once.
   (`completedAt`); seeded progress never does. Entries for one lab merge (best stars, latest
   version). Sends run on the main thread, in order, one at a time; a failure stops the sync,
   keeps the rest waiting and sets `syncProblem`. Without identity setup they simply wait.
+- Reward claims wait in the outbox too, so earned XP is never lost to a dropped connection: one
+  list per account (`progression.claims.account.{uid}`, `PendingClaims`; a claim needs a signed-in
+  learner, so there is no device list), shown as `pendingRewards`. `reward(claim)` keeps the claim
+  before sending it, then sends the claims waiting in order, after the completions, in the same
+  sync. A claim is removed only on a definite answer: `GRANTED`, `ALREADY_GRANTED` (the ledger id is
+  deterministic, so a retry never pays twice) or `DAILY_LIMIT_REACHED`, or a rules refusal
+  (`PERMISSION_DENIED`), which can't change by trying again: the attempt stays finished and the
+  challenge ranked, and a community lab that became private, restricted or withdrawn, or an account
+  being deleted, no longer earns XP, so that claim is dropped and the refusal reported
+  (`syncProblem`, and `reward`'s failure). A refusal after another device spent the day's limit
+  meanwhile is read back as `DAILY_LIMIT_REACHED`. Every other failure (offline, Firestore busy,
+  no identity yet) keeps the claim (`PENDING`) for the next sync: `sync()`, `syncOnSignIn()` and
+  each finished lab. A claim sent on a later day counts against that later day's limit, and
+  past it is answered `DAILY_LIMIT_REACHED` and dropped.
 - Sync starts when a lab is finished signed in and whenever someone signs in (`syncOnSignIn()`,
   started by Koin); screens may call `sync()` to retry.
 - The day offset follows the device automatically (before sending, and in `recordActiveDay`) when
@@ -400,8 +415,9 @@ progress is rewarded once.
 - Creator achievements are D's (section 7), not A's.
 - Reset WanadoLabs (`ProgressRepository.reset`) is about this device only: device stars, streak,
   tips and the device outbox go; the server's stars, XP, rank and streak stay, since the rules only
-  let XP rise and only account deletion removes it. Completions already queued for an account are
-  still sent.
+  let XP rise and only account deletion removes it. Completions and reward claims already queued
+  for an account are still sent. Account deletion removes that account's outbox from the device
+  (`OutboxKeys`), once the sign-in account is gone.
 
 ## 5. Challenges (area B)
 
@@ -917,6 +933,8 @@ an outcome; restricting a lab is D's moderation commit.
 6. `accounts/{uid}.status → 'deleted'` (kept as a tombstone with no personal data).
 7. Firebase Auth `accounts:delete` (E adds `deleteAccount` to `AuthRepository`; Firebase may ask
    for a recent sign-in, `CREDENTIAL_TOO_OLD_LOGIN_AGAIN`, so the screen asks for the password).
+   Then the account's progression outbox on the device (completions and reward claims still
+   waiting) is removed: nothing is left to send them to.
 If the app stops midway, the next launch sees `deleting` and continues. No email is stored
 anywhere in Firestore, so nothing remains to anonymise.
 
@@ -1039,6 +1057,8 @@ interface the repositories take):
   a result sent again after a lost reply is followed up again safely. A failed follow-up doesn't fail
   the event (it happened): it is kept in `SocialFollowUps.problem` for the screens, like
   `ProgressionRepository.syncProblem`. Being signed out or without an identity isn't a failure.
+  A reward that couldn't be sent isn't one either: the claim waits in the progression outbox and
+  is paid at a later sync (section 4, "As built"); only a claim the rules refused for good is.
 - **`labPlayed(reward)`** after each lab result the server holds: `recordActiveDay()`, then
   `reward(claim)` when the result earned one, then the rank. Called from `ChallengeResults` (every
   confirmed result; a ranked challenge's last one claims `RewardClaim.Challenge`),
@@ -1048,8 +1068,9 @@ interface the repositories take):
   `RewardClaim.CommunityLab` on the first completion.
 - **Ranks**: a rank reached is delivered as `rank_promotion` to the learner's own feed but not
   acknowledged; the screens still show the promotion and call `acknowledgeRank`. The entry id names
-  the rank, so it is written once. Ranks reached through official labs are announced each time the
-  progression outbox shrinks (`announceRanksAfterSyncs`, started from Koin).
+  the rank, so it is written once. Ranks reached through official labs, or through a reward paid
+  late, are announced each time the progression outbox changes (`announceRanksAfterSyncs`, started
+  from Koin).
 - **Activity** (`notify`): `challenge_invitation`, `challenge_accepted` (links and direct
   invitations), `challenge_declined`, `challenge_completed` (to the other participants, after the
   finishing result), `league_invitation`, `league_member_joined` (to the owner), `league_round_started`

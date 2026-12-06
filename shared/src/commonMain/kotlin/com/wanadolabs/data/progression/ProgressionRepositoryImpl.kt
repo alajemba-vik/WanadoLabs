@@ -12,6 +12,7 @@ import com.wanadolabs.data.local.LearnerKeys
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.remote.firestore.Filter
 import com.wanadolabs.data.remote.firestore.FirestoreClient
+import com.wanadolabs.data.remote.firestore.FirestoreDocument
 import com.wanadolabs.data.remote.firestore.FirestoreException
 import com.wanadolabs.data.remote.firestore.FirestoreProblem
 import com.wanadolabs.data.remote.firestore.FirestoreQuery
@@ -33,9 +34,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * [ProgressionRepository] on Firestore, with the outbox in [prefs]. Sends run in [scope], which
- * must run on the main thread: the outbox is changed only there (see [PendingCompletions]). [clock]
- * and [deviceOffset] are the device's; tests pass their own.
+ * [ProgressionRepository] on Firestore, with the outbox (completions and reward claims) in [prefs].
+ * Sends run in [scope], which must run on the main thread: the outbox is changed only there (see
+ * [PendingCompletions]). [clock] and [deviceOffset] are the device's; tests pass their own.
  */
 class ProgressionRepositoryImpl(
     private val auth: AuthRepository,
@@ -47,11 +48,15 @@ class ProgressionRepositoryImpl(
     deviceOffset: () -> Duration = ::deviceUtcOffset,
 ) : ProgressionRepository {
     private val outbox = PendingCompletions(prefs)
+    private val claims = PendingClaims(prefs)
     private val sender = CompletionSender(firestore, clock, deviceOffset)
     /** One sync at a time, so the outbox is sent in order. */
     private val sending = Mutex()
 
     override var pending by mutableStateOf(outbox.of(auth.account?.uid))
+        private set
+
+    override var pendingRewards by mutableStateOf(auth.account?.uid?.let(claims::of).orEmpty())
         private set
 
     override var syncProblem by mutableStateOf<Throwable?>(null)
@@ -82,23 +87,45 @@ class ProgressionRepositoryImpl(
         if (uid != null) scope.launch { sync() }
     }
 
-    override suspend fun sync(): Result<Unit> = sending.withLock {
-        val result = networkResult { sendWaiting() }
+    override suspend fun sync(): Result<Unit> = syncAnswering(HashMap())
+
+    /**
+     * [sync], putting each claim the server answered for good in [answered]: its outcome, or the
+     * refusal it was dropped for. A refusal fails the sync once everything else was sent.
+     */
+    private suspend fun syncAnswering(
+        answered: MutableMap<RewardClaim, Result<RewardOutcome>>
+    ): Result<Unit> = sending.withLock {
+        val sent = networkResult { sendWaiting(answered) }
+        val refusal = answered.values.firstNotNullOfOrNull { it.exceptionOrNull() }
+        val result = if (sent.isSuccess && refusal != null) Result.failure(refusal) else sent
         syncProblem = result.exceptionOrNull()
         showPending()
         result
     }
 
-    /** Sends the signed-in learner's outbox in order; signed out, there is nothing to send. */
-    private suspend fun sendWaiting() {
+    /**
+     * Sends the signed-in learner's outbox in order, completions first, then reward claims; signed
+     * out, there is nothing to send.
+     */
+    private suspend fun sendWaiting(answered: MutableMap<RewardClaim, Result<RewardOutcome>>) {
         val uid = auth.account?.uid ?: return
         seedDeviceProgress()
         outbox.claimDevice(uid)
         showPending()
-        if (outbox.of(uid).isEmpty()) return
-        // Before identity setup there is no record to add to: the completions keep waiting.
-        var progress = sender.progressOf(uid) ?: return
-        progress = sender.alignOffset(uid, progress)
+        if (outbox.of(uid).isEmpty() && claims.of(uid).isEmpty()) return
+        // Before identity setup there is no record to add to: everything keeps waiting.
+        val progress = sender.progressOf(uid) ?: return
+        if (outbox.of(uid).isNotEmpty()) sendCompletions(uid, sender.alignOffset(uid, progress))
+        for (claim in claims.of(uid)) {
+            answered[claim] = answer(uid, claim)
+            claims.remove(uid, claim)
+            showPending()
+        }
+    }
+
+    private suspend fun sendCompletions(uid: String, aligned: FirestoreDocument<ProgressDocument>) {
+        var progress = aligned
         for (completion in outbox.of(uid)) {
             progress = sender.send(uid, completion, progress)
             outbox.remove(uid, completion)
@@ -126,7 +153,9 @@ class ProgressionRepositoryImpl(
         content.catalog?.lab(labId)?.let { content.pack(it.pack) }?.version ?: FIRST_VERSION
 
     private fun showPending() {
-        pending = outbox.of(auth.account?.uid)
+        val uid = auth.account?.uid
+        pending = outbox.of(uid)
+        pendingRewards = uid?.let(claims::of).orEmpty()
     }
 
     override suspend fun progression(): Result<Progression?> = networkResult {
@@ -185,18 +214,43 @@ class ProgressionRepositoryImpl(
         }
     }
 
-    override suspend fun reward(claim: RewardClaim): Result<RewardOutcome> = networkResult {
-        val uid = signedInUid()
+    override suspend fun reward(claim: RewardClaim): Result<RewardOutcome> {
+        val uid =
+            auth.account?.uid
+                ?: return Result.failure(ProfileException(ProfileProblem.SIGN_IN_FIRST))
+        claims.add(uid, claim)
+        showPending()
+        val answered = HashMap<RewardClaim, Result<RewardOutcome>>()
+        syncAnswering(answered)
+        return answered[claim] ?: Result.success(RewardOutcome.PENDING)
+    }
+
+    /**
+     * Sends [claim] and returns the server's answer for good: an outcome, or the rules' refusal,
+     * which can't change by trying again. Throws on a failure that may pass (offline, the server
+     * busy, no identity yet), so the claim stays waiting.
+     */
+    private suspend fun answer(uid: String, claim: RewardClaim): Result<RewardOutcome> =
+        try {
+            Result.success(pay(uid, claim))
+        } catch (refused: FirestoreException) {
+            // The rules check state that doesn't come back: the attempt finished, the challenge
+            // ranked, the community lab readable to others, the account active. The daily limit
+            // was already ruled out (pay reads it again after a refusal).
+            if (refused.problem != FirestoreProblem.PERMISSION_DENIED) throw refused
+            Result.failure(refused)
+        }
+
+    /** Pays [claim]'s XP to [uid] in one commit, unless it is already paid or the day is spent. */
+    private suspend fun pay(uid: String, claim: RewardClaim): RewardOutcome {
         val terms = RewardTerms.of(claim)
         val rewardId = RewardLedger.rewardId(terms.source, terms.entityId)
         val rewardPath = ProgressPaths.reward(uid, rewardId)
-        if (firestore.get<RewardDocument>(rewardPath) != null)
-            return@networkResult RewardOutcome.ALREADY_GRANTED
+        if (firestore.get<RewardDocument>(rewardPath) != null) return RewardOutcome.ALREADY_GRANTED
         val windowPath = RateLimits.path(uid, terms.limitedAction)
         val window = firestore.get<RateWindow>(windowPath)
         val now = clock.now()
-        if (RateLimits.isSpent(window, now, terms.perDay))
-            return@networkResult RewardOutcome.DAILY_LIMIT_REACHED
+        if (RateLimits.isSpent(window, now, terms.perDay)) return RewardOutcome.DAILY_LIMIT_REACHED
         val writes =
             RewardLedger.writes(uid, terms.source, terms.entityId, rewardId, terms.xp) +
                 RateLimits.countOne(uid, terms.limitedAction, window, now)
@@ -208,12 +262,18 @@ class ProgressionRepositoryImpl(
                 FirestoreProblem.NOT_FOUND -> throw ProfileException(ProfileProblem.NOT_SET_UP)
                 FirestoreProblem.CONFLICT ->
                     if (firestore.get<RewardDocument>(rewardPath) != null)
-                        return@networkResult RewardOutcome.ALREADY_GRANTED
+                        return RewardOutcome.ALREADY_GRANTED
+                // Another device may have spent the day's limit since it was read.
+                FirestoreProblem.PERMISSION_DENIED -> {
+                    val spent = firestore.get<RateWindow>(windowPath)
+                    if (RateLimits.isSpent(spent, clock.now(), terms.perDay))
+                        return RewardOutcome.DAILY_LIMIT_REACHED
+                }
                 else -> Unit
             }
             throw refused
         }
-        RewardOutcome.GRANTED
+        return RewardOutcome.GRANTED
     }
 
     override fun acknowledgeRank(rank: Rank) {

@@ -10,6 +10,7 @@ import com.wanadolabs.data.identity.ProfileException
 import com.wanadolabs.data.identity.ProfileProblem
 import com.wanadolabs.data.progression.ProgressionRepository
 import com.wanadolabs.data.progression.RewardClaim
+import com.wanadolabs.data.progression.RewardOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -53,6 +54,10 @@ interface FollowUps {
  * it or fail the call that made it: it is kept in [problem] for the screens to show, as
  * [ProgressionRepository.syncProblem] is. Every follow-up is idempotent (deterministic ids), so the
  * next event, or the same one sent again, repeats it safely.
+ *
+ * XP is never lost to a failed follow-up: [ProgressionRepository.reward] keeps the claim on the
+ * device until the server answers it for good, so a claim that couldn't be sent yet
+ * ([RewardOutcome.PENDING]) isn't a problem here; only a claim the rules refused for good is.
  */
 class SocialFollowUps(
     private val progression: ProgressionRepository,
@@ -92,12 +97,13 @@ class SocialFollowUps(
     }
 
     /**
-     * Announces ranks reached through official labs too: each time the progression outbox shrinks
-     * (completions confirmed, their XP paid), checks for a new rank. Started once, from Koin.
+     * Announces ranks reached through official labs and late rewards too: each time the progression
+     * outbox changes (completions confirmed, claims answered, their XP paid), checks for a new
+     * rank. Started once, from Koin.
      */
     fun announceRanksAfterSyncs(scope: CoroutineScope) {
         scope.launch {
-            snapshotFlow { progression.pending.size }
+            snapshotFlow { progression.pending.size to progression.pendingRewards.size }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { keep(runCatching { announceRank() }) }
