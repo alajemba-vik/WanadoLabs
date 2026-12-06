@@ -78,6 +78,10 @@ class StudioSession(
     var unsaved by mutableStateOf(false)
         private set
 
+    /**
+     * What the last save did, until the lab changes. A failed save leaves the lab [unsaved], so
+     * [unsaved] tells the two outcomes apart.
+     */
     var saveMessage by mutableStateOf<UiText?>(null)
         private set
 
@@ -296,9 +300,14 @@ class StudioSession(
         }
     }
 
+    /**
+     * The lab on screen changed. A save message described the lab as it was, so it goes: a "Saved"
+     * beside the "Not saved" mark would contradict it.
+     */
     private fun changed() {
         if (lab != null) {
             unsaved = true
+            saveMessage = null
             publishDraft()
         }
     }
