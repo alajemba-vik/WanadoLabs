@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Words of the lab screen: its chrome, the guide, the reading and the result. Lab content (steps,
+<!-- Words of the lab screen: its chrome, the guide, the readings panel and the result. Lab content (steps,
      hints, reactions, part names) comes from the packs, not from here. -->
 <resources>
     <!-- Puff-Puff's coaching tips -->
     <string name="coach_got_it">Got it</string>
     <string name="coach_arrange_title">Make the bench yours</string>
-    <string name="coach_arrange_text">You can move the step card, the reading and the parts organiser anywhere. To make them bigger or smaller, choose Arrange workspace in Lab options.</string>
+    <string name="coach_arrange_text">You can move the step card, the parts tray and the readings panel anywhere. To make them bigger or smaller, choose Arrange workspace in Lab options.</string>
     <string name="coach_multimeter_title">Use the multimeter</string>
     <string name="coach_multimeter_text">Tap the dial to choose what to measure, then drag each probe by its tip onto the circuit. The reading shows on the meter’s screen.</string>
-    <string name="coach_readout_title">Watch the readout</string>
-    <string name="coach_readout_text">The strip above the bench shows what the build is doing as you work. Tap its arrow to tuck it away.</string>
+    <string name="coach_readout_title">Watch the readings</string>
+    <string name="coach_readout_text">The readings panel above the bench shows what the build is doing as you work. Tap its arrow to tuck it away.</string>
 
     <!-- The session's own news -->
     <string name="labsession_tidy_done">Bench tidy. Everything is back where the next person will look for it.</string>
@@ -69,7 +69,7 @@
     <string name="toolbar_progress">%1$d / %2$d</string>
     <string name="toolbar_done">Done</string>
 
-    <!-- The reading strip -->
+    <!-- The readings panel -->
     <string name="readout_name_pcmon">PC monitor</string>
     <string name="readout_name_rgb">RGB currents</string>
     <string name="readout_name_current">current</string>
@@ -81,14 +81,14 @@
     <string name="readout_channel_green">Green</string>
     <string name="readout_channel_blue">Blue</string>
     <string name="readout_channel_value">%1$s %2$s milliamps</string>
-    <string name="readout_expand">Expand telemetry</string>
-    <string name="readout_collapse">Collapse telemetry</string>
+    <string name="readout_expand">Expand the readings panel</string>
+    <string name="readout_collapse">Collapse the readings panel</string>
     <string name="readout_expanded">Expanded</string>
     <string name="readout_collapsed">Collapsed</string>
-    <string name="readout_put_back">Put the reading back in its place</string>
-    <string name="readout_resize">Resize the reading</string>
-    <string name="readout_bigger">Make the reading bigger</string>
-    <string name="readout_smaller">Make the reading smaller</string>
+    <string name="readout_put_back">Put the readings panel back in its place</string>
+    <string name="readout_resize">Resize the readings panel</string>
+    <string name="readout_bigger">Make the readings panel bigger</string>
+    <string name="readout_smaller">Make the readings panel smaller</string>
     <string name="readout_thermal_shutdown">Last reading: thermal shutdown — add cooling before powering on again</string>
     <string name="readout_pc_not_running">PC not running</string>
     <string name="readout_pc_off">PC is off</string>
