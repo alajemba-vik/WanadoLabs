@@ -19,9 +19,12 @@ import com.wanadolabs.data.shrinkPicture
 import com.wanadolabs.data.warnBeforeClosing
 import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.studio.AiClient
+import com.wanadolabs.studio.AiException
+import com.wanadolabs.studio.AiProblem
 import com.wanadolabs.studio.AuthorStep
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
+import com.wanadolabs.studio.LabOutOfScope
 import com.wanadolabs.ui.components.UiText
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -41,6 +44,7 @@ import wanadolabs.shared.generated.resources.studio_example_request
 import wanadolabs.shared.generated.resources.studio_example_unavailable
 import wanadolabs.shared.generated.resources.studio_fixed_in_tries
 import wanadolabs.shared.generated.resources.studio_opened
+import wanadolabs.shared.generated.resources.studio_out_of_scope_default
 import wanadolabs.shared.generated.resources.studio_save_failed
 import wanadolabs.shared.generated.resources.studio_saved_message
 
@@ -276,9 +280,25 @@ class StudioSession(
             )
             publishDraft()
             resultRevision += 1
+        } catch (error: LabOutOfScope) {
+            // Not a failure: the AI explains what WanadoLabs can't do yet and what it could make.
+            val reply = error.reply.ifBlank { getString(Res.string.studio_out_of_scope_default) }
+            _messages.add(
+                StudioMessage(fromPerson = false, UiText.Plain(reply), featureRequest = text)
+            )
         } catch (error: Exception) {
             if (error is CancellationException) throw error
-            sayProblem(error.problemWords(Res.string.studio_error_generic))
+            val words = error.problemWords(Res.string.studio_error_generic)
+            // A lab that never worked on the bench may need a feature the app doesn't have yet.
+            val noWorkingLab = (error as? AiException)?.problem == AiProblem.NO_WORKING_LAB
+            _messages.add(
+                StudioMessage(
+                    fromPerson = false,
+                    words,
+                    isError = true,
+                    featureRequest = text.takeIf { noWorkingLab },
+                )
+            )
             if (lab == null) request = text // nothing was made: give the words back to edit
         } finally {
             busy = false

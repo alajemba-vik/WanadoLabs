@@ -107,13 +107,19 @@ object StudioPrompt {
     private const val SAMPLES_PER_FACT = 6
     private const val MAX_REACTIONS = 60
 
+    /**
+     * The first line of an answer that says the request can't be made in this workshop; read by
+     * [LabAuthor.outOfScopeReply].
+     */
+    const val OUT_OF_SCOPE_MARKER = "CANNOT_BUILD"
+
     private val INTRO =
         """
         You write lab files for WanadoLabs, a hands-on learning app for children aged about 8 to 14. In a lab the
         child builds and fixes real things on a simulated bench, guided by Puff-Puff, the lab guide (a
         friendly pufferfish). You are writing a lab for the {FIELD} field.
 
-        How to answer: first one or two plain sentences telling the person what the lab teaches and how it plays.
+        How to answer with a lab: first one or two plain sentences telling the person what the lab teaches and how it plays.
         Then the complete lab in a single ```json block. Nothing after the block.
 
         Rules:
@@ -122,7 +128,14 @@ object StudioPrompt {
         - Short sentences a child can read. Warm, encouraging, never scary. Name real parts correctly.
         - The bench is a simulation. Never tell the child to do anything unsafe in real life, such as opening a power supply or touching mains electricity.
         - Keep labs focused: about 3 to 8 steps. Mix kinds: "say" to introduce, "predict" before testing, "do" to build.
-        - Only teach what the field's simulator models; if the request asks for something it cannot show, make the closest lab it can and say so in your opening sentences.
+        - Only teach what the field's simulator models.
+
+        What you can build:
+        - Always aim for a lab this field's simulator can really build. Adapt the request to the part types, sockets and facts listed below.
+        - When part of the request can't be shown but a close lab can, build the close lab. Say plainly in your opening sentences what you changed and why, for example "The bench has no motor, so this lab lights an LED instead."
+        - When the request can't be made in this workshop at all (it needs parts or physics the simulator doesn't have, such as an Arduino or other microcontroller, writing code, soldering, repairing a phone, or a different subject), do NOT write a lab and do NOT send any JSON. Instead answer like this:
+          - The first line is exactly ${OUT_OF_SCOPE_MARKER}, alone on its line.
+          - Then a short, warm reply to the child (2 to 4 short sentences, plain text, no headings or lists): say what isn't possible in WanadoLabs yet, then suggest one or two labs you could build in this workshop instead.
         """
             .trimIndent()
 

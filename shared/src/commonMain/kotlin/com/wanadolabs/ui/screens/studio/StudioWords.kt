@@ -7,6 +7,7 @@ import com.wanadolabs.studio.AuthorStep
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.studio.LabAuthor
 import com.wanadolabs.ui.components.UiText
+import io.ktor.http.encodeURLParameter
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import wanadolabs.shared.generated.resources.Res
@@ -39,8 +40,30 @@ import wanadolabs.shared.generated.resources.studio_too_large_picture
 import wanadolabs.shared.generated.resources.studio_too_long_blurb
 import wanadolabs.shared.generated.resources.studio_too_long_title
 
-/** One line of the Studio conversation. */
-class StudioMessage(val fromPerson: Boolean, val text: UiText, val isError: Boolean = false)
+/**
+ * One line of the Studio conversation. [featureRequest] is the learner's request when the AI
+ * couldn't make it into a lab: the line then offers to email it to the creator.
+ */
+class StudioMessage(
+    val fromPerson: Boolean,
+    val text: UiText,
+    val isError: Boolean = false,
+    val featureRequest: String? = null,
+)
+
+/** Where feature requests go: the address on the privacy policy and in Settings. */
+private const val CREATOR_EMAIL = "alaje.vik@gmail.com"
+
+/** The longest request quoted in a feature-request email, to keep the link short. */
+private const val REQUEST_IN_EMAIL = 1_500
+
+/** An email to the creator with [subject], and [body] holding the learner's request. */
+internal fun featureRequestUri(subject: String, body: String): String =
+    "mailto:$CREATOR_EMAIL?subject=${subject.encodeURLParameter()}" +
+        "&body=${body.encodeURLParameter()}"
+
+/** What a feature-request email quotes of [request]. */
+internal fun requestInEmail(request: String): String = request.take(REQUEST_IN_EMAIL)
 
 /** What the lab author is doing, in words for Studio's working line. */
 internal fun AuthorStep.words(): UiText =
@@ -109,8 +132,9 @@ private fun AiException.words(): UiText {
         AiProblem.REQUEST_FAILED ->
             if (explained) UiText.Plain(detail)
             else UiText.Resource(Res.string.studio_ai_request_failed, code)
-        AiProblem.NO_WORKING_LAB ->
-            UiText.Resource(Res.string.studio_ai_no_working_lab, LabAuthor.MAX_ATTEMPTS, detail)
+        // The checker's findings ([detail]) stay in the exception's message for logs: a learner
+        // can't act on them.
+        AiProblem.NO_WORKING_LAB -> UiText.Resource(Res.string.studio_ai_no_working_lab)
     }
 }
 

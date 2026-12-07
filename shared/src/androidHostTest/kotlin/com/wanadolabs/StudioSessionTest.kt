@@ -1,6 +1,7 @@
 package com.wanadolabs
 
 import com.russhwolf.settings.MapSettings
+import com.wanadolabs.core.field.FieldRegistry
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.Account
 import com.wanadolabs.data.model.PackInfo
@@ -11,16 +12,21 @@ import com.wanadolabs.data.remote.firestore.FirestoreClient
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.repository.ContentRepositoryImpl
 import com.wanadolabs.data.repository.UserLabsRepositoryImpl
+import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.studio.AiClient
 import com.wanadolabs.studio.AiPreset
 import com.wanadolabs.studio.AiSettings
 import com.wanadolabs.studio.LabAuthor
+import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.studio.StudioSession
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -121,6 +127,57 @@ class StudioSessionTest {
 
         session.usePicture(PHOTO, session.resultRevision)
         assertEquals(PHOTO, session.picture)
+    }
+
+    @Test
+    fun aRequestTheWorkshopCantBuildGetsTheAiReplyAndAnEmailAction() = runBlocking {
+        FieldRegistry.register(ElectronicsField)
+        val reply =
+            "An Arduino isn't in WanadoLabs yet. I could make a lab with a switch and an LED."
+        val answer =
+            """{"stop_reason":"end_turn","content":[{"type":"text","text":"CANNOT_BUILD\n$reply"}]}"""
+        val claude =
+            AiClient(
+                HttpClient(
+                    MockEngine {
+                        respond(
+                            answer,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    }
+                ) {
+                    install(ContentNegotiation) { json(NetworkJson) }
+                }
+            )
+        val studio =
+            StudioSession(
+                prefs,
+                UserLabsRepositoryImpl(
+                    SignedOut,
+                    prefs,
+                    FirestoreClient(
+                        HttpClient(MockEngine { respondError(NOT_USED) }),
+                        SignedOut,
+                        projectId = "test",
+                    ),
+                ),
+                LabAuthor(ContentRepositoryImpl(NoPacks, NoPacks, prefs), claude),
+                claude,
+            )
+        studio.connection.save(
+            AiSettings(AiPreset.CLAUDE, "sk-test", "claude-test", AiPreset.CLAUDE.baseUrl)
+        )
+        studio.fieldId = ElectronicsField.ID
+        studio.request = "Program an Arduino to blink"
+        studio.send()
+
+        val last = studio.messages.last()
+        assertFalse(last.fromPerson)
+        assertFalse(last.isError)
+        assertEquals(UiText.Plain(reply), last.text)
+        assertEquals("Program an Arduino to blink", last.featureRequest)
+        assertEquals(null, studio.lab)
+        assertFalse(studio.busy)
     }
 
     /** No packs: these tests never load content. */

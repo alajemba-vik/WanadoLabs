@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -19,8 +20,6 @@ import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.NumberBadge
-import com.wanadolabs.ui.components.Pill
-import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.activityName
@@ -46,7 +45,6 @@ import wanadolabs.shared.generated.resources.studio_save_problem
 import wanadolabs.shared.generated.resources.studio_saved
 import wanadolabs.shared.generated.resources.studio_step_count
 import wanadolabs.shared.generated.resources.studio_steps
-import wanadolabs.shared.generated.resources.studio_tested
 import wanadolabs.shared.generated.resources.studio_working
 
 /** The lab's card as Home and Profile will show it: workshop, title, description and picture. */
@@ -59,12 +57,14 @@ internal fun LabSummary(
     val look = WorkshopLook.forField(session.fieldId)
     val picture = remember(session.picture) { pictureFrom(session.picture) }
     Column(
-        Modifier.fillMaxWidth().studioPanel(look.tint),
-        verticalArrangement = Arrangement.spacedBy(Space.md),
+        Modifier.fillMaxWidth().studioPanel(look.tint, padding = Space.card),
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
+        // The words start at the panel's top edge, beside the picture, rather than centred on it,
+        // so no empty band opens above the title or between it and the description.
         Row(
             horizontalArrangement = Arrangement.spacedBy(Space.md),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 val workshop = look.title("")
@@ -77,7 +77,11 @@ internal fun LabSummary(
                 picture = picture,
             )
         }
-        Txt(stringResource(Res.string.studio_description), Type.bodyStrong)
+        Txt(
+            stringResource(Res.string.studio_description),
+            Type.bodyStrong,
+            modifier = Modifier.padding(top = Space.sm),
+        )
         Txt(session.blurb.ifBlank { lab.spec.learned }, Type.body, Ink.ink2)
     }
 }
@@ -93,14 +97,17 @@ internal fun StudioSteps(lab: AuthoredLab, heading: Boolean) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             NumberBadge("${index + 1}", fill = Ink.surfaceMuted, color = Ink.brand)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Txt(step.label.ifBlank { step.kind }, Type.bodyStrong)
-                if (step.say.isNotBlank()) Txt(step.say, Type.caption, Ink.ink2)
+                // A step the AI left untitled shows its words alone, never its internal kind.
+                if (step.label.isNotBlank()) {
+                    Txt(step.label, Type.bodyStrong)
+                    if (step.say.isNotBlank()) Txt(step.say, Type.caption, Ink.ink2)
+                } else if (step.say.isNotBlank()) Txt(step.say, Type.body)
             }
         }
     }
 }
 
-/** That the lab passed its test run, then what kind it is and whether it is saved, on one line. */
+/** How many steps the lab has, what kind it is and whether it is saved, on one line. */
 @Composable
 internal fun LabFacts(session: StudioSession, lab: AuthoredLab) {
     val steps = lab.spec.steps.size
@@ -115,10 +122,7 @@ internal fun LabFacts(session: StudioSession, lab: AuthoredLab) {
                 else -> null
             },
         )
-    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Pill(stringResource(Res.string.studio_tested), tone = Tone.Good)
-        Txt(facts.joinToString(FACT_SEPARATOR), Type.caption, Ink.muted)
-    }
+    Txt(facts.joinToString(FACT_SEPARATOR), Type.caption, Ink.muted)
 }
 
 private const val FACT_SEPARATOR = " · "

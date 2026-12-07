@@ -22,6 +22,13 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class AuthoredLab(val spec: LabSpec, val json: String, val summary: String, val attempts: Int)
 
+/**
+ * The AI found the request can't be made in this workshop at all, and wrote no lab. [reply] is its
+ * words to the learner: what isn't possible yet and what it could build instead (blank when it
+ * wrote none). Not a failure: nothing was retried.
+ */
+class LabOutOfScope(val reply: String) : Exception("Out of scope: $reply")
+
 /** What [LabAuthor.write] is doing, for the screen to put into words. */
 sealed interface AuthorStep {
     /** Reading the workshop's parts and example labs; [workshopTitle] is the catalog's name. */
@@ -47,7 +54,8 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
 
     /**
      * Writes a new lab when [current] is null, or changes [current] (a lab file) as [request] asks.
-     * [onStep] hears each step as it starts.
+     * [onStep] hears each step as it starts. Throws [LabOutOfScope] when the AI says the request
+     * can't be made in this workshop.
      */
     suspend fun write(
         settings: AiSettings,
@@ -73,6 +81,8 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
                 else AuthorStep.Fixing(lastProblems.size, attempt)
             )
             val answer = ai.complete(settings, system, message)
+            // Checked before any JSON: such an answer has no lab to test or repair.
+            outOfScopeReply(answer)?.let { throw LabOutOfScope(it) }
             onStep(AuthorStep.Testing)
             val (json, problems) = check(answer, field)
             if (problems.isEmpty() && json != null) {
@@ -114,6 +124,45 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
 
         /** The longest one-line summary shown in the Studio chat. */
         private const val SUMMARY_LIMIT = 400
+
+        /** The longest "can't build that" reply shown in the Studio chat. */
+        private const val REPLY_LIMIT = 700
+
+        /** [StudioPrompt.OUT_OF_SCOPE_MARKER], forgiving case and a space or hyphen for the "_". */
+        private val OUT_OF_SCOPE =
+            Regex("^cannot[ _-]?build\\b[\\s:.,!*`\"-]*", RegexOption.IGNORE_CASE)
+
+        /** Markdown an AI may wrap the marker in: bold, a heading, a quote, a code span. */
+        private val DECORATION = charArrayOf('*', '#', '>', '`', '"', '[', ']', ' ', '\t')
+
+        /** A code fence line on its own, such as ``` or ```text. */
+        private val FENCE = Regex("^```[a-zA-Z]*$")
+
+        /**
+         * The AI's words to the learner when [answer] says the request can't be made in this
+         * workshop, or null for an ordinary answer. The marker counts on the answer's first line
+         * with words (code fences and markdown around it are ignored), or on any line of an answer
+         * that holds no lab at all. The marker line, any fences and blank lines are dropped; words
+         * after the marker on its own line are kept.
+         */
+        fun outOfScopeReply(answer: String): String? {
+            val lines =
+                answer.lines().map { it.trim() }.filterNot { it.isEmpty() || FENCE.matches(it) }
+            fun marked(line: String) = OUT_OF_SCOPE.containsMatchIn(line.trim(*DECORATION))
+            val at =
+                when {
+                    lines.isEmpty() -> return null
+                    marked(lines.first()) -> 0
+                    extractJson(answer) == null -> lines.indexOfFirst(::marked)
+                    else -> -1
+                }
+            if (at < 0) return null
+            val rest = OUT_OF_SCOPE.replaceFirst(lines[at].trim(*DECORATION), "").trim()
+            return (listOf(rest) + lines.filterIndexed { index, _ -> index != at })
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+                .take(REPLY_LIMIT)
+        }
 
         /**
          * Pulls the lab out of an answer, pins the fields the app owns (id, field, project, order)

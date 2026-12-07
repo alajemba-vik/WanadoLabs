@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.studio.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -73,8 +74,9 @@ fun StudioPreview(
     val showingSteps = fit.short && stepsOnly
     val scroll = rememberScrollState()
     val scrollActions = LocalDensity.current.fontScale > 1.3f
+    val pagePreview = LocalCompact.current && !fit.split
     LaunchedEffect(session.resultRevision, showingSteps, editing) { scroll.scrollTo(0) }
-    PaddedCard(modifier, padding = if (fit.short) Space.md else Space.card, spacing = Space.sm) {
+    val content: @Composable ColumnScope.() -> Unit = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Txt(
                 stringResource(
@@ -116,7 +118,7 @@ fun StudioPreview(
                     StudioSteps(lab, heading = false)
                 }
                 else -> {
-                    LabDetails(session, lab, fit, editing, locked, onDraw, onRefine)
+                    LabDetails(session, lab, fit, editing, locked, onDraw, onRefine, pagePreview)
                     publishing()
                 }
             }
@@ -130,6 +132,19 @@ fun StudioPreview(
             PreviewActions(session, signedIn, locked, onTry, onSave, onSignIn)
         }
     }
+    if (pagePreview)
+        Column(
+            modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Space.md),
+            content = content,
+        )
+    else
+        PaddedCard(
+            modifier,
+            padding = if (fit.short) Space.md else Space.card,
+            spacing = Space.sm,
+            content = content,
+        )
 }
 
 /**
@@ -145,6 +160,7 @@ private fun LabDetails(
     locked: Boolean,
     onDraw: () -> Unit,
     onRefine: () -> Unit,
+    pagePreview: Boolean,
 ) {
     if (session.busy) Txt(stringResource(Res.string.studio_updating), Type.caption, Ink.ink2)
     if (editing) LabCardEditor(session, onDraw, enabled = !locked)

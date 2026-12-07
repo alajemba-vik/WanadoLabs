@@ -111,6 +111,10 @@
     <string name="studio_too_long_blurb">The description is too long to save. Keep it to %1$d characters or fewer.</string>
     <string name="studio_too_large_picture">The picture is too large to save. Choose a smaller one.</string>
     <string name="studio_too_large_lab">This lab is too large to save. Ask your AI for a shorter lab.</string>
+    <string name="studio_out_of_scope_default">That can’t be made in WanadoLabs yet. Try another idea for this workshop.</string>
+    <string name="studio_ask_feature">Ask the creator for this feature</string>
+    <string name="studio_feature_subject">WanadoLabs feature request</string>
+    <string name="studio_feature_body">Hello! I asked Lab Studio for this, and it can’t be made in WanadoLabs yet:\n\n%1$s\n\nPlease add it.</string>
     <string name="studio_draw_failed">Couldn’t draw a picture.</string>
 
     <!-- Why the person's AI failed (AiProblem) -->
@@ -132,7 +136,7 @@
     <string name="studio_ai_service_failed">The AI service returned %1$d. Try again in a minute.</string>
     <string name="studio_ai_service_failed_detail">The AI service returned %1$d. %2$s</string>
     <string name="studio_ai_request_failed">The AI request failed (%1$d).</string>
-    <string name="studio_ai_no_working_lab">The AI couldn’t produce a working lab after %1$d tries. Last problems: %2$s</string>
+    <string name="studio_ai_no_working_lab">I couldn’t make that lab work on the bench. Try a simpler idea, or ask for this feature.</string>
 
     <!-- The lab preview -->
     <string name="studio_your_lab">Your lab</string>
@@ -149,7 +153,6 @@
     <string name="studio_done">Done</string>
     <string name="studio_updating">Updating your lab…</string>
     <string name="studio_refine_in_chat">Refine in conversation</string>
-    <string name="studio_tested">Tested: it can be finished</string>
     <string name="studio_example_tag">Example</string>
     <string name="studio_not_saved">Not saved</string>
     <string name="studio_try">Try it</string>

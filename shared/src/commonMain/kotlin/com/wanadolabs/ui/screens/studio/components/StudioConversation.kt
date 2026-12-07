@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.ui.components.Chip
@@ -28,6 +29,8 @@ import com.wanadolabs.ui.mascot.MascotPose
 import com.wanadolabs.ui.screens.studio.StudioFit
 import com.wanadolabs.ui.screens.studio.StudioMessage
 import com.wanadolabs.ui.screens.studio.StudioSession
+import com.wanadolabs.ui.screens.studio.featureRequestUri
+import com.wanadolabs.ui.screens.studio.requestInEmail
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -36,10 +39,13 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_ai_off
 import wanadolabs.shared.generated.resources.studio_ai_on
 import wanadolabs.shared.generated.resources.studio_ai_setup
+import wanadolabs.shared.generated.resources.studio_ask_feature
 import wanadolabs.shared.generated.resources.studio_build_lead
 import wanadolabs.shared.generated.resources.studio_conversation
 import wanadolabs.shared.generated.resources.studio_example_button
 import wanadolabs.shared.generated.resources.studio_example_lead
+import wanadolabs.shared.generated.resources.studio_feature_body
+import wanadolabs.shared.generated.resources.studio_feature_subject
 import wanadolabs.shared.generated.resources.studio_lab_ready
 import wanadolabs.shared.generated.resources.studio_new_lab
 import wanadolabs.shared.generated.resources.studio_preview
@@ -275,9 +281,29 @@ private fun Bubble(message: StudioMessage, short: Boolean) {
                     }
                 )
         ) {
-            Txt(message.text.resolve(), if (short) Type.bubble else Type.body, Ink.ink)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Txt(message.text.resolve(), if (short) Type.bubble else Type.body, Ink.ink)
+                message.featureRequest?.let { FeatureRequestLink(it) }
+            }
         }
     }
+}
+
+/**
+ * Under a reply that couldn't become a lab: an email to the creator asking for the feature, with
+ * the learner's [request] already written in.
+ */
+@Composable
+private fun FeatureRequestLink(request: String) {
+    val uris = LocalUriHandler.current
+    val subject = stringResource(Res.string.studio_feature_subject)
+    val body = stringResource(Res.string.studio_feature_body, requestInEmail(request))
+    LinkButton(
+        stringResource(Res.string.studio_ask_feature),
+        { runCatching { uris.openUri(featureRequestUri(subject, body)) } },
+        style = Type.captionStrong,
+        trailing = Glyph.External,
+    )
 }
 
 private val BUBBLE_WIDTH = 460.dp
