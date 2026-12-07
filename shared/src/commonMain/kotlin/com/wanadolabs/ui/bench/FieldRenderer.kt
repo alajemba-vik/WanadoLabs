@@ -163,6 +163,12 @@ interface FieldRenderer {
      */
     fun fixedDialTurn(part: Part, at: Offset, camera: Camera): Double? = null
 
+    /**
+     * The socket on a fixed part that a tap at [at] moves its lead to (a multimeter's red lead to
+     * mA), as the value of a CONNECT action; null when the tap is on no such socket.
+     */
+    fun fixedSocketAt(part: Part, at: Offset, camera: Camera): Double? = null
+
     /** Whether [at] is on a fixed part's dial or switch, which a tap then clicks. */
     fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false
 

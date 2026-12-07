@@ -56,7 +56,7 @@
  "meter": {
   "name": "Multimeter",
   "short": "Measures voltage, current and whether two points are connected.",
-  "long": "A multimeter is several measuring tools in one, and the dial picks which. On V it measures volts: touch the probes to two points to see how hard the electricity is pushing between them. On mA it measures how much electricity flows, but the flow has to pass through the meter, so you open the loop and put the meter in the gap. Never put it on mA straight across a battery: that's a short circuit and it blows the meter's fuse. On the beep setting it beeps when two points are connected, with the power off. The black lead always goes in the socket marked COM.",
+  "long": "A multimeter is several measuring tools in one, and the dial picks which. On V it measures volts: touch the probes to two points to see how hard the electricity is pushing between them. The 20 range reads up to 20 V; the 2 range reads small voltages more finely, up to 2 V. On mA it measures how much electricity flows, but the flow has to pass through the meter, so you open the loop, move the red lead to the socket marked mA, and put the meter in the gap. With the red lead in mA, never put the probes straight across a battery: that's a short circuit and it blows the meter's fuse. Move it back to VΩ when you're done. On the beep setting it beeps when two points are connected, with the power off. The black lead always goes in the socket marked COM.",
   "cutaway": ""
  },
  "rgb": {

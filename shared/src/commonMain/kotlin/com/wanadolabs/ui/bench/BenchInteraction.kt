@@ -207,6 +207,14 @@ internal fun tap(session: LabSession, grab: Grab?, at: Offset, tray: Tray, dp: F
         (symbol ?: part?.id)?.let { session.pick(it) }
         return false
     }
+    // A tap on one of a fixed part's sockets moves its lead there (a meter's red lead to mA).
+    val socket =
+        if (grab is Grab.Fixed) session.renderer.fixedSocketAt(grab.part, at, session.camera)
+        else null
+    if (grab is Grab.Fixed && socket != null) {
+        session.act(grab.part.id, ActionKind.CONNECT, socket)
+        return true
+    }
     if (grab is Grab.Fixed && session.renderer.hitsFixedDial(grab.part, at, session.camera)) {
         // A tap on a printed range turns straight to it; a tap on the knob clicks it round once.
         val mark = session.renderer.fixedDialTurn(grab.part, at, session.camera)

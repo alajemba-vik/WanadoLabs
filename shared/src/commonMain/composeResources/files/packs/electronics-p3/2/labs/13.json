@@ -55,7 +55,8 @@
   {
    "id": "meter",
    "type": "meter",
-   "mode": "V"
+   "mode": "V",
+   "jack": "VΩ"
   }
  ],
  "tray": [],
@@ -82,6 +83,19 @@
    },
    "hints": [
     "Tap the multimeter's round dial until its screen shows mA."
+   ]
+  },
+  {
+   "id": "lead",
+   "kind": "do",
+   "label": "Lead",
+   "say": "Now move the red lead to the socket marked mA. The dial picks what the meter shows, but the current only goes through the meter's mA socket. On a real meter you pull the red plug out and push it into mA.",
+   "doneWhen": {
+    "fact": "meter.jack",
+    "is": "mA"
+   },
+   "hints": [
+    "Tap the socket marked mA, second from the left along the bottom of the multimeter. The red lead's plug moves into it."
    ]
   },
   {
@@ -157,6 +171,28 @@
    "hints": [
     "Drag the snap connector's clip back onto the glowing ring at the top of the battery, then read the multimeter's screen."
    ]
+  },
+  {
+   "id": "back",
+   "kind": "do",
+   "label": "Lead back",
+   "say": "That's 14.9 mA. Now unclip the battery and move the red lead back to VΩ. Left in mA, the meter is almost a bare wire, so the next time you measure volts it would short the battery through the meter.",
+   "doneWhen": {
+    "all": [
+     {
+      "fact": "conn.at.cap",
+      "is": ""
+     },
+     {
+      "fact": "meter.jack",
+      "is": "VΩ"
+     }
+    ]
+   },
+   "hints": [
+    "Drag the snap connector's clip off the battery first.",
+    "Tap the socket marked VΩ, the one on the right along the bottom of the multimeter. The red lead's plug moves into it."
+   ]
   }
  ],
  "goal": {
@@ -178,6 +214,10 @@
   {
    "turn": "meter",
    "to": 2
+  },
+  {
+   "plug": "meter",
+   "to": 1
   },
   {
    "remove": "feed"
@@ -202,6 +242,16 @@
     "cap",
     "BAT"
    ]
+  },
+  {
+   "pin": [
+    "conn",
+    "cap"
+   ]
+  },
+  {
+   "plug": "meter",
+   "to": 0
   }
  ]
 }

@@ -261,7 +261,7 @@ class CircuitSolverTest {
                     resistor(470),
                     led,
                     returnWire,
-                    """{"id":"meter","type":"meter","mode":"mA","red":"T+:3","black":"A:7"}""",
+                    """{"id":"meter","type":"meter","mode":"mA","jack":"mA","red":"T+:3","black":"A:7"}""",
                 )
             )
         near(14.89, solved["meter.value"], 0.01)
@@ -273,12 +273,14 @@ class CircuitSolverTest {
         val circuit =
             scene(
                 power,
-                """{"id":"meter","type":"meter","mode":"mA","red":"T+:3","black":"B-:3"}""",
+                """{"id":"meter","type":"meter","mode":"mA","jack":"mA","red":"T+:3","black":"B-:3"}""",
             )
         val events = field.tick(circuit, field.simulator.solve(circuit), Duration.ZERO)
         assertEquals(listOf("fuse.blown"), events)
         assertEquals("FUSE", facts(circuit)["meter.text"])
+        // Volts read through VΩ, so the red lead goes back there as well as the dial to V.
         field.act(circuit.part("meter")!!, ActionKind.TURN, 1.0)
+        field.act(circuit.part("meter")!!, ActionKind.CONNECT, 0.0)
         assertEquals("OK", facts(circuit)["meter.status"])
         near(9.0, facts(circuit)["meter.value"])
     }

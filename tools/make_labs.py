@@ -67,8 +67,10 @@ GOOD, OFF, DIM, FAINT = "GOOD", "OFF", "DIM", "FAINT"
 """LED statuses the circuit solver reports. GOOD means lit at a safe current."""
 
 RGB_CHANNELS = ("red", "green", "blue")
-METER_MODES = ["OFF", "V", "mA", "CONT"]
-"""The multimeter dial's positions, in order (ElectronicsField.METER_MODES)."""
+METER_MODES = ["OFF", "V", "mA", "CONT", "2V"]
+"""The multimeter dial's positions, in order (MeterMode in ElectronicsNames.kt). V is 20 V."""
+METER_JACKS = ["VΩ", "mA", "10A"]
+"""The multimeter's sockets for the red lead, in order (MeterJack in ElectronicsNames.kt)."""
 
 
 def resistor(ohms: int, part_id: str | None = None, at: str | None = None) -> dict:
@@ -115,6 +117,20 @@ def meter_reads(low: float, high: float) -> dict:
 def turn_dial(mode: str) -> dict:
     """Solution action: turns the multimeter's dial to a mode."""
     return turn("meter", METER_MODES.index(mode))
+
+
+def meter_jack(jack: str) -> dict:
+    return fact_is("meter.jack", jack)
+
+
+def plug_red_lead(jack: str) -> dict:
+    """Solution action: moves the multimeter's red lead to a socket."""
+    return {"plug": "meter", "to": METER_JACKS.index(jack)}
+
+
+def tap_jack(jack: str, where: str) -> str:
+    """A multimeter hint: tapping a socket moves the red lead's plug there."""
+    return f"Tap the socket marked {jack}, {where} along the bottom of the multimeter. The red lead's plug moves into it."
 
 
 BATTERY = part("battery", "battery")
@@ -814,9 +830,12 @@ lab(
         do(
             "dial",
             "Dial",
-            "Turn the meter's dial to V, for volts. Volts tell you how hard the battery is pushing.",
+            "Turn the meter's dial to 20 under V⎓, the 20-volt range. Volts tell you how hard the battery is pushing.",
             meter_mode("V"),
-            hints=[dial_to("V")],
+            hints=[
+                dial_to("V"),
+                "Or tap the 20 printed under V⎓, on the dial's left. The 2 next to it only goes up to 2 V, too little for a 9 V battery.",
+            ],
         ),
         do(
             "battery",
@@ -876,7 +895,8 @@ lab(
     "Measure current",
     "measure",
     "To measure current, you open the loop and let the electricity flow through the meter itself.",
-    preplaced=[BATTERY, CONN_OFF, FEED, R1, LED1, RET, part("meter", "meter", mode="V")],
+    # Setting the jack makes the learner move the red lead by hand; without it, it follows the dial.
+    preplaced=[BATTERY, CONN_OFF, FEED, R1, LED1, RET, part("meter", "meter", mode="V", jack="VΩ")],
     tray=[],
     instrument=MULTI,
     overview=METER_OVERVIEW,
@@ -891,6 +911,13 @@ lab(
             "Turn the dial to mA, for milliamps. That measures how much electricity is flowing.",
             meter_mode("mA"),
             hints=[dial_to("mA")],
+        ),
+        do(
+            "lead",
+            "Lead",
+            "Now move the red lead to the socket marked mA. The dial picks what the meter shows, but the current only goes through the meter's mA socket. On a real meter you pull the red plug out and push it into mA.",
+            meter_jack("mA"),
+            hints=[tap_jack("mA", "second from the left")],
         ),
         do(
             "open",
@@ -926,6 +953,16 @@ lab(
                 f"Drag the snap connector's clip back onto {BATTERY_RING}, then read the multimeter's screen."
             ],
         ),
+        do(
+            "back",
+            "Lead back",
+            "That's 14.9 mA. Now unclip the battery and move the red lead back to VΩ. Left in mA, the meter is almost a bare wire, so the next time you measure volts it would short the battery through the meter.",
+            all_of(fact_is("conn.at.cap", ""), meter_jack("VΩ")),
+            hints=[
+                "Drag the snap connector's clip off the battery first.",
+                tap_jack("VΩ", "the one on the right"),
+            ],
+        ),
     ],
     goal=goal("14.9 mA"),
     recover=[NEW_FUSE],
@@ -933,10 +970,13 @@ lab(
     solution=[
         NEXT,
         turn_dial("mA"),
+        plug_red_lead("mA"),
         remove("feed"),
         pin("meter", "red", "T+:3"),
         pin("meter", "black", "A:7"),
         CLIP_BATTERY,
+        {"pin": ["conn", "cap"]},
+        plug_red_lead("VΩ"),
     ],
 )
 
@@ -1488,7 +1528,7 @@ PARTS = {
     "meter": (
         "Multimeter",
         "Measures voltage, current and whether two points are connected.",
-        "A multimeter is several measuring tools in one, and the dial picks which. On V it measures volts: touch the probes to two points to see how hard the electricity is pushing between them. On mA it measures how much electricity flows, but the flow has to pass through the meter, so you open the loop and put the meter in the gap. Never put it on mA straight across a battery: that's a short circuit and it blows the meter's fuse. On the beep setting it beeps when two points are connected, with the power off. The black lead always goes in the socket marked COM.",
+        "A multimeter is several measuring tools in one, and the dial picks which. On V it measures volts: touch the probes to two points to see how hard the electricity is pushing between them. The 20 range reads up to 20 V; the 2 range reads small voltages more finely, up to 2 V. On mA it measures how much electricity flows, but the flow has to pass through the meter, so you open the loop, move the red lead to the socket marked mA, and put the meter in the gap. With the red lead in mA, never put the probes straight across a battery: that's a short circuit and it blows the meter's fuse. Move it back to VΩ when you're done. On the beep setting it beeps when two points are connected, with the power off. The black lead always goes in the socket marked COM.",
     ),
     "rgb": (
         "RGB LED",
@@ -1529,7 +1569,10 @@ REACTIONS = {
     status_reaction(
         "circuit", "SHORT"
     ): "Short circuit! That joins + straight to −, so the battery heats up. Unclip the battery, then move that wire.",
-    "event:fuse.blown": "The meter's fuse just blew. In mA mode the meter is almost a bare wire, so never put it straight across a battery.",
+    "event:fuse.blown": "The meter's fuse just blew. With the red lead in mA, the meter is almost a bare wire, so across a battery it's a short circuit through the meter, whatever the dial says. Measure volts with the red lead in VΩ.",
+    status_reaction(
+        "meter", "LEAD"
+    ): "The meter reads 0 because the red lead isn't in the mA socket. With the battery unclipped, tap the socket marked mA to move it there.",
     status_reaction(
         "meter", "NEG"
     ): "The minus sign means your probes are the other way round. Nothing is harmed.",

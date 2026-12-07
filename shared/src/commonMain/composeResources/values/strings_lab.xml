@@ -136,9 +136,11 @@
     <!-- The multimeter, read aloud -->
     <string name="meter_bench">%1$s Multimeter, %2$s</string>
     <string name="meter_change_mode">Change multimeter mode</string>
+    <string name="meter_move_lead">Move the red lead to the next socket, now in %1$s</string>
     <string name="meter_fuse">Current input fuse blown</string>
     <string name="meter_power">Disconnect circuit power before checking continuity</string>
     <string name="meter_overload">Current overload</string>
+    <string name="meter_volts_overload">Over 2 volts, too much for this range</string>
     <string name="meter_volts">%1$s volts DC</string>
     <string name="meter_milliamps">%1$s milliamps DC</string>
     <string name="meter_continuity">Continuity detected, %1$s ohms</string>

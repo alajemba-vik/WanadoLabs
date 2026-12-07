@@ -80,8 +80,14 @@ internal fun DrawScope.drawMeterDisplay(
         )
         if (reading.isNotEmpty() && reading.all { it in '0'..'9' || it == '.' || it == '-' }) {
             meterDigits(reading, lcdTl, lcdSize, s)
-            // The unit is the mode's own name, except continuity, which reads in ohms.
-            val unit = if (mode == MeterMode.CONTINUITY) "Ω" else mode.label
+            // The unit is the mode's own name, except continuity, which reads in ohms, and the
+            // 2 V range, which reads in volts.
+            val unit =
+                when (mode) {
+                    MeterMode.CONTINUITY -> "Ω"
+                    MeterMode.VOLTS_2 -> MeterMode.VOLTS.label
+                    else -> mode.label
+                }
             benchText(
                 ctx,
                 unit,
@@ -115,6 +121,7 @@ internal fun DrawScope.drawMeterDisplay(
 private val DETENT_ANGLE =
     mapOf(
         MeterMode.OFF to -90f,
+        MeterMode.VOLTS_2 to -132f,
         MeterMode.VOLTS to -150f,
         MeterMode.MILLIAMPS to 150f,
         MeterMode.CONTINUITY to 78f,
@@ -125,7 +132,8 @@ private const val MARK_TAP_SPREAD = 24f
 
 /**
  * The working detent whose printed marks a tap at [at] lands on, or null for a tap on the knob
- * itself (or nowhere near a mark). A tap on "2" or "200m" picks V, the range it is printed in.
+ * itself (or nowhere near a mark). A tap on "2" (or "200m", next to it) picks the 2 V range, and a
+ * tap on "20" (or "600") the 20 V range.
  */
 internal fun meterMarkAt(at: Offset, cam: Camera): MeterMode? {
     val offset = at - cam.toPx(Cal.METER_DIAL)
@@ -148,8 +156,8 @@ private fun angleBetween(a: Float, b: Float): Float {
 private const val CONTINUITY_MARK = "•)))"
 
 /**
- * The rotary selector. Only four detents work here (OFF, V DC, mA, continuity); the other ranges
- * are printed so the face reads like a real meter.
+ * The rotary selector. Only five detents work here (OFF, 2 V and 20 V DC, mA, continuity); the
+ * others are printed so the face reads like a real meter.
  */
 internal fun DrawScope.drawMeterDial(
     cam: Camera,

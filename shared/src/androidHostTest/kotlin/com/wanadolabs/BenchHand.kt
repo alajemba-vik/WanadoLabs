@@ -23,6 +23,7 @@ import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.repository.ProgressRepositoryImpl
 import com.wanadolabs.fields.electronics.BenchCalibration
 import com.wanadolabs.fields.electronics.ElectronicsPart
+import com.wanadolabs.fields.electronics.MeterJack
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.ui.bench.BenchPointer
@@ -240,6 +241,9 @@ internal class BenchHand(
         op["turn"]?.let {
             return turn(part(it.str()), op["to"].num())
         }
+        op["plug"]?.let {
+            return plugLead(part(it.str()), op["to"].num())
+        }
         op["press"]?.let {
             val target = part(it.str())
             takeHold(target) { grab -> grab is Grab.Press && grab.part === target }
@@ -391,6 +395,24 @@ internal class BenchHand(
         tap(start)
         return if (before != (target.numbers.toMap() to target.texts.toMap())) null
         else "tapping ${target.id} changed nothing"
+    }
+
+    /** Taps the meter's socket [to] (0 VΩ, 1 mA, 2 10A), which moves the red lead's plug there. */
+    private fun plugLead(target: Part, to: Double): String? {
+        val jack = MeterJack.at(to)
+        val socket =
+            when (jack) {
+                MeterJack.VOLTS_OHMS -> BenchCalibration.METER_SOCKET_RED
+                MeterJack.MILLIAMPS -> BenchCalibration.METER_SOCKET_MA
+                MeterJack.AMPS -> BenchCalibration.METER_SOCKET_10A
+            }
+        val at = session.camera.toPx(socket)
+        if (grabAt(at).let { it !is Grab.Fixed || it.part !== target })
+            return "the meter's ${jack.label} socket is covered"
+        tap(at)
+        settle()
+        return if (MeterJack.of(target) == jack) null
+        else "tapping the ${jack.label} socket left the red lead in ${target.texts[PartKey.JACK]}"
     }
 
     private fun turn(target: Part, to: Double): String? {
