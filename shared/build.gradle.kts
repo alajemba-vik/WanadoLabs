@@ -129,6 +129,13 @@ buildkonfig {
             config("FIREBASE_API_KEY", "AIzaSyC05QbDGhpZmLviqVg1BURs54WFgBAwlx8"),
         )
         buildConfigField(STRING, "FIREBASE_PROJECT_ID", config("FIREBASE_PROJECT_ID", "wanadolabs"))
+        // The Cloudflare Worker in ai-proxy/ that lets Lab Studio write labs with no key: it adds
+        // the Anthropic key itself and keeps a daily limit. Blank hides "WanadoLabs AI".
+        buildConfigField(
+            STRING,
+            "AI_PROXY_URL",
+            config("AI_PROXY_URL", "https://wanadolabs-ai.alajemba.workers.dev"),
+        )
         // For local testing only: the host running the Firebase emulators (firebase.json's ports),
         // e.g. -PFIREBASE_EMULATOR_HOST=localhost. Blank, the default, uses the real Firebase.
         buildConfigField(STRING, "FIREBASE_EMULATOR_HOST", config("FIREBASE_EMULATOR_HOST", ""))

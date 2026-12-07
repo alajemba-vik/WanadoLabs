@@ -54,7 +54,7 @@ class ResetTest {
         assertNull(Workspace(prefs).apply { use(SCREEN_SHAPE, DENSITY) }.trayAt)
 
         assertFalse(progress.puffPuffOn)
-        assertEquals(AI_KEY, AiSettings.load(prefs).apiKey)
+        assertEquals(AI_MODEL, AiSettings.load(prefs).model)
         // The device copy of the learner's own labs is still there to open with no connection.
         val offline = UserLabsRepositoryImpl(SignedIn, prefs, firestore(online = false))
         offline.refresh()
@@ -73,7 +73,7 @@ class ResetTest {
             save()
         }
         progress.puffPuffOn = false
-        AiSettings(AiPreset.CLAUDE, AI_KEY, "model", "https://example.com").save(prefs)
+        AiSettings(AiPreset.WANADOLABS, "", AI_MODEL, AiPreset.WANADOLABS.baseUrl).save(prefs)
     }
 
     /** Firestore that accepts every save, or one that can't be reached when [online] is false. */
@@ -114,6 +114,6 @@ class ResetTest {
         const val COACH_TIP = "arrange"
         const val SCREEN_SHAPE = "upright"
         const val DENSITY = 2f
-        const val AI_KEY = "sk-test"
+        const val AI_MODEL = "claude-haiku-5-5"
     }
 }

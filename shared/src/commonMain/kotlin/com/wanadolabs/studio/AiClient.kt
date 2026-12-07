@@ -44,7 +44,8 @@ class AiClient(private val http: HttpClient) {
             )
         val reply =
             post(settings, "/v1/messages", request) {
-                    header("x-api-key", settings.apiKey)
+                    // WanadoLabs AI sends no key: its Worker adds one.
+                    if (settings.apiKey.isNotBlank()) header("x-api-key", settings.apiKey)
                     header("anthropic-version", "2026-10-21")
                     header("anthropic-beta", "server-side-fallback-2026-07-01")
                     // Required for calls made straight from a web page. The key is the person's
@@ -92,11 +93,11 @@ class AiClient(private val http: HttpClient) {
         // models always answer in base64 and don't list the parameter, so it is only sent where it
         // is documented.
         val request =
-            if (settings.preset == AiPreset.GEMINI)
+            if (settings.preset == AiPreset.GEMINI || settings.preset == AiPreset.WANADOLABS)
                 ImageRequestDto(pictureModel, prompt, responseFormat = "b64_json")
             else ImageRequestDto(pictureModel, prompt, size = "1024x1024")
         val picture =
-            post(settings, "/images/generations", request) { bearer(settings) }
+            post(settings, IMAGES_PATH, request) { bearer(settings) }
                 .reply<ImageReplyDto>()
                 .data
                 .firstOrNull()
@@ -128,7 +129,8 @@ class AiClient(private val http: HttpClient) {
                     setBody(request)
                 }
             }
-        if (!response.status.isSuccess()) throw failure(response.errorMessage(), response.status)
+        if (!response.status.isSuccess())
+            throw failure(settings, path, response.errorMessage(), response.status)
         return response
     }
 
@@ -159,7 +161,12 @@ class AiClient(private val http: HttpClient) {
      * is often the only useful explanation (an unavailable model, an account limit, a capacity
      * issue).
      */
-    private fun failure(message: String, status: HttpStatusCode): AiException {
+    private fun failure(
+        settings: AiSettings,
+        path: String,
+        message: String,
+        status: HttpStatusCode,
+    ): AiException {
         // Some Anthropic organizations (zero data retention, Compliance API) refuse any call made
         // from a browser.
         if (message.contains("CORS requests are not allowed", ignoreCase = true))
@@ -169,7 +176,12 @@ class AiClient(private val http: HttpClient) {
                 401,
                 403 -> AiProblem.KEY_REJECTED
                 404 -> AiProblem.MODEL_NOT_FOUND
-                429 -> AiProblem.TOO_MANY_REQUESTS
+                429 ->
+                    when {
+                        settings.preset != AiPreset.WANADOLABS -> AiProblem.TOO_MANY_REQUESTS
+                        path == IMAGES_PATH -> AiProblem.FREE_PICTURES_USED_UP
+                        else -> AiProblem.FREE_LIMIT_REACHED
+                    }
                 in 500..599 -> AiProblem.SERVICE_FAILED
                 else -> AiProblem.REQUEST_FAILED
             }
@@ -178,5 +190,6 @@ class AiClient(private val http: HttpClient) {
 
     private companion object {
         const val CLAUDE_MAX_TOKENS = 16_000
+        const val IMAGES_PATH = "/images/generations"
     }
 }

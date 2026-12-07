@@ -15,6 +15,8 @@ import wanadolabs.shared.generated.resources.studio_ai_claude_declined
 import wanadolabs.shared.generated.resources.studio_ai_claude_empty
 import wanadolabs.shared.generated.resources.studio_ai_cut_off
 import wanadolabs.shared.generated.resources.studio_ai_empty
+import wanadolabs.shared.generated.resources.studio_ai_free_pictures_used_up
+import wanadolabs.shared.generated.resources.studio_ai_free_used_up
 import wanadolabs.shared.generated.resources.studio_ai_key_rejected
 import wanadolabs.shared.generated.resources.studio_ai_model_not_found
 import wanadolabs.shared.generated.resources.studio_ai_model_not_found_detail
@@ -97,6 +99,10 @@ private fun AiException.words(): UiText {
             if (explained) UiText.Resource(Res.string.studio_ai_model_not_found_detail, detail)
             else UiText.Resource(Res.string.studio_ai_model_not_found)
         AiProblem.TOO_MANY_REQUESTS -> UiText.Resource(Res.string.studio_ai_too_many_requests)
+        AiProblem.FREE_LIMIT_REACHED -> UiText.Resource(Res.string.studio_ai_free_used_up)
+        AiProblem.FREE_PICTURES_USED_UP ->
+            if (explained) UiText.Plain(detail)
+            else UiText.Resource(Res.string.studio_ai_free_pictures_used_up)
         AiProblem.SERVICE_FAILED ->
             if (explained) UiText.Resource(Res.string.studio_ai_service_failed_detail, code, detail)
             else UiText.Resource(Res.string.studio_ai_service_failed, code)

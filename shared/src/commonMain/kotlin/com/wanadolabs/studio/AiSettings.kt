@@ -1,5 +1,6 @@
 package com.wanadolabs.studio
 
+import com.wanadolabs.BuildKonfig
 import com.wanadolabs.data.local.PreferencesManager
 import org.jetbrains.compose.resources.StringResource
 import wanadolabs.shared.generated.resources.Res
@@ -19,6 +20,9 @@ import wanadolabs.shared.generated.resources.ai_openrouter_note
 import wanadolabs.shared.generated.resources.ai_other
 import wanadolabs.shared.generated.resources.ai_other_model_hint
 import wanadolabs.shared.generated.resources.ai_other_note
+import wanadolabs.shared.generated.resources.ai_wanadolabs
+import wanadolabs.shared.generated.resources.ai_wanadolabs_note
+import wanadolabs.shared.generated.resources.ai_wanadolabs_provider
 
 /**
  * How a request is sent: Claude's own API, or the common OpenAI-style chat API most other services
@@ -68,6 +72,26 @@ enum class AiPreset(
     /** The provider's own name in sentences ("sent only to Ollama"); the label by default. */
     val providerName: StringResource = label,
 ) {
+    /**
+     * Free Claude with no key, through the Cloudflare Worker in ai-proxy/
+     * ([BuildKonfig.AI_PROXY_URL]). The Worker adds the key, accepts only these models and answers
+     * 429 once a visitor's or the day's limit is reached. Writing is called exactly like [CLAUDE],
+     * at the Worker's address; pictures go to its OpenAI-style images endpoint, which the Worker
+     * sends to Gemini.
+     */
+    WANADOLABS(
+        Res.string.ai_wanadolabs,
+        AiProvider.CLAUDE,
+        BuildKonfig.AI_PROXY_URL.trimEnd('/'),
+        keyUrl = "",
+        modelsUrl = "",
+        needsKey = false,
+        models = listOf("claude-sonnet-5-5", "claude-haiku-5-5"),
+        note = Res.string.ai_wanadolabs_note,
+        canDraw = true,
+        pictureModel = "gemini-2.5-flash-image",
+        providerName = Res.string.ai_wanadolabs_provider,
+    ),
     CLAUDE(
         Res.string.ai_claude,
         AiProvider.CLAUDE,
@@ -133,17 +157,31 @@ enum class AiPreset(
 
     companion object {
         /**
-         * The services Lab Studio offers. OpenRouter, Ollama and Other (any OpenAI-style address)
-         * are hidden until they have been tested end to end; their presets stay so they can come
-         * back by editing this list.
+         * The services Lab Studio offers: only WanadoLabs AI in this release, and none when the
+         * build has no Worker address. The learner's own key ([OWN_KEY]) is hidden, as are
+         * OpenRouter, Ollama and Other until they have been tested end to end; their presets stay
+         * so they can come back by editing [offeredFor].
          */
-        val offered: List<AiPreset> = entries - setOf(OPENROUTER, OLLAMA, CUSTOM)
+        val offered: List<AiPreset> = offeredFor(BuildKonfig.AI_PROXY_URL)
+
+        /** The learner's own Claude, OpenAI or Gemini key: built, hidden for this release. */
+        val OWN_KEY: List<AiPreset> = listOf(CLAUDE, OPENAI, GEMINI)
+
+        /**
+         * Where a learner starts: WanadoLabs AI when offered. Without it, Claude with no key, which
+         * is never ready, so Lab Studio works as it does without an AI.
+         */
+        val default: AiPreset = offered.firstOrNull() ?: CLAUDE
+
+        /** The offered services when WanadoLabs AI's Worker is at [proxyUrl]; blank offers none. */
+        internal fun offeredFor(proxyUrl: String): List<AiPreset> =
+            if (proxyUrl.isBlank()) emptyList() else listOf(WANADOLABS)
     }
 }
 
 /**
- * The person's own AI connection. It is stored only on this device and sent only to the AI provider
- * they chose, never to our servers.
+ * The AI connection Lab Studio uses, stored only on this device. WanadoLabs AI has no key; an own
+ * key (hidden for this release) is sent only to the provider chosen, never to our servers.
  */
 data class AiSettings(
     val preset: AiPreset,
@@ -175,17 +213,25 @@ data class AiSettings(
         private const val PREF_MODEL = "ai.model"
         private const val PREF_BASE_URL = "ai.baseUrl"
 
-        /** The saved connection; a first visit starts on Claude with its first suggested model. */
+        /**
+         * The saved connection; a first visit starts on [AiPreset.default] (WanadoLabs AI when
+         * offered) with its first suggested model. A saved service no longer offered (an own key)
+         * moves to the default, and its key is left unused.
+         */
         fun load(prefs: PreferencesManager): AiSettings {
             val savedPreset = prefs.getString(PREF_PRESET)
             val preset = AiPreset.offered.firstOrNull { it.name == savedPreset }
-            if (preset == null) return fresh(AiPreset.CLAUDE)
+            if (preset == null) return fresh(AiPreset.default)
             return AiSettings(
                 preset,
-                prefs.getString(PREF_KEY).orEmpty(),
-                prefs.getString(PREF_MODEL)?.takeIf { it.isNotBlank() }
-                    ?: preset.models.firstOrNull().orEmpty(),
-                prefs.getString(PREF_BASE_URL)?.takeIf { it.isNotBlank() } ?: preset.baseUrl,
+                if (preset.needsKey) prefs.getString(PREF_KEY).orEmpty() else "",
+                prefs.getString(PREF_MODEL)?.takeIf {
+                    it.isNotBlank() && (preset != AiPreset.WANADOLABS || it in preset.models)
+                } ?: preset.models.firstOrNull().orEmpty(),
+                // WanadoLabs AI's address comes from the build, so a moved Worker is followed.
+                prefs.getString(PREF_BASE_URL)?.takeIf {
+                    it.isNotBlank() && preset != AiPreset.WANADOLABS
+                } ?: preset.baseUrl,
             )
         }
 

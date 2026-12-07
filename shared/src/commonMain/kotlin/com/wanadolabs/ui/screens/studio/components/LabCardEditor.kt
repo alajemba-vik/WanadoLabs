@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.data.rememberPicturePicker
+import com.wanadolabs.studio.AiPreset
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.QuietButton
@@ -159,6 +160,8 @@ private fun PictureSource(connection: AiConnection) {
                 Type.caption,
                 Ink.ink2,
             )
+        // WanadoLabs AI's picture model is fixed: nothing to type or change.
+        settings.preset == AiPreset.WANADOLABS -> Unit
         changingModel || connection.pictureModel.isBlank() ->
             TextInput(
                 stringResource(Res.string.studio_picture_model),

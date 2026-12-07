@@ -21,6 +21,10 @@ enum class AiProblem {
     KEY_REJECTED,
     MODEL_NOT_FOUND,
     TOO_MANY_REQUESTS,
+    /** WanadoLabs AI's per-visitor or daily limit is reached (its Worker answered 429). */
+    FREE_LIMIT_REACHED,
+    /** WanadoLabs AI's picture limit is reached (its Worker answered 429 to a drawing). */
+    FREE_PICTURES_USED_UP,
     /** The service itself failed (a 5xx status). */
     SERVICE_FAILED,
     /** Any other refusal, or an answer in a shape the app can't read. */

@@ -33,10 +33,12 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_ai_setup
+import wanadolabs.shared.generated.resources.studio_ai_unavailable
 import wanadolabs.shared.generated.resources.studio_api_address
 import wanadolabs.shared.generated.resources.studio_connect_and_create
 import wanadolabs.shared.generated.resources.studio_forget_key_browser
 import wanadolabs.shared.generated.resources.studio_forget_key_device
+import wanadolabs.shared.generated.resources.studio_free_ai_route
 import wanadolabs.shared.generated.resources.studio_key_hint
 import wanadolabs.shared.generated.resources.studio_key_kept_browser
 import wanadolabs.shared.generated.resources.studio_key_kept_device
@@ -64,16 +66,19 @@ private const val API_ADDRESS_HINT = "https://…/v1"
 private val ADDRESS_TYPED = setOf(AiPreset.CUSTOM, AiPreset.OLLAMA)
 
 /**
- * Connecting the person's own AI, in a dialog while [AiConnection.panelOpen]: a short numbered
- * guide to choose a provider, get and paste a key, and choose a model. When creating a lab is
- * waiting on it ([AiConnection.createAfterSetup]), it says so, and [onCreate] runs once the AI is
- * connected.
+ * Connecting an AI, in a dialog while [AiConnection.panelOpen]: a short numbered guide to choose a
+ * provider, get and paste a key, and choose a model. With only WanadoLabs AI offered (this release)
+ * there is no provider to choose and no key, just the model. When creating a lab is waiting on it
+ * ([AiConnection.createAfterSetup]), it says so, and [onCreate] runs once the AI is connected. A
+ * build with no AI offered says so instead.
  */
 @Composable
 fun StudioAiSetup(connection: AiConnection, onCreate: () -> Unit) {
     if (!connection.panelOpen) return
     WorkshopDialog(stringResource(Res.string.studio_ai_setup), connection::closePanel) {
-        SetupGuide(connection, onCreate)
+        if (AiPreset.offered.isEmpty())
+            Txt(stringResource(Res.string.studio_ai_unavailable), Type.body, Ink.ink2)
+        else SetupGuide(connection, onCreate)
     }
 }
 
@@ -87,13 +92,15 @@ private fun SetupGuide(connection: AiConnection, onCreate: () -> Unit) {
     var baseUrl by remember { mutableStateOf(saved.baseUrl) }
     if (connection.createAfterSetup)
         Txt(stringResource(Res.string.studio_setup_first), Type.bodyStrong, Ink.ink)
-    Txt(stringResource(Res.string.studio_setup_intro), Type.caption, Ink.ink2)
-    PresetChoice(preset) { chosen ->
-        preset = chosen
-        model = chosen.models.firstOrNull().orEmpty()
-        baseUrl = chosen.baseUrl
-        if (!chosen.needsKey) key = ""
-    }
+    if (preset.needsKey) Txt(stringResource(Res.string.studio_setup_intro), Type.caption, Ink.ink2)
+    // One service offered: nothing to choose.
+    if (AiPreset.offered.size > 1)
+        PresetChoice(preset) { chosen ->
+            preset = chosen
+            model = chosen.models.firstOrNull().orEmpty()
+            baseUrl = chosen.baseUrl
+            if (!chosen.needsKey) key = ""
+        }
     preset.note?.let { Txt(stringResource(it), Type.caption, Ink.ink2) }
     if (preset.needsKey) KeySteps(preset, key) { key = it }
     ModelStep(preset, model, number = if (preset.needsKey) KEY_STEPS + 1 else 1) { model = it }
@@ -177,13 +184,15 @@ private fun ModelStep(
         if (preset.models.isEmpty()) hint.orEmpty() else "",
     ) {
         ModelChoice(preset, model, onModel)
-        TextInput(
-            "",
-            model,
-            { onModel(it.trim()) },
-            Modifier.fillMaxWidth(),
-            placeholder = hint ?: stringResource(Res.string.studio_model_name),
-        )
+        // WanadoLabs AI's Worker accepts only its one-tap models.
+        if (preset != AiPreset.WANADOLABS)
+            TextInput(
+                "",
+                model,
+                { onModel(it.trim()) },
+                Modifier.fillMaxWidth(),
+                placeholder = hint ?: stringResource(Res.string.studio_model_name),
+            )
         if (preset.modelsUrl.isNotEmpty())
             DocLink(
                 stringResource(Res.string.studio_model_names, stringResource(preset.label)),
@@ -197,6 +206,7 @@ private fun ModelStep(
 private fun whereTheKeyGoes(preset: AiPreset): String {
     val provider = stringResource(preset.providerName)
     return when {
+        preset == AiPreset.WANADOLABS -> stringResource(Res.string.studio_free_ai_route)
         !preset.needsKey -> stringResource(Res.string.studio_ollama_local)
         isWeb -> stringResource(Res.string.studio_key_kept_browser, provider)
         else -> stringResource(Res.string.studio_key_kept_device, provider)
