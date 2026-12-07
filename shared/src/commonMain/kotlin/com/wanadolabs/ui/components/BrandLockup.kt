@@ -86,6 +86,6 @@ fun BrandLockup(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         BrandMark()
-        Txt(stringResource(Res.string.sidebar_app_name), Type.title, Ink.ink)
+        Txt(stringResource(Res.string.sidebar_app_name), Type.title, Ink.ink, maxLines = 1)
     }
 }
