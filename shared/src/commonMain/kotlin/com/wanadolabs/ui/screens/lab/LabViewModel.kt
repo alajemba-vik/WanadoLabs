@@ -24,6 +24,7 @@ import com.wanadolabs.data.repository.ProgressRepository
 import com.wanadolabs.data.repository.UserLabsRepository
 import com.wanadolabs.ui.bench.RendererRegistry
 import com.wanadolabs.ui.components.UiText
+import com.wanadolabs.ui.screens.studio.StudioSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -172,7 +173,8 @@ class LabViewModel(
                 } catch (old: OutdatedLabException) {
                     LabUiState.Outdated(
                         UiText.Resource(Res.string.lab_outdated_lab),
-                        savedLabIdOf(labId),
+                        // The draft Lab Studio tries is already open there: Back is the way to it.
+                        savedLabIdOf(labId)?.takeUnless { it == StudioSession.DRAFT_ID },
                     )
                 } catch (problem: ChallengeException) {
                     if (problem.problem == ChallengeProblem.OLDER_LAB_VERSION)
