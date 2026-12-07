@@ -2,6 +2,7 @@ package com.wanadolabs.ui.screens.community
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -165,6 +167,9 @@ internal val COMMUNITY_SPLIT = 760.dp
 
 /** The empty Explore picture on a phone held sideways, where height is short. */
 private val EMPTY_ART_SIDEWAYS = 88.dp
+
+/** At most this share of a sideways line goes to the chips, so the search stays usable. */
+private const val SIDEWAYS_CHIPS_SHARE = 0.6f
 private val EMPTY_ART = 144.dp
 
 /** The detail pane's share of the width when list and detail sit side by side. */
@@ -207,13 +212,18 @@ private fun CommunityList(
         }
         if (LocalSideways.current)
             // Held sideways, height is short: the search and the chips share one line.
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.md),
-            ) {
-                search(Modifier.weight(1f))
-                chips(Modifier.weight(1f, fill = false))
+            // The chips keep their own width, up to most of the line, so they end on the page's
+            // right edge under the tabs; the search takes the rest.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val chipsMax = maxWidth * SIDEWAYS_CHIPS_SHARE
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                ) {
+                    search(Modifier.weight(1f))
+                    chips(Modifier.widthIn(max = chipsMax))
+                }
             }
         else {
             search(Modifier.fillMaxWidth())

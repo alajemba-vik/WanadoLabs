@@ -208,8 +208,13 @@ private fun OwnShelves(shown: LibraryTab, model: LibraryViewModel, actions: Libr
     ) {
         if (mine) PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
         if (!state.signedIn) {
-            Txt(stringResource(Res.string.library_sign_in_note), Type.body, Ink.ink2)
-            PushButton(stringResource(Res.string.social_sign_in), actions.onAccount)
+            // Signed out, the shelf is empty like any other: its picture, why, and signing in as
+            // the second action under the tab's own (making a lab on Mine).
+            EmptyShelf(
+                if (mine) Illustration.LibraryCreated else Illustration.LibrarySaved,
+                Res.string.library_sign_in_note,
+            )
+            QuietButton(stringResource(Res.string.social_sign_in), actions.onAccount)
             return@Column
         }
         Txt(
@@ -237,11 +242,20 @@ private fun OwnShelves(shown: LibraryTab, model: LibraryViewModel, actions: Libr
 /** An empty tab: its picture and where its labs come from. */
 @Composable
 private fun EmptyShelf(art: Illustration, words: StringResource) {
-    WorkshopArt(art, Modifier.fillMaxWidth().padding(Space.lg).heightIn(max = EMPTY_ART))
+    val sideways = LocalSideways.current
+    WorkshopArt(
+        art,
+        Modifier.fillMaxWidth()
+            .padding(if (sideways) Space.sm else Space.lg)
+            .heightIn(max = if (sideways) EMPTY_ART_SIDEWAYS else EMPTY_ART),
+    )
     Txt(stringResource(words), Type.body, Ink.ink2, Modifier.fillMaxWidth(), TextAlign.Center)
 }
 
 private val EMPTY_ART = 144.dp
+
+/** The empty shelf's picture on a phone held sideways, where height is short. */
+private val EMPTY_ART_SIDEWAYS = 88.dp
 
 /**
  * One of the learner's labs: its picture, title and status chips, then playing it, editing it in
