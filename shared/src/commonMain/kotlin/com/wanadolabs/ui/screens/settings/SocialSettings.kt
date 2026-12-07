@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wanadolabs.AppConfig
 import com.wanadolabs.data.activity.ActivityCategory
 import com.wanadolabs.ui.components.ActionRow
 import com.wanadolabs.ui.components.Glyph
@@ -59,31 +60,33 @@ fun SocialSettings(
     val state by model.state.collectAsStateWithLifecycle()
     var deleting by remember(email) { mutableStateOf(false) }
     LaunchedEffect(email) { model.refresh() }
-    ListGroup(stringResource(Res.string.social_preferences)) {
-        val prefs = state.preferences
-        if (prefs != null) {
-            SwitchRow(
-                stringResource(Res.string.social_rematch_invites),
-                prefs.allowRematchInvites,
-                model::toggleRematch,
-                detail = stringResource(Res.string.social_rematch_invites_detail),
-                enabled = !state.busy,
-                leading = { IconTile(Glyph.Trophy, Ink.brand) },
-            )
-            ActivityGroups.forEach { (label, categories) ->
-                HairlineDivider()
+    // These choices are about invitations and notifications, which arrive in the Activity centre.
+    if (AppConfig.ACTIVITY_CENTRE)
+        ListGroup(stringResource(Res.string.social_preferences)) {
+            val prefs = state.preferences
+            if (prefs != null) {
                 SwitchRow(
-                    stringResource(label),
-                    categories.none { it in prefs.mutedActivity },
-                    { model.toggleCategories(categories) },
+                    stringResource(Res.string.social_rematch_invites),
+                    prefs.allowRematchInvites,
+                    model::toggleRematch,
+                    detail = stringResource(Res.string.social_rematch_invites_detail),
                     enabled = !state.busy,
-                    leading = { IconTile(Glyph.Bell, Ink.brand) },
+                    leading = { IconTile(Glyph.Trophy, Ink.brand) },
                 )
+                ActivityGroups.forEach { (label, categories) ->
+                    HairlineDivider()
+                    SwitchRow(
+                        stringResource(label),
+                        categories.none { it in prefs.mutedActivity },
+                        { model.toggleCategories(categories) },
+                        enabled = !state.busy,
+                        leading = { IconTile(Glyph.Bell, Ink.brand) },
+                    )
+                }
             }
         }
-    }
     SocialProblem(state.problem, state.busy, model::refresh)
-    BlockedGroup(state, model)
+    if (AppConfig.SAFETY_TOOLS) BlockedGroup(state, model)
     ListGroup(stringResource(Res.string.settings_group_account)) {
         ActionRow(
             stringResource(Res.string.settings_sign_out),

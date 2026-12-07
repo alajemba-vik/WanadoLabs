@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wanadolabs.AppConfig
 import com.wanadolabs.data.safety.ReportKind
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -48,6 +49,9 @@ fun LearnerMenu(
     onBlocked: () -> Unit,
     actions: List<LearnerAction> = emptyList(),
 ) {
+    // Actions such as "Challenge {name}" send an invitation that arrives in the Activity centre.
+    val offered = actions.takeIf { AppConfig.ACTIVITY_CENTRE }.orEmpty()
+    if (!AppConfig.SAFETY_TOOLS && offered.isEmpty()) return
     var step by remember(id) { mutableStateOf<SafetyStep?>(null) }
     CircleButton(
         stringResource(Res.string.social_learner_actions, name),
@@ -56,7 +60,7 @@ fun LearnerMenu(
         fill = Ink.surfaceMuted,
         size = Dim.touch,
     )
-    step?.let { SafetyDialogs(id, name, it, actions, { next -> step = next }, onBlocked) }
+    step?.let { SafetyDialogs(id, name, it, offered, { next -> step = next }, onBlocked) }
 }
 
 /**
@@ -69,6 +73,7 @@ fun LearnerSafetyLink(
     name: String,
     onBlocked: () -> Unit,
 ) {
+    if (!AppConfig.SAFETY_TOOLS) return
     var step by remember(id) { mutableStateOf<SafetyStep?>(null) }
     LinkButton(
         stringResource(Res.string.social_report_or_block, name),
@@ -103,16 +108,18 @@ private fun SafetyDialogs(
                         Modifier.fillMaxWidth(),
                     )
                 }
-                QuietButton(
-                    stringResource(Res.string.social_report_named, name),
-                    { go(SafetyStep.REPORT) },
-                    Modifier.fillMaxWidth(),
-                )
-                QuietButton(
-                    stringResource(Res.string.social_block_named, name),
-                    { go(SafetyStep.BLOCK) },
-                    Modifier.fillMaxWidth(),
-                )
+                if (AppConfig.SAFETY_TOOLS) {
+                    QuietButton(
+                        stringResource(Res.string.social_report_named, name),
+                        { go(SafetyStep.REPORT) },
+                        Modifier.fillMaxWidth(),
+                    )
+                    QuietButton(
+                        stringResource(Res.string.social_block_named, name),
+                        { go(SafetyStep.BLOCK) },
+                        Modifier.fillMaxWidth(),
+                    )
+                }
             }
         SafetyStep.BLOCK ->
             WorkshopDialog(

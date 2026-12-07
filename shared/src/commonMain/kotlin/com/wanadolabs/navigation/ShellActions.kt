@@ -47,7 +47,7 @@ import wanadolabs.shared.generated.resources.sidebar_profile
  */
 @Composable
 internal fun RowScope.ShellActions(nav: NavController, leave: (() -> Unit) -> Unit = { it() }) {
-    if (AppConfig.accountsEnabled && LocalShowsBell.current)
+    if (AppConfig.accountsEnabled && AppConfig.ACTIVITY_CENTRE && LocalShowsBell.current)
         ActivityButton({
             leave { nav.navigate(NavDestinations.Activity) { launchSingleTop = true } }
         })

@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.account.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wanadolabs.AppConfig
 import com.wanadolabs.data.community.ModeratorRole
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.HairlineDivider
@@ -20,7 +21,10 @@ import wanadolabs.shared.generated.resources.moderation_title
 import wanadolabs.shared.generated.resources.social_activity
 import wanadolabs.shared.generated.resources.social_unread
 
-/** Signed in, on Profile: Activity with its unread count, and Moderation for a moderator. */
+/**
+ * Signed in, on Profile: Activity with its unread count (while [AppConfig.ACTIVITY_CENTRE] is on),
+ * and Moderation for a moderator.
+ */
 @Composable
 fun ProfileLinks(
     onActivity: () -> Unit,
@@ -30,17 +34,19 @@ fun ProfileLinks(
 ) {
     val count by unread.count.collectAsStateWithLifecycle()
     val moderator by role.moderator.collectAsStateWithLifecycle()
+    if (!AppConfig.ACTIVITY_CENTRE && !moderator) return
     ListGroup(stringResource(Res.string.account_more)) {
-        NavigationRow(
-            stringResource(Res.string.social_activity),
-            onActivity,
-            detail =
-                if (count > 0) pluralStringResource(Res.plurals.social_unread, count, count)
-                else "",
-            leading = { IconTile(Glyph.Bell, Ink.brand) },
-        )
+        if (AppConfig.ACTIVITY_CENTRE)
+            NavigationRow(
+                stringResource(Res.string.social_activity),
+                onActivity,
+                detail =
+                    if (count > 0) pluralStringResource(Res.plurals.social_unread, count, count)
+                    else "",
+                leading = { IconTile(Glyph.Bell, Ink.brand) },
+            )
         if (moderator) {
-            HairlineDivider()
+            if (AppConfig.ACTIVITY_CENTRE) HairlineDivider()
             NavigationRow(
                 stringResource(Res.string.moderation_title),
                 onModeration,

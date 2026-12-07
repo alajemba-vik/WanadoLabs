@@ -2,6 +2,7 @@ package com.wanadolabs.ui.screens.challenges
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wanadolabs.AppConfig
 import com.wanadolabs.data.challenge.Attempt
 import com.wanadolabs.data.challenge.Challenge
 import com.wanadolabs.data.challenge.ChallengeEntry
@@ -174,7 +175,12 @@ class ChallengesViewModel(
      */
     fun rematch(id: String, open: (String) -> Unit) = actions.run {
         val result = challenges.rematch(id, RematchMode.NEW_LABS).getOrThrow()
-        val opponents = _state.value.standings.map { it.attempt.uid }.filter { it != uid }
+        // Invitations sent straight to a learner arrive in the Activity centre; without it, the
+        // new challenge's invitation link is how the others join.
+        val opponents =
+            if (AppConfig.ACTIVITY_CENTRE)
+                _state.value.standings.map { it.attempt.uid }.filter { it != uid }
+            else emptyList()
         for (opponent in opponents) {
             invites.invitePreviousOpponent(result.id, opponent).onFailure { failure ->
                 val skipped =

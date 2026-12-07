@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.AppConfig
 import com.wanadolabs.data.community.CommunityLabDetail
 import com.wanadolabs.data.community.LabPermission
 import com.wanadolabs.data.community.LabVisibility
@@ -75,7 +76,7 @@ internal fun ColumnScope.CommunityDetail(
 ) {
     var reporting by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
-    val canReport = LabPermission.REPORT in detail.viewer.permissions
+    val canReport = AppConfig.SAFETY_TOOLS && LabPermission.REPORT in detail.viewer.permissions
     val scrollActions = LocalSideways.current && LocalDensity.current.fontScale > 1.3f
     Column(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
