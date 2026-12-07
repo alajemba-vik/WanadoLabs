@@ -2,11 +2,11 @@ package com.wanadolabs.ui.screens.studio
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
+import com.wanadolabs.ui.theme.Space
 import org.jetbrains.compose.resources.StringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_conversation
@@ -44,15 +44,17 @@ data class StudioFit(
 )
 
 @Composable
-fun studioFit(): StudioFit {
-    val split = !LocalCompact.current
-    val windowWidth =
-        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+fun studioFit(available: Dp): StudioFit {
+    val expanded = LocalExpanded.current
+    val margin = if (expanded) Space.xxxl else Space.screen
+    val contentWidth = available - margin * 2
+    val scale = maxOf(1f, LocalDensity.current.fontScale / 1.3f)
+    val split = contentWidth >= MIN_SPLIT_WIDTH * scale
     return StudioFit(
         split = split,
         short = LocalSideways.current,
-        inlineSend = split && !LocalExpanded.current,
-        newLabInHeader = split || windowWidth >= HEADER_ROOM_FOR_NEW_LAB,
+        inlineSend = split && !expanded,
+        newLabInHeader = contentWidth >= HEADER_ROOM_FOR_NEW_LAB * scale,
     )
 }
 
@@ -60,4 +62,6 @@ fun studioFit(): StudioFit {
  * A phone at least this wide has room in the header for the back button, the title, "New lab" and
  * "My labs" on one line.
  */
-private val HEADER_ROOM_FOR_NEW_LAB = 360.dp
+private val HEADER_ROOM_FOR_NEW_LAB = 400.dp
+
+private val MIN_SPLIT_WIDTH = 660.dp

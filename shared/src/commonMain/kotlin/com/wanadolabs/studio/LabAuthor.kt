@@ -91,7 +91,7 @@ class LabAuthor(private val content: ContentRepository, private val ai: AiClient
         }
         throw AiException(
             AiProblem.NO_WORKING_LAB,
-            detail = lastProblems.take(PROBLEMS_SHOWN).joinToString("; "),
+            detail = lastProblems.take(PROBLEMS_SHOWN).joinToString(" "),
         )
     }
 

@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.library
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import com.wanadolabs.ui.components.CenteredState
 import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Illustration
@@ -48,7 +49,9 @@ internal fun LibraryEmpty(
                     val studio = stringResource(Res.string.library_open_studio)
                     val signIn = stringResource(Res.string.social_sign_in)
                     // Sideways the height is short: the two actions share a row, primary first.
-                    if (!signedIn && LocalSideways.current)
+                    if (
+                        !signedIn && LocalSideways.current && LocalDensity.current.fontScale <= 1.3f
+                    )
                         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                             PushButton(studio, actions.onStudio)
                             QuietButton(signIn, actions.onAccount)

@@ -1,7 +1,7 @@
 package com.wanadolabs.ui.screens.account
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -243,6 +244,7 @@ private fun WhoYouAre(account: Account?) {
 
 /** The avatar's own size on the profile card. */
 private val AVATAR = 74.dp
+private val ACCOUNT_ACTION_WIDTH = 340.dp
 
 /** Signed out: what an account is for, and the two ways in. */
 @Composable
@@ -251,19 +253,40 @@ private fun AccountOffer(onChoose: (ProfileMode) -> Unit) {
         Txt(stringResource(Res.string.account_card_title), Type.title)
         Txt(stringResource(Res.string.account_card_body), Type.body, Ink.ink2)
         // Full width, so a short label like "Sign in" doesn't make a stubby button.
-        Box {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                WorkshopAction(
-                    stringResource(Res.string.account_create),
-                    { onChoose(ProfileMode.SIGN_UP) },
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val sideBySide = maxWidth >= ACCOUNT_ACTION_WIDTH * LocalDensity.current.fontScale
+            if (sideBySide)
+                Row(
                     Modifier.fillMaxWidth(),
-                )
-                QuietButton(
-                    stringResource(Res.string.account_sign_in),
-                    { onChoose(ProfileMode.SIGN_IN) },
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                ) {
+                    QuietButton(
+                        stringResource(Res.string.account_sign_in),
+                        { onChoose(ProfileMode.SIGN_IN) },
+                        Modifier.weight(1f),
+                    )
+                    WorkshopAction(
+                        stringResource(Res.string.account_create),
+                        { onChoose(ProfileMode.SIGN_UP) },
+                        Modifier.weight(1f),
+                    )
+                }
+            else
+                Column(
                     Modifier.fillMaxWidth(),
-                )
-            }
+                    verticalArrangement = Arrangement.spacedBy(Space.sm),
+                ) {
+                    WorkshopAction(
+                        stringResource(Res.string.account_create),
+                        { onChoose(ProfileMode.SIGN_UP) },
+                        Modifier.fillMaxWidth(),
+                    )
+                    QuietButton(
+                        stringResource(Res.string.account_sign_in),
+                        { onChoose(ProfileMode.SIGN_IN) },
+                        Modifier.fillMaxWidth(),
+                    )
+                }
             WarmTextInput()
         }
     }

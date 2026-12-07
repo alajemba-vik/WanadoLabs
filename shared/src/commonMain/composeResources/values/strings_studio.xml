@@ -63,8 +63,8 @@
 
     <!-- The conversation -->
     <string name="studio_what_build">What will you build?</string>
-    <string name="studio_refine">Refine your experiment</string>
-    <string name="studio_build_lead">Turn your curiosity into an experiment.</string>
+    <string name="studio_refine">Refine your lab</string>
+    <string name="studio_build_lead">Turn your curiosity into a lab.</string>
     <string name="studio_working">Working…</string>
     <!-- The request box's placeholder on a short screen, where there is no room for an example. -->
     <string name="studio_hint_short">Describe a change…</string>
@@ -121,7 +121,7 @@
     <string name="studio_ai_empty">The AI sent back an empty answer. Try again.</string>
     <string name="studio_ai_no_picture">The AI sent back no picture. Try again.</string>
     <string name="studio_ai_ollama_unreachable">Couldn’t reach Ollama. Check it’s running, and that OLLAMA_ORIGINS allows this website.</string>
-    <string name="studio_ai_unreachable">Could not reach the AI. Check the address and your connection.</string>
+    <string name="studio_ai_unreachable">Could not reach the AI. Check your internet connection and try again.</string>
     <string name="studio_ai_browser_blocked">Your Anthropic organization doesn’t allow use from a web page. Create a key in a personal Anthropic account, or use another provider.</string>
     <string name="studio_ai_key_rejected">The AI rejected the key. Check that it is correct and active.</string>
     <string name="studio_ai_model_not_found">The AI couldn’t find that model or address.</string>
@@ -136,13 +136,13 @@
 
     <!-- The lab preview -->
     <string name="studio_your_lab">Your lab</string>
-    <string name="studio_empty_title">Your experiment will appear here</string>
+    <string name="studio_empty_title">Your lab will appear here</string>
     <string name="studio_empty">Describe a lab and it will appear here. Every lab is tested on the bench before you see it.</string>
     <plurals name="studio_step_count">
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
     </plurals>
-    <string name="studio_steps">Experiment steps</string>
+    <string name="studio_steps">Lab steps</string>
     <string name="studio_view_steps">View steps</string>
     <string name="studio_overview">Overview</string>
     <string name="studio_edit_card">Edit card</string>
@@ -179,7 +179,7 @@
     <string name="studio_sign_in_keep">Sign in to keep your labs and play them on your phone.</string>
     <string name="studio_sign_in_or_create">Sign in or create an account</string>
     <string name="studio_loading">Loading…</string>
-    <string name="studio_nothing_saved">Save an experiment in Lab Studio to find it here later.</string>
+    <string name="studio_nothing_saved">Save a lab in Lab Studio to find it here later.</string>
     <string name="studio_play">Play</string>
     <string name="studio_edit">Edit</string>
     <string name="studio_delete">Delete</string>

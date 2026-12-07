@@ -2,6 +2,7 @@ package com.wanadolabs.ui.screens.studio.components
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -152,9 +153,28 @@ private fun saveColour(session: StudioSession) = if (session.unsaved) Ink.bad el
  * while the lab is being made, saying what will appear here or what is happening now.
  */
 @Composable
-internal fun EmptyStage(session: StudioSession) {
-    // A quiet placeholder: the lab's own colour comes once there is a lab, so the eye goes to the
-    // conversation and its request box first.
+internal fun EmptyStage(session: StudioSession, short: Boolean) {
+    if (short) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            Box(Modifier.size(EMPTY_ART_SHORT)) {
+                ArtThumb(
+                    WorkshopLook.forField(session.fieldId),
+                    Modifier.matchParentSize(),
+                    tint = Ink.surfaceMuted,
+                )
+                Mascot(
+                    if (session.busy) MascotPose.Focus else MascotPose.Point,
+                    EMPTY_PUFF_SHORT,
+                    Modifier.align(Alignment.BottomEnd),
+                )
+            }
+            EmptyStageWords(session, Modifier.weight(1f))
+        }
+        return
+    }
     ArtThumb(
         WorkshopLook.forField(session.fieldId),
         Modifier.fillMaxWidth()
@@ -168,21 +188,29 @@ internal fun EmptyStage(session: StudioSession) {
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Mascot(if (session.busy) MascotPose.Focus else MascotPose.Point, EMPTY_PUFF)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            Txt(
-                stringResource(
-                    if (session.busy) Res.string.studio_working else Res.string.studio_empty_title
-                ),
-                Type.bodyStrong,
-            )
-            Txt(
-                session.status?.resolve() ?: stringResource(Res.string.studio_empty),
-                Type.caption,
-                Ink.ink2,
-            )
-        }
+        EmptyStageWords(session, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun EmptyStageWords(session: StudioSession, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Txt(
+            stringResource(
+                if (session.busy) Res.string.studio_working else Res.string.studio_empty_title
+            ),
+            Type.bodyStrong,
+        )
+        Txt(
+            session.status?.resolve() ?: stringResource(Res.string.studio_empty),
+            Type.caption,
+            Ink.ink2,
+        )
     }
 }
 
 private val EMPTY_ART = 116.dp
+private val EMPTY_ART_SHORT = 76.dp
 private val EMPTY_PUFF = 48.dp
+
+private val EMPTY_PUFF_SHORT = 28.dp

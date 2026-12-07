@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.theme.Ink
@@ -38,12 +39,13 @@ fun EmptyState(
     action: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val scale = maxOf(1f, LocalDensity.current.fontScale / 1.3f)
         val beside =
             sidewaysLayout &&
                 LocalSideways.current &&
                 !compact &&
                 art != null &&
-                maxWidth >= SIDE_BY_SIDE_WIDTH
+                maxWidth >= SIDE_BY_SIDE_WIDTH * scale
         if (beside && art != null) {
             Row(
                 Modifier.widthIn(max = EMPTY_WIDE_WIDTH).fillMaxWidth(),

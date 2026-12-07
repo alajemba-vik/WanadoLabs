@@ -81,7 +81,7 @@ fun StudioConversation(
         ) {
             Messages(session, workshops, fit, locked, onExample, onPreview)
         }
-        if (!locked && !fit.short) AiStatus(session)
+        if (!locked && (!fit.short || newLabHere)) AiStatus(session)
         StudioComposer(session, fit, locked, onSend)
     }
 }
@@ -113,16 +113,16 @@ private fun ConversationHeader(
         )
         when {
             locked -> Unit
-            fit.short ->
-                LinkButton(
-                    stringResource(Res.string.studio_ai_setup),
-                    session.connection::openPanel,
-                    style = Type.captionStrong,
-                )
             newLabHere ->
                 LinkButton(
                     stringResource(Res.string.studio_new_lab),
                     onNew,
+                    style = Type.captionStrong,
+                )
+            fit.short ->
+                LinkButton(
+                    stringResource(Res.string.studio_ai_setup),
+                    session.connection::openPanel,
                     style = Type.captionStrong,
                 )
         }

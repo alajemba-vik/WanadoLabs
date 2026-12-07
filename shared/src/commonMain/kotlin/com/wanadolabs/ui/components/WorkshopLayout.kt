@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.mascot.LocalPuffMomentPage
@@ -96,6 +98,7 @@ private val RAIL_BESIDE_WIDTH = 880.dp
 
 /** The rail is a little narrower on a phone held sideways, where the main column needs the room. */
 private val SIDEWAYS_ASIDE_WIDTH = 300.dp
+private val SIDEWAYS_RAIL_MIN = 740.dp
 
 /**
  * Every full screen outside a lab is a WorkshopPage: paper background edge to edge, content clear
@@ -154,7 +157,9 @@ private fun PageLayout(
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
             val wide = LocalExpanded.current
             val sideways = LocalSideways.current
-            val side = aside != null && (this.maxWidth >= RAIL_BESIDE_WIDTH || sideways)
+            val scale = maxOf(1f, LocalDensity.current.fontScale / 1.3f)
+            val railThreshold = if (sideways) SIDEWAYS_RAIL_MIN else RAIL_BESIDE_WIDTH
+            val side = aside != null && this.maxWidth >= railThreshold * scale
             val asideWidth = if (sideways) SIDEWAYS_ASIDE_WIDTH else ASIDE_WIDTH
             // On a wide screen the page breathes: bigger margins, and the content column caps at a
             // readable width.
@@ -164,7 +169,12 @@ private fun PageLayout(
                     .verticalScroll(scroll)
                     .padding(
                         horizontal = margin,
-                        vertical = if (wide) Space.xxl else Space.screenTop,
+                        vertical =
+                            when {
+                                wide -> Space.xxl
+                                sideways -> Space.sm
+                                else -> Space.screenTop
+                            },
                     )
                     .padding(bottom = bar),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -185,7 +195,7 @@ private fun PageLayout(
                     Box(
                         Modifier.widthIn(max = pageWidth)
                             .fillMaxWidth()
-                            .padding(bottom = Space.section)
+                            .padding(bottom = if (sideways) Space.md else Space.section)
                     ) {
                         header()
                     }
@@ -280,6 +290,7 @@ fun WorkshopFixedPage(
 fun WorkshopHeader(
     title: String,
     onBack: () -> Unit,
+    groupTrailing: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
@@ -299,8 +310,13 @@ fun WorkshopHeader(
                 fill = Ink.surfaceMuted,
                 outlined = true,
             )
-        Txt(title, if (wide) Type.displayLg else Type.title, modifier = Modifier.weight(1f))
+        Txt(
+            title,
+            if (wide) Type.displayLg else Type.title,
+            modifier = if (groupTrailing) Modifier else Modifier.weight(1f),
+        )
         trailing()
+        if (groupTrailing) Spacer(Modifier.weight(1f))
         if (!wide) LocalShellActions.current?.invoke(this)
     }
 }

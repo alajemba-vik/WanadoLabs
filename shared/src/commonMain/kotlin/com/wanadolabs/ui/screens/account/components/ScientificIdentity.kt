@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +34,6 @@ import com.wanadolabs.data.progression.Rank
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
-import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
@@ -128,11 +128,12 @@ fun ScientificIdentity(
         if (profile != null) {
             val rank = state.progression?.rank ?: profile.rank
             val level = state.progression?.level ?: profile.level
-            HairlineDivider()
             Row(
                 Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(Dim.radiusMd))
+                    .background(Ink.surface.copy(alpha = RANK_SURFACE_ALPHA))
                     .clickable(role = Role.Button, onClick = onRanks)
-                    .padding(vertical = Space.sm),
+                    .padding(horizontal = Space.md, vertical = Space.sm),
                 horizontalArrangement = Arrangement.spacedBy(Space.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -142,7 +143,7 @@ fun ScientificIdentity(
                     Txt(
                         stringResource(Res.string.social_level, level),
                         Type.caption,
-                        palette.accent,
+                        Ink.ink2,
                     )
                 }
                 // A quiet chevron: the row opens the ranks, without calling for attention.
@@ -181,6 +182,7 @@ fun ScientificIdentity(
 
 private val IDENTITY_AVATAR = 74.dp
 private val RANK_ART = 52.dp
+private const val RANK_SURFACE_ALPHA = .78f
 private val PROMOTION_ART = 120.dp
 private val TINT_CHANGE = 240.milliseconds
 private const val PROMOTION_FROM = .76f

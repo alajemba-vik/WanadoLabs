@@ -2,15 +2,19 @@ package com.wanadolabs.ui.screens.pathway
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.model.LabInfo
@@ -66,29 +70,27 @@ fun PathwayScreen(
     val next = state.next
     var openChapter by rememberSaveable(fieldId) { mutableStateOf(state.nextChapterId) }
     val look = WorkshopLook.forField(fieldId)
-    // The workshop card is beside the chapters when there is room, above them on a phone.
+    val rail = LocalExpanded.current || LocalSideways.current
+    val hasOverview = workshop != null && state.labs.isNotEmpty()
+    val eligibleNext = next.takeIf { state.safetyComplete || workshop?.safety == null }
     WorkshopPage(
         puffMoments = true,
         header = { WorkshopHeader(look.title(workshop?.title.orEmpty()), onBack) },
         aside =
-            if (workshop != null && state.labs.isNotEmpty())
-                ({
-                    WorkshopOverview(
-                        workshop,
-                        look,
-                        state.done,
-                        next.takeIf { state.safetyComplete || workshop.safety == null },
-                        onOpenLab,
-                    )
-                })
+            if (rail && hasOverview && workshop != null)
+                ({ WorkshopOverview(workshop, look, state.done, eligibleNext, onOpenLab) })
             else null,
-        asideFirstWhenStacked = true,
+        asideFirstWhenStacked = state.safetyComplete || workshop?.safety == null,
     ) {
+        if (!rail && hasOverview && workshop != null && state.safetyComplete)
+            WorkshopOverview(workshop, look, state.done, eligibleNext, onOpenLab)
         workshop?.safety?.let { chapter ->
             chapter.labs.singleOrNull()?.let { lab ->
                 SafetyIntroCard(fieldId, chapter, lab, state, onOpenLab)
             }
         }
+        if (!rail && hasOverview && workshop != null && !state.safetyComplete)
+            WorkshopOverview(workshop, look, state.done, eligibleNext, onOpenLab)
         when {
             workshop == null || state.labs.isEmpty() ->
                 EmptyState(
@@ -148,18 +150,40 @@ private fun WorkshopOverview(
     // Now and then the object does something small; when its light goes out, the card dims too.
     val idle = rememberIdleMotion(workshop.id)
     PaddedCard(tint = idle.cardTint(look.tint), spacing = Space.lg) {
-        // A phone held sideways has little height to give, so the object is drawn smaller there.
-        look.powered?.let { powered ->
-            PoweredWorkshopArt(
-                powered,
-                workshop.id,
-                Modifier.fillMaxWidth().height(if (sideways) ART_SIDEWAYS else ART),
-                idle = idle,
-            )
+        val short = sideways && LocalDensity.current.fontScale <= 1.3f
+        if (short && look.powered != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PoweredWorkshopArt(
+                    look.powered,
+                    workshop.id,
+                    Modifier.size(ART_SIDEWAYS),
+                    idle = idle,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    LabCompletion(
+                        done,
+                        workshop.labs.size,
+                        Modifier.fillMaxWidth(),
+                        puffBalances = true,
+                    )
+                }
+            }
+            Txt(workshop.blurb, Type.body, Ink.ink2)
+        } else {
+            look.powered?.let { powered ->
+                PoweredWorkshopArt(
+                    powered,
+                    workshop.id,
+                    Modifier.fillMaxWidth().height(if (sideways) ART_SIDEWAYS else ART),
+                    idle = idle,
+                )
+            }
+            Txt(workshop.blurb, Type.body, Ink.ink2)
+            LabCompletion(done, workshop.labs.size, Modifier.fillMaxWidth(), puffBalances = true)
         }
-        // The page title already names the workshop, so the card leads with what you do in it.
-        Txt(workshop.blurb, Type.body, Ink.ink2)
-        LabCompletion(done, workshop.labs.size, Modifier.fillMaxWidth(), puffBalances = true)
         // The next lab sits in the same card below a hairline, not in a second card nested inside.
         if (next != null) {
             HairlineDivider(start = 0.dp)
@@ -180,4 +204,4 @@ private fun WorkshopOverview(
 
 /** The workshop's picture height in its card: smaller on a phone held sideways. */
 private val ART = 140.dp
-private val ART_SIDEWAYS = 104.dp
+private val ART_SIDEWAYS = 84.dp

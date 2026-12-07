@@ -46,9 +46,12 @@ fun RanksScreen(onBack: () -> Unit, model: IdentityViewModel = koinViewModel()) 
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { model.refresh() }
     val xp = state.progression?.xp ?: state.profile?.xp
-    WorkshopPage(header = { WorkshopHeader(stringResource(Res.string.social_rank_list), onBack) }) {
+    WorkshopPage(
+        header = { WorkshopHeader(stringResource(Res.string.social_rank_list), onBack) },
+        aside = xp?.let { current -> { YourRank(current) } },
+        asideFirstWhenStacked = true,
+    ) {
         SocialProblem(state.problem, state.busy, model::refresh)
-        if (xp != null) YourRank(xp)
         WorkshopCard(Modifier.fillMaxWidth()) {
             Rank.entries.forEachIndexed { index, rank ->
                 if (index > 0) HairlineDivider()
@@ -63,15 +66,15 @@ fun RanksScreen(onBack: () -> Unit, model: IdentityViewModel = koinViewModel()) 
 private fun YourRank(xp: Int) {
     val rank = Rank.of(xp)
     val next = rank.next
-    PaddedCard {
+    PaddedCard(tint = Ink.brandLight) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Space.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RankArt(rank, Modifier.size(RANK_SIZE))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Txt(stringResource(Res.string.social_your_xp, xp), Type.number)
-                Txt(stringResource(rank.label()), Type.title)
+                Txt(stringResource(rank.label()), Type.displayLg)
+                Txt(stringResource(Res.string.social_your_xp, xp), Type.number, Ink.brandDark)
             }
         }
         if (next == null) {

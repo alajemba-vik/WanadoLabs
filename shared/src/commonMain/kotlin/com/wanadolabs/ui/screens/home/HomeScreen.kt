@@ -1,14 +1,17 @@
 package com.wanadolabs.ui.screens.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.AppConfig
 import com.wanadolabs.navigation.ProfileMode
@@ -18,7 +21,6 @@ import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.Illustration
-import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalShellActions
 import com.wanadolabs.ui.components.MyLabsSection
@@ -27,6 +29,7 @@ import com.wanadolabs.ui.components.ProgressStats
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopAction
+import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.screens.home.components.HomeHero
@@ -191,17 +194,19 @@ private fun StudioInvite(onOpenStudio: () -> Unit, onSignIn: () -> Unit) {
     val openStudio = stringResource(Res.string.home_open_studio)
     val signIn = stringResource(Res.string.account_sign_in)
     PaddedCard(spacing = Space.sm) {
-        Txt(stringResource(Res.string.home_invite_title), Type.title)
-        Txt(stringResource(Res.string.home_invite_body), Type.caption, Ink.ink2)
-        // Two actions: stacked and full width on a phone and in the narrow desktop rail; side by
-        // side with equal widths anywhere in between, never two ragged widths stacked.
-        if (LocalExpanded.current || LocalCompact.current || !AppConfig.accountsEnabled) {
-            QuietButton(openStudio, onOpenStudio, Modifier.fillMaxWidth())
-            if (AppConfig.accountsEnabled) QuietButton(signIn, onSignIn, Modifier.fillMaxWidth())
-        } else
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                QuietButton(openStudio, onOpenStudio, Modifier.weight(1f))
-                QuietButton(signIn, onSignIn, Modifier.weight(1f))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            WorkshopArt(Illustration.LibraryCreated, Modifier.size(STUDIO_INVITE_ART))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Txt(stringResource(Res.string.home_invite_title), Type.title)
+                Txt(stringResource(Res.string.home_invite_body), Type.caption, Ink.ink2)
             }
+        }
+        QuietButton(openStudio, onOpenStudio, Modifier.fillMaxWidth())
+        if (AppConfig.accountsEnabled) QuietButton(signIn, onSignIn, Modifier.fillMaxWidth())
     }
 }
+
+private val STUDIO_INVITE_ART = 72.dp

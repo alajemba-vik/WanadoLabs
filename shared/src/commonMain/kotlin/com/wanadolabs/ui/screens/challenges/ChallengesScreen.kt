@@ -2,6 +2,7 @@ package com.wanadolabs.ui.screens.challenges
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -31,6 +32,7 @@ import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.components.WorkshopArt
+import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.components.challengeWords
@@ -43,6 +45,7 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.challenge_hero_title
 import wanadolabs.shared.generated.resources.challenge_rematch_title
 import wanadolabs.shared.generated.resources.social_challenge_rules
 import wanadolabs.shared.generated.resources.social_challenges
@@ -50,6 +53,7 @@ import wanadolabs.shared.generated.resources.social_completed
 import wanadolabs.shared.generated.resources.social_create_challenge
 import wanadolabs.shared.generated.resources.social_invitation
 import wanadolabs.shared.generated.resources.social_invited_by
+import wanadolabs.shared.generated.resources.social_league_round_points
 import wanadolabs.shared.generated.resources.social_more
 import wanadolabs.shared.generated.resources.social_my_challenges
 import wanadolabs.shared.generated.resources.social_my_leagues
@@ -72,18 +76,29 @@ fun ChallengesScreen(
     val state by model.state.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.history() }
-    WorkshopPage(
-        header = { WorkshopHeader(stringResource(Res.string.social_challenges), onBack) },
-        aside = {
-            CreateChallengeCard(state, onAccount) { creating = true }
-            QuietButton(
+    val cards: @Composable ColumnScope.() -> Unit = {
+        CreateChallengeCard(state, onAccount) { creating = true }
+        WorkshopCard(tint = Ink.mintLight) {
+            NavigationRow(
                 stringResource(Res.string.social_my_leagues),
                 onLeagues,
-                Modifier.fillMaxWidth(),
+                detail = stringResource(Res.string.social_league_round_points),
+                leading = { WorkshopArt(Illustration.League, Modifier.size(LEAGUES_LINK_ART)) },
             )
-        },
-        asideFirstWhenStacked = true,
+        }
+    }
+    // Signed out there is no history and no invitation, so the cards are the whole page: one
+    // column, not an empty main column beside a rail.
+    val mainEmpty =
+        state.step != ParticipationStep.READY &&
+            state.invitations.isEmpty() &&
+            state.problem == null
+    WorkshopPage(
+        header = { WorkshopHeader(stringResource(Res.string.social_challenges), onBack) },
+        aside = if (mainEmpty) null else cards,
+        asideFirstWhenStacked = state.invitations.isEmpty(),
     ) {
+        if (mainEmpty) cards()
         SocialProblem(state.problem, state.loading) { model.history() }
         state.invitations.forEach { invitation ->
             ChallengeInvitationCard(invitation, state, model, onOpen)
@@ -114,7 +129,7 @@ private fun CreateChallengeCard(
         ) {
             WorkshopArt(Illustration.Challenge, Modifier.size(CHALLENGE_ART))
             Column(Modifier.weight(1f)) {
-                Txt(stringResource(Res.string.social_create_challenge), Type.title)
+                Txt(stringResource(Res.string.challenge_hero_title), Type.title)
                 Txt(stringResource(Res.string.social_challenge_rules), Type.caption, Ink.ink2)
             }
         }
@@ -202,6 +217,7 @@ private fun NoChallenges() {
 }
 
 internal val CHALLENGE_ART = 86.dp
+private val LEAGUES_LINK_ART = 52.dp
 
 /** A challenge's words; a rematch's title says so ("Science Gauntlet · rematch"). */
 internal fun Challenge.words(): ChallengeWords {

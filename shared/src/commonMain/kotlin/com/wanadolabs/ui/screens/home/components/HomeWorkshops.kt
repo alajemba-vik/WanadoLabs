@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.LabProgress
@@ -68,9 +69,10 @@ fun HomeWorkshops(
     onOpenWorkshop: (String) -> Unit,
 ) {
     val wide = LocalExpanded.current
+    val scale = maxOf(1f, LocalDensity.current.fontScale / 1.15f)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         when {
-            wide && maxWidth >= TWO_COLUMN_WIDTH ->
+            wide && maxWidth >= TWO_COLUMN_WIDTH * scale ->
                 Row(
                     Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(Space.lg),
@@ -85,7 +87,7 @@ fun HomeWorkshops(
                         }
                     }
                 }
-            maxWidth >= TWO_COLUMN_WIDTH ->
+            maxWidth >= TWO_COLUMN_WIDTH * scale ->
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     workshops.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -102,7 +104,7 @@ fun HomeWorkshops(
                         }
                     }
                 }
-            maxWidth < NARROW_WIDTH ->
+            maxWidth < NARROW_WIDTH * scale ->
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     workshops.forEach { workshop ->
                         WorkshopTile(

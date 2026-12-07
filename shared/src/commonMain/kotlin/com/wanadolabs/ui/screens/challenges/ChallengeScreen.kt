@@ -1,6 +1,7 @@
 package com.wanadolabs.ui.screens.challenges
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -59,6 +60,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.challenge_empty_results_note
 import wanadolabs.shared.generated.resources.challenge_empty_results_title
+import wanadolabs.shared.generated.resources.challenge_experiments
 import wanadolabs.shared.generated.resources.social_cancel_challenge
 import wanadolabs.shared.generated.resources.social_cancel_challenge_note
 import wanadolabs.shared.generated.resources.social_challenge_cancelled
@@ -94,8 +96,14 @@ fun ChallengeScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(id) { model.open(id) }
+    val opened = state.challenge
     WorkshopPage(
-        header = { WorkshopHeader(stringResource(Res.string.social_challenges), onBack) }
+        header = { WorkshopHeader(stringResource(Res.string.social_challenges), onBack) },
+        aside =
+            opened?.let { challenge ->
+                { ChallengeSummary(challenge, state, model, onPlay, onRematch) }
+            },
+        asideFirstWhenStacked = true,
     ) {
         SocialProblem(state.problem, state.loading) { model.open(id) }
         val challenge = state.challenge
@@ -104,8 +112,10 @@ fun ChallengeScreen(
                 Txt(stringResource(Res.string.social_challenge_unavailable), Type.body)
             return@WorkshopPage
         }
-        ChallengeSummary(challenge, state, model, onPlay, onRematch)
-        ChallengeLabs(challenge, state.attempt, model)
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Txt(stringResource(Res.string.challenge_experiments), Type.title)
+            ChallengeLabs(challenge, state.attempt, model)
+        }
         ChallengeStandings(challenge, state, model)
     }
     state.link?.let { ShareLinkDialog(it, model::clearLink) }
@@ -123,10 +133,17 @@ private fun ChallengeSummary(
     val attempt = state.attempt
     val live = challenge.isLive(Clock.System.now())
     PaddedCard(tint = Ink.brandLight) {
-        WorkshopArt(Illustration.Challenge, Modifier.size(CHALLENGE_ART))
-        Txt(words.title.resolve(), Type.displayLg)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            WorkshopArt(Illustration.Challenge, Modifier.size(CHALLENGE_ART))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Txt(words.title.resolve(), Type.displayLg)
+                Txt(words.kindNote.resolve(), Type.captionStrong, Ink.brandDark)
+            }
+        }
         Txt(words.description.resolve(), Type.body, Ink.ink2)
-        Txt(words.kindNote.resolve(), Type.captionStrong, Ink.brandDark)
         if (attempt != null) LabCompletion(attempt.completedLabs, challenge.labCount)
         val playing =
             attempt?.state.let { it != AttemptState.FINISHED && it != AttemptState.WITHDRAWN }

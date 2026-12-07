@@ -4,16 +4,18 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -115,7 +117,7 @@ fun LibraryScreen(
         val closesLab = oneLab && initialLab == null
         val sideways = LocalSideways.current
         val inlineTabs =
-            sideways &&
+            (sideways || LocalExpanded.current) &&
                 maxWidth >= INLINE_TABS_MIN &&
                 LocalDensity.current.fontScale <= INLINE_TABS_SCALE
         NavigationBackHandler(
@@ -135,12 +137,13 @@ fun LibraryScreen(
                             else Res.string.library_title
                         ),
                         { if (closesLab) detailsOpen = false else actions.onBack() },
+                        groupTrailing = inlineTabs && !oneLab,
                         trailing = {
                             // Held sideways, height is short: the tabs share the title's row.
                             if (inlineTabs && !oneLab)
                                 LibraryTabs(
                                     tab,
-                                    Modifier.widthIn(max = SIDEWAYS_TABS_WIDTH).fillMaxWidth(),
+                                    Modifier.width(SIDEWAYS_TABS_WIDTH),
                                 ) {
                                     tab = it
                                     showAddress(it.address)
@@ -159,11 +162,13 @@ fun LibraryScreen(
                     tab = it
                     showAddress(it.address)
                 }
-                Spacer(Modifier.height(Space.md))
             }
             AnimatedContent(
                 targetState = tab,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = if (!oneLab && !inlineTabs) Space.md else Space.xs),
                 transitionSpec = { switchContent(targetState > initialState) },
                 label = "library-tab",
             ) { shown ->
@@ -202,8 +207,8 @@ private fun LibraryTabs(tab: LibraryTab, modifier: Modifier, onTab: (LibraryTab)
     SegmentedSwitch(LibraryTab.entries, tab, { stringResource(it.label()) }, onTab, modifier)
 }
 
-/** The tabs beside the title on a phone held sideways: room for three short words. */
-private val SIDEWAYS_TABS_WIDTH = 360.dp
+/** The tabs sit with the title when the content viewport has enough room. */
+private val SIDEWAYS_TABS_WIDTH = 324.dp
 private val INLINE_TABS_MIN = 720.dp
 private const val INLINE_TABS_SCALE = 1.3f
 
@@ -230,36 +235,59 @@ private fun OwnShelves(
         CenteredState { SocialProblem(state.problem, state.loading, model::refresh) }
         return
     }
-    Column(
-        Modifier.widthIn(max = SHELF_WIDTH)
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = Space.xl + LocalBottomBarSpace.current),
+    val scale = maxOf(1f, LocalDensity.current.fontScale / 1.3f)
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(SHELF_CARD_MIN * scale),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = Space.xl + LocalBottomBarSpace.current),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        if (mine)
-            PushButton(
-                stringResource(Res.string.library_open_studio),
-                actions.onStudio,
-            )
-        Txt(
-            stringResource(
-                if (mine) Res.string.library_mine_note else Res.string.library_saved_note
-            ),
-            Type.caption,
-            Ink.ink2,
-        )
-        SocialProblem(state.problem, state.loading, model::refresh)
-        if (mine) state.mine.forEach { MineRow(it, actions) }
-        else {
-            state.saved.forEach { SavedLab(it, state, model, actions.onCommunityLab) }
-            if (state.next != null && !state.loading)
-                QuietButton(stringResource(Res.string.social_more), model::more)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            ShelfHeading(mine, actions)
+        }
+        if (mine) items(state.mine, key = { "mine-${it.id}" }) { MineRow(it, actions) }
+        else
+            items(state.saved, key = { "saved-${it.labId}" }) {
+                SavedLab(it, state, model, actions.onCommunityLab)
+            }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                SocialProblem(state.problem, state.loading, model::refresh)
+                if (!mine && state.next != null && !state.loading && state.problem == null)
+                    QuietButton(stringResource(Res.string.social_more), model::more)
+            }
         }
     }
 }
 
-private val SHELF_WIDTH = 680.dp
+@Composable
+private fun ShelfHeading(mine: Boolean, actions: LibraryActions) {
+    val note =
+        stringResource(if (mine) Res.string.library_mine_note else Res.string.library_saved_note)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = maxOf(1f, LocalDensity.current.fontScale)
+        if (mine && maxWidth >= SHELF_HEADER_MIN * scale)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Txt(note, Type.body, Ink.ink2, Modifier.weight(1f))
+                PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
+            }
+        else
+            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Txt(note, Type.body, Ink.ink2)
+                if (mine)
+                    PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
+            }
+    }
+}
+
+private val SHELF_CARD_MIN = 320.dp
+private val SHELF_HEADER_MIN = 520.dp
+private val MINE_ACTION_MIN = 88.dp
 
 /**
  * One of the learner's labs: its picture, title and status chips, then playing it, editing it in
@@ -289,25 +317,32 @@ private fun MineRow(entry: MineEntry, actions: LibraryActions) {
                 MineChips(entry.status, entry.olderVersionShared)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            if (lab != null) {
-                QuietButton(
-                    stringResource(Res.string.studio_play),
-                    { actions.onOwnLab(lab.labId) },
-                    Modifier.weight(1f),
-                )
-                QuietButton(
-                    stringResource(Res.string.social_edit_lab),
-                    { actions.onEdit(lab.id) },
-                    Modifier.weight(1f),
-                )
+        val play = stringResource(Res.string.studio_play)
+        val edit = stringResource(Res.string.social_edit_lab)
+        val page = stringResource(Res.string.library_lab_page)
+        val commands =
+            buildList<Pair<String, () -> Unit>> {
+                if (lab != null) {
+                    add(play to { actions.onOwnLab(lab.labId) })
+                    add(edit to { actions.onEdit(lab.id) })
+                }
+                if (publication?.linkWorks == true)
+                    add(page to { actions.onCommunityLab(publication.id) })
             }
-            if (publication?.linkWorks == true)
-                QuietButton(
-                    stringResource(Res.string.library_lab_page),
-                    { actions.onCommunityLab(publication.id) },
-                    Modifier.weight(1f),
-                )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val scale = maxOf(1f, LocalDensity.current.fontScale)
+            if (maxWidth < MINE_ACTION_MIN * commands.size * scale)
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    commands.forEach { (label, run) ->
+                        QuietButton(label, run, Modifier.fillMaxWidth())
+                    }
+                }
+            else
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    commands.forEach { (label, run) ->
+                        QuietButton(label, run, Modifier.weight(1f))
+                    }
+                }
         }
     }
 }

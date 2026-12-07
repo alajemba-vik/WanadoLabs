@@ -51,7 +51,7 @@
     <string name="mascot_named">Puff-Puff, %1$s</string>
 
     <!-- A workshop's page -->
-    <string name="pathway_no_labs">This workshop has no experiments available right now.</string>
+    <string name="pathway_no_labs">This workshop has no labs available right now.</string>
     <string name="pathway_chapters">Chapters</string>
     <string name="pathway_chapter">Chapter %1$d</string>
     <string name="pathway_next_lab">Next lab</string>
@@ -87,7 +87,7 @@
     <string name="account_more">More</string>
     <string name="account_stars_of">%1$d of %2$d</string>
     <string name="account_welcome_back">Welcome back</string>
-    <string name="account_sign_up_lead">Save and revisit your own experiments.</string>
+    <string name="account_sign_up_lead">Save and revisit the labs you make.</string>
     <string name="account_sign_in_lead">Sign in to find your saved labs.</string>
     <string name="account_name">Your name (optional)</string>
     <string name="account_name_hint">What should Puff-Puff call you?</string>
@@ -109,7 +109,7 @@
     <!-- Home -->
     <string name="home_complete_title">Workshop complete</string>
     <string name="home_complete_body">You can replay any lab from its bench.</string>
-    <string name="home_no_labs">No experiments are available right now. Check your content settings.</string>
+    <string name="home_no_labs">No labs are available right now. Check your content settings.</string>
     <string name="home_workshops">Workshops</string>
     <string name="home_next_lab">Next lab · %1$s  /  %2$s</string>
     <string name="home_start_lab">Start lab</string>

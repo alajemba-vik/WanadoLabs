@@ -1,11 +1,16 @@
 package com.wanadolabs.ui.screens.leagues
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.league_empty_title
+import wanadolabs.shared.generated.resources.league_hero_title
 import wanadolabs.shared.generated.resources.social_emblem_atom
 import wanadolabs.shared.generated.resources.social_emblem_bolt
 import wanadolabs.shared.generated.resources.social_emblem_chip
@@ -92,7 +100,7 @@ fun LeaguesScreen(
     WorkshopPage(
         header = { WorkshopHeader(stringResource(Res.string.social_my_leagues), onBack) },
         aside = { NewLeagueCard(state, onAccount) { creating = true } },
-        asideFirstWhenStacked = true,
+        asideFirstWhenStacked = state.invitations.isEmpty(),
     ) {
         SocialProblem(state.problem, state.loading) { model.refresh() }
         state.invitations.forEach { invitation ->
@@ -128,7 +136,7 @@ private fun NewLeagueCard(
         ) {
             WorkshopArt(Illustration.League, Modifier.size(LEAGUE_ART))
             Column(Modifier.weight(1f)) {
-                Txt(stringResource(Res.string.social_new_league), Type.title)
+                Txt(stringResource(Res.string.league_hero_title), Type.title)
                 Txt(
                     stringResource(Res.string.social_league_round_points),
                     Type.caption,
@@ -229,19 +237,50 @@ private fun LeagueForm(onClose: () -> Unit, create: (LeagueDetails, Int) -> Unit
 /** The league emblems in rows of four, the chosen one ticked. */
 @Composable
 private fun EmblemPicker(chosen: LeagueEmblem, choose: (LeagueEmblem) -> Unit) {
-    LeagueEmblem.entries.chunked(EMBLEMS_PER_ROW).forEach { group ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-            group.forEach { option ->
-                Column(
-                    Modifier.weight(1f).selectable(option == chosen, role = Role.RadioButton) {
-                        choose(option)
-                    },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Space.xs),
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = maxOf(1f, LocalDensity.current.fontScale)
+        val columns = if (maxWidth >= EMBLEM_GRID_MIN * scale) EMBLEMS_PER_ROW else 2
+        Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            LeagueEmblem.entries.chunked(columns).forEach { group ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Space.xs),
                 ) {
-                    LeagueEmblemMark(option, Dim.iconButton)
-                    Txt(stringResource(option.label()), Type.navLabel, Ink.ink2)
-                    if (option == chosen) GlyphIcon(Glyph.Check, color = Ink.mintDark)
+                    group.forEach { option ->
+                        Column(
+                            Modifier.weight(1f)
+                                .clip(RoundedCornerShape(Dim.radiusSm))
+                                .background(if (option == chosen) Ink.selectedFill else Ink.surface)
+                                .selectable(
+                                    option == chosen,
+                                    role = Role.RadioButton,
+                                ) {
+                                    choose(option)
+                                }
+                                .padding(vertical = Space.sm),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Space.xs),
+                        ) {
+                            Box(Modifier.size(Dim.iconButton)) {
+                                LeagueEmblemMark(option, Dim.iconButton)
+                                if (option == chosen)
+                                    Box(
+                                        Modifier.align(Alignment.BottomEnd)
+                                            .background(
+                                                Ink.surface,
+                                                RoundedCornerShape(Dim.radiusSm),
+                                            )
+                                    ) {
+                                        GlyphIcon(Glyph.Check, Dim.iconSm, Ink.brand)
+                                    }
+                            }
+                            Txt(
+                                stringResource(option.label()),
+                                Type.navLabel,
+                                if (option == chosen) Ink.brandDark else Ink.ink2,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -265,5 +304,6 @@ internal fun LeagueEmblem.label() =
 private val LEAGUE_SIZES = listOf(4, 8, 16, LeaguePolicy.MEMBER_LIMIT.last)
 
 private const val EMBLEMS_PER_ROW = 4
+private val EMBLEM_GRID_MIN = 288.dp
 
 internal val LEAGUE_ART = 68.dp

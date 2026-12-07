@@ -2,6 +2,7 @@ package com.wanadolabs.ui.screens.studio
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -75,7 +76,6 @@ fun StudioScreen(
     val session = viewModel.session
     val screen = rememberStudioScreenState(session)
     val focus = LocalFocusManager.current
-    val fit = studioFit()
     val locked = !session.idle || state.deleting || viewModel.publishing.busy
     DisposableEffect(leaveGuard, screen) {
         leaveGuard?.ask = screen::leave
@@ -113,67 +113,70 @@ fun StudioScreen(
     }
     // Nothing to start over from on a fresh page, and nothing to start while Studio is busy.
     val canStartOver = !locked && (session.lab != null || session.messages.isNotEmpty())
-    WorkshopFixedPage(
-        header = {
-            WorkshopHeader(stringResource(Res.string.sidebar_studio), leave) {
-                if (canStartOver && fit.newLabInHeader)
-                    LinkButton(
-                        stringResource(Res.string.studio_new_lab),
-                        startNew,
-                        style = Type.captionStrong,
-                    )
-                if (AppConfig.accountsEnabled)
-                    LinkButton(
-                        stringResource(Res.string.tile_my_labs),
-                        { screen.drawerOpen = true },
-                        style = Type.captionStrong,
-                    )
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val fit = studioFit(maxWidth)
+        WorkshopFixedPage(
+            header = {
+                WorkshopHeader(stringResource(Res.string.sidebar_studio), leave) {
+                    if (canStartOver && fit.newLabInHeader)
+                        LinkButton(
+                            stringResource(Res.string.studio_new_lab),
+                            startNew,
+                            style = Type.captionStrong,
+                        )
+                    if (AppConfig.accountsEnabled)
+                        LinkButton(
+                            stringResource(Res.string.tile_my_labs),
+                            { screen.drawerOpen = true },
+                            style = Type.captionStrong,
+                        )
+                }
             }
-        }
-    ) {
-        StudioPanes(fit, screen) { pane, modifier ->
-            when (pane) {
-                StudioView.Conversation ->
-                    StudioConversation(
-                        session,
-                        state.workshops,
-                        fit,
-                        locked,
-                        newLabHere = canStartOver && !fit.newLabInHeader,
-                        onNew = startNew,
-                        onExample = {
-                            focus.clearFocus()
-                            screen.replaceDraft(locked) { viewModel.playExample() }
-                        },
-                        onSend = {
-                            focus.clearFocus()
-                            if (session.connection.settings.ready) viewModel.send()
-                            else session.connection.setUpThenCreate()
-                        },
-                        onPreview = { screen.show(StudioView.Preview) },
-                        modifier = modifier,
-                    )
-                StudioView.Preview ->
-                    StudioPreview(
-                        session,
-                        state.myLabs.signedIn,
-                        fit,
-                        locked,
-                        onTry = { onOpenLab(userLabId(StudioSession.DRAFT_ID)) },
-                        onSave = { viewModel.save() },
-                        onSignIn = onOpenAccount,
-                        onRefine = { screen.show(StudioView.Conversation) },
-                        onDraw = { viewModel.drawPicture() },
-                        publishing = {
-                            StudioPublishActions(
-                                viewModel,
-                                state.myLabs.signedIn,
-                                locked,
-                                onOpenCommunity,
-                            )
-                        },
-                        modifier = modifier,
-                    )
+        ) {
+            StudioPanes(fit, screen) { pane, modifier ->
+                when (pane) {
+                    StudioView.Conversation ->
+                        StudioConversation(
+                            session,
+                            state.workshops,
+                            fit,
+                            locked,
+                            newLabHere = canStartOver && !fit.newLabInHeader,
+                            onNew = startNew,
+                            onExample = {
+                                focus.clearFocus()
+                                screen.replaceDraft(locked) { viewModel.playExample() }
+                            },
+                            onSend = {
+                                focus.clearFocus()
+                                if (session.connection.settings.ready) viewModel.send()
+                                else session.connection.setUpThenCreate()
+                            },
+                            onPreview = { screen.show(StudioView.Preview) },
+                            modifier = modifier,
+                        )
+                    StudioView.Preview ->
+                        StudioPreview(
+                            session,
+                            state.myLabs.signedIn,
+                            fit,
+                            locked,
+                            onTry = { onOpenLab(userLabId(StudioSession.DRAFT_ID)) },
+                            onSave = { viewModel.save() },
+                            onSignIn = onOpenAccount,
+                            onRefine = { screen.show(StudioView.Conversation) },
+                            onDraw = { viewModel.drawPicture() },
+                            publishing = {
+                                StudioPublishActions(
+                                    viewModel,
+                                    state.myLabs.signedIn,
+                                    locked,
+                                    onOpenCommunity,
+                                )
+                            },
+                            modifier = modifier,
+                        )
+                }
             }
         }
     }

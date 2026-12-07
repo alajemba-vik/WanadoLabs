@@ -18,11 +18,13 @@
   <p>
     <a href="https://wanadolabs.web.app"><strong>Live Web App</strong></a> ·
     <a href="https://github.com/alajemba-vik/WanadoLabs/releases/latest"><strong>Android APK</strong></a> ·
-    <a href="https://testflight.apple.com/join/e1KMNVKs"><strong>iOS TestFlight</strong></a> ·
     <a href="ESSAY.md"><strong>Contest Essay</strong></a> ·
     <a href="#judges-walkthrough"><strong>Judge's Walkthrough</strong></a>
   </p>
 </div>
+
+> [!IMPORTANT]
+> **Video demo:** PLACEHOLDER, add the screencast link here before submitting.
 
 ---
 
@@ -31,7 +33,7 @@ WanadoLabs is a pocket workshop for learning electronics and PC building by doin
 One Kotlin Multiplatform codebase (Kotlin 2.4, Compose Multiplatform 1.12) runs on **Android**, **iOS**, and the **web** (WebAssembly). More than **95% of the code is shared** in `commonMain`: the circuit simulator, the PC boot and thermal model, the lab engine, every screen, and every drawing on the bench.
 
 > [!NOTE]
-> **Setup for judges:** Every target comes preconfigured (`BuildKonfig` defaults in `shared/build.gradle.kts`), so **Web**, **Android**, and **iOS** build and run with no `local.properties`. Nothing needs a key: every bundled lab, accounts, challenges, leagues and the Library, and writing a new lab in **Lab Studio**, which uses **WanadoLabs AI**: Claude, free with a daily limit, through a small Cloudflare Worker that keeps the Anthropic key off the app and out of the repository (source in `ai-proxy/`). **See an example** replays a recorded authoring session.
+> **Setup for judges:** Every target comes preconfigured (`BuildKonfig` defaults in `shared/build.gradle.kts`), so **Web**, **Android**, and **iOS** build and run with no `local.properties`. Nothing needs a key: every bundled lab, accounts, challenges, leagues and the Library, and writing a new lab in **Lab Studio**, which uses **WanadoLabs AI**: Claude writes the lab and Gemini draws its cover picture, free with a daily limit, through a small Cloudflare Worker that keeps the keys off the app and out of the repository (source in `ai-proxy/`). **See an example** replays a recorded authoring session.
 
 ## Table of Contents
 
@@ -44,7 +46,6 @@ One Kotlin Multiplatform codebase (Kotlin 2.4, Compose Multiplatform 1.12) runs 
 - [Key Features & How to Try Them](#key-features--how-to-try-them)
 - [Tech Stack & Architecture](#tech-stack--architecture)
 - [Project Layout](#project-layout)
-- [What's Next](#whats-next)
 - [Licence](#licence)
 
 ---
@@ -81,7 +82,7 @@ The idea came from **Teen2Tech** in Ghana, a STEM initiative for children, co-fo
 - **Works offline.** Lab content ships in versioned packs bundled with the app; only new or updated packs are downloaded from Firebase Hosting.
 - **Accounts are optional.** Every bundled lab works on the device without an account. Signing in keeps your stars, XP, level, scientific rank (*Apprentice* through *Science Legend*), daily streak, and the labs you create in Lab Studio.
 - **Stars you earn.** Three stars for a lab finished with no hints and no mistakes, two for one or two combined, one for more. The result sheet explains why, and the first hint you open notes once that hints and mistakes lower a lab's stars.
-- **Learning together.** Ranked or friendly **Challenges** on the same labs for 2 to 8 friends (ranked by labs finished, then stars, then total time); private **Leagues** with rounds run by their owner; and one **Library**, where *Explore* holds labs learners shared once a moderator approves them, *Mine* holds every lab you made with its status, and *Saved* holds labs you kept. A bell shows unread activity, share links open directly into challenges, leagues, or labs (`/c/{token}`, `/l/{token}`, `/lab/{id}`), and learners can be reported or blocked. There is no server code: Firestore security rules validate every write. See [docs/SOCIAL_BACKEND.md](docs/SOCIAL_BACKEND.md).
+- **Learning together.** Ranked or friendly **Challenges** on the same labs for 2 to 8 friends (ranked by labs finished, then stars, then total time); private **Leagues** with rounds run by their owner; and one **Library**, where *Explore* holds labs learners shared once a moderator approves them (with search, workshop chips, and a *Recent* or *Popular* sort), *Mine* holds every lab you made with its status, and *Saved* holds labs you kept. A bell shows unread activity, share links open directly into challenges, leagues, or labs (`/c/{token}`, `/l/{token}`, `/lab/{id}`), and learners can be reported or blocked. There is no server code: Firestore security rules validate every write. See [docs/SOCIAL_BACKEND.md](docs/SOCIAL_BACKEND.md).
 - **Designed for every screen.** On a phone held upright, one column with a floating capsule navigation bar (*Home*, *Library*, *Challenges*, *Profile*) that stays put while pages change; turned sideways, the bar stays along the bottom, shorter, with each page's icon beside its name (as Material recommends for medium widths), and a lab's parts rack moves down the right side. On a desktop browser, a sidebar that can collapse to a rail and a right-hand rail. Pages preserve state and scroll position, and reduced motion, screen-reader labels, and haptics are supported.
 
 ---
@@ -92,9 +93,9 @@ Nothing to build or configure, and no key: Lab Studio writes labs through Wanado
 
 | Platform | How to try |
 |---|---|
-| **Web (Wasm)** | Open **[https://wanadolabs.web.app](https://wanadolabs.web.app)** in a current Chrome, Edge, Firefox, or Safari. Nothing to install, with the full desktop sidebar layout. In Lab Studio, **See an example** replays a recorded session, and describing your own lab has WanadoLabs AI write it, with no key. |
-| **Android** | Download `WanadoLabs.apk` from the **[latest GitHub release](https://github.com/alajemba-vik/WanadoLabs/releases/latest)** and open it on an Android 7.0+ (API 24+) device (allow installs from your browser when prompted). |
-| **iOS** | Install via **[TestFlight](https://testflight.apple.com/join/e1KMNVKs)**, or open **[https://wanadolabs.web.app](https://wanadolabs.web.app)** in Safari on iOS 18.2+ (the same shared Kotlin code, nothing to install). To build from source, use Xcode as below (runs on the Simulator without a paid Apple Developer account). |
+| **Web (Wasm)** | Open **[https://wanadolabs.web.app](https://wanadolabs.web.app)** in a current Chrome, Edge, Firefox, or Safari. Nothing to install, with the full desktop sidebar layout. In Lab Studio, **See an example** replays a recorded session, and describing your own lab has WanadoLabs AI write it, with no key. A browser that can't draw (WebGL 2 or WebAssembly turned off) shows a short note instead of the app. |
+| **Android** | Download `WanadoLabs.apk` from the **[latest GitHub release](https://github.com/alajemba-vik/WanadoLabs/releases/latest)** and open it on an Android 7.0+ (API 24+) device (allow installs from your browser when prompted). Chrome on an Android emulator can't draw WebGL web apps, so on Android use the APK or a real phone's browser. |
+| **iOS** | Open **[https://wanadolabs.web.app](https://wanadolabs.web.app)** in Safari on iOS 18.2+ (the same shared Kotlin code, nothing to install). To build from source, use Xcode as below (runs on the Simulator without a paid Apple Developer account). |
 
 ---
 
@@ -148,6 +149,7 @@ Leave either Firebase value blank to disable accounts and *My labs* cleanly. Non
 - **Xcode first build seems slow:** Xcode runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode` on the first build to compile the Kotlin/Native framework (`Shared`). Subsequent incremental builds are much faster.
 - **iOS personal Apple ID signing error:** When running on a physical device with a free personal team, update `TEAM_ID` in `iosApp/Configuration/Config.xcconfig` and remove the Associated Domains entitlement (`iosApp/iosApp/iosApp.entitlements`). Simulators run without signing changes.
 - **WebAssembly app fails to load in an older browser:** Ensure you are using a current browser with WasmGC enabled (Safari 18.2+ on iOS/macOS, or up-to-date Chrome, Edge, or Firefox).
+- **The website shows a note instead of the app:** The browser has WebGL 2 or WebAssembly turned off, which the bench needs. This happens in Chrome on Android emulators; use the APK there, or a real phone's browser.
 - **Firestore rules test script fails to start:** `firebase/test/run.sh` requires the Firebase CLI (`firebase` on `PATH`) and `npm install` inside `firebase/test/`.
 
 ---
@@ -162,8 +164,8 @@ Follow these 9 steps (on the live web app, Android, or iOS) to see the core expe
 4. **Measure with the multimeter.** In Electronics Lab 12–15, turn the multimeter dial (`V`, `mA`, `CONT`), move the red lead between sockets when asked, and touch the probes to the circuit. Every reading and continuity beep comes live from `CircuitSolver`.
 5. **Build a PC.** Open the *PC Hardware* workshop, seat the CPU and RAM, connect PSU cables, and press the case power button—watch the motherboard debug lights (`CPU`, `DRAM`, `VGA`, `BOOT`) and monitor output respond to your wiring.
 6. **Rotate the phone.** On mobile (or a narrow browser window), turn the phone sideways: the parts rack moves to the right side of the bench while keeping portrait mode fully usable.
-7. **Author a lab in Lab Studio (no key needed).** Open **Lab Studio** (from the sidebar on desktop/web, or **Library → Mine → Make a lab in Lab Studio** on mobile) and tap **See an example**. It replays a recorded AI authoring session, validates and replays the lab's solution, and shows the preview—tap **Try it** to play the generated lab on the bench. To write your own lab, describe it (e.g., *"Make a lab where two LEDs in series look dim"*) and WanadoLabs AI (Claude) writes it, with no setup.
-8. **Learn together.** Create an optional account from **Profile** and choose **Set up your profile** (a name and a Puff-Puff). Then open **Challenges → Challenge friends**, create a challenge, and send its link with **Invite friends**. Open the link in a second browser/device with a second account to join and race on the same labs; standings rank by labs finished, then stars, then total time. Check **Library → Explore** for moderated community labs and **My leagues** for private rounds.
+7. **Author a lab in Lab Studio (no key needed).** Open **Lab Studio** (from the sidebar on desktop/web, or **Library → Mine → Open Lab Studio** on a phone) and tap **See an example**. It replays a recorded AI authoring session, validates and replays the lab's solution, and shows the preview—tap **Try it** to play the generated lab on the bench. To write your own lab, describe it (e.g., *"Make a lab where two LEDs in series look dim"*) and WanadoLabs AI (Claude) writes it, with no setup. **Draw one with AI** adds a cover picture drawn by Gemini.
+8. **Learn together.** Create an optional account from **Profile** and choose **Set up your profile** (a name and a Puff-Puff). Then open **Challenges → Challenge friends**, create a challenge, and send its link with **Invite friends**. Open the link in a second browser/device with a second account to join and race on the same labs; standings rank by labs finished, then stars, then total time. Check **Library → Explore** for moderated community labs (search them, filter by workshop, or sort by *Recent* or *Popular*), and **Challenges → My leagues** for private rounds.
 9. **Start over cleanly.** Go to **Profile → Settings → Reset learning progress** to clear the progress kept on this device and return to Home (labs you made in Lab Studio are kept).
 
 ---
@@ -175,8 +177,8 @@ Follow these 9 steps (on the live web app, Android, or iOS) to see the core expe
 | **Offline Workshops & Bench Safety** | Disconnect network/Wi-Fi and open any bundled Electronics or PC Hardware lab. Try moving a part while the battery is clipped on or the PC mains is connected to see the safety guard intervene. |
 | **Lab Studio (No-Key Example)** | Open **Lab Studio → See an example → Try it**. Demonstrates prompt → AI draft → lab check and solution replay → bench play, with no key. |
 | **Lab Studio (WanadoLabs AI)** | In **Lab Studio**, enter a prompt (e.g., *"Make a lab where two LEDs in series look dim"*): WanadoLabs AI (Claude, free with a daily limit, no key) writes it. Edit its card, add a photo or tap **Draw one with AI** for a cover drawn by Gemini through the same Worker, and save to **Mine**. |
-| **Challenges & Leagues** | Sign in from **Profile** and set up your profile → **Challenges → Challenge friends** (2–8 participants) or **My leagues** → create a league and start rounds with your own scoring standings. |
-| **Community Library & Moderation** | Open **Library → Explore** to browse, filter by workshop, play, save (it then appears in **Saved**), or report a lab. From **Mine**, open any saved lab to **Submit to Explore** (requires moderator approval via `admins/{uid}` before appearing publicly). |
+| **Challenges & Leagues** | Sign in from **Profile** and set up your profile → **Challenges → Challenge friends** (2–8 participants) or **Challenges → My leagues** → create a league and start rounds with your own scoring standings. |
+| **Community Library & Moderation** | Open **Library → Explore** to search, filter by workshop with the chips, sort by *Recent* or *Popular*, play, **Save** (it then appears in **Saved**), or **Report lab**. From **Mine**, tap one of your labs to open it in Lab Studio, then **Submit to Explore** (a moderator, listed in `admins/{uid}`, approves it before it appears publicly). |
 
 ---
 
@@ -262,7 +264,7 @@ Screen --events--> ViewModel --> Repository (interface) --> local / remote
   - Smart hints with `hintsDone` (`labkit.hinted(...)`) that skip hints whose condition already holds on the bench.
   - Circuit reference cards with `"names": false` when identifying symbols is the question.
   - Layout validation (`tools/layout_check.py`) so `build_packs.py` refuses labs that plug a part into a hole hidden under another part's body (such as a trimmer).
-- **Lab Studio authoring loop:** Sends the learner's prompt together with the workshop's parts, sockets, simulator facts, and bundled example labs to Claude through WanadoLabs AI, a Cloudflare Worker (`ai-proxy/`) that adds the Anthropic key and keeps per-visitor and daily limits. The response is validated by the same checker the bundled labs use and replayed on the simulator; problems are sent back to the AI to repair, with up to three tries in all (`LabAuthor.MAX_ATTEMPTS`).
+- **Lab Studio authoring loop:** Sends the learner's prompt together with the workshop's parts, sockets, simulator facts, and bundled example labs to Claude through WanadoLabs AI, a Cloudflare Worker (`ai-proxy/`) that adds the Anthropic key, accepts only its listed models and only requests from the WanadoLabs website and apps, and rate-limits each visitor (best effort); the spend limits on the keys are the real cap on cost. Cover pictures go through the same Worker to Gemini. The response is validated by the same checker the bundled labs use and replayed on the simulator; problems are sent back to the AI to repair, with up to three tries in all (`LabAuthor.MAX_ATTEMPTS`).
 - **Serverless Firebase backend:** Calls Firebase Authentication and Firestore REST endpoints via Ktor, requiring no platform Firebase SDKs. Because the project runs on Firebase's free Spark plan, `firebase/firestore.rules` is the whole backend: it checks every write, from XP ledger entries to invitation limits, and `RulesMirrorTest` keeps rule constants equal to Kotlin constants.
 
 ---
@@ -281,14 +283,6 @@ Screen --events--> ViewModel --> Repository (interface) --> local / remote
 
 ---
 
-## What's next
-
-Planned updates, kept out of this release on purpose:
-
-- **More AI providers in Lab Studio.** The learner's own AI provider key (Claude, OpenAI, Gemini), OpenRouter, local models through Ollama, and any service with an OpenAI-style API are built but hidden for this release: WanadoLabs AI already shows the whole flow with no setup.
-- **Content migrations.** When lab rules change (as the bench safety rules did), a one-time migration will upgrade stored community labs and running challenges automatically and flag the few it can't for their authors to update with their AI. Until then, older content is labelled "Made for an older version".
-- **Real circuit diagrams** drawn from the circuit's connections, in place of the reference card's symbol grid.
-- **A PC drawn to true scale.** The monitor beside the case is drawn smaller than the motherboard so every PC Hardware lab fits a phone held sideways; a real-scale layout needs a taller bench.
 
 ## Licence
 

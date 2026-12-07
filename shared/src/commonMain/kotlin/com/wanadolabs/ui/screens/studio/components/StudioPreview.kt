@@ -1,6 +1,7 @@
 package com.wanadolabs.ui.screens.studio.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.wanadolabs.AppConfig
 import com.wanadolabs.studio.AuthoredLab
 import com.wanadolabs.ui.components.LinkButton
@@ -69,6 +72,7 @@ fun StudioPreview(
     var stepsOnly by rememberSaveable(session.resultRevision) { mutableStateOf(false) }
     val showingSteps = fit.short && stepsOnly
     val scroll = rememberScrollState()
+    val scrollActions = LocalDensity.current.fontScale > 1.3f
     LaunchedEffect(session.resultRevision, showingSteps, editing) { scroll.scrollTo(0) }
     PaddedCard(modifier, padding = if (fit.short) Space.md else Space.card, spacing = Space.sm) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -106,7 +110,7 @@ fun StudioPreview(
             verticalArrangement = Arrangement.spacedBy(Space.md),
         ) {
             when {
-                lab == null -> EmptyStage(session)
+                lab == null -> EmptyStage(session, fit.short)
                 showingSteps -> {
                     SaveMessage(session)
                     StudioSteps(lab, heading = false)
@@ -116,8 +120,12 @@ fun StudioPreview(
                     publishing()
                 }
             }
+            if (lab != null && scrollActions) {
+                SaveStatus(session)
+                PreviewActions(session, signedIn, locked, onTry, onSave, onSignIn)
+            }
         }
-        if (lab != null) {
+        if (lab != null && !scrollActions) {
             SaveStatus(session)
             PreviewActions(session, signedIn, locked, onTry, onSave, onSignIn)
         }
@@ -190,14 +198,22 @@ private fun PreviewActions(
                 enabled = !locked && (!signedIn || session.unsaved || session.savedId.isEmpty()),
             )
         }
-    if (LocalCompact.current)
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            tryIt(Modifier.fillMaxWidth())
-            save(Modifier.fillMaxWidth())
-        }
-    else
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            save(Modifier.weight(1f))
-            tryIt(Modifier.weight(1f))
-        }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = maxOf(1f, LocalDensity.current.fontScale)
+        if (LocalCompact.current || maxWidth < PREVIEW_ACTIONS_MIN * scale)
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
+                tryIt(Modifier.fillMaxWidth())
+                save(Modifier.fillMaxWidth())
+            }
+        else
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                save(Modifier.weight(1f))
+                tryIt(Modifier.weight(1f))
+            }
+    }
 }
+
+private val PREVIEW_ACTIONS_MIN = 252.dp

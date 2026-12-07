@@ -2,6 +2,7 @@ package com.wanadolabs.ui.screens.community
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.CenteredState
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.EmptyState
@@ -114,37 +117,65 @@ private fun CommunityControls(
         SearchField(state.query, model::search, stringResource(Res.string.social_search), it)
     }
     val searching = state.query.isNotBlank()
-    if (LocalSideways.current && layout == CommunityListLayout.Page) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Space.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            search(Modifier.weight(1f))
-            if (searching)
-                Txt(
-                    stringResource(Res.string.community_search_scope),
-                    Type.caption,
-                    Ink.ink2,
-                    Modifier.weight(1.5f),
-                )
-            else {
-                CategoryChips(state, model, Modifier.weight(1.5f))
-                SortControl(state, model)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = maxOf(1f, LocalDensity.current.fontScale / 1.3f)
+        val oneLine =
+            LocalSideways.current &&
+                layout == CommunityListLayout.Page &&
+                maxWidth >= DISCOVERY_TOOLBAR_MIN * scale
+        if (oneLine) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                search(Modifier.weight(1f))
+                if (searching)
+                    Txt(
+                        stringResource(Res.string.community_search_scope),
+                        Type.caption,
+                        Ink.ink2,
+                        Modifier.weight(1f),
+                    )
+                else {
+                    CategoryChips(state, model, Modifier.weight(1.4f))
+                    SortControl(state, model)
+                }
+            }
+        } else {
+            val narrow = maxWidth < DISCOVERY_CATEGORY_MIN * scale
+            Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                if (!searching && narrow) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        search(Modifier.weight(1f))
+                        SortControl(state, model)
+                    }
+                    CategoryChips(state, model, Modifier.fillMaxWidth())
+                } else {
+                    search(Modifier.fillMaxWidth())
+                    if (searching)
+                        Txt(
+                            stringResource(Res.string.community_search_scope),
+                            Type.caption,
+                            Ink.ink2,
+                        )
+                    else {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CategoryChips(state, model, Modifier.weight(1f))
+                            SortControl(state, model)
+                        }
+                    }
+                }
             }
         }
-    } else {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Space.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            search(Modifier.weight(1f))
-            if (!searching) SortControl(state, model)
-        }
-        if (searching)
-            Txt(stringResource(Res.string.community_search_scope), Type.caption, Ink.ink2)
-        else CategoryChips(state, model, Modifier.fillMaxWidth())
     }
 }
 
@@ -246,3 +277,6 @@ private fun CommunitySort.label() =
         CommunitySort.RECENT -> Res.string.community_recent
         CommunitySort.POPULAR -> Res.string.social_popular
     }
+
+private val DISCOVERY_TOOLBAR_MIN = 720.dp
+private val DISCOVERY_CATEGORY_MIN = 380.dp

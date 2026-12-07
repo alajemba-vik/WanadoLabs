@@ -1,5 +1,8 @@
 package com.wanadolabs.ui.screens.leagues
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -8,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.challenge.AttemptState
@@ -37,6 +41,7 @@ import com.wanadolabs.ui.components.placesOf
 import com.wanadolabs.ui.screens.challenges.ChallengeForm
 import com.wanadolabs.ui.screens.challenges.ChallengeFormKind
 import com.wanadolabs.ui.theme.Ink
+import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import kotlin.time.Clock
 import org.jetbrains.compose.resources.pluralStringResource
@@ -98,11 +103,20 @@ fun LeagueScreen(
         model.open(id)
         model.watch(id)
     }
-    WorkshopPage(header = { WorkshopHeader(stringResource(Res.string.social_leagues), onBack) }) {
+    val opened = state.league
+    WorkshopPage(
+        header = { WorkshopHeader(stringResource(Res.string.social_leagues), onBack) },
+        aside =
+            opened?.let { league ->
+                {
+                    LeagueCard(league, state, model)
+                    RoundCard(league, state, model, onPlay) { openingRound = true }
+                }
+            },
+        asideFirstWhenStacked = true,
+    ) {
         SocialProblem(state.problem, state.loading) { model.open(id) }
-        val league = state.league ?: return@WorkshopPage
-        LeagueCard(league, state, model)
-        RoundCard(league, state, model, onPlay) { openingRound = true }
+        if (state.league == null) return@WorkshopPage
         SegmentedSwitch(
             LeagueBoard.entries,
             board,
@@ -171,17 +185,24 @@ private fun LeagueCard(
     model: LeagueViewModel,
 ) {
     PaddedCard(tint = Ink.mintLight) {
-        LeagueEmblemMark(league.details.emblem, LEAGUE_ART)
-        Txt(league.details.name, Type.displayLg)
-        Txt(
-            pluralStringResource(
-                Res.plurals.social_members,
-                league.memberCount,
-                league.memberCount,
-            ),
-            Type.caption,
-            Ink.ink2,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            LeagueEmblemMark(league.details.emblem, LEAGUE_ART)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Txt(league.details.name, Type.displayLg)
+                Txt(
+                    pluralStringResource(
+                        Res.plurals.social_members,
+                        league.memberCount,
+                        league.memberCount,
+                    ),
+                    Type.caption,
+                    Ink.ink2,
+                )
+            }
+        }
         if (league.details.description.isNotBlank()) Txt(league.details.description, Type.body)
         if (model.uid == league.ownerId && !league.isFull)
             QuietButton(
@@ -301,7 +322,8 @@ private fun RoundStandings(
 ) {
     val round = state.round
     if (round == null || state.roundStandings.isEmpty()) {
-        Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
+        if (!state.loading && state.problem == null)
+            Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
         return
     }
     val places = placesOf(state.roundStandings.map { it.place })

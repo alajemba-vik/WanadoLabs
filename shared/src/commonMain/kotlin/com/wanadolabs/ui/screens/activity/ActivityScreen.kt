@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,23 +27,24 @@ import com.wanadolabs.data.activity.ActivityEntry
 import com.wanadolabs.data.activity.ActivityResource
 import com.wanadolabs.data.activity.ResourceKind
 import com.wanadolabs.data.progression.Rank
+import com.wanadolabs.ui.components.CenteredState
 import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.InvitationAnswer
 import com.wanadolabs.ui.components.LinkButton
+import com.wanadolabs.ui.components.LocalBottomBarSpace
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.RankArt
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
+import com.wanadolabs.ui.components.WorkshopFixedPage
 import com.wanadolabs.ui.components.WorkshopHeader
-import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.components.label
 import com.wanadolabs.ui.components.words
-import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -84,7 +88,7 @@ fun ActivityScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { model.refresh() }
-    WorkshopPage(
+    WorkshopFixedPage(
         header = {
             WorkshopHeader(stringResource(Res.string.social_activity), onBack) {
                 if (state.unread > 0)
@@ -98,32 +102,54 @@ fun ActivityScreen(
     ) {
         if (!state.signedIn) {
             // Signing in is the page's one action, so it is the primary button.
-            ActivityEmpty(
-                stringResource(Res.string.activity_guest_title),
-                stringResource(Res.string.social_activity_sign_in_note),
-                onAccount,
-            )
-            return@WorkshopPage
+            CenteredState {
+                ActivityEmpty(
+                    stringResource(Res.string.activity_guest_title),
+                    stringResource(Res.string.social_activity_sign_in_note),
+                    onAccount,
+                )
+            }
+            return@WorkshopFixedPage
         }
-        SocialProblem(state.problem, state.loading) { model.refresh() }
-        if (state.entries.isEmpty() && !state.loading && state.problem == null)
-            ActivityEmpty(
-                stringResource(Res.string.activity_empty_title),
-                stringResource(Res.string.activity_empty_note),
-            )
-        if (state.entries.isNotEmpty())
+        if (state.entries.isEmpty()) {
+            CenteredState {
+                if (state.loading || state.problem != null)
+                    SocialProblem(state.problem, state.loading) { model.refresh() }
+                else {
+                    if (state.next == null)
+                        ActivityEmpty(
+                            stringResource(Res.string.activity_empty_title),
+                            stringResource(Res.string.activity_empty_note),
+                        )
+                    else
+                        QuietButton(
+                            stringResource(Res.string.social_more),
+                            { model.refresh(append = true) },
+                        )
+                }
+            }
+            return@WorkshopFixedPage
+        }
+        Column(
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = LocalBottomBarSpace.current + Space.lg),
+            verticalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            SocialProblem(state.problem, state.loading) { model.refresh() }
             WorkshopCard(Modifier.fillMaxWidth()) {
                 state.entries.forEachIndexed { index, entry ->
                     if (index > 0) HairlineDivider()
                     ActivityRow(entry, state, model, navigate)
                 }
             }
-        if (state.next != null)
-            QuietButton(
-                stringResource(Res.string.social_more),
-                { model.refresh(append = true) },
-                enabled = !state.loading,
-            )
+            if (state.next != null)
+                QuietButton(
+                    stringResource(Res.string.social_more),
+                    { model.refresh(append = true) },
+                    enabled = !state.loading,
+                )
+        }
     }
 }
 
@@ -135,11 +161,16 @@ private fun ActivityEmpty(
     onAccount: (() -> Unit)? = null,
 ) {
     Column(
-        Modifier.fillMaxWidth().padding(vertical = Space.xxxl),
+        Modifier.fillMaxWidth().padding(vertical = Space.md),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.lg),
     ) {
-        GlyphIcon(Glyph.Bell, Dim.iconButton, Ink.brand)
+        Box(
+            Modifier.size(ACTIVITY_EMPTY_TILE).background(Ink.brandLight, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            GlyphIcon(Glyph.Bell, ACTIVITY_EMPTY_ICON, Ink.brand)
+        }
         EmptyState(art = null, text = note, title = title) {
             if (onAccount != null) PushButton(stringResource(Res.string.social_sign_in), onAccount)
         }
@@ -237,3 +268,6 @@ private val ACTIVITY_ART = 36.dp
 
 /** The dot that marks an unread entry. */
 private val UNREAD_DOT = 8.dp
+
+private val ACTIVITY_EMPTY_TILE = 88.dp
+private val ACTIVITY_EMPTY_ICON = 38.dp
