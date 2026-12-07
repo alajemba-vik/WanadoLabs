@@ -96,7 +96,10 @@ fun LeaguesScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { model.refresh() }
+    LaunchedEffect(Unit) {
+        model.refresh()
+        model.watchLeagues()
+    }
     WorkshopPage(
         header = { WorkshopHeader(stringResource(Res.string.social_my_leagues), onBack) },
         aside = { NewLeagueCard(state, onAccount) { creating = true } },

@@ -96,9 +96,13 @@ class LeagueViewModel(
         return leaguesFor != null
     }
 
+    /** True once the learner read more than the first page of leagues. */
+    private var grown = false
+
     /** Reads the learner's leagues (or their next page) and the invitations waiting. */
     fun refresh(append: Boolean = false) =
         actions.run(quiet = showsReadingOf(uid) && !append) {
+            grown = append
             val step = ParticipationStep.of(auth, profiles)
             _state.update { it.copy(step = step) }
             if (step != ParticipationStep.READY) return@run
@@ -116,6 +120,19 @@ class LeagueViewModel(
             }
             leaguesFor = uid
         }
+
+    /**
+     * While My leagues is on screen: reads the learner's leagues and invitations again every
+     * [LEAGUES_WATCH], quietly, so a member count or a new invitation shows without leaving the
+     * page. Cancelled with the caller.
+     */
+    suspend fun watchLeagues() {
+        while (true) {
+            delay(LEAGUES_WATCH)
+            // A list grown with "More" keeps its rows; reading again would cut it to one page.
+            if (!_state.value.loading && leaguesFor != null && !grown) refresh()
+        }
+    }
 
     /** Reads league [id], its current round and both standings; quietly when it already shows. */
     fun open(id: String) = actions.run(quiet = _state.value.league?.id == id) { read(id) }
@@ -267,5 +284,11 @@ class LeagueViewModel(
     fun clearLink() = _state.update { it.copy(link = null) }
 }
 
-/** How often an open league page checks for new members. */
-private val LEAGUE_WATCH = 20.seconds
+/**
+ * How often an open league page checks for new members: one small read, short enough that someone
+ * joining appears while the owner is still looking.
+ */
+private val LEAGUE_WATCH = 5.seconds
+
+/** How often My leagues reads the learner's leagues again, for member counts and invitations. */
+private val LEAGUES_WATCH = 15.seconds

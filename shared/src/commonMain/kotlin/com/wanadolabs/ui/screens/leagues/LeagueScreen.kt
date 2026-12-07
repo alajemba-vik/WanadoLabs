@@ -265,6 +265,8 @@ private fun LeagueStandings(
         return
     }
     val places = placesOf(state.standings.map { it.place })
+    // Before anyone scores, every member would be "=1st": places show once there is a lead.
+    val ranked = state.standings.any { it.entry.points > 0 }
     WorkshopCard(Modifier.fillMaxWidth()) {
         state.standings.forEachIndexed { index, standing ->
             if (index > 0) HairlineDivider()
@@ -272,7 +274,7 @@ private fun LeagueStandings(
             val learner = state.learners[member.uid]
             val own = member.uid == model.uid
             StandingRow(
-                place = places[index],
+                place = places[index].takeIf { ranked },
                 learner = learner,
                 detail =
                     if (member.role == LeagueRole.OWNER) stringResource(Res.string.social_owner)
@@ -305,7 +307,7 @@ private fun LeagueStandings(
             )
         }
     }
-    SharedPlaceNote(places)
+    if (ranked) SharedPlaceNote(places)
     if (state.nextStanding != null)
         QuietButton(
             stringResource(Res.string.social_more),
@@ -327,6 +329,8 @@ private fun RoundStandings(
         return
     }
     val places = placesOf(state.roundStandings.map { it.place })
+    // Before anyone finishes a lab, every entrant would be "=1st".
+    val ranked = state.roundStandings.any { it.entry.completedLabs > 0 }
     WorkshopCard(Modifier.fillMaxWidth()) {
         state.roundStandings.forEachIndexed { index, standing ->
             if (index > 0) HairlineDivider()
@@ -338,7 +342,7 @@ private fun RoundStandings(
                     attempt.totalStars,
                 )
             StandingRow(
-                place = places[index],
+                place = places[index].takeIf { ranked },
                 learner = state.learners[attempt.uid],
                 detail =
                     stringResource(
@@ -354,7 +358,7 @@ private fun RoundStandings(
             )
         }
     }
-    SharedPlaceNote(places)
+    if (ranked) SharedPlaceNote(places)
     if (state.nextRoundStanding != null)
         QuietButton(
             stringResource(Res.string.social_more),
