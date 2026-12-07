@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.screens.lab.LabLayout
 import com.wanadolabs.ui.screens.lab.components.GuideGeometry
+import com.wanadolabs.ui.screens.lab.components.guideCardMax
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -46,5 +47,54 @@ class GuideRoomTest {
         val large = normal.copy(fontScale = 2f)
         assertTrue(large.maxCardHeight > normal.maxCardHeight * 1.25f)
         assertTrue(large.guideBottomReserved(true) < 860.dp * .8f, "the bench keeps some room")
+    }
+
+    /**
+     * A two-line question with three one-line answers needs about 312dp: the grab strip and header
+     * (59), a hairline, the question (48), three answers with their gaps and the reading's padding
+     * (156), a hairline and the footer (48). The top bar takes 56dp and the card keeps 12dp from
+     * each edge.
+     */
+    private val threeAnswers = 312.dp
+    private val topBar = 56.dp
+
+    /** Upright, a question may use all the height above the organiser, never over it. */
+    @Test
+    fun anUprightQuestionShowsAllItsAnswers() {
+        val layout = LabLayout(390.dp, 780.dp, extraRoom = true, hasStorage = true)
+        val room = 780.dp - topBar - 24.dp
+        val max = guideCardMax(layout.maxCardHeight, room, layout.homeLift, question = true)
+        assertTrue(layout.maxCardHeight < threeAnswers, "the default cap alone would scroll")
+        assertTrue(max >= threeAnswers, "the answers fit: $max")
+        assertTrue(max <= room - layout.homeLift, "the card stays clear of the organiser")
+        assertEquals(
+            minOf(layout.maxCardHeight, room),
+            guideCardMax(layout.maxCardHeight, room, layout.homeLift, question = false),
+            "other steps keep the default",
+        )
+    }
+
+    /** Sideways the organiser runs down the side, so a question gets the bench's whole height. */
+    @Test
+    fun aSidewaysQuestionGetsTheWholeHeight() {
+        val layout = LabLayout(844.dp, 390.dp, extraRoom = true, hasStorage = true)
+        assertTrue(layout.sideways)
+        val room = 390.dp - topBar - 24.dp
+        assertEquals(room, guideCardMax(layout.maxCardHeight, room, layout.homeLift, true))
+    }
+
+    /**
+     * On a wide screen the guide is as much wider as the rest of the lab's chrome; phones keep
+     * theirs.
+     */
+    @Test
+    fun aWideScreenGetsAWiderGuide() {
+        val desk = LabLayout(1280.dp, 800.dp, extraRoom = false, hasStorage = true)
+        val wide = desk.copy(chrome = 1.15f)
+        assertEquals(desk.maxCardWidth * 1.15f, wide.maxCardWidth)
+        assertTrue(
+            wide.sideGuideWidth(true) > desk.sideGuideWidth(true),
+            "the bench keeps it clear",
+        )
     }
 }

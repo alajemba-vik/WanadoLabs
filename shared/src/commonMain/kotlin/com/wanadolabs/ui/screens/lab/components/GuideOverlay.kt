@@ -4,6 +4,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import com.wanadolabs.ui.screens.lab.GUIDE_MARGIN
@@ -83,14 +85,15 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
             (px(maxWidth) - margin).coerceAtLeast(margin),
             (px(maxHeight) - margin).coerceAtLeast(margin),
         )
+    // On a wide screen the whole card is drawn bigger, text and answers included, like the rack
+    // and the reading: it gets a denser LocalDensity, so its own dp are [chrome] times larger.
+    val chrome = puffChrome()
     val mascotInCard =
         Offset(
-            px(HEADER_START + PUFF_IN_CARD / 2),
-            px(HEADER_TOP + HANDLE_STRIP + Dim.touch / 2),
+            px(HEADER_START + PUFF_IN_CARD / 2) * chrome,
+            px(HEADER_TOP + HANDLE_STRIP + Dim.touch / 2) * chrome,
         )
-    val chrome = puffChrome()
     val bubbleRadius = px(PUFF_DISC * chrome) / 2f
-    geometry.puffChrome = chrome
     val lift = px(homeLift)
     geometry.update(bounds, mascotInCard, bubbleRadius, lift)
     val roomWidth = with(density) { bounds.width.coerceAtLeast(0f).toDp() }
@@ -99,12 +102,23 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     // the bench.
     val chosen = workspace.guideSize
     val fixedHeight = chosen?.height?.let { minOf(it, roomHeight) }
-    val frame =
+    val outer =
         GuideFrame(
             width = minOf(chosen?.width ?: maxCardWidth, roomWidth),
-            cardMax = fixedHeight ?: minOf(maxCardHeight, roomHeight),
+            cardMax =
+                fixedHeight
+                    ?: guideCardMax(
+                        maxCardHeight,
+                        roomHeight,
+                        homeLift,
+                        question = ui.options.isNotEmpty(),
+                    ),
             fixedHeight = fixedHeight,
         )
+    // The same frame in the card's own, bigger dp.
+    val frame =
+        GuideFrame(outer.width / chrome, outer.cardMax / chrome, outer.fixedHeight?.div(chrome))
+    val cardDensity = Density(density.density * chrome, density.fontScale)
     val resize = guideResize(workspace, geometry, DpSize(roomWidth, roomHeight))
 
     val tuckIn: () -> Unit = {
@@ -138,17 +152,19 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
 
     Layout(
         content = {
-            GuideCard(
-                session,
-                ui,
-                frame,
-                review,
-                { review = it },
-                tuck.open,
-                onTuck = tuckIn,
-                resize = resize,
-                dragModifier = drag.semantics { customActions = moveActions },
-            )
+            CompositionLocalProvider(LocalDensity provides cardDensity) {
+                GuideCard(
+                    session,
+                    ui,
+                    frame,
+                    review,
+                    { review = it },
+                    tuck.open,
+                    onTuck = tuckIn,
+                    resize = resize,
+                    dragModifier = drag.semantics { customActions = moveActions },
+                )
+            }
             PuffBubble(
                 pose = ui.pose,
                 showMascot = session.puffPuffOn,
@@ -164,13 +180,13 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
         // the card changes (the rack moving, the screen turning), or the card would keep a stale
         // position.
         geometry.update(bounds, mascotInCard, bubbleRadius, lift)
-        val cardWidth = frame.width.roundToPx()
+        val cardWidth = outer.width.roundToPx()
         val card =
             measurables[0].measure(
                 Constraints(
                     minWidth = cardWidth,
                     maxWidth = cardWidth,
-                    maxHeight = frame.cardMax.roundToPx(),
+                    maxHeight = outer.cardMax.roundToPx(),
                 )
             )
         val puff = measurables[1].measure(Constraints())
@@ -186,6 +202,15 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
 }
 
 /**
+ * The most the guide card may grow to in [room], the bench's height inside its margins. A question
+ * may use all the height above the organiser's home ([homeLift]), so its answers show without
+ * scrolling inside the card; the card is still only as tall as what it holds, and scrolls only when
+ * even that is not enough. Other steps keep the screen's default ([layoutMax]).
+ */
+internal fun guideCardMax(layoutMax: Dp, room: Dp, homeLift: Dp, question: Boolean): Dp =
+    if (question) minOf(room, maxOf(layoutMax, room - homeLift)) else minOf(layoutMax, room)
+
+/**
  * The geometry the guide's layout and its gestures share. Plain fields: it is written during
  * layout.
  */
@@ -197,8 +222,6 @@ internal class GuideGeometry {
     /** Puff-Puff's centre this frame, in the overlay. */
     var mascotCentre = Offset.Zero
     var bubbleRadius = 0f
-    /** How much bigger the tucked Puff-Puff is drawn than [PUFF_TUCKED]. */
-    var puffChrome = 1f
     /** How far above the bottom the card's home sits, clear of the organiser's home. */
     var homeLift = 0f
 
@@ -296,7 +319,7 @@ private fun Placeable.PlacementScope.placeBubble(
         // Inside the card Puff-Puff is header-sized; tucked, a little bigger, with a swell as it
         // gulps.
         val scale =
-            (1f - (1f - PUFF_IN_CARD / (PUFF_TUCKED * geometry.puffChrome)) * progress) *
+            (1f - (1f - PUFF_IN_CARD / PUFF_TUCKED) * progress) *
                 (1f + GULP_SWELL * tuck.gulp.value)
         scaleX = scale
         scaleY = scale

@@ -302,6 +302,7 @@ private fun LabChrome(
                 trayDepth = Dim.tray * chrome,
                 fontScale = density.fontScale,
                 trayScale = session.trayScale,
+                chrome = chrome,
             )
         // Each shape of screen keeps its own arrangement; turning the phone brings back the
         // one made for it.

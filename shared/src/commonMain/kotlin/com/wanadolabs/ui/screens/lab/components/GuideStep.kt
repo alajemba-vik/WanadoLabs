@@ -35,7 +35,6 @@ import com.wanadolabs.ui.screens.lab.selectedText
 import com.wanadolabs.ui.screens.lab.turnRound
 import com.wanadolabs.ui.screens.lab.turnable
 import com.wanadolabs.ui.screens.lab.words
-import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -76,13 +75,6 @@ internal fun ColumnScope.GuideBody(
                     ?.let { step -> step.say.ifBlank { step.rounds.firstOrNull()?.say.orEmpty() } }
                     .orEmpty()
         }
-    // iOS Compose rejects a vertical scroller that is measured with an unbounded height, so the
-    // reading area gets a finite height before verticalScroll rather than relying on the card's
-    // maximum trickling down. It leaves room for the header and the footer, each one touch target
-    // tall, plus the card's padding and dividers, so the actions are never pushed out of the card.
-    val readingHeight =
-        (frame.cardMax - Dim.touch * 2 - HANDLE_STRIP - Space.xl - Space.sm - Space.md * 2)
-            .coerceAtLeast(Dim.touch)
     val pinQuestion = current && ui.options.isNotEmpty()
     val spoken = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     if (pinQuestion)
@@ -93,15 +85,14 @@ internal fun ColumnScope.GuideBody(
                 Modifier.padding(start = Space.lg, end = Space.lg, top = Space.sm) then spoken,
         )
     Column(
-        // A card the learner sized gives all its spare height to the reading area, with the
-        // actions kept at the foot.
-        (if (frame.fixedHeight != null) Modifier.weight(1f)
-            else
-                Modifier.heightIn(
-                    max =
-                        if (pinQuestion) (readingHeight - PINNED_QUESTION).coerceAtLeast(Dim.touch)
-                        else readingHeight
-                ))
+        // The reading area takes whatever height the card has left once the header, a pinned
+        // question and the footer are measured, so the actions are never pushed out of the card
+        // and nothing is held back for chrome that isn't there. A card the learner sized gives it
+        // all its spare height; otherwise the card is only as tall as the reading needs. iOS
+        // Compose rejects a vertical scroller measured with an unbounded height, so it also gets
+        // the card's own finite maximum.
+        Modifier.weight(1f, fill = frame.fixedHeight != null)
+            .heightIn(max = frame.cardMax)
             .verticalScroll(scroll)
             .padding(
                 start = Space.lg,
@@ -138,12 +129,10 @@ private fun CurrentStep(
     ui: LabUi,
     text: String,
 ) {
-    // The answers come straight under the question; the explanation follows them, so choosing
-    // never pushes the answers out of the card.
-    if (ui.options.isNotEmpty()) {
-        Spacer(Modifier.height(Space.xs))
+    // The answers come straight under the question pinned above them; the explanation follows
+    // them, so choosing never pushes the answers out of the card.
+    if (ui.options.isNotEmpty())
         AnswerChoices(ui.options, ui.chosen, ui.answer) { index -> session.answer(ui.step, index) }
-    }
     Feedback(session, ui, text)
     val hint = session.hints.shown?.words().orEmpty()
     if (session.hints.open && hint.isNotEmpty()) {
@@ -229,6 +218,4 @@ private fun Feedback(
     )
 }
 
-/** The room a question pinned above the reading area takes from it. */
-private val PINNED_QUESTION = 56.dp
 private val SAFETY_ART_HEIGHT = 64.dp

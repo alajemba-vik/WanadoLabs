@@ -15,7 +15,9 @@ import com.wanadolabs.ui.theme.Space
  * panel, so moving one never moves the equipment. [extraRoom] is set while the card holds more than
  * the step's words: a question's answers, or a hint the learner asked for. [trayDepth] is how deep
  * the organiser is drawn at home, and [fontScale] the system's text size: bigger text gets a taller
- * card, so a question's answers still fit.
+ * card, so a question's answers still fit. [chrome] is how much bigger the lab's floating chrome is
+ * drawn on a wide screen ([com.wanadolabs.ui.theme.Dim.LAB_CHROME_WIDE]); the guide's width there
+ * grows with it.
  */
 internal data class LabLayout(
     val width: Dp,
@@ -26,6 +28,7 @@ internal data class LabLayout(
     val fontScale: Float = 1f,
     /** How much bigger the learner made the organiser; only where the card's home sits uses it. */
     val trayScale: Float = 1f,
+    val chrome: Float = 1f,
 ) {
     /** A phone-width bench: the guide sits along the bottom instead of down the side. */
     val narrow = width < NARROW_WIDTH
@@ -54,7 +57,7 @@ internal data class LabLayout(
         when {
             sideways -> sideGuide
             narrow -> NARROW_GUIDE_WIDTH
-            else -> DESKTOP_GUIDE_WIDTH
+            else -> DESKTOP_GUIDE_WIDTH * chrome
         }
 
     val maxCardHeight: Dp =
@@ -75,7 +78,7 @@ internal data class LabLayout(
     fun sideGuideWidth(guideOpen: Boolean): Dp =
         when {
             guideOpen && sideways -> sideGuide + GUIDE_MARGIN * 2
-            guideOpen && !narrow -> DESKTOP_GUIDE_WIDTH + GUIDE_MARGIN * 2
+            guideOpen && !narrow -> DESKTOP_GUIDE_WIDTH * chrome + GUIDE_MARGIN * 2
             else -> 0.dp
         }
 
