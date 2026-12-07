@@ -109,15 +109,12 @@ internal fun WorkshopSidebar(
             stringResource(if (rail) Res.string.sidebar_expand else Res.string.sidebar_collapse)
         // One button in one place in both widths, so it keeps keyboard focus when it is pressed.
         Row(
-            if (compact) Modifier else Modifier.padding(bottom = Space.xxl),
+            Modifier.padding(bottom = Space.xxl),
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SidebarMenuButton(toggle, onToggle)
             if (!compact) BrandLockup(Modifier.graphicsLayer { alpha = nameAlpha })
-        }
-        if (compact) {
-            BrandMark(Modifier.padding(start = Space.lg, top = Space.sm, bottom = Space.xxl))
         }
         @Composable
         fun Item(
@@ -328,9 +325,13 @@ private fun SidebarItem(
     }
 }
 
-/** Width of the desktop sidebar with names, and as a rail of pictures. */
+/**
+ * Width of the desktop sidebar with names, and as a rail of pictures: a rail is one entry wide (its
+ * picture with [Space.md] either side) plus the column's [Space.md] margins, so the selected
+ * entry's fill sits evenly around its picture.
+ */
 private val SIDEBAR_WIDTH = 264.dp
-private val RAIL_WIDTH = 92.dp
+private val RAIL_WIDTH = 84.dp
 private val SIDEBAR_TILE = 36.dp
 private val SIDEBAR_ART = 32.dp
 private val SIDEBAR_GLYPH = 19.dp
