@@ -163,8 +163,7 @@ Planned updates, kept out of this release on purpose:
 - **More AI providers in Lab Studio.** OpenRouter, local models through Ollama, and any service with an OpenAI-style API are built but hidden: Anthropic, OpenAI and Gemini already show the whole flow.
 - **Content migrations.** When lab rules change (as the bench safety rules did), a one-time migration will upgrade stored community labs and running challenges automatically and flag the few it can't for their authors to update with their AI. Until then, older content is labelled "Made for an older version".
 - **Real circuit diagrams** drawn from the circuit's connections, in place of the reference card's symbol grid.
-- **More hands-on steps found in testing.** A continuity-meter step in *Find the fault*.
-- **A multimeter whose red lead you move** to the mA socket yourself, with the blown fuse or empty reading a real meter gives when you forget.
+- **A PC drawn to true scale.** The monitor beside the case is drawn smaller than the motherboard so every PC Hardware lab fits a phone held sideways; a real-scale layout needs a taller bench.
 
 ## Licence
 
