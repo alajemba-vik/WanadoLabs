@@ -82,4 +82,19 @@ class GuideRoomTest {
         val room = 390.dp - topBar - 24.dp
         assertEquals(room, guideCardMax(layout.maxCardHeight, room, layout.homeLift, true))
     }
+
+    /**
+     * On a wide screen the guide is as much wider as the rest of the lab's chrome; phones keep
+     * theirs.
+     */
+    @Test
+    fun aWideScreenGetsAWiderGuide() {
+        val desk = LabLayout(1280.dp, 800.dp, extraRoom = false, hasStorage = true)
+        val wide = desk.copy(chrome = 1.15f)
+        assertEquals(desk.maxCardWidth * 1.15f, wide.maxCardWidth)
+        assertTrue(
+            wide.sideGuideWidth(true) > desk.sideGuideWidth(true),
+            "the bench keeps it clear",
+        )
+    }
 }

@@ -297,8 +297,9 @@ object Dim {
     /** Depth of the bench's parts rack. */
     val tray = 80.dp
     /**
-     * How much bigger the lab's floating chrome (the parts rack, the reading, the tucked Puff-Puff)
-     * is on a wide screen, where the default sizes read as tiny beside a big bench.
+     * How much bigger the lab's floating chrome (the parts rack, the reading, the guide card and
+     * the tucked Puff-Puff) is on a wide screen, where the default sizes read as tiny beside a big
+     * bench.
      */
     const val LAB_CHROME_WIDE = 1.15f
     /** Minimum hit target of any control (Apple HIG: 44pt). */
