@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.wanadolabs.navigation.NavDestinations
 import com.wanadolabs.ui.theme.Border
 import com.wanadolabs.ui.theme.Dim
@@ -83,8 +84,10 @@ private fun tabOf(route: NavDestinations): NavDestinations =
  * Profile; the sidebar's order, with Home listing the workshops; Lab Studio opens from Library's
  * Mine tab) when accounts are on, its highlight sliding to the open one. The page runs behind it,
  * and pads its scrolling end by [LocalBottomBarSpace] so it never covers the last item. A phone
- * held sideways keeps the same bar along the bottom, as apps do, clear of the camera cutout; it is
- * hidden while the keyboard is open, on desktops (the sidebar does this) and on every other page.
+ * held sideways keeps the bar along the bottom, as apps do, but shorter (each picture beside its
+ * name, as Material's medium-width bar has it) and only as wide as it needs, clear of the camera
+ * cutout. It is hidden while the keyboard is open, on desktops (the sidebar does this) and on every
+ * other page.
  */
 @Composable
 internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations) -> Unit) {
@@ -98,8 +101,10 @@ internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations
             .padding(horizontal = Space.md, vertical = Space.sm),
         contentAlignment = Alignment.Center,
     ) {
+        val sideways = LocalSideways.current
         Box(
-            Modifier.fillMaxWidth()
+            Modifier.then(if (sideways) Modifier.widthIn(max = SIDEWAYS_WIDTH) else Modifier)
+                .fillMaxWidth()
                 .raisedShadow(CircleShape)
                 .clip(CircleShape)
                 .background(Ink.surface)
@@ -127,6 +132,7 @@ internal fun FloatingNavigation(current: NavDestinations, goTo: (NavDestinations
                         tabOf(current) == destination.route,
                         goTo,
                         Modifier.weight(1f),
+                        inline = sideways,
                     )
                 }
             }
@@ -141,28 +147,48 @@ private fun TabItem(
     selected: Boolean,
     goTo: (NavDestinations) -> Unit,
     modifier: Modifier,
+    inline: Boolean,
 ) {
     val color = if (selected) Ink.brand else Ink.ink2
-    Column(
+    val item =
         modifier
             .heightIn(min = Dim.iconButton)
             .clip(CircleShape)
             .selectable(selected, role = Role.Tab) { goTo(destination.route) }
-            .padding(vertical = Space.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        GlyphIcon(destination.glyph, Dim.icon, color)
-        Txt(
-            stringResource(destination.label),
-            Type.navLabel,
-            color,
-            align = TextAlign.Center,
-            // One line even at the largest text size, so the capsule keeps its size.
-            maxLines = 1,
-        )
-    }
+            .padding(vertical = Space.sm)
+    val label =
+        @Composable {
+            Txt(
+                stringResource(destination.label),
+                Type.navLabel,
+                color,
+                align = TextAlign.Center,
+                // One line even at the largest text size, so the capsule keeps its size.
+                maxLines = 1,
+            )
+        }
+    if (inline)
+        Row(
+            item,
+            horizontalArrangement = Arrangement.spacedBy(Space.xs, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(destination.glyph, Dim.icon, color)
+            label()
+        }
+    else
+        Column(
+            item,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            GlyphIcon(destination.glyph, Dim.icon, color)
+            label()
+        }
 }
+
+/** The sideways bar's widest: room for each page's picture and name side by side. */
+private val SIDEWAYS_WIDTH = 560.dp
 
 /** How long the highlight takes to slide to a new page; still when motion is reduced. */
 private val SLIDE = 240.milliseconds
