@@ -112,7 +112,6 @@ ELECTRONICS_EDITS = {
     9: [("pot", "link", False)],
     10: [("move", "led", False)],
     11: [("cross", "return", False)],
-    15: [(None, None, True)],
     18: [("rgb", "red", True)],
     19: [("green", "green", True), ("blue", "blue", True)],
 }
