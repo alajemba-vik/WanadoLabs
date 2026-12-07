@@ -184,6 +184,7 @@ val viewModelModule = module {
     viewModelOf(::CommunityViewModel)
     viewModelOf(::IdentityViewModel)
     viewModelOf(::LibraryViewModel)
+    single { com.wanadolabs.ui.screens.PageMemory() }
     viewModelOf(::ChallengesViewModel)
     viewModelOf(::LeagueViewModel)
     viewModelOf(::ActivityViewModel)

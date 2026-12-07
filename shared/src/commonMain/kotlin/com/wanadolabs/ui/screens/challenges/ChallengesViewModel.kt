@@ -23,6 +23,7 @@ import com.wanadolabs.data.repository.ContentRepository
 import com.wanadolabs.data.safety.SafetyRepository
 import com.wanadolabs.data.safety.blockedIds
 import com.wanadolabs.ui.components.UiText
+import com.wanadolabs.ui.screens.PageMemory
 import com.wanadolabs.ui.screens.ParticipationStep
 import com.wanadolabs.ui.screens.SocialActions
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,8 +58,15 @@ class ChallengesViewModel(
     private val auth: AuthRepository,
     private val content: ContentRepository,
     private val safety: SafetyRepository,
+    private val memory: PageMemory,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ChallengesUiState())
+    /** Its last reading, shown at once when the page opens again; see [PageMemory]. */
+    private val kept =
+        memory.recall<KeptChallenges>(KEPT)?.takeIf { it.reader == auth.account?.uid }
+    private val _state =
+        MutableStateFlow(
+            kept?.state?.copy(loading = false, problem = null, link = null) ?: ChallengesUiState()
+        )
     val state: StateFlow<ChallengesUiState> = _state.asStateFlow()
     private val actions =
         SocialActions(
@@ -75,7 +83,7 @@ class ChallengesViewModel(
      * The account whose history the page shows, once read: coming back to the page as that account
      * refreshes quietly, and another account's (or a signed-out page) never shows them.
      */
-    private var historyFor: String? = null
+    private var historyFor: String? = kept?.historyFor
 
     /** Whether the page already shows [reader]'s reading; if not, it lets go of any other's. */
     private fun showsReadingOf(reader: String?): Boolean {
@@ -230,4 +238,17 @@ class ChallengesViewModel(
 
     /** The title of official lab [id], or null for a lab the catalog doesn't have. */
     fun labTitle(id: String): String? = content.catalog?.lab(id)?.title
+
+    override fun onCleared() {
+        memory.keep(KEPT, KeptChallenges(auth.account?.uid, historyFor, _state.value))
+    }
 }
+
+/** A Challenges reading kept for when the page opens again, with the account it belongs to. */
+private class KeptChallenges(
+    val reader: String?,
+    val historyFor: String?,
+    val state: ChallengesUiState,
+)
+
+private const val KEPT = "challenges"

@@ -59,7 +59,10 @@ fun SocialSettings(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var deleting by remember(email) { mutableStateOf(false) }
-    LaunchedEffect(email) { model.refresh() }
+    // Preferences and blocked learners are read only when one of their groups is shown, so
+    // Settings has nothing to load (and no loading line) while both are hidden.
+    val reads = AppConfig.ACTIVITY_CENTRE || AppConfig.SAFETY_TOOLS
+    if (reads) LaunchedEffect(email) { model.refresh() }
     // These choices are about invitations and notifications, which arrive in the Activity centre.
     if (AppConfig.ACTIVITY_CENTRE)
         ListGroup(stringResource(Res.string.social_preferences)) {
@@ -85,7 +88,7 @@ fun SocialSettings(
                 }
             }
         }
-    SocialProblem(state.problem, state.busy, model::refresh)
+    if (reads) SocialProblem(state.problem, state.busy, model::refresh)
     if (AppConfig.SAFETY_TOOLS) BlockedGroup(state, model)
     ListGroup(stringResource(Res.string.settings_group_account)) {
         ActionRow(

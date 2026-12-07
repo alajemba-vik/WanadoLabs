@@ -24,6 +24,7 @@ import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.safety.SafetyRepository
 import com.wanadolabs.data.safety.blockedIds
 import com.wanadolabs.ui.components.UiText
+import com.wanadolabs.ui.screens.PageMemory
 import com.wanadolabs.ui.screens.ParticipationStep
 import com.wanadolabs.ui.screens.SocialActions
 import com.wanadolabs.ui.screens.challenges.ChallengeChoice
@@ -69,8 +70,15 @@ class LeagueViewModel(
     private val challenges: ChallengeRepository,
     private val challengeInvites: ChallengeInvitationRepository,
     private val safety: SafetyRepository,
+    private val memory: PageMemory,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LeagueUiState())
+    /** Its last reading, shown at once when the page opens again; see [PageMemory]. */
+    private val kept = memory.recall<KeptLeagues>(KEPT)?.takeIf { it.reader == auth.account?.uid }
+    private val _state =
+        MutableStateFlow(
+            kept?.state?.copy(loading = false, openingRound = false, problem = null, link = null)
+                ?: LeagueUiState()
+        )
     val state: StateFlow<LeagueUiState> = _state.asStateFlow()
     private val actions =
         SocialActions(
@@ -87,7 +95,7 @@ class LeagueViewModel(
      * The account whose leagues the page shows, once read: coming back to the page as that account
      * refreshes quietly, and another account's (or a signed-out page) never shows them.
      */
-    private var leaguesFor: String? = null
+    private var leaguesFor: String? = kept?.leaguesFor
 
     /** Whether the page already shows [reader]'s reading; if not, it lets go of any other's. */
     private fun showsReadingOf(reader: String?): Boolean {
@@ -137,7 +145,25 @@ class LeagueViewModel(
     }
 
     /** Reads league [id], its current round and both standings; quietly when it already shows. */
-    fun open(id: String) = actions.run(quiet = _state.value.league?.id == id) { read(id) }
+    fun open(id: String) {
+        val showing = _state.value.league?.id == id
+        actions.run(quiet = showing) {
+            // Another league than the one kept from last time never shows while this one loads.
+            if (!showing)
+                _state.update {
+                    it.copy(
+                        league = null,
+                        round = null,
+                        attempt = null,
+                        standings = emptyList(),
+                        roundStandings = emptyList(),
+                        nextStanding = null,
+                        nextRoundStanding = null,
+                    )
+                }
+            read(id)
+        }
+    }
 
     /**
      * While league [id] is on screen: reads its card every [LEAGUE_WATCH] and, when someone joined
@@ -318,6 +344,10 @@ class LeagueViewModel(
 
     /** Closes the share link dialog. */
     fun clearLink() = _state.update { it.copy(link = null) }
+
+    override fun onCleared() {
+        memory.keep(KEPT, KeptLeagues(auth.account?.uid, leaguesFor, _state.value))
+    }
 }
 
 /**
@@ -331,3 +361,8 @@ private val STANDINGS_WATCH = 15.seconds
 
 /** How often My leagues reads the learner's leagues again, for member counts and invitations. */
 private val LEAGUES_WATCH = 15.seconds
+
+/** A Leagues reading kept for when the page opens again, with the account it belongs to. */
+private class KeptLeagues(val reader: String?, val leaguesFor: String?, val state: LeagueUiState)
+
+private const val KEPT = "leagues"
