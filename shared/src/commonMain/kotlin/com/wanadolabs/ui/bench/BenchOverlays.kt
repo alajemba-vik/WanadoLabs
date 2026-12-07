@@ -20,6 +20,7 @@ import com.wanadolabs.ui.screens.lab.pickHighlight
 import com.wanadolabs.ui.theme.Fonts
 import com.wanadolabs.ui.theme.Ink
 import kotlin.math.max
+import kotlin.math.min
 
 // What the bench draws over the parts: socket flashes, the selection, smoke, name tags and the
 // magnifier above a finger.
@@ -204,33 +205,54 @@ private fun DrawScope.tag(
         )
     val w = layout.size.width + 14 * dp
     val h = layout.size.height + 6 * dp
-    val x = (bounds.center.x - w / 2).coerceIn(4 * dp, max(4 * dp, size.width - w - 4 * dp))
-    // A spot is free when it touches no other name and no part except, at its edge, its own.
-    fun free(spot: Rect) =
-        occupied.none { it.inflate(2 * dp).overlaps(spot) } &&
+    val x0 = bounds.center.x - w / 2
+    // Beside a neighbour's name before above it: two of the same part side by side (a pair of RAM
+    // sticks) would otherwise stack their names, one's line running through the other's.
+    val xs =
+        listOf(x0, x0 + w + 4 * dp, x0 - w - 4 * dp)
+            .map { it.coerceIn(4 * dp, max(4 * dp, size.width - w - 4 * dp)) }
+            .distinct()
+    // A spot is free when it touches no other name and no part except, at its edge, its own, and
+    // its line to the part crosses no other name.
+    fun free(spot: Rect, below: Boolean): Boolean {
+        val lineX = bounds.center.x.coerceIn(spot.left + 4 * dp, spot.right - 4 * dp)
+        val line =
+            Rect(
+                min(lineX, bounds.center.x) - dp,
+                if (below) bounds.bottom else spot.bottom,
+                max(lineX, bounds.center.x) + dp,
+                if (below) spot.top else bounds.top,
+            )
+        return occupied.none { it.inflate(2 * dp).overlaps(spot) || it.overlaps(line) } &&
             !bounds.inflate(3 * dp).overlaps(spot) &&
             bodies.none { it.overlaps(spot) }
+    }
+    fun freeAt(y: Float, below: Boolean): Rect? = xs.firstNotNullOfOrNull { x ->
+        Rect(x, y, x + w, y + h).takeIf { free(it, below) }
+    }
     // Tags stay below the lab's top bar and readout. Try above the part first, climbing past
     // anything in the way, then below it; a name with no free spot is left out rather than drawn
     // over something.
     var y = max(top, bounds.top - h - 8 * dp)
-    var label = Rect(x, y, x + w, y + h)
-    while (y > top && !free(label)) {
+    var spot = freeAt(y, below = false)
+    while (spot == null && y > top) {
         y = max(top, y - h - 3 * dp)
-        label = Rect(x, y, x + w, y + h)
+        spot = freeAt(y, below = false)
     }
     var below = false
-    if (!free(label)) {
-        y = bounds.bottom + 8 * dp
-        label = Rect(x, y, x + w, y + h)
-        var tries = 0
-        while (!free(label) && tries++ < 6 && y + h < size.height) {
-            y += h + 3 * dp
-            label = Rect(x, y, x + w, y + h)
-        }
-        if (!free(label) || y + h > size.height) return
+    if (spot == null) {
         below = true
+        y = bounds.bottom + 8 * dp
+        var tries = 0
+        while (y + h <= size.height) {
+            spot = freeAt(y, below = true)
+            if (spot != null || tries++ >= 6) break
+            y += h + 3 * dp
+        }
+        if (spot == null) return
     }
+    val label: Rect = spot
+    val x = label.left
     occupied.add(label)
     val labelX = bounds.center.x.coerceIn(x + 4 * dp, x + w - 4 * dp)
     val from = if (below) Offset(labelX, y) else Offset(labelX, y + h)
