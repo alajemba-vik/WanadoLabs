@@ -138,7 +138,11 @@ internal fun DrawScope.drawButton(
         )
 }
 
-/** A trimmer potentiometer: a blue square body and a white rotor turned to the wiper position. */
+/**
+ * A trimmer potentiometer as it sits on a breadboard: a short blue body with its three legs showing
+ * below it, and a round adjusting wheel in a moulded ring, its cross slot turned to the wiper
+ * position.
+ */
 internal fun DrawScope.drawPot(
     part: Part,
     pins: Map<String, Offset>,
@@ -148,64 +152,82 @@ internal fun DrawScope.drawPot(
     val wiper = pins[Pin.P2] ?: return
     seatPins(part, pins, s, inTray)
     val c = wiper + Offset(0f, -Cal.POT_LIFT.toFloat() * s)
-    for (foot in pins.values) leg(foot, Offset(foot.x, c.y + 3.6f * s), s)
-    val w = 9.5f * s
-    val tl = c - Offset(w / 2, w / 2)
-    softShadow(tl, Size(w, w), .8f * s, 4f, s)
+    // The body ends above the holes, so the three legs show between it and the board. Its top is
+    // where the touch box's is.
+    val w = 8.6f * s
+    val top = c.y - 4.75f * s
+    val bottom = c.y + 1.5f * s
+    val h = bottom - top
+    val face = .7f * s
+    for (foot in pins.values) leg(foot, Offset(foot.x, bottom), s)
+    val tl = Offset(c.x - w / 2, top)
+    softShadow(tl, Size(w, h + face), .8f * s, 4f, s)
     drawRoundRect(
         TRIMMER.shade(.38f),
-        tl + Offset(0f, .9f * s),
-        Size(w, w),
-        CornerRadius(.8f * s),
+        tl + Offset(0f, face),
+        Size(w, h),
+        CornerRadius(.7f * s),
     )
     drawRoundRect(
         Brush.linearGradient(
             listOf(TRIMMER.tint(.22f), TRIMMER, TRIMMER.shade(.18f)),
             tl,
-            tl + Offset(w, w),
+            tl + Offset(w, h),
         ),
         tl,
-        Size(w, w),
-        CornerRadius(.8f * s),
+        Size(w, h),
+        CornerRadius(.7f * s),
     )
     drawRoundRect(
         Color.White.copy(alpha = .18f),
-        tl + Offset(.4f * s, .4f * s),
-        Size(w - .8f * s, w - .8f * s),
-        CornerRadius(.6f * s),
-        style = Stroke(.25f * s),
+        tl + Offset(.35f * s, .35f * s),
+        Size(w - .7f * s, h - .7f * s),
+        CornerRadius(.5f * s),
+        style = Stroke(.22f * s),
     )
-    // The white rotor with its screwdriver slot, turned to the knob position.
-    val rotorRadius = 3.7f * s
-    softShadowOval(c, rotorRadius, rotorRadius, .8f, s, .7f)
+    // The moulded ring the wheel turns in.
+    val hub = Offset(c.x, top + h / 2)
+    val wheel = h / 2 - .55f * s
+    drawCircle(TRIMMER.shade(.32f), wheel + .4f * s, hub)
+    drawCircle(Color.White.copy(alpha = .14f), wheel + .4f * s, hub, style = Stroke(.2f * s))
+    // The adjusting wheel, with a ribbed rim and a cross slot for a screwdriver.
+    softShadowOval(hub, wheel, wheel, .6f, s, .7f)
     drawCircle(
         Brush.radialGradient(
             listOf(Color(0xFFFFFFFF), Color(0xFFEDEAE3), Color(0xFFC9C4BA)),
-            c - Offset(rotorRadius * .3f, rotorRadius * .35f),
-            rotorRadius * 1.4f,
+            hub - Offset(wheel * .3f, wheel * .35f),
+            wheel * 1.4f,
         ),
-        rotorRadius,
-        c,
+        wheel,
+        hub,
     )
-    // The rotor sweeps 270°, from lower left (0) to lower right (1).
+    val rib = Color(0xFFA9A397) // the ribs' shadowed grooves
+    // The wheel sweeps 270°, from lower left (0) to lower right (1).
     val position = part.numbers[PartKey.POSITION] ?: DEFAULT_POT_POSITION
-    val angle = radians((-225.0 + position * 270.0).toFloat())
+    val turn = -225.0 + position * 270.0
+    for (i in 0 until 16) {
+        val a = radians((turn + i * 22.5).toFloat())
+        val out = Offset(cos(a), sin(a))
+        drawLine(rib, hub + out * (wheel * .8f), hub + out * wheel, .2f * s, StrokeCap.Round)
+    }
+    drawCircle(rib, wheel, hub, style = Stroke(.18f * s))
+    val angle = radians(turn.toFloat())
     val along = Offset(cos(angle), sin(angle))
     val across = Offset(-along.y, along.x)
     val slotColor = Color(0xFF8E887D) // the screwdriver slot's shadowed walls
     drawLine(
         slotColor,
-        c - along * (rotorRadius * .78f),
-        c + along * (rotorRadius * .78f),
-        .75f * s,
+        hub - along * (wheel * .66f),
+        hub + along * (wheel * .66f),
+        .7f * s,
         StrokeCap.Round,
     )
     drawLine(
         slotColor,
-        c - across * (rotorRadius * .48f),
-        c + across * (rotorRadius * .48f),
-        .6f * s,
+        hub - across * (wheel * .42f),
+        hub + across * (wheel * .42f),
+        .55f * s,
         StrokeCap.Round,
     )
-    drawCircle(TRIMMER.shade(.2f), .45f * s, c + along * (rotorRadius * .62f))
+    drawCircle(TRIMMER.shade(.2f), .4f * s, hub + along * (wheel * .58f))
 }
