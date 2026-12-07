@@ -37,6 +37,7 @@ import wanadolabs.shared.generated.resources.preparing_getting_ready
 import wanadolabs.shared.generated.resources.preparing_offline
 import wanadolabs.shared.generated.resources.preparing_progress
 import wanadolabs.shared.generated.resources.preparing_try_again
+import wanadolabs.shared.generated.resources.social_edit_lab
 
 /**
  * What a lab shows before it opens. Usually a moment; when its pack is not on the device yet, a
@@ -112,10 +113,11 @@ internal fun PreparingLab(
 
 /**
  * A lab or challenge made for an older version, which this version can't play: labelled as such,
- * with [message] saying which and a way back, but no retry, since trying again can't help.
+ * with [message] saying which and a way back, but no retry, since trying again can't help. The
+ * learner's own Lab Studio lab also offers [onEdit], to bring it up to date in Lab Studio.
  */
 @Composable
-internal fun OutdatedLab(message: String, onBack: () -> Unit) {
+internal fun OutdatedLab(message: String, onBack: () -> Unit, onEdit: (() -> Unit)? = null) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(Space.xxl),
         verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically),
@@ -132,7 +134,10 @@ internal fun OutdatedLab(message: String, onBack: () -> Unit) {
             align = TextAlign.Center,
         )
         Txt(message, Type.body, BENCH_TEXT_SOFT, textColumn, align = TextAlign.Center)
-        PushButton(stringResource(Res.string.action_back), onBack, textColumn)
+        if (onEdit != null) {
+            PushButton(stringResource(Res.string.social_edit_lab), onEdit, textColumn)
+            QuietButton(stringResource(Res.string.action_back), onBack, textColumn)
+        } else PushButton(stringResource(Res.string.action_back), onBack, textColumn)
     }
 }
 

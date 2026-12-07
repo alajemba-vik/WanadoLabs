@@ -88,6 +88,7 @@ fun LabScreen(
     onOpenWorkshop: (String) -> Unit,
     onNextInSequence: () -> Unit = {},
     onOpenSafetyLab: (String) -> Unit = {},
+    onEditInStudio: (String) -> Unit = {},
     viewModel: LabViewModel = koinViewModel(key = request.toString()) { parametersOf(request) },
 ) {
     // The bench is dark, so the clock and battery icons above it are drawn light.
@@ -126,7 +127,12 @@ fun LabScreen(
                 val outdated = state as? LabUiState.Outdated
                 val unavailable = state as? LabUiState.Unavailable
                 val failed = (state as? LabUiState.Failed)?.message ?: unavailable?.message
-                if (outdated != null) OutdatedLab(outdated.message.resolve(), onBack)
+                if (outdated != null)
+                    OutdatedLab(
+                        outdated.message.resolve(),
+                        onBack,
+                        outdated.savedId?.let { id -> { onEditInStudio(id) } },
+                    )
                 else
                     PreparingLab(
                         failed?.resolve(),

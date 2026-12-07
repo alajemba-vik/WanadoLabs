@@ -61,9 +61,10 @@ sealed interface LabUiState {
 
     /**
      * The lab or challenge was made for an older version and can't be played in this one; [message]
-     * says which. Trying again can't help, so the screen offers only a way back.
+     * says which. Trying again can't help, so the screen offers a way back and, for the learner's
+     * own Lab Studio lab ([savedId]), a way to open it in Lab Studio and bring it up to date.
      */
-    data class Outdated(val message: UiText) : LabUiState
+    data class Outdated(val message: UiText, val savedId: String? = null) : LabUiState
 
     /** The lab is on the bench; [finish] is where the result's main button leads. */
     data class Ready(val session: LabSession, val finish: LabFinish) : LabUiState
@@ -169,7 +170,10 @@ class LabViewModel(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (old: OutdatedLabException) {
-                    LabUiState.Outdated(UiText.Resource(Res.string.lab_outdated_lab))
+                    LabUiState.Outdated(
+                        UiText.Resource(Res.string.lab_outdated_lab),
+                        savedLabIdOf(labId),
+                    )
                 } catch (problem: ChallengeException) {
                     if (problem.problem == ChallengeProblem.OLDER_LAB_VERSION)
                         LabUiState.Outdated(UiText.Resource(Res.string.lab_outdated_challenge))

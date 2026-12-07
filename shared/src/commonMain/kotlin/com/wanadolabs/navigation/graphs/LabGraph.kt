@@ -28,6 +28,12 @@ fun NavGraphBuilder.labGraph(navController: NavController) {
             onGoHome = navController::goHome,
             onOpenWorkshop = navController::goToWorkshop,
             onOpenSafetyLab = openSafetyLab,
+            // A Lab Studio lab made for an older version opens in Lab Studio in the lab's place.
+            onEditInStudio = { savedId ->
+                navController.navigate(NavDestinations.StudioEdit(savedId)) {
+                    popUpTo<NavDestinations.Lab> { inclusive = true }
+                }
+            },
         )
     }
     composable<NavDestinations.SafetyLab> { entry ->
