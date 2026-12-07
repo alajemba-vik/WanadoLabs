@@ -75,8 +75,8 @@ private fun NavController.open(page: String) {
 
 /**
  * Opens saved [routes] one above the other, stopping at the first the app no longer has. Navigation
- * writes history with its arguments encoded twice, so a route is decoded once first, as the
- * browser binding does; otherwise a lab id like `electronics/p1/01` would come back as
+ * writes history with its arguments encoded twice, so a route is decoded once first, as the browser
+ * binding does; otherwise a lab id like `electronics/p1/01` would come back as
  * `electronics%2Fp1%2F01`.
  */
 private fun NavController.restore(routes: List<String>) {
