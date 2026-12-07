@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.social_unavailable_lab
 import wanadolabs.shared.generated.resources.studio_delete_failed
 import wanadolabs.shared.generated.resources.studio_open_failed
 
@@ -32,6 +33,8 @@ data class StudioUiState(
     val deleting: Boolean = false,
     /** Why the last saved lab could not be opened or deleted, shown in My labs until the next. */
     val myLabsProblem: UiText? = null,
+    /** True once the saved labs have been read from the account (or there is no account). */
+    val labsChecked: Boolean = false,
     /** Where each saved lab stands (shared, in review, published...), by its id. */
     val statuses: Map<String, MineEntry> = emptyMap(),
 )
@@ -68,10 +71,13 @@ class StudioViewModel(
             }
         }
         viewModelScope.launch {
-            if (auth.signedIn) {
-                userLabs.refresh()
-                publishing.load()
+            if (auth.signedIn) userLabs.refresh()
+            // The labs as read, not as the collector above may yet pass them on, so a lab that is
+            // there is never taken for gone.
+            _uiState.update {
+                it.copy(labsChecked = true, myLabs = it.myLabs.copy(labs = userLabs.labs))
             }
+            if (auth.signedIn) publishing.load()
         }
         loadStatuses()
     }
@@ -139,6 +145,13 @@ class StudioViewModel(
         _uiState.update { it.copy(myLabsProblem = problem) }
         if (opened) viewModelScope.launch { publishing.load() }
         return opened
+    }
+
+    /** Says in My labs that the saved lab Studio was asked to open is gone (deleted elsewhere). */
+    fun savedLabMissing() {
+        _uiState.update {
+            it.copy(myLabsProblem = UiText.Resource(Res.string.social_unavailable_lab))
+        }
     }
 
     /** Deletes a saved lab; if it is the one open in Studio, Studio starts over. */

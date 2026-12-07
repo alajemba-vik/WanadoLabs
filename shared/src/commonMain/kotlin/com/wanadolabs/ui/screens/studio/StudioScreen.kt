@@ -89,15 +89,20 @@ fun StudioScreen(
         onBackCompleted = leave,
     )
     var offeredInitial by rememberSaveable(initialSavedId) { mutableStateOf(false) }
-    LaunchedEffect(initialSavedId, state.myLabs.labs, locked) {
+    LaunchedEffect(initialSavedId, state.myLabs.labs, state.labsChecked, locked) {
         if (!offeredInitial && initialSavedId != null && !locked) {
-            state.myLabs.labs
-                .firstOrNull { it.id == initialSavedId }
-                ?.let {
-                    offeredInitial = true
-                    if (initialSavedId != session.savedId)
-                        screen.openSaved(it, locked, viewModel::open)
-                }
+            val saved = state.myLabs.labs.firstOrNull { it.id == initialSavedId }
+            if (saved != null) {
+                offeredInitial = true
+                if (initialSavedId != session.savedId)
+                    screen.openSaved(saved, locked, viewModel::open)
+            } else if (state.labsChecked) {
+                // Deleted since it was asked for, perhaps on another device: My labs says so,
+                // rather than Studio opening empty without a word.
+                offeredInitial = true
+                viewModel.savedLabMissing()
+                screen.drawerOpen = true
+            }
         }
     }
     val startNew = {
