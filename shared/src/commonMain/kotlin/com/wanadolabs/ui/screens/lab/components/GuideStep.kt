@@ -227,6 +227,14 @@ private fun Feedback(
     )
 }
 
+/**
+ * The step has more to show than words, so its card may grow up to the room above the parts tray to
+ * show it whole: a question's answers, or the safety lab's picture.
+ */
+internal fun LabSession.cardGrows(ui: LabUi): Boolean =
+    ui.options.isNotEmpty() ||
+        (info.induction && Illustration.byId(lab.steps.getOrNull(ui.step)?.illustration) != null)
+
 private val SAFETY_ART_HEIGHT = 64.dp
 /**
  * The least card height that pins a question: its header and footer (about 108dp), a two-line

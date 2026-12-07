@@ -61,6 +61,7 @@ import com.wanadolabs.ui.screens.lab.components.PreparingLab
 import com.wanadolabs.ui.screens.lab.components.RotateHint
 import com.wanadolabs.ui.screens.lab.components.SafetyRail
 import com.wanadolabs.ui.screens.lab.components.bringsToFront
+import com.wanadolabs.ui.screens.lab.components.cardGrows
 import com.wanadolabs.ui.screens.lab.components.kind
 import com.wanadolabs.ui.screens.lab.components.movable
 import com.wanadolabs.ui.theme.Dim
@@ -309,7 +310,7 @@ private fun LabChrome(
                 fontScale = density.fontScale,
                 trayScale = session.trayScale,
                 chrome = chrome,
-                question = ui.options.isNotEmpty(),
+                question = session.cardGrows(ui),
             )
         // Each shape of screen keeps its own arrangement; turning the phone brings back the
         // one made for it.

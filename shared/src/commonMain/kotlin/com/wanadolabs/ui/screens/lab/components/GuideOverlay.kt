@@ -112,7 +112,7 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                         maxCardHeight,
                         roomHeight,
                         homeLift,
-                        question = ui.options.isNotEmpty(),
+                        question = session.cardGrows(ui),
                     ),
             fixedHeight = fixedHeight,
         )
