@@ -1,6 +1,7 @@
 package com.wanadolabs.ui.components
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -75,23 +78,43 @@ internal fun WorkshopSidebar(
 ) {
     val rail = width == SidebarWidth.RAIL
     val shown by animateDpAsState(if (rail) RAIL_WIDTH else SIDEBAR_WIDTH, Motion.tween(RESIZE))
+    // As in YouTube and Gmail, names never reflow while the width moves: they go at once when the
+    // sidebar starts to close, and fade in only once it is fully open.
+    val names = !rail && shown >= SIDEBAR_WIDTH
+    val nameAlpha by animateFloatAsState(if (names) 1f else 0f, Motion.tween(NAMES_FADE))
+    val compact = !names
     Column(
         Modifier.width(shown)
             .fillMaxHeight()
+            .clipToBounds()
             .background(Ink.paper)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = if (rail) Space.md else Space.lg, vertical = Space.xxl),
+            .padding(horizontal = if (compact) Space.md else Space.lg, vertical = Space.xxl),
         verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
-        if (rail) BrandMark(Modifier.padding(start = Space.lg, bottom = Space.xxl))
-        else BrandLockup(Modifier.padding(start = Space.xs, bottom = Space.xxl))
+        // As in YouTube: the menu button at the top left switches between names and a rail. Its
+        // picture sits in the same column as every entry's, in both widths.
+        val toggle =
+            stringResource(if (rail) Res.string.sidebar_expand else Res.string.sidebar_collapse)
+        if (compact) {
+            SidebarMenuButton(toggle, onToggle)
+            BrandMark(Modifier.padding(start = Space.lg, top = Space.sm, bottom = Space.xxl))
+        } else {
+            Row(
+                Modifier.padding(bottom = Space.xxl),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SidebarMenuButton(toggle, onToggle)
+                BrandLockup(Modifier.graphicsLayer { alpha = nameAlpha })
+            }
+        }
         @Composable
         fun Item(
             label: String,
             selected: Boolean,
             destination: NavDestinations,
             icon: @Composable () -> Unit,
-        ) = SidebarItem(label, selected, rail, { goTo(destination) }, icon)
+        ) = SidebarItem(label, selected, compact, { goTo(destination) }, icon, nameAlpha)
         Item(
             stringResource(Res.string.sidebar_home),
             current is NavDestinations.Home,
@@ -141,15 +164,6 @@ internal fun WorkshopSidebar(
         ) {
             SidebarGlyph(Glyph.Profile, Ink.canvasWarm)
         }
-        Spacer(Modifier.weight(1f).heightIn(min = Space.xl))
-        SidebarItem(
-            stringResource(if (rail) Res.string.sidebar_expand else Res.string.sidebar_collapse),
-            selected = false,
-            rail = rail,
-            onClick = onToggle,
-        ) {
-            SidebarGlyph(if (rail) Glyph.ChevronRight else Glyph.Back, Ink.surfaceMuted)
-        }
     }
 }
 
@@ -193,6 +207,29 @@ private fun SidebarTile(tint: Color, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * The menu button that switches the sidebar between names and a rail: three lines and no words, at
+ * least [Dim.iconButton] square, padded like a [SidebarItem] so its picture lines up with theirs.
+ */
+@Composable
+private fun SidebarMenuButton(description: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(
+        Modifier.sizeIn(minWidth = Dim.iconButton, minHeight = Dim.iconButton)
+            .clip(RoundedCornerShape(Dim.radiusMd))
+            .background(if (hovered) Ink.canvasWarm else Ink.paper)
+            .clickable(interaction, null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(horizontal = Space.md, vertical = Space.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(SIDEBAR_TILE), contentAlignment = Alignment.Center) {
+            GlyphIcon(Glyph.Menu, SIDEBAR_GLYPH, Ink.ink2)
+        }
+    }
+}
+
 /** One entry: its picture, and its [label] beside it unless the sidebar is a [rail]. */
 @Composable
 private fun SidebarItem(
@@ -201,6 +238,7 @@ private fun SidebarItem(
     rail: Boolean,
     onClick: () -> Unit,
     icon: @Composable () -> Unit,
+    nameAlpha: Float = 1f,
 ) {
     val shape = RoundedCornerShape(Dim.radiusMd)
     val interaction = remember { MutableInteractionSource() }
@@ -230,7 +268,15 @@ private fun SidebarItem(
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Box(Modifier.size(SIDEBAR_TILE), contentAlignment = Alignment.Center) { icon() }
-        if (!rail) Txt(label, Type.bodyStrong, if (selected) Ink.brand else Ink.ink2, maxLines = 1)
+        if (!rail) {
+            Txt(
+                label,
+                Type.bodyStrong,
+                if (selected) Ink.brand else Ink.ink2,
+                Modifier.graphicsLayer { alpha = nameAlpha },
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -241,3 +287,4 @@ private val SIDEBAR_TILE = 36.dp
 private val SIDEBAR_ART = 32.dp
 private val SIDEBAR_GLYPH = 19.dp
 private val RESIZE = 200.milliseconds
+private val NAMES_FADE = 120.milliseconds

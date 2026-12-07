@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -19,10 +20,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -33,7 +36,8 @@ import wanadolabs.shared.generated.resources.action_close
 
 /**
  * Dialogs and sheets: phone width on a phone, a little more on a tablet or a phone held sideways,
- * and room to breathe in a desktop window, where a phone-sized sheet looked lost.
+ * and room to breathe in a desktop window, where a phone-sized sheet looked lost. On a desktop
+ * [WorkshopDialog] also draws the sheet [com.wanadolabs.ui.theme.Dim.DIALOG_WIDE] times bigger.
  */
 val DIALOG_WIDTH = 416.dp
 val DIALOG_WIDTH_MEDIUM = 480.dp
@@ -56,35 +60,53 @@ fun WorkshopDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        val windowHeight =
-            with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-                .let { if (it > 0.dp) it - Space.md * 2 else Dp.Infinity }
-        val entrance = rememberEntrance(ENTER)
-        WorkshopCard(
-            Modifier.padding(horizontal = Space.screen, vertical = Space.md)
-                .widthIn(
-                    max =
-                        when {
-                            LocalExpanded.current -> DIALOG_WIDTH_DESKTOP
-                            LocalCompact.current -> DIALOG_WIDTH
-                            else -> DIALOG_WIDTH_MEDIUM
-                        }
-                )
-                .fillMaxWidth()
-                // A dialog can be measured with no height limit while the device rotates, and a
-                // vertical scroller inside it then crashes on iOS. Cap it at the window's height.
-                .heightIn(max = windowHeight)
-                .rise(entrance),
-            tint = Ink.paper,
+        // On a desktop the whole sheet, its words, buttons and margins, is drawn bigger: at the
+        // default size it read as small in a browser window.
+        val density = LocalDensity.current
+        val scale = if (LocalExpanded.current) Dim.DIALOG_WIDE else 1f
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density * scale, density.fontScale)
         ) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState())
-                    .padding(if (LocalExpanded.current) Space.cardLg else Space.card),
-                verticalArrangement = Arrangement.spacedBy(Space.lg),
-            ) {
-                CardHeader(title, onClose)
-                content()
-            }
+            DialogSheet(title, onClose, content)
+        }
+    }
+}
+
+/** The sheet inside a [WorkshopDialog], at the density the dialog chose. */
+@Composable
+private fun DialogSheet(
+    title: String,
+    onClose: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val windowHeight =
+        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+            .let { if (it > 0.dp) it - Space.md * 2 else Dp.Infinity }
+    val entrance = rememberEntrance(ENTER)
+    WorkshopCard(
+        Modifier.padding(horizontal = Space.screen, vertical = Space.md)
+            .widthIn(
+                max =
+                    when {
+                        LocalExpanded.current -> DIALOG_WIDTH_DESKTOP
+                        LocalCompact.current -> DIALOG_WIDTH
+                        else -> DIALOG_WIDTH_MEDIUM
+                    }
+            )
+            .fillMaxWidth()
+            // A dialog can be measured with no height limit while the device rotates, and a
+            // vertical scroller inside it then crashes on iOS. Cap it at the window's height.
+            .heightIn(max = windowHeight)
+            .rise(entrance),
+        tint = Ink.paper,
+    ) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState())
+                .padding(if (LocalExpanded.current) Space.cardLg else Space.card),
+            verticalArrangement = Arrangement.spacedBy(Space.lg),
+        ) {
+            CardHeader(title, onClose)
+            content()
         }
     }
 }

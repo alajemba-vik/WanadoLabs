@@ -301,6 +301,11 @@ object Dim {
      * is on a wide screen, where the default sizes read as tiny beside a big bench.
      */
     const val LAB_CHROME_WIDE = 1.15f
+    /**
+     * How much bigger a dialog is drawn on a desktop (its width, words, buttons and margins), where
+     * the default size read as small in a browser window. The same step as [LAB_CHROME_WIDE].
+     */
+    const val DIALOG_WIDE = LAB_CHROME_WIDE
     /** Minimum hit target of any control (Apple HIG: 44pt). */
     val touch = 44.dp
     /** Minimum hit target for a standalone icon button (Material: 48dp). */
