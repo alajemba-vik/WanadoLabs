@@ -400,6 +400,13 @@ object ElectronicsRenderer : FieldRenderer {
         camera: Camera,
     ): Double? = if (part.type == Type.METER) meterMarkAt(at, camera)?.ordinal?.toDouble() else null
 
+    override fun fixedDialPointedAt(
+        part: Part,
+        at: Offset,
+        camera: Camera,
+    ): Double? =
+        if (part.type == Type.METER) meterDetentToward(at, camera)?.ordinal?.toDouble() else null
+
     /** A tap on the meter's 10A, mA or VΩ socket moves the red lead's plug there. */
     override fun fixedSocketAt(
         part: Part,

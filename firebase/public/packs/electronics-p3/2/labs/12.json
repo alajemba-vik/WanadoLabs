@@ -97,6 +97,7 @@
     "h": 58
    },
    "pointAt": "T+:3",
+   "pointNext": "B-:3",
    "hints": [
     "Drag the red probe's tip to the glowing ring in the top + rail (beside the red line) and the black probe's tip to the bottom − rail (beside the blue line)."
    ]
@@ -118,6 +119,7 @@
     "h": 20
    },
    "pointAt": "A:7",
+   "pointNext": "A:12",
    "hints": [
     "The red probe goes on the side nearer +, column 7.",
     "Drag the red probe's tip to the glowing A7 ring and the black probe's tip to any hole in column 12, such as A12."
@@ -154,6 +156,7 @@
     "h": 20
    },
    "pointAt": "A:12",
+   "pointNext": "A:13",
    "hints": [
     "Drag the red probe's tip to the glowing A12 ring and the black probe's tip to any hole in column 13, such as A13."
    ]

@@ -194,6 +194,7 @@ internal fun tap(session: LabSession, grab: Grab?, at: Offset, tray: Tray, dp: F
             is Grab.Pin -> grab.part
             is Grab.Turn -> grab.part
             is Grab.Fixed -> grab.part
+            is Grab.Dial -> grab.part
             else -> null
         }
     if (step?.kind == StepKind.PICK && !session.runner.completed) {
@@ -215,7 +216,7 @@ internal fun tap(session: LabSession, grab: Grab?, at: Offset, tray: Tray, dp: F
         session.act(grab.part.id, ActionKind.CONNECT, socket)
         return true
     }
-    if (grab is Grab.Fixed && session.renderer.hitsFixedDial(grab.part, at, session.camera)) {
+    if (grab is Grab.Dial) {
         // A tap on a printed range turns straight to it; a tap on the knob clicks it round once.
         val mark = session.renderer.fixedDialTurn(grab.part, at, session.camera)
         if (mark != null) session.act(grab.part.id, ActionKind.TURN, mark)

@@ -845,6 +845,7 @@ lab(
             (0, -2, 84, 58),
             "T+:3",
             hints=[probes_in(f"the glowing ring in {TOP_RAIL}", BOTTOM_RAIL)],
+            point_next="B-:3",
         ),
         do(
             "resistor",
@@ -857,6 +858,7 @@ lab(
                 "The red probe goes on the side nearer +, column 7.",
                 probes_in(ring("A:7"), "any hole in column 12, such as A12"),
             ],
+            point_next="A:12",
         ),
         predict(
             "guess",
@@ -873,6 +875,7 @@ lab(
             (22, 9, 22, 20),
             "A:12",
             hints=[probes_in(ring("A:12"), "any hole in column 13, such as A13")],
+            point_next="A:13",
         ),
     ],
     goal=goal("Three readings"),
@@ -937,11 +940,12 @@ lab(
                 fact_is("meter.at.black", "U7"),
             ),
             (4, 0, 30, 28),
-            "A:7",
+            "T+:8",
             hints=[
                 "The current has to flow in through one probe and out through the other, so the meter takes the jumper's place.",
                 probes_in(TOP_RAIL, f"{ring('A:7')}, where the jumper's two ends were"),
             ],
+            point_next="A:7",
         ),
         do(
             "measure",
@@ -1018,7 +1022,8 @@ lab(
             "Try it: one probe on the top rail, the other in A7.",
             probes_on("T+:2", "A:7"),
             (4, 0, 30, 28),
-            "A:7",
+            "T+:2",
+            point_next="A:7",
             hints=[
                 f"Drag one probe's tip into {TOP_RAIL} and the other probe's tip to {ring('A:7')}."
             ],
@@ -1111,6 +1116,7 @@ lab(
             "Try it: red probe in A13, black probe on the bottom − rail. OL means no connection, and there is no beep.",
             all_of(probes_on("A:13", "B-:15"), fact_is("meter.at.red", "U13")), (20, 9, 32, 45), "A:13",
             hints=[probes_in(ring("A:13"), BOTTOM_RAIL)],
+            point_next="B-:15",
         ),
         do(
             "fix", "Fix",

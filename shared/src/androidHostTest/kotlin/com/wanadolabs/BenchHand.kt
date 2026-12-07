@@ -419,7 +419,7 @@ internal class BenchHand(
         if (target.type == ElectronicsPart.METER) {
             // The knob itself clicks one position round per tap.
             val knob = session.camera.toPx(BenchCalibration.METER_DIAL)
-            if (grabAt(knob).let { it !is Grab.Fixed || it.part !== target })
+            if (grabAt(knob).let { it !is Grab.Dial || it.part !== target })
                 return "the meter's knob is covered"
             repeat(MeterMode.entries.size) {
                 if (MeterMode.of(target.texts[PartKey.MODE]).ordinal == to.roundToInt()) return null

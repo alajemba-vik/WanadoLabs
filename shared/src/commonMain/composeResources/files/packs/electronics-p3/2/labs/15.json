@@ -139,6 +139,7 @@
     "h": 45
    },
    "pointAt": "A:13",
+   "pointNext": "B-:15",
    "hints": [
     "Drag the red probe's tip to the glowing A13 ring and the black probe's tip to the bottom − rail (beside the blue line)."
    ]

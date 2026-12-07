@@ -444,6 +444,14 @@ private fun DragState.moveTo(
                 grabbed.part.id,
                 (grabbed.start + (pos.x - down.x) / (TURN_SPAN * dp)).coerceIn(0.0, 1.0),
             )
+        // Dragging round a dial clicks it to each setting the finger points at on the way.
+        is Grab.Dial ->
+            session.renderer.fixedDialPointedAt(grabbed.part, pos, session.camera)?.let { mark ->
+                if (mark != grabbed.mark) {
+                    grabbed.mark = mark
+                    session.act(grabbed.part.id, ActionKind.TURN, mark)
+                }
+            }
         is Grab.Pan,
         null -> session.camera.panBy(pos - last)
         Grab.TrayPan -> trayScroll = tray.scrolled(trayScrollAtDown, pos, down, homes(session).size)

@@ -69,6 +69,11 @@ class StepSpec(
     val say: String,
     val focus: RectMm?,
     val pointAt: String,
+    /**
+     * A second target, for a step with two ends to place (a meter's two probes): it glows instead
+     * of [pointAt] once an instrument's lead reaches [pointAt]'s strip. Empty when there is none.
+     */
+    val pointNext: String,
     val done: Condition?,
     val options: List<String>,
     /** The index of the right option for a prediction; null when the file gives none. */
@@ -220,6 +225,7 @@ private fun parseStep(step: JsonElement, index: Int, conditions: ConditionParser
         say = step["say"].str(step["ask"].str("")),
         focus = rectOf(step["focus"]),
         pointAt = step["pointAt"].str(""),
+        pointNext = step["pointNext"].str(""),
         done = conditions.parse(step["doneWhen"]),
         options = step["options"].strings(),
         answer = step["answer"].number?.toInt(),

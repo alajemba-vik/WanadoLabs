@@ -181,13 +181,17 @@ def focus_rect(rect: tuple) -> dict:
     return dict(zip("xywh", rect))
 
 
-def do(step_id, label, say, done_when, focus=None, point_at=None, hints=None) -> dict:
-    """A step the learner finishes by making `done_when` true on the bench."""
+def do(step_id, label, say, done_when, focus=None, point_at=None, hints=None,
+       point_next=None) -> dict:
+    """A step the learner finishes by making `done_when` true on the bench. `point_next` is a
+    second target that glows once a meter probe reaches `point_at`'s strip (the other probe's)."""
     step = {"id": step_id, "kind": "do", "label": label, "say": say, "doneWhen": done_when}
     if focus:
         step["focus"] = focus_rect(focus)
     if point_at:
         step["pointAt"] = point_at
+    if point_next:
+        step["pointNext"] = point_next
     if hints:
         step["hints"] = hints
     return step

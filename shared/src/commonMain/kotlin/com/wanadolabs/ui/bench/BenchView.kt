@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.wanadolabs.core.lab.targetsOf
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.nudgeSelected
@@ -255,11 +256,12 @@ private fun DrawScope.drawBench(
     session.bench.selectedScreenRect = selectedRect(session, all)
     val still = Motion.reduced
     val pulse = if (still) .55f else .55f + .4f * sin(session.time * 4f)
-    val target =
+    val targets =
         session.runner.currentStep
-            ?.pointAt
-            ?.takeIf { it.isNotEmpty() && !session.runner.completed }
-            ?.takeIf { session.field.socketPos(session.runner.scene.workspace, it) != null }
+            ?.takeIf { !session.runner.completed }
+            ?.let { session.field.targetsOf(it, session.runner.scene) }
+            .orEmpty()
+            .filter { session.field.socketPos(session.runner.scene.workspace, it) != null }
 
     drawBenchBase(session, cam, ctx)
     with(session.renderer) {
@@ -292,10 +294,10 @@ private fun DrawScope.drawBench(
         ?.let { view ->
             with(session.renderer) { drawPart(view.part, view.pins, view.pxPerMm, cam, false, ctx) }
             if (drag.touch && drag.moved)
-                drawMagnifier(session, drag, view, layered, target, pulse, ctx)
+                drawMagnifier(session, drag, view, layered, targets, pulse, ctx)
         }
 
-    drawSocketGuidance(session, cam, target, drag.candidatePins, pulse, dp)
+    drawSocketGuidance(session, cam, targets, drag.candidatePins, pulse, dp)
     drawPlacementSnap(session, drag.snap, dp, still)
 }
 

@@ -116,7 +116,8 @@
     "w": 30,
     "h": 28
    },
-   "pointAt": "A:7",
+   "pointAt": "T+:2",
+   "pointNext": "A:7",
    "hints": [
     "Drag one probe's tip into the top + rail (beside the red line) and the other probe's tip to the glowing A7 ring."
    ]

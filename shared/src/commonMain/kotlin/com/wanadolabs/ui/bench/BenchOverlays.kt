@@ -114,7 +114,7 @@ internal fun DrawScope.drawMagnifier(
     drag: DragState,
     held: PartView,
     placed: List<PartView>,
-    target: String?,
+    targets: List<String>,
     pulse: Float,
     ctx: RenderCtx,
 ) {
@@ -159,7 +159,7 @@ internal fun DrawScope.drawMagnifier(
         drawBenchBase(session, lens, ctx)
         for (view in placed) throughLens(view)
         throughLens(held)
-        drawSocketGuidance(session, lens, target, drag.candidatePins, pulse, dp)
+        drawSocketGuidance(session, lens, targets, drag.candidatePins, pulse, dp)
     }
     drawCircle(Ink.surface, radius, center, style = Stroke(3 * dp))
 }

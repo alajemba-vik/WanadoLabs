@@ -178,7 +178,7 @@ object StudioPrompt {
         - "tray": parts waiting in the parts tray for the learner to drag onto the bench. Same shape, without sockets. Give an "id" if steps or the solution refer to it.
         - "steps": in order. Every step has "id", "kind", "label" (2-3 words). Kinds:
           - "say": Puff-Puff talks, the learner taps on. Fields: "say".
-          - "do": wait until "doneWhen" (a condition) is true. Fields: "say", "hints", "pointAt" (a socket), optional "focus" (rect inside overview). See "Guiding the learner".
+          - "do": wait until "doneWhen" (a condition) is true. Fields: "say", "hints", "pointAt" (a socket), optional "pointNext" (a second socket that glows too, for the other probe of a meter), optional "focus" (rect inside overview). See "Guiding the learner".
           - "predict": a question before testing. Fields: "ask", "options" (2-4 strings), "answer" (index), "why".
           - "pick": tap the right parts. Fields: "rounds": [{"say","correct":[part ids],"wrong","highlight"}].
           - "probe": the learner taps holes to find which are live. Fields: "say", "need": {"live": n, "dead": n} (how many live and dead holes to find), optional "filter" (a column such as "7"; taps outside it don't count), optional "checks" (holes such as "B7", shown as a checklist that fills in as each is tapped), optional "focus". The solution taps with {"tap": socket}.

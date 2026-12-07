@@ -146,6 +146,21 @@ internal fun meterMarkAt(at: Offset, cam: Camera): MeterMode? {
         ?.first
 }
 
+/**
+ * The working setting whose pointer direction is nearest the direction from the dial's centre to
+ * [at], for turning the dial by dragging round it; null right at the centre, which points nowhere.
+ */
+internal fun meterDetentToward(at: Offset, cam: Camera): MeterMode? {
+    val offset = at - cam.toPx(Cal.METER_DIAL)
+    if (offset.getDistance() < Cal.METER_DIAL_RADIUS.toFloat() * cam.scale * DIAL_DEAD_CENTRE)
+        return null
+    val degrees = degrees(atan2(offset.y, offset.x))
+    return DETENT_ANGLE.entries.minByOrNull { (_, angle) -> angleBetween(degrees, angle) }?.key
+}
+
+/** The share of the dial's radius at its centre where a drag points nowhere yet. */
+private const val DIAL_DEAD_CENTRE = .25f
+
 /** The angle between two directions, in degrees, 0 to 180. */
 private fun angleBetween(a: Float, b: Float): Float {
     val turn = abs(a - b) % 360f

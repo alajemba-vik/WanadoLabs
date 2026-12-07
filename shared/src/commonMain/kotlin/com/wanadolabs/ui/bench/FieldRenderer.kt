@@ -178,6 +178,12 @@ interface FieldRenderer {
      */
     fun fixedSocketAt(part: Part, at: Offset, camera: Camera): Double? = null
 
+    /**
+     * While a fixed part's dial is dragged: the setting nearest the direction from its centre to
+     * [at], as the value of a TURN action; null when [at] is too near the centre to point anywhere.
+     */
+    fun fixedDialPointedAt(part: Part, at: Offset, camera: Camera): Double? = null
+
     /** Whether [at] is on a fixed part's dial or switch, which a tap then clicks. */
     fun hitsFixedDial(part: Part, at: Offset, camera: Camera): Boolean = false
 

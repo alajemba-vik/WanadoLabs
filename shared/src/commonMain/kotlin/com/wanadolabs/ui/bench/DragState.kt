@@ -22,6 +22,12 @@ internal sealed interface Grab {
     /** A dial, turned from its position [start] (0 to 1). */
     class Turn(val part: Part, val start: Double) : Grab
 
+    /**
+     * A fixed part's rotary selector (a multimeter's dial), turned by dragging round it: it clicks
+     * to the setting the finger points at. [mark] is the last setting it clicked to.
+     */
+    class Dial(val part: Part, var mark: Double? = null) : Grab
+
     /** A push button, held down until the press ends. */
     class Press(val part: Part) : Grab
 
@@ -109,4 +115,5 @@ internal fun Grab?.partForPlacement(): Part? =
  * dial being turned or a button held, but not the bench, the rack or a fixed part.
  */
 internal val Grab?.catchesPuffsEye: Boolean
-    get() = partForPlacement() != null || this is Grab.Turn || this is Grab.Press
+    get() =
+        partForPlacement() != null || this is Grab.Turn || this is Grab.Dial || this is Grab.Press

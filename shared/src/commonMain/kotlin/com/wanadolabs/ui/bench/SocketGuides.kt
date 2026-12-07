@@ -71,18 +71,32 @@ internal fun DrawScope.ring(at: Offset, radius: Float, color: Color, width: Floa
 internal fun DrawScope.drawSocketGuidance(
     session: LabSession,
     camera: Camera,
-    target: String?,
+    targets: List<String>,
     candidates: Collection<String>,
     pulse: Float,
     dp: Float,
 ) {
     val workspace = session.runner.scene.workspace
-    if (target == null) {
+    if (targets.isEmpty()) {
         for (socket in candidates) session.field.socketPos(workspace, socket)?.let {
             ring(camera.toPx(it), 1.6f * camera.scale + 3 * dp, Ink.brand, 2 * dp)
         }
         return
     }
+    // Every place the step still needs something glows at once (both of a meter's probes).
+    for (target in targets) drawTargetRing(session, camera, target, candidates, pulse, dp)
+}
+
+/** One glowing target, brighter while the part in the hand would land on it. */
+private fun DrawScope.drawTargetRing(
+    session: LabSession,
+    camera: Camera,
+    target: String,
+    candidates: Collection<String>,
+    pulse: Float,
+    dp: Float,
+) {
+    val workspace = session.runner.scene.workspace
     val at = camera.toPx(session.field.socketPos(workspace, target) ?: return)
     val radius = 2.2f * camera.scale + 4 * dp
     val ready = target in candidates

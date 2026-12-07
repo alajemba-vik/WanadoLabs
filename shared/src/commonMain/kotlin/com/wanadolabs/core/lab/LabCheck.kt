@@ -77,6 +77,10 @@ object LabCheck {
             errors.add("$name focus is outside the overview")
         if (step.pointAt.isNotEmpty() && !field.socketExists(lab.workspace, step.pointAt))
             errors.add("$name points at missing socket '${step.pointAt}'")
+        if (step.pointNext.isNotEmpty() && !field.socketExists(lab.workspace, step.pointNext))
+            errors.add("$name points next at missing socket '${step.pointNext}'")
+        if (step.pointNext.isNotEmpty() && step.pointAt.isEmpty())
+            errors.add("$name has a \"pointNext\" but no \"pointAt\"")
     }
 
     private fun RectMm.within(outer: RectMm) =

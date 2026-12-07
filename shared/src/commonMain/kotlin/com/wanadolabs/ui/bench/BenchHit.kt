@@ -56,7 +56,10 @@ private fun grabOf(session: LabSession, view: PartView, at: Offset): Grab? {
     if (part.fixed || session.field.isInstrument(part)) {
         // An instrument's probe is held anywhere along its handle; the rest of it stays put.
         val probe = if (type.freePins) probeHeld(session, view, at) else null
-        return probe?.let { Grab.Pin(part, it, false) } ?: Grab.Fixed(part)
+        if (probe != null) return Grab.Pin(part, probe, false)
+        // A press on a dial can turn it by dragging round, as well as clicking it with a tap.
+        if (session.renderer.hitsFixedDial(part, at, session.camera)) return Grab.Dial(part)
+        return Grab.Fixed(part)
     }
     if (type.freePins) {
         val near =

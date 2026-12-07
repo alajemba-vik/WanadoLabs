@@ -7,7 +7,7 @@
     <string name="coach_arrange_title">Make the bench yours</string>
     <string name="coach_arrange_text">You can move the step card, the parts tray and the readings panel anywhere. To make them bigger or smaller, choose Arrange workspace in Lab options.</string>
     <string name="coach_multimeter_title">Use the multimeter</string>
-    <string name="coach_multimeter_text">Tap the dial to choose what to measure, then drag each probe by its tip onto the circuit. The reading shows on the meter’s screen.</string>
+    <string name="coach_multimeter_text">Drag the dial round, or tap a setting, to choose what to measure. Then drag each probe by its tip onto the circuit. The reading shows on the meter’s screen.</string>
     <string name="coach_readout_title">Watch the readings</string>
     <string name="coach_readout_text">The readings panel above the bench shows what the build is doing as you work. Tap its arrow to tuck it away.</string>
 
