@@ -1,6 +1,7 @@
 package com.wanadolabs.ui.screens.lab
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
@@ -12,6 +13,7 @@ import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.core.lab.Variant
+import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.data.local.PreferencesManager
 import com.wanadolabs.data.model.LabInfo
@@ -89,6 +91,14 @@ class LabSession(
         private set
 
     var ui by mutableStateOf(LabUi())
+        private set
+
+    /**
+     * Changes when a part comes or goes, moves between the bench and the rack, or changes what it
+     * is (a resistor's value), and not on every frame; the bench's screen-reader description
+     * follows it.
+     */
+    var partsKey by mutableIntStateOf(0)
         private set
 
     /** The session's clock, in seconds since it opened; the bench times its animations by it. */
@@ -219,6 +229,7 @@ class LabSession(
                 tidy.left,
                 safety.current(time),
             )
+        partsKey = partsKeyOf(runner.scene.parts)
         frame++
     }
 
@@ -404,4 +415,16 @@ class LabSession(
         val TIDY_DONE =
             SessionNote(UiText.Resource(Res.string.labsession_tidy_done), FeedbackKind.GOOD)
     }
+}
+
+/** A number that changes with what [parts] are, and which of them are in the rack. */
+private fun partsKeyOf(parts: List<Part>): Int {
+    var key = parts.size
+    for (part in parts) {
+        key = 31 * key + part.id.hashCode()
+        key = 31 * key + (if (part.inTray) 1 else 0)
+        key = 31 * key + part.numbers.hashCode()
+        key = 31 * key + part.texts.hashCode()
+    }
+    return key
 }
