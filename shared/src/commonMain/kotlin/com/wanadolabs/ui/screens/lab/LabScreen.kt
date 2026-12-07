@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,8 @@ import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Space
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -232,6 +235,9 @@ private class BenchRoom {
     var chromeBottom by mutableStateOf(0.dp)
     /** How tall the reading is folded to one row, at its standard size. */
     var readoutFolded by mutableStateOf(0.dp)
+    /** The guide card's height as it is drawn, and as it was once it stopped changing. */
+    var guideCardHeight by mutableStateOf(0.dp)
+    var guideCardSettled by mutableStateOf(0.dp)
 }
 
 /** Advances the lab by the time since the last frame, every frame. */
@@ -297,6 +303,7 @@ private fun LabChrome(
                 fontScale = density.fontScale,
                 trayScale = session.trayScale,
                 chrome = chrome,
+                question = ui.options.isNotEmpty(),
             )
         // Each shape of screen keeps its own arrangement; turning the phone brings back the
         // one made for it.
@@ -307,11 +314,20 @@ private fun LabChrome(
         // bench, whether it is collapsed, expanded or moved: expanding it never rescales the
         // experiment. The strip is as tall as the folded reading, which grows with the system's
         // text size.
+        // The camera frames the bench above a question's card once the card settles, not on every
+        // frame of its growing, since each new frame snaps the camera.
+        LaunchedEffect(room) {
+            snapshotFlow { room.guideCardHeight }
+                .collectLatest {
+                    delay(CARD_SETTLE)
+                    room.guideCardSettled = it
+                }
+        }
         val readoutReserve =
             if (hasTools) maxOf(Dim.touch, room.readoutFolded) + Space.sm * 2 else 0.dp
         SideEffect {
             val guideOpen = showGuide && !session.guideTucked
-            room.guideBottomReserved = layout.guideBottomReserved(guideOpen)
+            room.guideBottomReserved = layout.guideBottomReserved(guideOpen, room.guideCardSettled)
             room.sideGuideWidth = layout.sideGuideWidth(guideOpen)
         }
         Column(
@@ -363,6 +379,7 @@ private fun LabChrome(
                 maxCardHeight = layout.maxCardHeight,
                 homeLift = layout.homeLift,
                 visible = showGuide,
+                onCardHeight = { room.guideCardHeight = it },
             )
         }
     }
@@ -423,3 +440,5 @@ private fun LabTools(
 
 /** A frame longer than this (the app was in the background) moves the lab on by this much only. */
 private val MAX_FRAME = 50.milliseconds
+/** How long the guide card holds one height before the camera frames the bench above it. */
+private val CARD_SETTLE = 400.milliseconds

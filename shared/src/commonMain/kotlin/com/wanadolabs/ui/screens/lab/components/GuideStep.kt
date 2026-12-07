@@ -16,9 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.FeedbackKind
@@ -53,7 +55,8 @@ import wanadolabs.shared.generated.resources.guide_turn_round
  */
 /**
  * The instruction and everything that belongs to it, scrolling on its own when it is long. A
- * question stays pinned above its answers, so scrolling the answers never hides what is asked.
+ * question stays pinned above its answers when the card has room, so scrolling the answers never
+ * hides what is asked.
  */
 @Composable
 internal fun ColumnScope.GuideBody(
@@ -75,7 +78,13 @@ internal fun ColumnScope.GuideBody(
                     ?.let { step -> step.say.ifBlank { step.rounds.firstOrNull()?.say.orEmpty() } }
                     .orEmpty()
         }
-    val pinQuestion = current && ui.options.isNotEmpty()
+    // The question is pinned only in a card with room for it beside the header, the footer and a
+    // few answers; in a short card (one the learner made small, or large text) it scrolls with the
+    // answers, so it can never push the footer's actions out of the card.
+    val pinQuestion =
+        current &&
+            ui.options.isNotEmpty() &&
+            pinsQuestion(frame.cardMax, LocalDensity.current.fontScale)
     val spoken = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     if (pinQuestion)
         Txt(
@@ -219,3 +228,12 @@ private fun Feedback(
 }
 
 private val SAFETY_ART_HEIGHT = 64.dp
+/**
+ * The least card height that pins a question: its header and footer (about 108dp), a two-line
+ * question and two answers, at the standard text size.
+ */
+private val PIN_QUESTION_ROOM = 260.dp
+
+/** Whether a card that may grow to [cardMax] pins its question, at the system's [fontScale]. */
+internal fun pinsQuestion(cardMax: Dp, fontScale: Float): Boolean =
+    cardMax >= PIN_QUESTION_ROOM * fontScale
