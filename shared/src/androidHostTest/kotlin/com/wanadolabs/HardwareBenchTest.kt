@@ -16,6 +16,7 @@ import com.wanadolabs.fields.hardware.HardwareField
 import com.wanadolabs.fields.hardware.PcFacts
 import com.wanadolabs.fields.hardware.PcStatus
 import com.wanadolabs.fields.hardware.PsuStatus
+import com.wanadolabs.fields.hardware.RamStatus
 import com.wanadolabs.fields.hardware.render.HardwareRenderer
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.lab.components.Signal
@@ -27,7 +28,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonElement
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.bench_no_fit
+import wanadolabs.shared.generated.resources.bench_plug_keyed
+import wanadolabs.shared.generated.resources.bench_wrong_slot_ssd_pcie
 import wanadolabs.shared.generated.resources.readout_psu_tight
 
 /**
@@ -186,20 +188,68 @@ class HardwareBenchTest {
         assertTrue("no power cable yet" in seated, "Puff-Puff said: $seated")
     }
 
-    /** T054: an M.2 SSD let go on the PCIe x4 slot does not go in; it goes back with a word. */
+    /**
+     * T052, T054: an M.2 SSD let go on the PCIe x4 slot does not go in; it goes back saying where
+     * it belongs, and the try costs one mistake. Let go on empty bench, it costs none.
+     */
     @Test
-    fun anSsdDroppedOnAPcieSlotGoesBack() {
+    fun anSsdDroppedOnAPcieSlotGoesBackAndCostsAMistake() {
         val lab = parseLab(TestPacks.current("hardware-p2", "labs/07.json"))
         val hand = hand(lab)
+        val runner = hand.session.runner
         val ssdStep = lab.versions.first().solution.indexOfFirst { it.toString().contains("ssd") }
         assertNull(hand.play(lab.versions.first().solution, ssdStep))
+        hand.dropFromTray("ssd", hand.emptySpot())
+        assertEquals(0, runner.mistakes, "a drop on empty bench")
+        if (!runner.scene.part("ssd")!!.inTray) assertTrue(hand.session.toTray("ssd"))
         hand.dropFromTray("ssd", hand.onScreen("PCIE2"))
-        val ssd = hand.session.runner.scene.part("ssd")!!
+        val ssd = runner.scene.part("ssd")!!
         assertTrue(ssd.pins.values.all { it == null }, "the SSD went in at ${ssd.pins}")
         assertEquals(
-            Res.string.bench_no_fit,
+            Res.string.bench_wrong_slot_ssd_pcie,
             (hand.session.ui.feedbackNote as? UiText.Resource)?.id,
         )
+        assertEquals(1, runner.mistakes)
+    }
+
+    /** T055: a plug let go on a header of another kind is refused, and that costs one mistake. */
+    @Test
+    fun aPlugOnTheWrongHeaderCostsAMistake() {
+        val hand = hand()
+        builtToCables(hand)
+        val runner = hand.session.runner
+        assertEquals(0, runner.mistakes)
+        hand.dropFromTray("c24", hand.onScreen("MB_EPS"))
+        assertTrue("MB_EPS" !in runner.scene.part("c24")!!.pins.values.filterNotNull())
+        assertEquals(
+            Res.string.bench_plug_keyed,
+            (hand.session.ui.feedbackNote as? UiText.Resource)?.id,
+        )
+        assertEquals(1, runner.mistakes)
+    }
+
+    /**
+     * T066: in Lab 15 the memory already works in A2 and B2. Moving a stick into another
+     * dual-channel pair gets Puff-Puff's word that A2 and B2 come first, and costs one mistake;
+     * moving it back costs none.
+     */
+    @Test
+    fun movingWorkingMemoryOutOfA2AndB2CostsAMistake() {
+        val lab = parseLab(TestPacks.current("hardware-p4", "labs/15.json"))
+        val session = hand(lab).session
+        val runner = session.runner
+        session.continueStep(runner.stepIndex)
+        assertTrue(session.power(PowerCommand.SHUT_DOWN))
+        assertTrue(session.power(PowerCommand.DISCONNECT))
+        assertEquals(RamStatus.GOOD.name, runner.facts["ram.status"])
+        assertEquals(0, runner.mistakes)
+        assertTrue(session.place("ram1", "DIMM_A1"))
+        assertEquals(RamStatus.DUAL_OK.name, runner.facts["ram.status"])
+        assertEquals(1, runner.mistakes)
+        val said = (runner.coachMessage as? CoachMessage.Text)?.text.orEmpty()
+        assertTrue("A2 and B2" in said, "Puff-Puff said: $said")
+        assertTrue(session.place("ram1", "DIMM_A2"))
+        assertEquals(1, runner.mistakes)
     }
 
     /**

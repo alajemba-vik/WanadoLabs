@@ -14,6 +14,14 @@
     <!-- The session's own news -->
     <string name="labsession_tidy_done">Bench tidy. Everything is back where the next person will look for it.</string>
     <string name="bench_no_fit">It doesn’t fit there, so it went back. Let go when the rings show where it will go.</string>
+    <string name="bench_wrong_slot_ssd_pcie">The SSD goes in the M.2 slot, the short slot with a screw post, not a PCIe slot.</string>
+    <string name="bench_wrong_slot_ssd">The SSD goes in the M.2 slot, the short slot with a screw post.</string>
+    <string name="bench_wrong_slot_ram">A RAM stick goes in one of the long memory slots beside the CPU.</string>
+    <string name="bench_wrong_slot_gpu">The graphics card goes in a long PCIe slot below the CPU.</string>
+    <string name="bench_wrong_slot_cpu">The CPU goes in the square CPU socket.</string>
+    <string name="bench_wrong_slot_paste">Thermal paste goes on top of the CPU, once the CPU is in its socket.</string>
+    <string name="bench_wrong_slot_cooler">The cooler sits on top of the CPU, over its socket.</string>
+    <string name="bench_wrong_slot_psu">The power supply goes in its bay at the bottom of the case.</string>
     <string name="bench_plug_keyed">That plug doesn’t fit there. Each plug is shaped to go only into its own kind of socket.</string>
     <string name="labsession_wrong_drawer">That drawer is for %1$s. Put %2$s back with the %2$s.</string>
 

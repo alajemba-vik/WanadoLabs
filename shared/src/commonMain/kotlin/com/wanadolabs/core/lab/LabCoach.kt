@@ -82,29 +82,37 @@ internal class LabCoach(private val reactions: Reactions, private val scale: Sta
         var mistakes = 0
         var worst: Pair<String, String>? = null
         var worstRank = Int.MAX_VALUE
+        val regressed = HashSet<String>()
         for ((key, status) in now) {
-            if (lastStatus[key] == status) continue
+            val was = lastStatus[key]
+            if (was == status) continue
             val rank =
                 scale.bySeverity.indexOf(status).let { if (it < 0) scale.bySeverity.size else it }
             // A reaction a lab left empty says nothing, so it doesn't hide one that changed with
             // it.
-            if (!reactions.find("$key=$status").isNullOrEmpty() && rank < worstRank) {
+            val said = !reactions.find("$key=$status").isNullOrEmpty()
+            if (said && rank < worstRank) {
                 worst = key to status
                 worstRank = rank
             }
             if (status in scale.mistakes) mistakes++
+            else if (said && was in scale.good && status in scale.regressions) {
+                mistakes++
+                regressed += key
+            }
         }
         lastStatus = now
         worst?.let { (key, status) ->
             val kind =
-                when (status) {
-                    in scale.mistakes -> FeedbackKind.BAD
-                    in scale.good -> FeedbackKind.GOOD
+                when {
+                    status in scale.mistakes || key in regressed -> FeedbackKind.BAD
+                    status in scale.good -> FeedbackKind.GOOD
                     else -> FeedbackKind.INFO
                 }
             val before = seq
             reactTo("$key=$status", key.substringBeforeLast('.'), kind, facts)
-            if (seq != before && kind == FeedbackKind.BAD) standUntilFixed { it[key] == status }
+            // A setup that works stays a word of advice; only a fault stands until it is fixed.
+            if (seq != before && status in scale.mistakes) standUntilFixed { it[key] == status }
         }
         return mistakes
     }

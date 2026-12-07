@@ -319,6 +319,26 @@ class LabRunner(
         return done
     }
 
+    /**
+     * A part, or the plug [pin] of one, let go on [socket] and refused there. On a socket made for
+     * another kind ([Field.wrongKind]) that is a wrong move and costs one mistake, but only during
+     * work on the bench (a step to do, or the goal once the steps are done): not under a question
+     * or an introduction, nor on a safety step, nor while the power makes any move unsafe (that has
+     * its own warning). Returns whether it counted.
+     */
+    fun refused(partId: String, pin: String?, socket: String): Boolean {
+        val part = scene.part(partId) ?: return false
+        if (!started || completed) return false
+        val step = currentStep
+        if (step != null && (step.kind != StepKind.DO || step.id.startsWith(SAFETY_STEP)))
+            return false
+        if (!field.wrongKind(part, pin, socket)) return false
+        val change = if (pin == null) BenchChange.Place else BenchChange.Pin(pin, socket)
+        if (field.safety?.check(scene, part, change) != null) return false
+        score.mistake()
+        return true
+    }
+
     /** Advances time by [elapsed]: things heat up and burn, and timed conditions count. */
     fun tick(elapsed: Duration) {
         when {
@@ -484,6 +504,8 @@ class LabRunner(
         const val MAX_STARS = 3
         /** A safety cap on how many steps one update may finish. */
         private const val MAX_STEPS_PER_UPDATE = 8
+        /** How the safety curriculum names the steps it adds (isolate, reconnect). */
+        private const val SAFETY_STEP = "safety-"
         /**
          * How long the bench may sit with every step done and the goal unmet before the guide asks
          * the learner to check their work.

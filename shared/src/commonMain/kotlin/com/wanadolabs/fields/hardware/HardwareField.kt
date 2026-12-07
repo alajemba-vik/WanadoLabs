@@ -50,6 +50,9 @@ object HardwareField : Field {
                     GOOD,
             mistakes = setOf(CpuStatus.ROTATED.name, GpuStatus.SLOW.name),
             good = setOf(GOOD),
+            // Memory moved off A2 and B2 into another dual-channel pair still works, but Puff-Puff
+            // says the manual's pair comes first.
+            regressions = setOf(RamStatus.DUAL_OK.name),
         )
 
     override val partTypes: Map<String, PartType> =
@@ -107,6 +110,17 @@ object HardwareField : Field {
                     CableKind.GPU16 -> CableKind.PCIE8
                     else -> kind
                 }
+
+    /** Every socket takes one kind of part or plug; any other kind is the wrong one. */
+    override fun wrongKind(
+        part: Part,
+        pin: String?,
+        socket: String,
+    ): Boolean {
+        val kind = Case.kindOf(socket) ?: return false
+        return if (pin == null) anchorPin(part.type) != null && kind != part.type
+        else part.type == Type.CABLE && !pinAllowed(part, pin, socket)
+    }
 
     /**
      * A graphics card's power and display sockets are on the card, so they are there only while a

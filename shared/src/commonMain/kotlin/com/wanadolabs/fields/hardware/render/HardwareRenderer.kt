@@ -18,7 +18,17 @@ import com.wanadolabs.ui.bench.Camera
 import com.wanadolabs.ui.bench.FieldRenderer
 import com.wanadolabs.ui.bench.RackStyle
 import com.wanadolabs.ui.bench.RenderCtx
+import com.wanadolabs.ui.components.UiText
 import kotlin.math.max
+import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.bench_wrong_slot_cooler
+import wanadolabs.shared.generated.resources.bench_wrong_slot_cpu
+import wanadolabs.shared.generated.resources.bench_wrong_slot_gpu
+import wanadolabs.shared.generated.resources.bench_wrong_slot_paste
+import wanadolabs.shared.generated.resources.bench_wrong_slot_psu
+import wanadolabs.shared.generated.resources.bench_wrong_slot_ram
+import wanadolabs.shared.generated.resources.bench_wrong_slot_ssd
+import wanadolabs.shared.generated.resources.bench_wrong_slot_ssd_pcie
 
 /**
  * Draws the open PC case lying on the mat, its motherboard and every PC part, lit like the rest of
@@ -232,6 +242,20 @@ object HardwareRenderer : FieldRenderer {
             PcPart.PSU -> "power supplies"
             else -> type + "s"
         }
+
+    override fun wrongSlotNote(part: Part, socket: String): UiText? =
+        when (part.type) {
+            PcPart.SSD ->
+                if (Case.kindOf(socket) == PcPart.GPU) Res.string.bench_wrong_slot_ssd_pcie
+                else Res.string.bench_wrong_slot_ssd
+            PcPart.RAM -> Res.string.bench_wrong_slot_ram
+            PcPart.GPU -> Res.string.bench_wrong_slot_gpu
+            PcPart.CPU -> Res.string.bench_wrong_slot_cpu
+            PcPart.PASTE -> Res.string.bench_wrong_slot_paste
+            PcPart.COOLER -> Res.string.bench_wrong_slot_cooler
+            PcPart.PSU -> Res.string.bench_wrong_slot_psu
+            else -> null
+        }?.let { UiText.Resource(it) }
 
     /** How far (mm) a graphics card's bracket reaches past its shroud. */
     private const val BRACKET_MM = 2.0

@@ -826,10 +826,10 @@ lab(
         ),
         predict(
             "guess",
-            "What could be slowing it down?",
-            ["The card is in the 4-lane slot", "The memory is in one channel", "Both of those"],
+            "As the PC was when this lab started, what was slowing it down?",
+            ["The card was in the 4-lane slot", "The memory was in one channel", "Both of those"],
             2,
-            "Both. The lower slot only has 4 lanes, and both sticks are in channel A.",
+            "Both. At the start the card sat in the lower slot, which has only 4 lanes, and both sticks were in channel A.",
             hints=[
                 "Check two labels on the board: the one under the card's slot, and the names of the slots the RAM sticks are in."
             ],
