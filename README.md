@@ -18,7 +18,7 @@
   <p>
     <a href="https://wanadolabs.web.app"><strong>Open the web app</strong></a> ·
     <a href="https://github.com/alajemba-vik/WanadoLabs/releases/latest"><strong>Download the Android APK</strong></a> ·
-    <a href="docs/demo/wanadolabs-demo.mp4"><strong>Watch the demo</strong></a> ·
+    <a href="https://youtu.be/H9_lw8sVAcA"><strong>Watch the demo</strong></a> ·
     <a href="ESSAY.md"><strong>Essay</strong></a> ·
     <a href="#judges-walkthrough"><strong>Judge's walkthrough</strong></a>
   </p>
@@ -45,7 +45,9 @@ Built with Kotlin Multiplatform and Compose Multiplatform for the [Kotlin Multip
 
 ## Demo Video
 
-**[Watch the demo](docs/demo/wanadolabs-demo.mp4)**: the benches, Lab Studio and learning together, on a phone and in a browser.
+[![WanadoLabs demo video](https://img.youtube.com/vi/H9_lw8sVAcA/maxresdefault.jpg)](https://youtu.be/H9_lw8sVAcA)
+
+**[Watch the demo on YouTube](https://youtu.be/H9_lw8sVAcA)** (4 minutes): the benches upright and sideways, Lab Studio and learning together, on iPhone and in a browser.
 
 ---
 
