@@ -72,8 +72,9 @@ internal fun meterLine(
     }
 
 /**
- * The bench's description for screen readers while a multimeter is on it: what its display reads,
- * and an action to turn its dial, since the dial cannot be tapped without seeing it.
+ * The bench's description for screen readers: the parts on it and in its rack, and while a
+ * multimeter is on it, what its display reads and an action to turn its dial, since the dial cannot
+ * be tapped without seeing it.
  */
 @Composable
 internal fun Modifier.meterAccess(
@@ -82,7 +83,8 @@ internal fun Modifier.meterAccess(
     facts: Map<String, Any>,
     continuity: Boolean,
 ): Modifier {
-    if (meter == null) return this
+    val bench = benchDescription(session)
+    if (meter == null) return semantics { contentDescription = bench }
     val line =
         meterLine(
             MeterMode.of(facts[ElectronicsFacts.meterMode(meter.id)] as? String),
@@ -90,7 +92,7 @@ internal fun Modifier.meterAccess(
             continuity,
         )
     val reading = stringResource(line.words, line.value)
-    val description = stringResource(Res.string.meter_bench, reading)
+    val description = stringResource(Res.string.meter_bench, bench, reading)
     val changeMode = stringResource(Res.string.meter_change_mode)
     val haptics = LocalHapticFeedback.current
     return semantics {

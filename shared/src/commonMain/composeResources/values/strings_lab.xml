@@ -127,8 +127,13 @@
     <string name="readout_low">Low current</string>
     <string name="readout_no_current">No current</string>
 
+    <!-- The bench and its parts rack, read aloud -->
+    <string name="bench_described">Bench: %1$s.</string>
+    <string name="bench_described_rack">Bench: %1$s. Parts rack: %2$s.</string>
+    <string name="bench_described_empty">empty</string>
+
     <!-- The multimeter, read aloud -->
-    <string name="meter_bench">Workbench. Multimeter, %1$s</string>
+    <string name="meter_bench">%1$s Multimeter, %2$s</string>
     <string name="meter_change_mode">Change multimeter mode</string>
     <string name="meter_fuse">Current input fuse blown</string>
     <string name="meter_power">Disconnect circuit power before checking continuity</string>
