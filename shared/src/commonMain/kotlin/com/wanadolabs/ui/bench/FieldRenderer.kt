@@ -9,6 +9,7 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.core.scene.RectMm
 import com.wanadolabs.core.scene.Scene
+import com.wanadolabs.ui.components.UiText
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -190,6 +191,12 @@ interface FieldRenderer {
      * nothing to keep.
      */
     fun keepInView(scene: Scene): RectMm? = null
+
+    /**
+     * Why [part] does not go in [socket], a socket made for another kind of part; null for the
+     * bench's general word.
+     */
+    fun wrongSlotNote(part: Part, socket: String): UiText? = null
 
     /** Where an effect such as smoke should appear for an event like "led1.burned", or null. */
     fun eventPos(event: String, scene: Scene): PointMm? = null

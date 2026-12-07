@@ -257,7 +257,13 @@ internal class BenchPointer(
         if (session.camera.toPx(session.renderer.workspaceBounds).contains(anchor)) {
             // The power comes first: a part that may not move now says so, not that it didn't fit.
             if (!grabbed.fromTray && !session.runner.mayRemove(grabbed.part.id)) return
-            session.notice(UiText.Resource(Res.string.bench_no_fit), FeedbackKind.INFO)
+            // On a socket made for another kind of part it is a wrong move, with its reason.
+            val wrong = wrongSocket(grabbed.part, null, anchor, PART_REACH * dp)
+            val counted = wrong != null && session.runner.refused(grabbed.part.id, null, wrong)
+            val note =
+                wrong?.let { session.renderer.wrongSlotNote(grabbed.part, it) }
+                    ?: UiText.Resource(Res.string.bench_no_fit)
+            session.notice(note, if (counted) FeedbackKind.BAD else FeedbackKind.INFO)
             return
         }
         restWhole(session, grabbed, pos)
@@ -286,10 +292,29 @@ internal class BenchPointer(
             }
         if (keyed != null) {
             lifted?.putBack(session)
-            session.notice(UiText.Resource(Res.string.bench_plug_keyed), FeedbackKind.INFO)
+            // A plug pushed at a header of another kind is a wrong move.
+            val counted =
+                wrongSocket(grabbed.part, grabbed.pin, pos, LEAD_REACH * dp)?.let {
+                    session.runner.refused(grabbed.part.id, grabbed.pin, it)
+                } == true
+            session.notice(
+                UiText.Resource(Res.string.bench_plug_keyed),
+                if (counted) FeedbackKind.BAD else FeedbackKind.INFO,
+            )
             return
         }
         restLead(session, grabbed, pos, wasPlugged = lifted != null)
+    }
+
+    /**
+     * The socket nearest [at], within [reach], when it is made for another kind than [part] (or its
+     * plug [pin]) and none of its own kind is as near, so the learner plainly aimed at it.
+     */
+    private fun wrongSocket(part: Part, pin: String?, at: Offset, reach: Float): String? {
+        val wrong = { socket: String -> session.field.wrongKind(part, pin, socket) }
+        val nearest = nearestSocket(session, at, reach) { true } ?: return null
+        if (!wrong(nearest)) return null
+        return nearest.takeIf { nearestSocket(session, at, reach) { !wrong(it) } == null }
     }
 
     /** Puts what [grab] carries into [socket]; false when the lab refused it. */

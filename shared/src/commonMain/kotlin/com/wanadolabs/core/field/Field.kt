@@ -47,12 +47,15 @@ const val STATUS_FACT_SUFFIX = ".status"
 /**
  * How Puff-Puff weighs a change in a part's status (the facts ending [STATUS_FACT_SUFFIX]). When
  * several change at once the one earliest in [bySeverity] is spoken (unlisted statuses rank last).
- * A part entering one of [mistakes] counts against the learner; entering one of [good] is praise.
+ * A part entering one of [mistakes] counts against the learner; entering one of [good] is praise. A
+ * part that was [good] and is moved into one of [regressions] counts too, when the lab has a word
+ * for it: a working part disturbed into a setup the lab says is not the right one.
  */
 class StatusScale(
     val bySeverity: List<String>,
     val mistakes: Set<String>,
     val good: Set<String>,
+    val regressions: Set<String> = emptySet(),
 )
 
 /**
@@ -99,6 +102,13 @@ interface Field {
      * Always, by default.
      */
     fun socketOpen(scene: Scene, socket: String): Boolean = true
+
+    /**
+     * Whether [socket] is a real socket made for another kind of part or plug than [part] (its free
+     * connector [pin], or the whole part when null), so letting go there is a wrong move, not a
+     * near miss: an SSD on a PCIe slot, a keyed plug on another header. Never, by default.
+     */
+    fun wrongKind(part: Part, pin: String?, socket: String): Boolean = false
 
     fun newPart(id: String, type: String, spec: JsonElement): Part
 
