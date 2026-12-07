@@ -1,0 +1,23 @@
+# WanadoLabs AI proxy
+
+A small Cloudflare Worker that lets Lab Studio's **WanadoLabs AI** choice write labs with Claude
+without any key in the app, the web page or this repository. The app sends Anthropic Messages API
+requests here with no key; the Worker checks them and adds the key from its secret.
+
+It accepts only `POST /v1/messages`, only the models listed in `src/index.js`, only from the
+WanadoLabs website, a local development server or the apps, and at most 10 calls a minute from one
+address. The spend limit on the key's workspace in the Anthropic console caps the total cost.
+
+## Deploy
+
+```bash
+cd ai-proxy
+npx wrangler login                        # once, opens the browser
+npx wrangler secret put ANTHROPIC_KEY     # paste the key when asked; it is stored only in Cloudflare
+npx wrangler deploy                       # prints the Worker's address
+```
+
+Put the printed address in `local.properties` as `AI_PROXY_URL=https://…workers.dev` (or pass
+`-PAI_PROXY_URL=…`) and rebuild the apps. An empty `AI_PROXY_URL` hides WanadoLabs AI.
+
+To switch it off, delete the key in the Anthropic console or run `npx wrangler delete`.

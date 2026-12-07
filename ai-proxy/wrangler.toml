@@ -1,0 +1,11 @@
+# The WanadoLabs AI proxy: lets Lab Studio write labs with Claude with no key in the app.
+# The key is a Worker secret: `npx wrangler secret put ANTHROPIC_KEY` (never in this file or in git).
+name = "wanadolabs-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Calls per visitor (by IP address). The spend limit on the key's workspace caps the total.
+[[ratelimits]]
+name = "PER_VISITOR"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
