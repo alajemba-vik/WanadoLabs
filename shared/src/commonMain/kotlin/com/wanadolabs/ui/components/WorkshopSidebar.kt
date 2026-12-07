@@ -298,7 +298,7 @@ private fun SidebarItem(
 }
 
 /** Width of the desktop sidebar with names, and as a rail of pictures. */
-private val SIDEBAR_WIDTH = 248.dp
+private val SIDEBAR_WIDTH = 264.dp
 private val RAIL_WIDTH = 92.dp
 private val SIDEBAR_TILE = 36.dp
 private val SIDEBAR_ART = 32.dp
