@@ -29,6 +29,8 @@ internal data class LabLayout(
     /** How much bigger the learner made the organiser; only where the card's home sits uses it. */
     val trayScale: Float = 1f,
     val chrome: Float = 1f,
+    /** The step asks a question, so its card may grow past [guideHeight] to show the answers. */
+    val question: Boolean = false,
 ) {
     /** A phone-width bench: the guide sits along the bottom instead of down the side. */
     val narrow = width < NARROW_WIDTH
@@ -70,9 +72,15 @@ internal data class LabLayout(
      */
     val homeLift: Dp = if (trayAtBottom) trayDepth * trayScale + Space.sm else 0.dp
 
-    /** The strip along the bottom the camera keeps clear while the guide is open there. */
-    fun guideBottomReserved(guideOpen: Boolean): Dp =
-        if (!sideways && narrow && guideOpen) guideHeight + GUIDE_MARGIN else 0.dp
+    /**
+     * The strip along the bottom the camera keeps clear while the guide is open there. A question's
+     * card can be taller than the usual strip ([cardHeight], as measured once it settles), and the
+     * bench is framed above it.
+     */
+    fun guideBottomReserved(guideOpen: Boolean, cardHeight: Dp = 0.dp): Dp =
+        if (!sideways && narrow && guideOpen)
+            (if (question) maxOf(guideHeight, cardHeight) else guideHeight) + GUIDE_MARGIN
+        else 0.dp
 
     /** The strip down the side the camera keeps clear while the guide is open there. */
     fun sideGuideWidth(guideOpen: Boolean): Dp =

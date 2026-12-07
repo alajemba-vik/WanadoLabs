@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.screens.lab.LabLayout
 import com.wanadolabs.ui.screens.lab.components.GuideGeometry
 import com.wanadolabs.ui.screens.lab.components.guideCardMax
+import com.wanadolabs.ui.screens.lab.components.pinsQuestion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -81,6 +82,33 @@ class GuideRoomTest {
         assertTrue(layout.sideways)
         val room = 390.dp - topBar - 24.dp
         assertEquals(room, guideCardMax(layout.maxCardHeight, room, layout.homeLift, true))
+    }
+
+    /** The camera frames the bench above a question's card, however tall it grew. */
+    @Test
+    fun theBenchIsFramedAboveATallQuestionCard() {
+        val plain = LabLayout(390.dp, 780.dp, extraRoom = true, hasStorage = true)
+        val question = plain.copy(question = true)
+        assertEquals(plain.guideBottomReserved(true), question.guideBottomReserved(true, 0.dp))
+        assertEquals(340.dp + 12.dp, question.guideBottomReserved(true, 340.dp))
+        assertEquals(plain.guideBottomReserved(true), plain.guideBottomReserved(true, 340.dp))
+        assertEquals(0.dp, question.guideBottomReserved(false, 340.dp))
+    }
+
+    /** An enlarged organiser or a short bench never lets the card run over the organiser. */
+    @Test
+    fun theCardNeverRunsOverTheOrganiser() {
+        assertEquals(200.dp, guideCardMax(300.dp, 400.dp, 200.dp, question = false))
+        assertEquals(200.dp, guideCardMax(300.dp, 400.dp, 200.dp, question = true))
+        assertEquals(132.dp, guideCardMax(300.dp, 200.dp, 150.dp, question = true), "the floor")
+    }
+
+    /** A short card scrolls its question with the answers, so the footer always fits. */
+    @Test
+    fun aShortCardDoesNotPinItsQuestion() {
+        assertTrue(pinsQuestion(310.dp, 1f), "a sideways phone pins it")
+        assertTrue(!pinsQuestion(120.dp, 1f), "a card made as small as it goes does not")
+        assertTrue(!pinsQuestion(400.dp, 2f), "nor does a short card at the largest text")
     }
 
     /**

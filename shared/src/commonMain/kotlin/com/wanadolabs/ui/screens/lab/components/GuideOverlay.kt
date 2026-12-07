@@ -62,6 +62,7 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     maxCardHeight: Dp,
     visible: Boolean,
     homeLift: Dp,
+    onCardHeight: (Dp) -> Unit = {},
 ) {
     var review by remember(session) { mutableStateOf<Int?>(null) }
     // Which step was showing when the card was tucked away, so Puff-Puff can show a dot for
@@ -190,6 +191,7 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
                 )
             )
         val puff = measurables[1].measure(Constraints())
+        onCardHeight(card.height.toDp())
         layout(constraints.maxWidth, constraints.maxHeight) {
             geometry.cardSize = Size(card.width.toFloat(), card.height.toFloat())
             val topLeft = geometry.cardTopLeft(workspace.guidePin)
@@ -202,13 +204,20 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
 }
 
 /**
- * The most the guide card may grow to in [room], the bench's height inside its margins. A question
- * may use all the height above the organiser's home ([homeLift]), so its answers show without
- * scrolling inside the card; the card is still only as tall as what it holds, and scrolls only when
- * even that is not enough. Other steps keep the screen's default ([layoutMax]).
+ * The most the guide card may grow to in [room], the bench's height inside its margins. It never
+ * runs past the top of the organiser's home ([homeLift]), even when the organiser is enlarged or
+ * the room is short: the card's content scrolls instead. A question may use all the height above
+ * the organiser, so its answers show without scrolling inside the card; the card is still only as
+ * tall as what it holds. Other steps keep the screen's default ([layoutMax]) where it is smaller.
+ * On a bench too short for even [GUIDE_FLOOR] above the organiser, the card keeps that much.
  */
-internal fun guideCardMax(layoutMax: Dp, room: Dp, homeLift: Dp, question: Boolean): Dp =
-    if (question) minOf(room, maxOf(layoutMax, room - homeLift)) else minOf(layoutMax, room)
+internal fun guideCardMax(layoutMax: Dp, room: Dp, homeLift: Dp, question: Boolean): Dp {
+    val above = (room - homeLift).coerceAtLeast(minOf(room, GUIDE_FLOOR))
+    return if (question) above else minOf(layoutMax, above)
+}
+
+/** The least height the card keeps, enough for its header and footer. */
+internal val GUIDE_FLOOR = Dim.touch * 3
 
 /**
  * The geometry the guide's layout and its gestures share. Plain fields: it is written during
