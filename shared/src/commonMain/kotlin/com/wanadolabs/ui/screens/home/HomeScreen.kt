@@ -15,7 +15,9 @@ import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.BrandLockup
 import com.wanadolabs.ui.components.ChapterSection
 import com.wanadolabs.ui.components.CircleButton
+import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalShellActions
@@ -124,7 +126,7 @@ fun HomeScreen(
                     Txt(stringResource(Res.string.home_complete_body), Type.body, Ink.ink2)
                 }
             else -> {
-                Txt(stringResource(Res.string.home_no_labs), Type.body)
+                EmptyState(Illustration.Circuit, stringResource(Res.string.home_no_labs))
                 WorkshopAction(stringResource(Res.string.settings_title), onOpenSettings)
             }
         }

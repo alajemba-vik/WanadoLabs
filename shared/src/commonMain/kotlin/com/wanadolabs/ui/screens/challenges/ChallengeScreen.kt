@@ -22,6 +22,7 @@ import com.wanadolabs.data.challenge.Challenge
 import com.wanadolabs.data.challenge.ChallengeKind
 import com.wanadolabs.data.challenge.ChallengeStatus
 import com.wanadolabs.ui.components.DialogActions
+import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LabCompletion
@@ -272,7 +273,11 @@ private fun ChallengeStandings(
         Type.title,
     )
     if (state.standings.isEmpty()) {
-        Txt(stringResource(Res.string.social_no_results), Type.caption)
+        EmptyState(
+            Illustration.Challenge,
+            stringResource(Res.string.social_no_results),
+            compact = true,
+        )
         return
     }
     val places = placesOf(state.standings.map { it.place })

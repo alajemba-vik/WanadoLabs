@@ -18,7 +18,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.community.ModerationReason
 import com.wanadolabs.data.community.Publication
 import com.wanadolabs.ui.components.DialogActions
+import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.HairlineDivider
+import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LearnerName
 import com.wanadolabs.ui.components.ListGroup
 import com.wanadolabs.ui.components.ListRow
@@ -88,7 +90,8 @@ fun ModerationScreen(
 @Composable
 private fun Queue(state: ModerationState, model: ModerationViewModel) {
     if (state.queue.isEmpty()) {
-        if (!state.busy) Txt(stringResource(Res.string.moderation_empty), Type.body, Ink.ink2)
+        if (!state.busy)
+            EmptyState(Illustration.SafetyBadge, stringResource(Res.string.moderation_empty))
         return
     }
     ListGroup(stringResource(Res.string.moderation_queue)) {

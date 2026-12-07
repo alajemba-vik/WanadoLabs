@@ -22,6 +22,7 @@ import com.wanadolabs.data.league.League
 import com.wanadolabs.data.league.LeagueDetails
 import com.wanadolabs.data.league.LeagueEmblem
 import com.wanadolabs.data.league.LeaguePolicy
+import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.HairlineDivider
@@ -106,7 +107,7 @@ fun LeaguesScreen(
         }
         if (state.step == ParticipationStep.READY) LeagueList(state, model, onOpen)
         else if (!state.loading)
-            Txt(stringResource(Res.string.social_no_leagues), Type.body, Ink.ink2)
+            EmptyState(Illustration.League, stringResource(Res.string.social_no_leagues))
     }
     if (creating)
         LeagueForm({ creating = false }) { details, limit ->
@@ -152,7 +153,8 @@ private fun LeagueList(
     onOpen: (String) -> Unit,
 ) {
     if (state.leagues.isEmpty()) {
-        if (!state.loading) Txt(stringResource(Res.string.social_no_leagues), Type.body, Ink.ink2)
+        if (!state.loading)
+            EmptyState(Illustration.League, stringResource(Res.string.social_no_leagues))
         return
     }
     ListGroup(stringResource(Res.string.social_leagues)) {

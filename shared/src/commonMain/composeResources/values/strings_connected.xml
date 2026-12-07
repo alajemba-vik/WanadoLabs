@@ -87,6 +87,7 @@
     <string name="social_new_league">Start a league</string>
     <string name="social_next">Next lab</string>
     <string name="social_no_activity">You’re all caught up.</string>
+    <string name="social_activity_sign_in_note">Sign in to see invitations, results and news about the labs you share.</string>
     <string name="social_no_blocked">No learners blocked.</string>
     <string name="social_no_challenges">Race friends through the same labs and see who comes out on top. Start one with Challenge friends.</string>
     <string name="social_no_description">No description yet.</string>

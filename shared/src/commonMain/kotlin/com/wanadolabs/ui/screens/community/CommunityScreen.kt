@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,10 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.ui.components.Chip
+import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LocalBottomBarSpace
 import com.wanadolabs.ui.components.LocalSideways
@@ -37,7 +36,6 @@ import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
-import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.label
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.theme.Ink
@@ -165,12 +163,8 @@ private fun BrowseRow(
 /** From this width Explore's list and its open lab sit side by side. */
 internal val COMMUNITY_SPLIT = 760.dp
 
-/** The empty Explore picture on a phone held sideways, where height is short. */
-private val EMPTY_ART_SIDEWAYS = 88.dp
-
 /** At most this share of a sideways line goes to the chips, so the search stays usable. */
 private const val SIDEWAYS_CHIPS_SHARE = 0.6f
-private val EMPTY_ART = 144.dp
 
 /** The detail pane's share of the width when list and detail sit side by side. */
 private const val DETAIL_SHARE = .58f
@@ -244,33 +238,19 @@ private fun CommunityList(
             item {
                 SocialProblem(state.listProblem, state.loading, model::refresh)
                 if (state.cards.isEmpty() && !state.loading && state.listProblem == null) {
-                    if (state.query.isBlank() && state.filter == CommunityFilter.ALL) {
-                        WorkshopArt(
-                            Illustration.Community,
-                            Modifier.fillMaxWidth()
-                                .padding(if (LocalSideways.current) Space.sm else Space.xl)
-                                .heightIn(
-                                    max =
-                                        if (LocalSideways.current) EMPTY_ART_SIDEWAYS else EMPTY_ART
-                                ),
-                        )
-                        Txt(
-                            stringResource(Res.string.social_community_empty),
-                            Type.body,
-                            Ink.ink2,
-                            Modifier.fillMaxWidth(),
-                            TextAlign.Center,
-                        )
-                    } else
-                        Txt(
-                            stringResource(
+                    EmptyState(
+                        Illustration.Community,
+                        stringResource(
+                            when {
+                                // Nothing typed and no filter: Explore itself is empty so far.
+                                state.query.isBlank() && state.filter == CommunityFilter.ALL ->
+                                    Res.string.social_community_empty
                                 // Nothing typed: the filter's shelf is simply empty so far.
-                                if (state.query.isBlank()) Res.string.social_filter_empty
-                                else Res.string.social_no_matches
-                            ),
-                            Type.body,
-                            Ink.ink2,
-                        )
+                                state.query.isBlank() -> Res.string.social_filter_empty
+                                else -> Res.string.social_no_matches
+                            }
+                        ),
+                    )
                 }
                 if (state.next != null && !state.loading)
                     QuietButton(

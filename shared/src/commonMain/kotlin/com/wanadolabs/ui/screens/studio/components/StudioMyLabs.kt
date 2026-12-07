@@ -23,7 +23,9 @@ import com.wanadolabs.data.model.labId
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.DialogActions
+import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
@@ -75,13 +77,18 @@ fun StudioMyLabs(
     onOpenAccount: () -> Unit,
 ) {
     if (!myLabs.signedIn) {
-        Txt(stringResource(Res.string.studio_sign_in_keep), Type.body, Ink.ink2)
-        QuietButton(
-            stringResource(Res.string.studio_sign_in_or_create),
-            onOpenAccount,
-            Modifier.fillMaxWidth(),
-            enabled = !locked,
-        )
+        EmptyState(
+            Illustration.LibraryCreated,
+            stringResource(Res.string.studio_sign_in_keep),
+            compact = true,
+        ) {
+            QuietButton(
+                stringResource(Res.string.studio_sign_in_or_create),
+                onOpenAccount,
+                Modifier.fillMaxWidth(),
+                enabled = !locked,
+            )
+        }
         return
     }
     // The lab whose menu is open, and the lab whose deletion is being asked about.
@@ -89,14 +96,15 @@ fun StudioMyLabs(
     var confirming by remember { mutableStateOf<UserLab?>(null) }
     MyLabsSyncError(myLabs)
     problem?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
-    if (myLabs.labs.isEmpty())
-        Txt(
-            stringResource(
-                if (myLabs.syncing) Res.string.studio_loading else Res.string.studio_nothing_saved
-            ),
-            Type.body,
-            Ink.ink2,
-        )
+    if (myLabs.labs.isEmpty()) {
+        if (myLabs.syncing) Txt(stringResource(Res.string.studio_loading), Type.body, Ink.ink2)
+        else
+            EmptyState(
+                Illustration.LibraryCreated,
+                stringResource(Res.string.studio_nothing_saved),
+                compact = true,
+            )
+    }
     myLabs.labs.forEach { lab ->
         key(lab.id) {
             val open = lab.id == session.savedId

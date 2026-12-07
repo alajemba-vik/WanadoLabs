@@ -16,8 +16,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.data.model.LabInfo
 import com.wanadolabs.data.model.WorkshopInfo
 import com.wanadolabs.ui.components.ChapterSection
+import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.HairlineDivider
+import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LabCompletion
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
@@ -88,7 +90,11 @@ fun PathwayScreen(
         }
         when {
             workshop == null || state.labs.isEmpty() ->
-                Txt(stringResource(Res.string.pathway_no_labs), Type.body)
+                EmptyState(
+                    if (look == WorkshopLook.Hardware) Illustration.Computer
+                    else Illustration.Circuit,
+                    stringResource(Res.string.pathway_no_labs),
+                )
             // On a wide screen every chapter is open and its labs are cards: there is room for the
             // whole path, and hiding most of it behind accordions is a phone habit.
             LocalExpanded.current ->

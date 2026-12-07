@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -35,6 +33,7 @@ import com.wanadolabs.data.model.labId
 import com.wanadolabs.navigation.showAddress
 import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
+import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LocalBottomBarSpace
 import com.wanadolabs.ui.components.LocalSideways
@@ -45,7 +44,6 @@ import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.Txt
-import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopFixedPage
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopLook
@@ -58,7 +56,6 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.switchContent
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
@@ -210,9 +207,9 @@ private fun OwnShelves(shown: LibraryTab, model: LibraryViewModel, actions: Libr
         if (!state.signedIn) {
             // Signed out, the shelf is empty like any other: its picture, why, and signing in as
             // the second action under the tab's own (making a lab on Mine).
-            EmptyShelf(
+            EmptyState(
                 if (mine) Illustration.LibraryCreated else Illustration.LibrarySaved,
-                Res.string.library_sign_in_note,
+                stringResource(Res.string.library_sign_in_note),
             )
             QuietButton(stringResource(Res.string.social_sign_in), actions.onAccount)
             return@Column
@@ -227,35 +224,23 @@ private fun OwnShelves(shown: LibraryTab, model: LibraryViewModel, actions: Libr
         SocialProblem(state.problem, state.loading, model::refresh)
         if (mine) {
             if (state.mine.isEmpty() && !state.loading)
-                EmptyShelf(Illustration.LibraryCreated, Res.string.library_mine_empty)
+                EmptyState(
+                    Illustration.LibraryCreated,
+                    stringResource(Res.string.library_mine_empty),
+                )
             state.mine.forEach { MineRow(it, actions) }
         } else {
             if (state.saved.isEmpty() && !state.loading)
-                EmptyShelf(Illustration.LibrarySaved, Res.string.library_saved_empty)
+                EmptyState(
+                    Illustration.LibrarySaved,
+                    stringResource(Res.string.library_saved_empty),
+                )
             state.saved.forEach { SavedLab(it, state, model, actions.onCommunityLab) }
             if (state.next != null && !state.loading)
                 QuietButton(stringResource(Res.string.social_more), model::more)
         }
     }
 }
-
-/** An empty tab: its picture and where its labs come from. */
-@Composable
-private fun EmptyShelf(art: Illustration, words: StringResource) {
-    val sideways = LocalSideways.current
-    WorkshopArt(
-        art,
-        Modifier.fillMaxWidth()
-            .padding(if (sideways) Space.sm else Space.lg)
-            .heightIn(max = if (sideways) EMPTY_ART_SIDEWAYS else EMPTY_ART),
-    )
-    Txt(stringResource(words), Type.body, Ink.ink2, Modifier.fillMaxWidth(), TextAlign.Center)
-}
-
-private val EMPTY_ART = 144.dp
-
-/** The empty shelf's picture on a phone held sideways, where height is short. */
-private val EMPTY_ART_SIDEWAYS = 88.dp
 
 /**
  * One of the learner's labs: its picture, title and status chips, then playing it, editing it in

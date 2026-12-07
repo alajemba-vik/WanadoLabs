@@ -24,9 +24,11 @@ import com.wanadolabs.data.activity.ActivityEntry
 import com.wanadolabs.data.activity.ActivityResource
 import com.wanadolabs.data.activity.ResourceKind
 import com.wanadolabs.data.progression.Rank
+import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.HairlineDivider
+import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.InvitationAnswer
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PushButton
@@ -58,6 +60,7 @@ import wanadolabs.shared.generated.resources.activity_publication_approved
 import wanadolabs.shared.generated.resources.activity_publication_rejected
 import wanadolabs.shared.generated.resources.activity_rank_promotion
 import wanadolabs.shared.generated.resources.social_activity
+import wanadolabs.shared.generated.resources.social_activity_sign_in_note
 import wanadolabs.shared.generated.resources.social_creator_achievement
 import wanadolabs.shared.generated.resources.social_former
 import wanadolabs.shared.generated.resources.social_mark_all
@@ -92,12 +95,18 @@ fun ActivityScreen(
         }
     ) {
         if (!state.signedIn) {
-            PushButton(stringResource(Res.string.social_sign_in), onAccount)
+            // Signing in is the page's one action, so it is the primary button.
+            EmptyState(
+                Illustration.Community,
+                stringResource(Res.string.social_activity_sign_in_note),
+            ) {
+                PushButton(stringResource(Res.string.social_sign_in), onAccount)
+            }
             return@WorkshopPage
         }
         SocialProblem(state.problem, state.loading) { model.refresh() }
         if (state.entries.isEmpty() && !state.loading && state.problem == null)
-            Txt(stringResource(Res.string.social_no_activity), Type.body, Ink.ink2)
+            EmptyState(Illustration.Badge, stringResource(Res.string.social_no_activity))
         if (state.entries.isNotEmpty())
             WorkshopCard(Modifier.fillMaxWidth()) {
                 state.entries.forEachIndexed { index, entry ->
