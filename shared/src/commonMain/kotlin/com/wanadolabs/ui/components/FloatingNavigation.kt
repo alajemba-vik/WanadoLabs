@@ -27,7 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.navigation.NavDestinations
@@ -150,6 +152,7 @@ private fun TabItem(
     inline: Boolean,
 ) {
     val color = if (selected) Ink.brand else Ink.ink2
+    val labelStyle = Type.navLabel.withTextScaleAtMost(LocalDensity.current.fontScale)
     val item =
         modifier
             .heightIn(min = Dim.iconButton)
@@ -160,7 +163,7 @@ private fun TabItem(
         @Composable {
             Txt(
                 stringResource(destination.label),
-                Type.navLabel,
+                labelStyle,
                 color,
                 align = TextAlign.Center,
                 // One line even at the largest text size, so the capsule keeps its size.
@@ -186,6 +189,20 @@ private fun TabItem(
             label()
         }
 }
+
+/**
+ * The label grows with the system's text size only up to [LABEL_MAX_TEXT_SCALE], as Material's
+ * navigation bars do, so the longest name still fits its quarter of a phone held upright at the
+ * largest text size.
+ */
+private fun TextStyle.withTextScaleAtMost(fontScale: Float): TextStyle {
+    if (fontScale <= LABEL_MAX_TEXT_SCALE) return this
+    val shrink = LABEL_MAX_TEXT_SCALE / fontScale
+    return copy(fontSize = fontSize * shrink, lineHeight = lineHeight * shrink)
+}
+
+/** The largest system text size the capsule's labels follow. */
+private const val LABEL_MAX_TEXT_SCALE = 1.3f
 
 /** The sideways bar's widest: room for each page's picture and name side by side. */
 private val SIDEWAYS_WIDTH = 560.dp

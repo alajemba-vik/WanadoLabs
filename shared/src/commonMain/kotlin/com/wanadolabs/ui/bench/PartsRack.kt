@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.scene.Part
@@ -120,7 +121,16 @@ internal fun DrawScope.drawPartsRack(
                 drawStagingArea(pocket, index, tray.side, edge, lit, empty, colors, dp)
             else drawWell(pocket, edge, colors, dp)
             if (!session.lab.hideValues || session.namesOn)
-                drawDrawerLabel(session, home, pocket, empty, colors, ctx)
+                drawDrawerLabel(
+                    session,
+                    home,
+                    pocket,
+                    parts.firstOrNull { it.part === home }?.bounds,
+                    empty,
+                    colors,
+                    ctx,
+                    tray.dp,
+                )
         }
         with(session.renderer) {
             for (view in parts) drawPart(
@@ -242,41 +252,74 @@ private fun DrawScope.drawWell(pocket: Rect, edge: Color, colors: RackColors, dp
     )
 }
 
-/** The drawer's printed label, faded while the drawer is empty. */
+/**
+ * The drawer's printed label, faded while the drawer is empty. It is printed at the organiser's
+ * scale ([dp] pixels per dp) and follows the system's text size up to [LABEL_MAX_TEXT_SCALE]; a
+ * name that still doesn't fit on two lines between the part's picture ([picture], null when the
+ * drawer is empty) and the drawer's lip is set smaller, so it never covers the part.
+ */
 private fun DrawScope.drawDrawerLabel(
     session: LabSession,
     home: Part,
     pocket: Rect,
+    picture: Rect?,
     empty: Boolean,
     colors: RackColors,
     ctx: RenderCtx,
+    dp: Float,
 ) {
-    val dp = ctx.density
     val name = session.renderer.drawerLabel(home, session.lab.hideValues)
-    val label =
+    val bottom = pocket.bottom - 3 * dp
+    val room =
+        maxOf(
+            bottom - (picture?.bottom ?: (bottom - EMPTY_LABEL_ROOM * dp)),
+            LABEL_MIN_ROOM * dp,
+        )
+    val constraints = Constraints(maxWidth = (pocket.width - 8 * dp).toInt().coerceAtLeast(1))
+    // Measured in pixels: one "sp" here is one pixel, the size already scaled above.
+    val pixels = Density(1f)
+    var size = LABEL_SIZE * dp * fontScale.coerceAtMost(LABEL_MAX_TEXT_SCALE)
+    val smallest = LABEL_SIZE * LABEL_MIN_SHRINK * dp
+    fun measure(px: Float) =
         ctx.measurer.measure(
             name,
             TextStyle(
                 color = colors.text.copy(alpha = if (empty) .48f else 1f),
-                fontSize = 10.sp,
-                lineHeight = 11.sp,
+                fontSize = px.sp,
+                lineHeight = (px * LABEL_LINE).sp,
                 fontFamily = Fonts.body,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             ),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            constraints = Constraints(maxWidth = (pocket.width - 8 * dp).toInt().coerceAtLeast(1)),
+            constraints = constraints,
+            density = pixels,
         )
+    var label = measure(size)
+    while ((label.hasVisualOverflow || label.size.height > room) && size > smallest) {
+        size = maxOf(size * .9f, smallest)
+        label = measure(size)
+    }
     drawText(
         label,
-        topLeft =
-            Offset(
-                pocket.center.x - label.size.width / 2f,
-                pocket.bottom - label.size.height - 3 * dp,
-            ),
+        topLeft = Offset(pocket.center.x - label.size.width / 2f, bottom - label.size.height),
     )
 }
+
+/** A drawer label's text size (dp at the organiser's scale) and its line height, as a multiple. */
+private const val LABEL_SIZE = 10f
+private const val LABEL_LINE = 1.1f
+
+/** The largest system text size a drawer label follows; bigger would crowd out the part. */
+private const val LABEL_MAX_TEXT_SCALE = 1.3f
+
+/** How small a long name may be set to fit its drawer, as a share of [LABEL_SIZE]. */
+private const val LABEL_MIN_SHRINK = .7f
+
+/** The label's room (dp) in an empty drawer, and the least it is ever given. */
+private const val EMPTY_LABEL_ROOM = 24f
+private const val LABEL_MIN_ROOM = 12f
 
 /** The carrying handle. Visible enough to be found; its touch area (onGrip) is a full fingertip. */
 private fun DrawScope.drawHandle(grip: Offset, side: Boolean, colors: RackColors, dp: Float) {
