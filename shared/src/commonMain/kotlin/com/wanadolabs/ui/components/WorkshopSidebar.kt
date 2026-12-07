@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,8 +83,22 @@ internal fun WorkshopSidebar(
             .padding(horizontal = if (rail) Space.md else Space.lg, vertical = Space.xxl),
         verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
-        if (rail) BrandMark(Modifier.padding(start = Space.lg, bottom = Space.xxl))
-        else BrandLockup(Modifier.padding(start = Space.xs, bottom = Space.xxl))
+        // As in YouTube: the menu button at the top left switches between names and a rail. Its
+        // picture sits in the same column as every entry's, in both widths.
+        val toggle =
+            stringResource(if (rail) Res.string.sidebar_expand else Res.string.sidebar_collapse)
+        if (rail) {
+            SidebarMenuButton(toggle, onToggle)
+            BrandMark(Modifier.padding(start = Space.lg, top = Space.sm, bottom = Space.xxl))
+        } else {
+            Row(
+                Modifier.padding(bottom = Space.xxl),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SidebarMenuButton(toggle, onToggle)
+                BrandLockup()
+            }
+        }
         @Composable
         fun Item(
             label: String,
@@ -141,15 +155,6 @@ internal fun WorkshopSidebar(
         ) {
             SidebarGlyph(Glyph.Profile, Ink.canvasWarm)
         }
-        Spacer(Modifier.weight(1f).heightIn(min = Space.xl))
-        SidebarItem(
-            stringResource(if (rail) Res.string.sidebar_expand else Res.string.sidebar_collapse),
-            selected = false,
-            rail = rail,
-            onClick = onToggle,
-        ) {
-            SidebarGlyph(if (rail) Glyph.ChevronRight else Glyph.Back, Ink.surfaceMuted)
-        }
     }
 }
 
@@ -190,6 +195,29 @@ private fun SidebarTile(tint: Color, content: @Composable () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         content()
+    }
+}
+
+/**
+ * The menu button that switches the sidebar between names and a rail: three lines and no words, at
+ * least [Dim.iconButton] square, padded like a [SidebarItem] so its picture lines up with theirs.
+ */
+@Composable
+private fun SidebarMenuButton(description: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(
+        Modifier.sizeIn(minWidth = Dim.iconButton, minHeight = Dim.iconButton)
+            .clip(RoundedCornerShape(Dim.radiusMd))
+            .background(if (hovered) Ink.canvasWarm else Ink.paper)
+            .clickable(interaction, null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(horizontal = Space.md, vertical = Space.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(SIDEBAR_TILE), contentAlignment = Alignment.Center) {
+            GlyphIcon(Glyph.Menu, SIDEBAR_GLYPH, Ink.ink2)
+        }
     }
 }
 

@@ -20,6 +20,7 @@ internal fun GlyphPen.draw(glyph: Glyph) {
         Glyph.ChevronDown -> polyline(.18f, .36f, .5f, .68f, .82f, .36f)
         Glyph.ChevronRight -> polyline(.36f, .18f, .68f, .5f, .36f, .82f)
         Glyph.More -> repeat(3) { i -> dot(.1f, .25f + i * .25f, .5f) }
+        Glyph.Menu -> repeat(3) { i -> line(.18f, .26f + i * .24f, .82f, .26f + i * .24f) }
         Glyph.Community -> globe()
         Glyph.Trophy -> trophy()
         Glyph.Bell -> bell()

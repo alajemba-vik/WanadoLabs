@@ -22,6 +22,8 @@ enum class Glyph {
     Restart,
     Undo,
     More,
+    // The desktop sidebar's toggle: three lines
+    Menu,
     Profile,
     Settings,
     ChevronDown,
