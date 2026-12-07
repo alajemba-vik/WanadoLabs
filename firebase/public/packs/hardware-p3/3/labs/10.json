@@ -138,13 +138,13 @@
    "id": "safety-isolate-0",
    "kind": "do",
    "label": "Isolate power",
-   "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation.",
+   "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation."
+    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
    ]
   },
   {
@@ -173,13 +173,13 @@
    "id": "safety-reconnect-0",
    "kind": "do",
    "label": "Reconnect power",
-   "say": "Inspect the connections, then use Reconnect power.",
+   "say": "Check your connections, then tap Reconnect power at the top of the bench.",
    "doneWhen": {
     "fact": "safety.power",
     "is": "CONNECTED"
    },
    "hints": [
-    "Inspect the connections, then use Reconnect power."
+    "Reconnect power sits in the strip above the bench, where Unplug power was."
    ]
   }
  ],
@@ -195,7 +195,7 @@
     "is": "BOOTS"
    }
   ],
-  "say": "Inspect the connections, then use Reconnect power. Press the case power button to test your work."
+  "say": "Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to test your work."
  },
  "hints": [],
  "solution": [

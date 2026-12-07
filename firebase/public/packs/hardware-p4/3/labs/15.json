@@ -223,7 +223,7 @@
     "is": "BOOTS"
    }
   ],
-  "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation. Make the repair, then inspect the connections, then use reconnect power. Press the case power button to check it."
+  "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first. Make the repair. Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to check it."
  },
  "goalSay": "Find the fault and get it to the desktop.",
  "hints": [

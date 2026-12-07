@@ -25,8 +25,12 @@ BOOT = press("pwr")
 
 ELECTRONICS_LIFT = "Lift the snap connector from the battery before changing the circuit."
 ELECTRONICS_CLIP = "Inspect the wiring and polarity, then clip the battery back on to test."
-PC_ISOLATE = "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation."
-PC_RECONNECT = "Inspect the connections, then use Reconnect power."
+PC_ISOLATE = ("Before working inside the PC, tap Unplug power at the top of the bench. If the PC "
+              "is running, tap Shut down there first.")
+PC_RECONNECT = "Check your connections, then tap Reconnect power at the top of the bench."
+PC_ISOLATE_HINT = ("Unplug power sits in the strip above the bench. The case button and the PSU's "
+                   "own switch don't cut the mains: a plugged-in PC still has power on its board.")
+PC_RECONNECT_HINT = "Reconnect power sits in the strip above the bench, where Unplug power was."
 
 EDITS = ("place", "remove", "flip", "pin")
 """The solution actions that change what is on the bench."""
@@ -81,11 +85,14 @@ def _insert(lab, anchor, new_step, after=False):
 
 
 def _isolation_step(index, message):
-    return do(f"safety-isolate-{index}", "Isolate power", message, ISOLATED, hints=[message])
+    # The hint adds where and why, so it never just repeats the step's words.
+    hint = PC_ISOLATE_HINT if message == PC_ISOLATE else message
+    return do(f"safety-isolate-{index}", "Isolate power", message, ISOLATED, hints=[hint])
 
 
 def _reconnect_step(index, message, condition):
-    return do(f"safety-reconnect-{index}", "Reconnect power", message, condition, hints=[message])
+    hint = PC_RECONNECT_HINT if message == PC_RECONNECT else message
+    return do(f"safety-reconnect-{index}", "Reconnect power", message, condition, hints=[hint])
 
 
 def _goal_hint(lab, text):
@@ -269,7 +276,7 @@ def hardware(book, working_parts):
             if not _edit_runs(ops):
                 continue
             solutions[index] = _wrap_edits(ops, [SHUTDOWN, UNPLUG], [RECONNECT, BOOT], 1)
-        _goal_hint(lab, f"{PC_ISOLATE} Make the repair, then {PC_RECONNECT.lower()} "
+        _goal_hint(lab, f"{PC_ISOLATE} Make the repair. {PC_RECONNECT} "
                         "Press the case power button to check it.")
 
     standby = predict(

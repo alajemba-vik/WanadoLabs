@@ -171,13 +171,13 @@
    "id": "safety-reconnect-0",
    "kind": "do",
    "label": "Reconnect power",
-   "say": "Inspect the connections, then use Reconnect power.",
+   "say": "Check your connections, then tap Reconnect power at the top of the bench.",
    "doneWhen": {
     "fact": "safety.power",
     "is": "CONNECTED"
    },
    "hints": [
-    "Inspect the connections, then use Reconnect power."
+    "Reconnect power sits in the strip above the bench, where Unplug power was."
    ]
   },
   {

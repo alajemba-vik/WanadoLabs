@@ -157,7 +157,7 @@
     "min": 140
    }
   ],
-  "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation. Inspect the connections, then use Reconnect power. Press the case power button to test your work."
+  "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first. Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to test your work."
  },
  "goalSay": "Rearrange the parts until the benchmark reads 140 FPS or more.",
  "hints": [

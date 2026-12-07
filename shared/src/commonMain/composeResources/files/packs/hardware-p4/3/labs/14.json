@@ -126,7 +126,7 @@
     "max": 60
    }
   ],
-  "say": "Inspect the connections, then use Reconnect power. Press the case power button when assembly is complete."
+  "say": "Check your connections, then tap Reconnect power at the top of the bench. Press the case power button when assembly is complete."
  },
  "goalSay": "Build the PC, then press the power button.",
  "reactions": {
