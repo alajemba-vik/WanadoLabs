@@ -55,7 +55,9 @@ internal fun arc(
     if (normal.y < 0 || (normal.y == 0f && normal.x < 0)) normal = Offset(-normal.x, -normal.y)
     // A short jumper lies nearly flat, like a pre-bent staple; a full bow made it a crumpled V.
     val flatness = (length / (FLAT_BELOW_MM * s)).coerceIn(FLATTEST, 1f)
-    val lift = min(length * Cal.JUMPER_LIFT.toFloat() * flatness, 9f * s)
+    // At most about a column and a half: a jumper lies close to its own holes, so it never seems
+    // to touch a lead plugged in beside its path.
+    val lift = min(length * Cal.JUMPER_LIFT.toFloat() * flatness, MAX_BOW_MM * s)
     return Curve(from, from + span * 0.25f + normal * lift, from + span * 0.75f + normal * lift, to)
 }
 
@@ -71,6 +73,9 @@ internal fun shoulderOf(seated: Boolean): Float = if (seated) SEATED_SHOULDER el
 /** Spans shorter than this (mm) bow less, down to [FLATTEST] of the full bow. */
 private const val FLAT_BELOW_MM = 12f
 private const val FLATTEST = .25f
+
+/** The furthest (mm) a jumper bows from the straight line between its ends. */
+private const val MAX_BOW_MM = 4f
 
 /**
  * [curve] with its ends drawn back [atStart] and [atEnd] pixels along their tangents, so the wire's
