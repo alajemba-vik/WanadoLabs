@@ -1,9 +1,12 @@
 package com.wanadolabs
 
+import com.wanadolabs.core.field.Field
+import com.wanadolabs.core.field.LoopGap
 import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.LabRunner
 import com.wanadolabs.core.lab.NudgeKind
 import com.wanadolabs.core.lab.parseLab
+import com.wanadolabs.core.scene.Scene
 import com.wanadolabs.fields.electronics.ElectronicsField
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,16 +21,20 @@ class WrongMovesTest {
         """
      "preplaced":[{"id":"battery","type":"battery"},{"id":"conn","type":"connector","red":"T+:2","black":"B-:2"},
        {"id":"feed","type":"jumper","a":"T+:8","b":"A:7"},{"id":"r1","type":"resistor","ohms":470,"at":"D:7"},
-       {"id":"ret","type":"jumper","a":"B:13","b":"B-:14"}],
+       {"id":"ret","type":"jumper","a":"B:13","b":"B-:14"},{"id":"meter","type":"meter","mode":"OFF"}],
      "tray":[{"id":"led1","type":"led","color":"red"},{"id":"r100","type":"resistor","ohms":100}],
     """
 
     /** A lab whose one step is [step]; its goal is a lit LED. */
-    private fun run(step: String): LabRunner {
+    private fun run(
+        step: String,
+        field: Field = ElectronicsField,
+        activity: String = "build",
+    ): LabRunner {
         val lab =
             parseLab(
                 """
-            {"id":"electronics/p1/03","field":"electronics","project":"p1","order":3,"title":"T",
+            {"id":"electronics/p1/03","field":"electronics","project":"p1","order":3,"title":"T","activity":"$activity",
              "workspace":{"type":"breadboard-half"},$parts
              "steps":[$step],
              "goal":{"label":"LED lit","all":[{"fact":"led1.status","is":"GOOD"}]},
@@ -35,7 +42,7 @@ class WrongMovesTest {
              "solution":[]}
             """
             )
-        return LabRunner(lab, ElectronicsField, mapOf("event:*.burned" to "Burned.")).also {
+        return LabRunner(lab, field, mapOf("event:*.burned" to "Burned.")).also {
             it.start()
         }
     }
@@ -120,6 +127,84 @@ class WrongMovesTest {
             run.coachMessage,
         )
         assertEquals(0, run.stepIndex)
+    }
+
+    private val resistorFirst =
+        """{"id":"fit","kind":"do","say":"Fit the resistor.",
+            "doneWhen":{"placed":"r1","at":["D:7","D:12"]}}"""
+
+    @Test
+    fun movingAnEarlierPlacementIsNotedWithoutAMistake() {
+        val run = run("$resistorFirst,$ledStep")
+        assertEquals(1, run.stepIndex)
+        assertTrue(run.toTray("r1"))
+        assertEquals(
+            CoachMessage.EarlierPlacement("470 Ω resistor", "D7 and D12"),
+            run.coachMessage,
+        )
+        assertEquals(0, run.mistakes)
+        assertTrue(run.place("r1", "D:7"))
+        val said = run.messageSeq
+        assertTrue(run.place("r1", "D:7"))
+        assertEquals(said, run.messageSeq, "putting it back in the same holes says nothing")
+    }
+
+    @Test
+    fun anOpenLoopExplanationTakesPriorityOverAnEarlierPlacementNote() {
+        val field =
+            object : Field by ElectronicsField {
+                override fun openLoop(scene: Scene) = LoopGap("LED", null)
+            }
+        val run =
+            run("""$resistorFirst,{"id":"look","kind":"say","say":"Check it."}""", field, "fix")
+        assertTrue(run.toTray("r1"))
+        assertEquals(CoachMessage.LoopOpen("LED", null), run.coachMessage)
+        assertEquals(0, run.mistakes)
+    }
+
+    @Test
+    fun movingAnEarlierPlacementDirectlyToAnotherHoleIsNoted() {
+        val run = run("$resistorFirst,$ledStep")
+        assertTrue(run.place("r1", "D:8"))
+        assertEquals(
+            CoachMessage.EarlierPlacement("470 Ω resistor", "D7 and D12"),
+            run.coachMessage,
+        )
+        assertEquals(0, run.mistakes)
+    }
+
+    @Test
+    fun liftingAnEndOfAnEarlierJumperIsNoted() {
+        val run =
+            run(
+                """{"id":"wire","kind":"do","say":"Fit the jumper.",
+            "doneWhen":{"placed":"feed","at":["T+:8","A:7"]}},$ledStep"""
+            )
+        assertTrue(run.setPin("feed", "a", null))
+        assertEquals(CoachMessage.EarlierPlacement("jumper wire", "T+8 and A7"), run.coachMessage)
+        assertEquals(0, run.mistakes)
+    }
+
+    @Test
+    fun aPartTheCurrentStepAsksToRemoveIsNotReported() {
+        val run =
+            run(
+                """$resistorFirst,
+            {"id":"remove","kind":"do","say":"Remove it.",
+             "doneWhen":{"all":[{"removed":"r1"},{"fact":"never","is":"yes"}]}}"""
+            )
+        assertTrue(run.toTray("r1"))
+        assertFalse(run.coachMessage is CoachMessage.EarlierPlacement)
+        assertEquals(0, run.mistakes)
+    }
+
+    @Test
+    fun movingMeterProbesIsNotReported() {
+        val run = run("$resistorFirst,$ledStep")
+        assertTrue(run.setPin("meter", "red", "A:13"))
+        assertTrue(run.setPin("meter", "red", null))
+        assertFalse(run.coachMessage is CoachMessage.EarlierPlacement)
+        assertEquals(0, run.mistakes)
     }
 
     @Test

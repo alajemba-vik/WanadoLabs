@@ -46,6 +46,9 @@ sealed interface CoachMessage {
     /** The learner took out the [removed] part, but the step asks for the [wanted] one. */
     data class WrongRemoval(val removed: String, val wanted: String) : CoachMessage
 
+    /** A part placed in an earlier step has moved away from [sockets]. */
+    data class EarlierPlacement(val part: String, val sockets: String) : CoachMessage
+
     /** A wire went in with both ends in the same strip, so it joins nothing. */
     data object ConnectsNothing : CoachMessage
 

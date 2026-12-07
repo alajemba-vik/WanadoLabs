@@ -7,6 +7,7 @@ import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.coach_answer_first
 import wanadolabs.shared.generated.resources.coach_connects_nothing
+import wanadolabs.shared.generated.resources.coach_earlier_placement
 import wanadolabs.shared.generated.resources.coach_goal
 import wanadolabs.shared.generated.resources.coach_goal_not_met
 import wanadolabs.shared.generated.resources.coach_loop_open
@@ -49,6 +50,8 @@ internal fun CoachMessage.words(): String =
             stringResource(Res.string.coach_other_half, part, placed, wanted)
         is CoachMessage.WrongRemoval ->
             stringResource(Res.string.coach_wrong_removal, removed, wanted)
+        is CoachMessage.EarlierPlacement ->
+            stringResource(Res.string.coach_earlier_placement, part, sockets)
         is CoachMessage.SameFault -> stringResource(Res.string.coach_same_fault, part)
         is CoachMessage.Nudge ->
             stringResource(

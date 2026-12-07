@@ -101,6 +101,7 @@ class LabRunner(
     private val answers = GuideAnswers(progress, coach, score, field, scene)
     private val breaks = BreakNews(coach, field, scene)
     private val startingParts = StartingParts(lab, field, scene)
+    private val previousPlacements = PreviousPlacements(scene, field)
     private val eventsAll = LinkedHashSet<String>()
     private val probes = ProbeTaps()
     private var started = false
@@ -153,6 +154,7 @@ class LabRunner(
         eventsAll.clear()
         breaks.reset()
         progress.reset()
+        previousPlacements.clear()
         probes.clear()
         idleWires.clear()
         pendingEvents.clear()
@@ -173,19 +175,20 @@ class LabRunner(
     fun fit(partId: String, anchor: String): Map<String, String>? = field.fit(scene, partId, anchor)
 
     /** Places a part that moves as one piece. Returns false if it does not fit there. */
-    fun place(partId: String, anchor: String): Boolean {
-        val step = currentStep
-        val slips = score.mistakes
-        val done = checked(partId, BenchChange.Place) { field.place(scene, partId, anchor) }
-        if (done && currentStep === step)
-            scene
-                .part(partId)
-                ?.let { WrongMoves.placed(step, it, field) }
-                ?.let {
-                    sayWrong(it, slips)
-                }
-        return done
-    }
+    fun place(partId: String, anchor: String): Boolean =
+        moving(partId) {
+            val step = currentStep
+            val slips = score.mistakes
+            val done = checked(partId, BenchChange.Place) { field.place(scene, partId, anchor) }
+            if (done && currentStep === step)
+                scene
+                    .part(partId)
+                    ?.let { WrongMoves.placed(step, it, field) }
+                    ?.let {
+                        sayWrong(it, slips)
+                    }
+            done
+        }
 
     /**
      * Puts a part down on the bench, out of any socket, with each connector at the given spot
@@ -193,7 +196,11 @@ class LabRunner(
      * cannot be moved.
      */
     fun rest(partId: String, at: Map<String, PointMm>): Boolean =
-        offBoard(partId) { checked(partId, BenchChange.Rest(at.keys)) { scene.rest(partId, at) } }
+        moving(partId) {
+            offBoard(partId) {
+                checked(partId, BenchChange.Rest(at.keys)) { scene.rest(partId, at) }
+            }
+        }
 
     /** Whether one free connector (a wire end, a probe) may go into [socket]. */
     fun canSetPin(partId: String, pin: String, socket: String): Boolean =
@@ -201,8 +208,10 @@ class LabRunner(
 
     /** Moves one free connector. Pass null to lift it. */
     fun setPin(partId: String, pin: String, socket: String?): Boolean =
-        checked(partId, BenchChange.Pin(pin, socket)) {
-            field.setPin(scene, partId, pin, socket)
+        moving(partId) {
+            checked(partId, BenchChange.Pin(pin, socket)) {
+                field.setPin(scene, partId, pin, socket)
+            }
         }
 
     /**
@@ -214,7 +223,9 @@ class LabRunner(
 
     /** Puts a part back in the parts tray, out of every socket. */
     fun toTray(partId: String): Boolean =
-        offBoard(partId) { checked(partId, BenchChange.Store) { scene.toTray(partId) } }
+        moving(partId) {
+            offBoard(partId) { checked(partId, BenchChange.Store) { scene.toTray(partId) } }
+        }
 
     /**
      * Applies [action] to a part, if it supports it. [value] is a press's depth or a dial's turn.
@@ -415,6 +426,29 @@ class LabRunner(
         return done
     }
 
+    /** A harmless move can undo an earlier placement without being a mistake. */
+    private inline fun moving(partId: String, move: () -> Boolean): Boolean {
+        val step = currentStep
+        val part = scene.part(partId)
+        val old = part?.let { previousPlacements.before(it, step) }
+        val said = coach.seq
+        val done = move()
+        if (done && part != null) {
+            previousPlacements.forgetIfAsked(part, step)
+            if (
+                !completed &&
+                    currentStep === step &&
+                    old != null &&
+                    !(coach.seq != said &&
+                        (coach.message is CoachMessage.WrongRemoval ||
+                            coach.message is CoachMessage.LoopOpen))
+            ) {
+                previousPlacements.message(part, old)?.let { coach.say(it, FeedbackKind.INFO) }
+            }
+        }
+        return done
+    }
+
     /**
      * Runs [move], which takes part [partId] off the board; when the step wanted another part out,
      * says which.
@@ -487,6 +521,7 @@ class LabRunner(
                     else -> false
                 }
             if (!done) break
+            previousPlacements.remember(step)
             progress.advance()
         }
         if (stepIndex != before) quiet = Duration.ZERO else nudgeIfQuiet(elapsed)

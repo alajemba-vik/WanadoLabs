@@ -35,6 +35,7 @@
     <string name="coach_wrong_spot">The %1$s went in at %2$s, but this step wants it at %3$s. Move it there.</string>
     <string name="coach_other_half">That’s the other half of the board: the %1$s is in %2$s, but the gap in the middle splits the board, so nothing joins across it. Put it in %3$s.</string>
     <string name="coach_wrong_removal">That was the %1$s, which this step needs in place. Put it back where it was, then take out the %2$s.</string>
+    <string name="coach_earlier_placement">The %1$s was already in place. Put it back in %2$s to carry on.</string>
     <string name="coach_connects_nothing">Both ends of that wire are in the same strip, so it connects nothing. Move one end to another strip.</string>
     <string name="coach_loop_open">The loop is still open between the %1$s and the %2$s. Find where they should share a strip and join them.</string>
     <string name="coach_plus_rail">+ rail</string>

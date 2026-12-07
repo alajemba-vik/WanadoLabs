@@ -43,7 +43,7 @@ internal object WrongMoves {
     }
 
     /** This condition and every condition inside it. */
-    private fun Condition.flatten(): List<Condition> =
+    fun Condition.flatten(): List<Condition> =
         listOf(this) +
             when (this) {
                 is Condition.All -> conditions.flatMap { it.flatten() }

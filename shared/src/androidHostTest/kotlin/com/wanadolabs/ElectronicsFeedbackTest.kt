@@ -2,6 +2,7 @@ package com.wanadolabs
 
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.LoopGap
+import com.wanadolabs.core.json.items
 import com.wanadolabs.core.json.members
 import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.str
@@ -14,6 +15,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /** What Puff-Puff says about moves the circuit itself has no news for, on the real labs. */
 class ElectronicsFeedbackTest {
@@ -24,9 +27,11 @@ class ElectronicsFeedbackTest {
                 it.value.str()
             }
 
-    /** Electronics Lab 15, "Find the fault": the return wire is one hole off. */
+    /** Lab 15's faulty bench, with only its introduction, to test feedback at the goal. */
     private fun findTheFault(): LabRunner {
-        val lab = parseLab(TestPacks.current("electronics-p3", "labs/15.json"))
+        val source = parseJson(TestPacks.current("electronics-p3", "labs/15.json")).members
+        val steps = source["steps"].items
+        val lab = parseLab(JsonObject(source + ("steps" to JsonArray(steps.take(1)))).toString())
         return LabRunner(lab, ElectronicsField, reactions).also { it.start() }
     }
 
