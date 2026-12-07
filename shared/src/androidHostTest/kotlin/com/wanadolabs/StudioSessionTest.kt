@@ -37,10 +37,7 @@ import kotlinx.coroutines.yield
  * the lab on screen waits while Studio is busy, and each new lab gets a new revision.
  */
 class StudioSessionTest {
-    private val prefs =
-        PreferencesManager(MapSettings()).also {
-            AiSettings(AiPreset.OPENAI, "sk-test", "gpt-test", AiPreset.OPENAI.baseUrl).save(it)
-        }
+    private val prefs = PreferencesManager(MapSettings())
 
     /** Holds the AI's answer back until the test lets it through. */
     private val aiAnswers = CompletableDeferred<Unit>()
@@ -91,6 +88,10 @@ class StudioSessionTest {
 
     @Test
     fun nothingReplacesTheLabWhileItsPictureIsDrawn() = runBlocking {
+        // An AI that draws (own keys are hidden for this release, so it is set here, not loaded).
+        session.connection.save(
+            AiSettings(AiPreset.OPENAI, "sk-test", "gpt-test", AiPreset.OPENAI.baseUrl)
+        )
         session.edit(labs[0])
         val drawing = launch { session.drawPicture() }
         yield() // the drawing starts and waits for the AI

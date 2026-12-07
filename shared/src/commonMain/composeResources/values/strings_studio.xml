@@ -15,6 +15,9 @@
     <string name="studio_leave">Leave anyway</string>
 
     <!-- AI setup -->
+    <string name="ai_wanadolabs">WanadoLabs AI</string>
+    <string name="ai_wanadolabs_provider">Claude via WanadoLabs</string>
+    <string name="ai_wanadolabs_note">Free to try, no key needed. Runs on Claude through WanadoLabs, with a daily limit.</string>
     <string name="ai_claude">Claude</string>
     <string name="ai_claude_note">Opus writes the best labs. Sonnet and Haiku are faster and cost less.</string>
     <string name="ai_openai">OpenAI</string>
@@ -50,6 +53,8 @@
     <string name="studio_api_address">API address</string>
     <string name="studio_key_kept_browser">Your key is kept only on this browser and sent only to %1$s. It never goes to WanadoLabs.</string>
     <string name="studio_key_kept_device">Your key is kept only on this device and sent only to %1$s. It never goes to WanadoLabs.</string>
+    <string name="studio_free_ai_route">No key needed: your requests go through WanadoLabs to Claude.</string>
+    <string name="studio_ai_unavailable">Writing a lab with AI isn’t available in this version. Tap See an example to watch how a lab is made.</string>
     <string name="studio_ollama_local">Nothing leaves your computer: requests go straight to Ollama.</string>
     <string name="studio_connect_and_create">Connect and create my lab</string>
     <string name="studio_use_ai">Use this AI</string>
@@ -95,7 +100,7 @@
     <string name="studio_summary_default">Here is your lab.</string>
     <string name="studio_example_unavailable">The Electronics workshop isn’t available.</string>
     <string name="studio_example_failed">The example didn’t pass the checks: %1$s</string>
-    <string name="studio_example_done">%1$s (This is a recorded example. Connect your own AI to make a lab from your own idea.)</string>
+    <string name="studio_example_done">%1$s (This is a recorded example. Describe your own idea, and the AI makes a lab from it.)</string>
     <string name="studio_example_not_shown">The example couldn’t be shown.</string>
     <string name="studio_fixed_in_tries">%1$s (Checked and fixed in %2$d tries.)</string>
     <string name="studio_error_generic">Something went wrong.</string>
@@ -122,6 +127,8 @@
     <string name="studio_ai_model_not_found">The AI couldn’t find that model or address.</string>
     <string name="studio_ai_model_not_found_detail">The AI couldn’t find that model or address. %1$s</string>
     <string name="studio_ai_too_many_requests">The AI says you’re sending too many requests or are out of credit. Wait a moment and try again.</string>
+    <string name="studio_ai_free_used_up">Today’s free WanadoLabs AI is used up. Try again tomorrow.</string>
+    <string name="studio_ai_free_pictures_used_up">Today’s free WanadoLabs AI pictures are used up. Try again tomorrow, or add a photo.</string>
     <string name="studio_ai_service_failed">The AI service returned %1$d. Try again in a minute.</string>
     <string name="studio_ai_service_failed_detail">The AI service returned %1$d. %2$s</string>
     <string name="studio_ai_request_failed">The AI request failed (%1$d).</string>

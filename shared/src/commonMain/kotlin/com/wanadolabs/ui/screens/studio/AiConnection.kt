@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wanadolabs.data.local.PreferencesManager
+import com.wanadolabs.studio.AiPreset
 import com.wanadolabs.studio.AiSettings
 
 /**
@@ -25,11 +26,15 @@ class AiConnection(private val prefs: PreferencesManager) {
     var createAfterSetup by mutableStateOf(false)
         private set
 
-    /** The picture model for the connected AI, remembered on this device once it draws. */
+    /**
+     * The picture model for the connected AI, remembered on this device once it draws. WanadoLabs
+     * AI's is fixed by its Worker, so one remembered for another provider is not used.
+     */
     var pictureModel by
         mutableStateOf(
-            prefs.getString(PICTURE_MODEL_KEY)?.takeIf { it.isNotBlank() }
-                ?: settings.preset.pictureModel
+            prefs.getString(PICTURE_MODEL_KEY)?.takeIf {
+                it.isNotBlank() && settings.preset != AiPreset.WANADOLABS
+            } ?: settings.preset.pictureModel
         )
 
     fun openPanel() {
