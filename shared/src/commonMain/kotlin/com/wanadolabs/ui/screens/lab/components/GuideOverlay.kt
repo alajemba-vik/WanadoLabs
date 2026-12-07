@@ -102,7 +102,14 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
     val frame =
         GuideFrame(
             width = minOf(chosen?.width ?: maxCardWidth, roomWidth),
-            cardMax = fixedHeight ?: minOf(maxCardHeight, roomHeight),
+            cardMax =
+                fixedHeight
+                    ?: guideCardMax(
+                        maxCardHeight,
+                        roomHeight,
+                        homeLift,
+                        question = ui.options.isNotEmpty(),
+                    ),
             fixedHeight = fixedHeight,
         )
     val resize = guideResize(workspace, geometry, DpSize(roomWidth, roomHeight))
@@ -184,6 +191,15 @@ internal fun BoxWithConstraintsScope.LabGuideOverlay(
         }
     }
 }
+
+/**
+ * The most the guide card may grow to in [room], the bench's height inside its margins. A question
+ * may use all the height above the organiser's home ([homeLift]), so its answers show without
+ * scrolling inside the card; the card is still only as tall as what it holds, and scrolls only when
+ * even that is not enough. Other steps keep the screen's default ([layoutMax]).
+ */
+internal fun guideCardMax(layoutMax: Dp, room: Dp, homeLift: Dp, question: Boolean): Dp =
+    if (question) minOf(room, maxOf(layoutMax, room - homeLift)) else minOf(layoutMax, room)
 
 /**
  * The geometry the guide's layout and its gestures share. Plain fields: it is written during
