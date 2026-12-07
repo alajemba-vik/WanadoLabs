@@ -1,12 +1,12 @@
 # WanadoLabs AI proxy
 
-A small Cloudflare Worker that lets Lab Studio's **WanadoLabs AI** choice write labs with Claude
-without any key in the app, the web page or this repository. The app sends Anthropic Messages API
+A small Cloudflare Worker that lets Lab Studio's **WanadoLabs AI** choice write labs with Claude and
+draw their cover pictures with Google Gemini without any key in the app, the web page or this repository. The app sends Anthropic Messages API
 requests here with no key; the Worker checks them and adds the key from its secret.
 
-It accepts only `POST /v1/messages`, only the models listed in `src/index.js`, only from the
+It accepts only `POST /v1/messages` (Claude) and `POST /images/generations` (Gemini), only the models listed in `src/index.js`, only from the
 WanadoLabs website, a local development server or the apps, and at most 10 calls a minute from one
-address. The spend limit on the key's workspace in the Anthropic console caps the total cost.
+address. The spend limit on the Anthropic workspace and the quota and budget on the Google key cap the total cost.
 
 ## Deploy
 
@@ -14,6 +14,7 @@ address. The spend limit on the key's workspace in the Anthropic console caps th
 cd ai-proxy
 npx wrangler login                        # once, opens the browser
 npx wrangler secret put ANTHROPIC_KEY     # paste the key when asked; it is stored only in Cloudflare
+npx wrangler secret put GEMINI_KEY        # for cover pictures; leave it out and drawing answers with an error
 npx wrangler deploy                       # prints the Worker's address
 ```
 

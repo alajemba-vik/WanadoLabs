@@ -1,19 +1,22 @@
 /*
- * The WanadoLabs AI proxy. Lab Studio's "WanadoLabs AI" choice sends Anthropic Messages API requests
- * here without a key; this Worker checks them, adds the key from its secret ANTHROPIC_KEY and passes
- * them on, so the key is never in the app, the web page or the repository.
+ * The WanadoLabs AI proxy. Lab Studio's "WanadoLabs AI" choice sends its requests here without a
+ * key: writing a lab goes to Claude (Anthropic Messages API) with the secret ANTHROPIC_KEY, and
+ * drawing a lab's cover picture goes to Google Gemini (its OpenAI-style images endpoint) with the
+ * secret GEMINI_KEY. Neither key is ever in the app, the web page or the repository.
  *
- * It only accepts the call Lab Studio makes to write a lab, only the models listed below, from the
+ * It only accepts those two calls, only the models listed below, from the
  * WanadoLabs website, its local development server or the apps (which send no Origin), and at most
- * PER_VISITOR calls a minute from one address. The spend limit set on the key's workspace in the
- * Anthropic console caps the total.
+ * PER_VISITOR calls a minute from one address. The spend limits set on the keys (Anthropic console,
+ * Google Cloud quota and budget) cap the total.
  */
 
 const ANTHROPIC = "https://api.anthropic.com";
+const GOOGLE_IMAGES = "https://generativelanguage.googleapis.com/v1beta/openai/images/generations";
 
 /** The paths Lab Studio calls, and the models each may use. */
 const ALLOWED = {
   "/v1/messages": ["claude-sonnet-5-5", "claude-haiku-5-5"],
+  "/images/generations": ["gemini-2.5-flash-image"],
 };
 
 /** A lab is long, but not longer than this; keeps one request's cost known. */
@@ -34,7 +37,7 @@ function cors(origin) {
     "Access-Control-Allow-Origin": origin || "*",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers":
-      "Content-Type, x-api-key, anthropic-version, anthropic-beta, anthropic-dangerous-direct-browser-access",
+      "Content-Type, Authorization, x-api-key, anthropic-version, anthropic-beta, anthropic-dangerous-direct-browser-access",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -71,6 +74,19 @@ export default {
       return error(400, "The request isn't JSON.", origin);
     }
     if (!models.includes(body.model)) return error(400, `Model ${body.model} isn't offered here.`, origin);
+    if (path === "/images/generations") {
+      const picture = { model: body.model, prompt: String(body.prompt || "").slice(0, 2000), n: 1, response_format: "b64_json" };
+      const upstream = await fetch(GOOGLE_IMAGES, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.GEMINI_KEY}` },
+        body: JSON.stringify(picture),
+      });
+      if (upstream.status === 429 || upstream.status === 402) {
+        return error(429, "Today's free WanadoLabs AI pictures are used up. Try again tomorrow, or add a photo.", origin);
+      }
+      return passOn(upstream, origin);
+    }
+
     if (typeof body.max_tokens === "number") body.max_tokens = Math.min(body.max_tokens, MAX_OUTPUT_TOKENS);
 
     const headers = {
@@ -85,8 +101,13 @@ export default {
     if (upstream.status === 429 || upstream.status === 402) {
       return error(429, "Today's free WanadoLabs AI is used up. Try again tomorrow, or use your own key.", origin);
     }
-    const reply = new Headers(upstream.headers);
-    for (const [name, value] of Object.entries(cors(origin))) reply.set(name, value);
-    return new Response(upstream.body, { status: upstream.status, headers: reply });
+    return passOn(upstream, origin);
   },
 };
+
+/** Hands the provider's answer back as it came, with this Worker's CORS headers. */
+function passOn(upstream, origin) {
+  const reply = new Headers(upstream.headers);
+  for (const [name, value] of Object.entries(cors(origin))) reply.set(name, value);
+  return new Response(upstream.body, { status: upstream.status, headers: reply });
+}
