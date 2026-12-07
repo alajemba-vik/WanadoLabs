@@ -718,7 +718,7 @@ tabs: Explore (the community library: search and filters, `ui/screens/community/
 private lab once, with its publication's status as a chip: Draft, Link only, In review, Published,
 Not approved, Withdrawn, Unavailable, plus "Older version shared" when the saved lab changed since;
 `MineList.kt`) and Saved (the learner's saves). A published lab is the same lab with public
-access, never a second entry. Share links (`/lab/{id}`, `#community-lab/{id}`) open Explore on
+access, never a second entry. Share links (`/lab/{id}`, `/community-lab/{id}`) open Explore on
 that lab.
 
 ### `users/{uid}/labs/{labId}`: private labs
