@@ -60,7 +60,7 @@
     {
      "id": "p2",
      "title": "Read and control",
-     "blurb": "Read resistor values, then control light with a button and a dial.",
+     "blurb": "Read resistor values, then control light with a button and a trimmer you turn.",
      "pack": "electronics-p2",
      "labs": [
       {
@@ -278,7 +278,7 @@
     {
      "id": "p3",
      "title": "The graphics card",
-     "blurb": "Fit, power and connect a GPU, size the PSU and benchmark it.",
+     "blurb": "Fit, power and connect a graphics card, pick the right power supply and test its speed.",
      "pack": "hardware-p3",
      "labs": [
       {

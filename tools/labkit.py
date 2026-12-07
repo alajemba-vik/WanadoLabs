@@ -202,8 +202,10 @@ def say(step_id, text, **extra) -> dict:
     return {"id": step_id, "kind": "say", "label": "", "say": text, **extra}
 
 
-def predict(step_id, ask, options, answer, why, hints=None) -> dict:
-    """A multiple-choice guess; `answer` is the index of the right option."""
+def predict(step_id, ask, options, answer, why, hints=None, point_at=None,
+            point_next=None) -> dict:
+    """A multiple-choice guess; `answer` is the index of the right option. `point_at` and
+    `point_next` light the places the question is about, so the learner sees them on the bench."""
     step = {
         "id": step_id,
         "kind": "predict",
@@ -213,6 +215,10 @@ def predict(step_id, ask, options, answer, why, hints=None) -> dict:
         "answer": answer,
         "why": why,
     }
+    if point_at:
+        step["pointAt"] = point_at
+    if point_next:
+        step["pointNext"] = point_next
     if hints:
         step["hints"] = hints
     return step

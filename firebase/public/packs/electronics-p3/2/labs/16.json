@@ -139,7 +139,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "Something's wrong with this circuit. Look it over carefully before you clip the battery on."
+   "say": "Something's wrong with this circuit. Look it over carefully before you clip the battery on. The multimeter's beep test can help you check connections."
   }
  ],
  "goal": {
@@ -154,7 +154,7 @@
     "is": "GOOD"
    }
   ],
-  "say": "Make repairs with the battery disconnected; reconnect only to test."
+  "say": "Unclip the battery before each repair, and clip it back on only to test."
  },
  "goalSay": "Find the fault, fix it, then clip the battery on.",
  "recover": [
@@ -165,10 +165,10 @@
   }
  ],
  "hints": [
-  "Before you clip the battery on, follow the loop from the top + rail (beside the red line): yellow jumper, 470 Ω resistor, LED, black jumper.",
+  "Before you clip the battery on, follow the loop from the top + rail (the very top row of holes, beside the red line): yellow jumper, 470 Ω resistor, LED, black jumper.",
   "Read the resistor's bands: yellow, violet, brown is 470 Ω. A spare 470 Ω waits in the parts tray.",
   "The LED's long leg belongs in C12. If it faces the wrong way, drag it back to the parts tray, tap it there to turn it round, and put it in again.",
-  "Check both ends of each jumper: yellow from the top + rail to A7, black from B13 to the bottom − rail."
+  "Check both ends of each jumper wire: yellow from the top + rail (the very top row, not the − row just below it) to hole A7, black from hole B13 to the bottom − rail."
  ],
  "solution": [
   {

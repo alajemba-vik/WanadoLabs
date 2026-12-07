@@ -71,33 +71,33 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Add a second LED in the same loop. What happens?",
+   "ask": "Guess first: if you add a second LED in the same loop, one after the other, what happens?",
    "options": [
     "Both are as bright as before",
     "Both are dimmer",
     "The second one stays dark"
    ],
    "answer": 1,
-   "why": "Each LED uses 2 V, so less voltage is left to push current through both."
+   "why": "Each LED uses 2 V (volts measure how hard the battery pushes), so less is left to push current through both."
   },
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "move",
    "kind": "do",
-   "label": "Move",
-   "say": "Make room: lift the black jumper out of B13 and put that end in A14.",
+   "label": "Make room",
+   "say": "Make room: drag the black jumper wire's end out of hole B13 (row B, column 13) and drop it in hole A14.",
    "doneWhen": {
     "fact": "ret.at.a",
     "is": "U14"
@@ -117,7 +117,7 @@
    "id": "led",
    "kind": "do",
    "label": "LED",
-   "say": "Put the new LED in D13 and D14, right after the first.",
+   "say": "Drag the new LED from the parts tray so its long leg goes in hole D13 and its short leg in D14, right after the first LED.",
    "doneWhen": {
     "placed": "led2",
     "at": [
@@ -140,14 +140,14 @@
   {
    "id": "safety-reconnect-0",
    "kind": "do",
-   "label": "Reconnect power",
-   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "label": "Clip battery on",
+   "say": "Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "fact": "safety.power",
     "is": "CONNECTED"
    },
    "hints": [
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   }
  ],
@@ -163,7 +163,7 @@
     "is": "GOOD"
    }
   ],
-  "say": "Reconnect the battery only after checking the completed wiring."
+  "say": "Clip the battery back on only after checking every wire."
  },
  "reactions": {
   "led2.status=GOOD": "Each LED uses 2 V, so less is left to push current: (9 V − 2 V − 2 V) ÷ 470 Ω = 10.6 mA.",

@@ -85,7 +85,7 @@
    "id": "g1",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Red light plus green light makes…?",
+   "ask": "Guess first: red light plus green light makes…?",
    "options": [
     "Brown",
     "Yellow",
@@ -97,21 +97,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "green",
    "kind": "do",
    "label": "Green",
-   "say": "Feed the green leg: the green jumper from the top rail to A9, then a 470 Ω from D9 to D14. Inspect the wiring and polarity, then clip the battery back on to test.",
+   "say": "Power the green leg, in column 14: plug the green jumper wire into the top + rail (the very top row of holes, beside the red line) and hole A9 (row A, column 9). Then put a 470 Ω resistor's legs in holes D9 and D14. Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "fact": "rgb1.green.status",
     "is": "GOOD"
@@ -126,14 +126,14 @@
    "hints": [
     "The green leg is the third leg, in column 14.",
     "Run the green jumper from the top + rail to A9. Then drag a 470 Ω resistor from the parts tray so its legs land in the glowing D9 ring and D14.",
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   },
   {
    "id": "g2",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Now add blue. All three together make…?",
+   "ask": "Guess again: now add blue light too. All three together make…?",
    "options": [
     "Black",
     "Purple",
@@ -145,21 +145,21 @@
   {
    "id": "safety-isolate-1",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "blue",
    "kind": "do",
    "label": "Blue",
-   "say": "Feed the blue leg: the white jumper from the top rail to A10, then a 470 Ω from E10 to E15. Inspect the wiring and polarity, then clip the battery back on to test.",
+   "say": "Power the blue leg, in column 15: plug the white jumper wire into the top + rail and hole A10. Then put the other 470 Ω resistor's legs in holes E10 and E15. Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "fact": "rgb1.blue.status",
     "is": "GOOD"
@@ -174,7 +174,7 @@
    "hints": [
     "The blue leg is the last leg, in column 15.",
     "Run the white jumper from the top + rail to A10. Then drag the other 470 Ω resistor from the parts tray so its legs land in the glowing E10 ring and E15.",
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   }
  ],
@@ -194,7 +194,7 @@
     "is": "GOOD"
    }
   ],
-  "say": "Reconnect the battery only after checking the completed wiring."
+  "say": "Clip the battery back on only after checking every wire."
  },
  "reactions": {
   "*.status=GOOD": ""

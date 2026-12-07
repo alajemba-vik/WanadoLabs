@@ -11,6 +11,7 @@ import com.wanadolabs.data.identity.LearnerSummary
 import com.wanadolabs.data.identity.ProfileRepository
 import com.wanadolabs.data.league.LeagueInvitation
 import com.wanadolabs.data.league.LeagueInvitationRepository
+import com.wanadolabs.data.league.LeagueRepository
 import com.wanadolabs.data.link.ShareLink
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.safety.SafetyRepository
@@ -43,6 +44,8 @@ data class InvitationUiState(
     val step: ParticipationStep = ParticipationStep.SIGN_IN,
     val loading: Boolean = false,
     val problem: UiText? = null,
+    /** The reader is already in the league or challenge: the page opens it instead. */
+    val alreadyIn: ActivityResource? = null,
 )
 
 /**
@@ -55,6 +58,7 @@ class InvitationViewModel(
     private val challengeReader: ChallengeRepository,
     private val safety: SafetyRepository,
     private val leagues: LeagueInvitationRepository,
+    private val leagueReader: LeagueRepository,
     private val auth: AuthRepository,
     private val profiles: ProfileRepository,
 ) : ViewModel() {
@@ -78,6 +82,28 @@ class InvitationViewModel(
                 is ShareLink.Lab,
                 is ShareLink.OfficialLab -> return@run
             }
+        // Someone already in it has nothing to join: the link opens the league or challenge.
+        val alreadyIn =
+            if (auth.account == null) null
+            else
+                when (preview) {
+                    is InvitationPreview.Challenge ->
+                        preview.invite.challengeId
+                            .takeIf {
+                                challengeReader.myAttempt(it).getOrNull() != null
+                            }
+                            ?.let { ActivityResource(ResourceKind.CHALLENGE, it) }
+                    is InvitationPreview.League ->
+                        preview.invite.leagueId
+                            .takeIf {
+                                leagueReader.league(it).isSuccess
+                            }
+                            ?.let { ActivityResource(ResourceKind.LEAGUE, it) }
+                }
+        if (alreadyIn != null) {
+            _state.update { it.copy(alreadyIn = alreadyIn) }
+            return@run
+        }
         val step = ParticipationStep.of(auth, profiles)
         val inviterId =
             when (preview) {

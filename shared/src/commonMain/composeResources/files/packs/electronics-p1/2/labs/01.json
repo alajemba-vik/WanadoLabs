@@ -5,7 +5,7 @@
  "order": 1,
  "title": "Power the board",
  "activity": "build",
- "learned": "Electricity only flows around a complete loop, out of the battery's + and back into its −. The long rows along the edges, called rails, spread that power along the board.",
+ "learned": "Electricity only flows around a complete loop, out of the battery's + and back into its −. The long rows of holes along the top and bottom edges, called rails, spread that power along the board.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -32,7 +32,7 @@
    "id": "red",
    "kind": "do",
    "label": "Red lead",
-   "say": "Lay the snap connector on the bench, not the battery. Then connect the red lead to the top + rail.",
+   "say": "The snap connector in the parts tray is the clip that goes on the battery, with a red and a black lead. Leave the battery alone for now. Drag the red lead's tip into the top row of holes, beside the red line: the + rail.",
    "doneWhen": {
     "fact": "conn.at.red",
     "is": "T+"
@@ -45,14 +45,14 @@
    },
    "pointAt": "T+:2",
    "hints": [
-    "Drag the tip of the snap connector's red lead to the glowing ring in the top row, beside the red line."
+    "Drag the tip of the snap connector's red lead to the glowing ring in the very top row of the board, beside the red line."
    ]
   },
   {
    "id": "black",
    "kind": "do",
    "label": "Black lead",
-   "say": "Connect the black lead to the bottom − rail, keeping the battery disconnected.",
+   "say": "Now drag the black lead's tip into the bottom row, beside the blue line: the − rail. Keep the clip off the battery.",
    "doneWhen": {
     "fact": "conn.at.black",
     "is": "B-"
@@ -65,14 +65,14 @@
    },
    "pointAt": "B-:2",
    "hints": [
-    "Drag the tip of the black lead to the glowing ring in the bottom row, beside the blue line."
+    "Drag the tip of the snap connector's black lead to the glowing ring in the very bottom row of the board, beside the blue line."
    ]
   },
   {
    "id": "snap",
    "kind": "do",
    "label": "Connect the battery",
-   "say": "Inspect both leads. Now clip the connector onto the battery to power the rails.",
+   "say": "Check the leads: red in the top row, black in the bottom row. Now drag the connector's clip onto the two studs at the top of the battery to power the rails.",
    "doneWhen": {
     "fact": "conn.at.cap",
     "is": "BAT"

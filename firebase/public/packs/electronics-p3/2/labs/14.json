@@ -5,7 +5,7 @@
  "order": 14,
  "title": "Check the connections",
  "activity": "measure",
- "learned": "A continuity test shows whether two points are joined, with the power off.",
+ "learned": "A continuity test, the meter's beep test, shows whether two points are joined, with the power off.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -69,41 +69,43 @@
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Turn the dial to the beep setting, called continuity. The meter beeps when two points are connected.",
+   "say": "Turn the multimeter's round dial to the beep mark •))), just below the dial. This setting is called continuity: the meter beeps when its probes (the red and black pointed leads) touch two points that are joined.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "CONT"
    },
    "hints": [
-    "Tap the multimeter's round dial until its screen shows the beep mark, •)))."
+    "Drag the multimeter's round dial round until it points at the beep mark •))), just below the dial, or tap that setting where it is printed beside the dial."
    ]
   },
   {
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "The battery is unclipped, because the beep test only works with the power off. Beep means the two points are connected. OL on the screen means they aren't."
+   "say": "The battery is unclipped, because the beep test only works with the power off. A beep means the two points are joined. OL on the screen means they are not joined."
   },
   {
    "id": "g1",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Probes on the top rail and on A7. Beep or no beep?",
+   "ask": "Guess first, don't move anything yet: if the red probe touched the top + rail (the very top row of holes, beside the red line) and the black probe touched hole A7 (row A, column 7), would the meter beep? The two glowing spots show where.",
    "options": [
     "Beep",
     "No beep"
    ],
    "answer": 0,
-   "why": "The yellow jumper joins the rail to column 7.",
+   "why": "The yellow jumper wire joins the top + rail to column 7, so the two spots are connected.",
+   "pointAt": "T+:2",
+   "pointNext": "A:7",
    "hints": [
-    "It only beeps if a wire or a metal strip joins the two probes."
+    "It only beeps if a wire or one of the board's hidden metal strips joins the two places."
    ]
   },
   {
    "id": "c1",
    "kind": "do",
    "label": "Check 1",
-   "say": "Try it: one probe on the top rail, the other in A7.",
+   "say": "Now try it: drag the red probe's tip to the glowing spot on the top + rail and the black probe's tip to the glowing A7.",
    "doneWhen": {
     "probesOn": [
      "T+:2",
@@ -119,29 +121,31 @@
    "pointAt": "T+:2",
    "pointNext": "A:7",
    "hints": [
-    "Drag one probe's tip into the top + rail (beside the red line) and the other probe's tip to the glowing A7 ring."
+    "Drag one probe's tip into the top + rail (the very top row of holes, beside the red line) and the other probe's tip to the glowing A7 ring."
    ]
   },
   {
    "id": "g2",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Now A7 and E7, the two ends of one column. Beep or no beep?",
+   "ask": "Guess again before moving anything: if the probes touched holes A7 and E7, the top and bottom of column 7's five holes, would the meter beep?",
    "options": [
     "Beep",
     "No beep"
    ],
    "answer": 0,
-   "why": "Both holes sit on the same metal strip.",
+   "why": "Both holes sit on the same hidden metal strip.",
+   "pointAt": "A:7",
+   "pointNext": "E:7",
    "hints": [
-    "It only beeps if a wire or a metal strip joins the two probes."
+    "It only beeps if a wire or one of the board's hidden metal strips joins the two places."
    ]
   },
   {
    "id": "c2",
    "kind": "do",
    "label": "Check 2",
-   "say": "Try it: probes in A7 and E7.",
+   "say": "Now try it: leave the probe in A7 where it is, and move the other probe to the glowing hole E7.",
    "doneWhen": {
     "probesOn": [
      "A:7",
@@ -163,22 +167,24 @@
    "id": "g3",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Last one: E7 and F7, either side of the groove.",
+   "ask": "Last guess, before moving anything: holes E7 and F7 sit either side of the gap down the middle of the board. If the probes touched them, would the meter beep?",
    "options": [
     "Beep",
     "No beep"
    ],
    "answer": 1,
-   "why": "The groove separates the two halves, so they are not joined.",
+   "why": "The centre gap separates the two halves of the board, so they are not joined.",
+   "pointAt": "E:7",
+   "pointNext": "F:7",
    "hints": [
-    "It only beeps if a wire or a metal strip joins the two probes."
+    "It only beeps if a wire or one of the board's hidden metal strips joins the two places."
    ]
   },
   {
    "id": "c3",
    "kind": "do",
    "label": "Check 3",
-   "say": "Try it: probes in E7 and F7.",
+   "say": "Now try it: leave the probe in E7 where it is, and move the other probe to the glowing hole F7, just below the centre gap.",
    "doneWhen": {
     "probesOn": [
      "E:7",
@@ -199,7 +205,7 @@
  ],
  "goal": {
   "label": "Three checks",
-  "say": "Leave the battery disconnected during all continuity measurements."
+  "say": "Keep the battery unclipped for every beep test."
  },
  "hints": [],
  "solution": [

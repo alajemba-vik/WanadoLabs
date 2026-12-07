@@ -5,7 +5,7 @@
  "order": 1,
  "title": "Meet the parts",
  "activity": "identify",
- "learned": "A PC is a few big parts with clear jobs: the CPU thinks, RAM remembers for now, the SSD keeps files, the GPU draws, the PSU powers it all.",
+ "learned": "A PC is a few big parts, each with one job: the CPU thinks, RAM holds what it is working on, the SSD keeps your files, the graphics card draws the picture and the power supply feeds them all.",
  "workspace": {
   "type": "pc-case"
  },
@@ -60,46 +60,46 @@
    "id": "intro1",
    "kind": "say",
    "label": "",
-   "say": "This is an open PC case. The big board is the motherboard: every part plugs into it."
+   "say": "This is an open PC case. The big board inside is the motherboard: every part plugs into it."
   },
   {
    "id": "intro2",
    "kind": "say",
    "label": "",
-   "say": "Each part has one job. Let's meet them before we build."
+   "say": "Each part has one job, and they all wait in the parts tray. Let's meet them before we build."
   },
   {
    "id": "find",
    "kind": "pick",
    "label": "Find",
-   "say": "Find the parts.",
+   "say": "Tap each part in the parts tray as it is described.",
    "rounds": [
     {
-     "say": "Find the CPU, the computer's brain. It runs every instruction.",
+     "say": "Tap the CPU in the parts tray. It is the computer's brain: it runs every instruction.",
      "correct": [
       "cpu"
      ]
     },
     {
-     "say": "Now a stick of RAM: fast short-term memory that forgets when the power goes off.",
+     "say": "Now tap a stick of RAM: fast short-term memory that forgets everything when the power goes off.",
      "correct": [
       "ram1"
      ]
     },
     {
-     "say": "Find the SSD. It keeps your files and the operating system, even when the PC is off.",
+     "say": "Tap the SSD, the drive. It keeps your files and the operating system (like Windows), even when the PC is off.",
      "correct": [
       "ssd"
      ]
     },
     {
-     "say": "Find the graphics card, the GPU. Thousands of tiny cores draw every frame on screen.",
+     "say": "Tap the graphics card, also called the GPU. Thousands of tiny cores in it draw every frame on the screen.",
      "correct": [
       "gpu"
      ]
     },
     {
-     "say": "Last one: the power supply. It turns wall power into the steady voltages the parts need.",
+     "say": "Last one: tap the power supply (PSU). It turns power from the wall socket into the steady voltages the parts need.",
      "correct": [
       "psu"
      ]

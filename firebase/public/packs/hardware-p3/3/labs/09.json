@@ -5,7 +5,7 @@
  "order": 9,
  "title": "Seat the graphics card",
  "activity": "build",
- "learned": "The top PCIe slot has 16 lanes straight to the CPU; that is where the graphics card goes. The screen stays dark until the card has its own power and the screen plugs into it: the next two labs.",
+ "learned": "The top long slot, labelled PCIe x16, has 16 lanes (data paths) to the CPU: that is where the graphics card goes. The screen stays dark until the card has its own power and the screen plugs into it: the next two labs.",
  "workspace": {
   "type": "pc-case"
  },
@@ -119,14 +119,14 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "A GPU has thousands of small cores that all work at once. Games, video and AI all lean on it.",
+   "say": "A graphics card (GPU) has thousands of small cores that all work at once. Games, video and AI all lean on it.",
    "names": true
   },
   {
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "There are two long slots. Which one gives the card full speed?",
+   "ask": "Guess first, don't move anything yet. There are two long slots below the CPU. Which one gives the graphics card full speed?",
    "options": [
     "The top one, nearest the CPU",
     "The bottom one",
@@ -134,6 +134,8 @@
    ],
    "answer": 0,
    "why": "They look alike, but the top slot is wired with 16 lanes to the CPU. The lower one only has 4.",
+   "pointAt": "PCIE1",
+   "pointNext": "PCIE2",
    "hints": [
     "Read the labels under the two long slots: PCIe x16 and PCIe x4. The number is how many lanes each one has."
    ]
@@ -141,21 +143,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
+   "label": "Unplug power",
    "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   },
   {
    "id": "seat",
    "kind": "do",
    "label": "GPU",
-   "say": "Push the graphics card into the top PCIe x16 slot.",
+   "say": "Drag the RX-320 graphics card from the parts tray into the top slot, labelled PCIe x16.",
    "doneWhen": {
     "placed": "gpu",
     "at": [

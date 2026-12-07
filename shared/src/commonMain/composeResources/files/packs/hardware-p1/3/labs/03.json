@@ -5,7 +5,7 @@
  "order": 3,
  "title": "Keep it cool",
  "activity": "measure",
- "learned": "A CPU turns its power into heat. Paste and a cooler with a running fan carry that heat away.",
+ "learned": "A CPU turns its power into heat. Thermal paste and a cooler with a spinning fan carry that heat away.",
  "workspace": {
   "type": "pc-case"
  },
@@ -111,14 +111,14 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "This PC has no cooler. In a real PC, temperature rises over seconds or minutes; this safe simulation fast-forwards that change so you can watch the reading and learn from it. This is a simulated failure demonstration. Never power a real CPU without cooling.",
+   "say": "This PC has no cooler on its CPU. A real one heats up over seconds or minutes; here it is sped up so you can watch the temperature. This is only a simulation. Never switch on a real CPU without its cooler.",
    "names": true
   },
   {
    "id": "try",
    "kind": "do",
    "label": "Power",
-   "say": "Press the power button, then check the simulated CPU temperature in the readings panel.",
+   "say": "Tap the POWER button on the case, then watch the CPU temperature in the readings panel.",
    "doneWhen": {
     "fact": "pwr.presses",
     "min": 1
@@ -137,7 +137,7 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "What is thermal paste for?",
+   "ask": "Guess first: what is thermal paste, the grey paste in the syringe in the parts tray, for?",
    "options": [
     "It fills tiny air gaps so heat flows into the cooler",
     "It glues the cooler down",
@@ -149,21 +149,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
+   "label": "Unplug power",
    "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   },
   {
    "id": "paste",
    "kind": "do",
    "label": "Paste",
-   "say": "Put a pea-sized dot of paste on the middle of the CPU, before the cooler goes on.",
+   "say": "Drag the thermal paste from the parts tray onto the middle of the CPU. It leaves a pea-sized dot there, ready for the cooler.",
    "doneWhen": {
     "fact": "paste.status",
     "is": "GOOD"
@@ -183,7 +183,7 @@
    "id": "cooler",
    "kind": "do",
    "label": "Cooler",
-   "say": "Now set the cooler on top of the CPU, over the paste.",
+   "say": "Now drag the CPU cooler, the block with a fan, from the parts tray onto the CPU, over the paste.",
    "doneWhen": {
     "fact": "cooler.status",
     "is": "GOOD"
@@ -203,7 +203,7 @@
    "id": "fan",
    "kind": "do",
    "label": "Fan",
-   "say": "Plug the cooler's fan cable into the CPU_FAN header.",
+   "say": "The fan needs power. Take the fan cable from the parts tray: one end goes on the cooler's fan, the other on the pins labelled CPU_FAN at the top of the board.",
    "doneWhen": {
     "joined": [
      "COOLER_FAN",
@@ -231,14 +231,14 @@
     "is": "CONNECTED"
    },
    "hints": [
-    "Reconnect power sits in the strip above the bench, where Unplug power was."
+    "Reconnect power is the button at the top of the bench, where Unplug power was."
    ]
   },
   {
    "id": "on",
    "kind": "do",
    "label": "Power",
-   "say": "Press the power button again and watch the temperature.",
+   "say": "Tap the POWER button again and watch the temperature.",
    "doneWhen": {
     "fact": "pc.status",
     "is": "BOOTS"
@@ -266,9 +266,9 @@
     "max": 60
    }
   ],
-  "say": "Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to test your work."
+  "say": "Check your connections, then tap Reconnect power at the top of the bench. Then tap the POWER button on the case to test your work."
  },
- "whatIf": "Lift the paste off (take the cooler off first), put the cooler back and see how hot it runs.",
+ "whatIf": "Try this: drag the cooler off (the paste comes away with it), put the cooler back without paste and see how hot it runs.",
  "hints": [],
  "solution": [
   {

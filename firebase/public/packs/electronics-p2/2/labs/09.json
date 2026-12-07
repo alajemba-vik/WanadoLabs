@@ -76,21 +76,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "pot",
    "kind": "do",
    "label": "Trimmer",
-   "say": "This is a trimmer potentiometer: a resistor you change by turning the white rotor on top. Its three legs go in E7, E8 and E9.",
+   "say": "This is a trimmer potentiometer: a resistor you change by turning the white rotor on top. Drag it from the parts tray so its three legs go in holes E7, E8 and E9 (row E, columns 7 to 9).",
    "doneWhen": {
     "placed": "pot",
     "at": [
@@ -113,8 +113,8 @@
   {
    "id": "link",
    "kind": "do",
-   "label": "Link",
-   "say": "Connect the trimmer's middle leg to the resistor with the green jumper, from A8 to A10.",
+   "label": "Join",
+   "say": "Join the trimmer's middle leg to the resistor: plug the green jumper wire into holes A8 and A10 (row A, columns 8 and 10).",
    "doneWhen": {
     "joined": [
      "A:8",
@@ -136,21 +136,21 @@
   {
    "id": "safety-reconnect-0",
    "kind": "do",
-   "label": "Reconnect power",
-   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "label": "Clip battery on",
+   "say": "Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "fact": "safety.power",
     "is": "CONNECTED"
    },
    "hints": [
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   },
   {
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Turning the rotor up adds resistance. What happens to the LED?",
+   "ask": "Guess first, don't turn it yet: turning the trimmer's white rotor up adds resistance. What happens to the LED?",
    "options": [
     "It gets brighter",
     "It gets dimmer",
@@ -193,7 +193,7 @@
     "max": 5.8
    }
   ],
-  "say": "Reconnect the battery only after checking the completed wiring."
+  "say": "Clip the battery back on only after checking every wire."
  },
  "reactions": {
   "led1.status=DIM": "",
@@ -206,7 +206,7 @@
    "replace": "led1"
   }
  ],
- "whatIf": "The 470 Ω is the LED's bodyguard. Swap it for a plain wire and turn the dial right down.",
+ "whatIf": "The 470 Ω resistor is the LED's bodyguard. Swap it for a plain wire and turn the trimmer's rotor right down.",
  "hints": [],
  "solution": [
   {

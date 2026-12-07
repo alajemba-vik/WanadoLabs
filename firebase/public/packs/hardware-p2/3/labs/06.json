@@ -5,7 +5,7 @@
  "order": 6,
  "title": "First power-on",
  "activity": "predict",
- "learned": "The case button is just a switch on a cable: it only works once the front-panel cable reaches the board.",
+ "learned": "The case's POWER button is just a switch on a cable: it only works once the front-panel cable reaches the board.",
  "workspace": {
   "type": "pc-case"
  },
@@ -108,20 +108,21 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "The front-panel cable is not plugged in yet. What happens if you press the power button?",
+   "ask": "Guess first, don't press anything yet. The front-panel cable joins the case's POWER button to the board, and it is not plugged in. What happens if you press POWER?",
    "options": [
     "Nothing happens",
     "The PC turns on anyway",
     "The PSU blows a fuse"
    ],
    "answer": 0,
-   "why": "The button is only a switch on a thin cable. If the cable is not on the board, the board never hears it."
+   "why": "The button is only a switch on a thin cable. If the cable is not on the board, the board never hears it.",
+   "pointAt": "F_PANEL"
   },
   {
    "id": "try",
    "kind": "do",
    "label": "Press",
-   "say": "Try it: press the power button.",
+   "say": "Now try it: tap the POWER button on the case.",
    "doneWhen": {
     "fact": "pwr.presses",
     "min": 1
@@ -140,26 +141,26 @@
    "id": "nothing",
    "kind": "say",
    "label": "",
-   "say": "Nothing. Now give the button a way to reach the board."
+   "say": "Nothing happened. Now give the button a way to reach the board."
   },
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
+   "label": "Unplug power",
    "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   },
   {
    "id": "fp",
    "kind": "do",
    "label": "Front panel",
-   "say": "Plug the front-panel cable into the F_PANEL header at the bottom-right of the board.",
+   "say": "Plug the front-panel cable from the parts tray into the case's front panel and into the pins labelled F_PANEL, at the bottom-right of the board.",
    "doneWhen": {
     "joined": [
      "CASE_FP",
@@ -187,14 +188,14 @@
     "is": "CONNECTED"
    },
    "hints": [
-    "Reconnect power sits in the strip above the bench, where Unplug power was."
+    "Reconnect power is the button at the top of the bench, where Unplug power was."
    ]
   },
   {
    "id": "on",
    "kind": "do",
    "label": "Press",
-   "say": "Press the power button again.",
+   "say": "Tap the POWER button again.",
    "doneWhen": {
     "fact": "pwr.presses",
     "min": 2
@@ -218,9 +219,9 @@
     "is": "NO_BOOT"
    }
   ],
-  "say": "Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to test your work."
+  "say": "Check your connections, then tap Reconnect power at the top of the bench. Then tap the POWER button on the case to test your work."
  },
- "goalSay": "Press the power button to start it.",
+ "goalSay": "Tap the POWER button on the case to start it.",
  "hints": [],
  "solution": [
   {

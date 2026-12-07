@@ -172,38 +172,38 @@ lab(
     1,
     "Meet the parts",
     "identify",
-    "A PC is a few big parts with clear jobs: the CPU thinks, RAM remembers for now, the SSD keeps files, the GPU draws, the PSU powers it all.",
+    "A PC is a few big parts, each with one job: the CPU thinks, RAM holds what it is working on, the SSD keeps your files, the graphics card draws the picture and the power supply feeds them all.",
     preplaced=[MONITOR, power_button()],
     tray=[in_tray(CPU), in_tray(RAM1), in_tray(GPU), in_tray(SSD), psu(in_bay=False, on=False)],
     hideValues=True,
     steps=[
         say(
             "intro1",
-            "This is an open PC case. The big board is the motherboard: every part plugs into it.",
+            "This is an open PC case. The big board inside is the motherboard: every part plugs into it.",
         ),
-        say("intro2", "Each part has one job. Let's meet them before we build."),
+        say("intro2", "Each part has one job, and they all wait in the parts tray. Let's meet them before we build."),
         pick_step(
             "find",
             "Find",
-            "Find the parts.",
+            "Tap each part in the parts tray as it is described.",
             [
                 pick_round(
-                    "Find the CPU, the computer's brain. It runs every instruction.", ["cpu"]
+                    "Tap the CPU in the parts tray. It is the computer's brain: it runs every instruction.", ["cpu"]
                 ),
                 pick_round(
-                    "Now a stick of RAM: fast short-term memory that forgets when the power goes off.",
+                    "Now tap a stick of RAM: fast short-term memory that forgets everything when the power goes off.",
                     ["ram1"],
                 ),
                 pick_round(
-                    "Find the SSD. It keeps your files and the operating system, even when the PC is off.",
+                    "Tap the SSD, the drive. It keeps your files and the operating system (like Windows), even when the PC is off.",
                     ["ssd"],
                 ),
                 pick_round(
-                    "Find the graphics card, the GPU. Thousands of tiny cores draw every frame on screen.",
+                    "Tap the graphics card, also called the GPU. Thousands of tiny cores in it draw every frame on the screen.",
                     ["gpu"],
                 ),
                 pick_round(
-                    "Last one: the power supply. It turns wall power into the steady voltages the parts need.",
+                    "Last one: tap the power supply (PSU). It turns power from the wall socket into the steady voltages the parts need.",
                     ["psu"],
                 ),
             ],
@@ -222,34 +222,35 @@ lab(
     2,
     "Seat the CPU",
     "build",
-    "A CPU only fits one way: match its gold triangle to the mark on the socket.",
+    "The CPU only fits one way: match its gold triangle to the gold mark on its socket, the square on the motherboard.",
     preplaced=BENCH,
     tray=[part("cpu", "cpu", rot=True)],  # no readout: nothing to measure until lab 3
     reactions={
         status_reaction(
             "pc", "NO_RAM"
-        ): "The CPU is in. The DRAM light means it is looking for memory next. That is the next lab."
+        ): "The CPU is in. The light marked DRAM on the board means it is looking for memory (RAM) next. That is the next lab."
     },
     steps=[
         say(
             "intro",
-            "Someone has wired the power for you. You will do that part yourself in the next chapter, Power and first boot.",
+            "The CPU, the computer's brain, waits in the parts tray. Someone has wired the power for you; you will do that yourself in the next chapter, Power and first boot.",
         ),
         predict(
             "guess",
-            "The CPU has a small gold triangle in one corner. Where should it go?",
+            "Guess first, don't move anything yet. The CPU has a small gold triangle in one corner. Where should that corner go?",
             [
-                "Over the gold mark on the socket",
+                "Over the gold mark on the CPU socket",
                 "Any corner, it is square",
                 "Toward the memory slots",
             ],
             0,
             "Hundreds of tiny contacts must line up exactly, so the triangle must sit over the socket's mark.",
+            point_at="CPU",
         ),
         do(
             "seat",
             "CPU",
-            f"Tap the CPU {IN_TRAY} to turn it until its triangle is top-left, then drop it into the socket.",
+            f"Tap the CPU {IN_TRAY} to turn it until its gold triangle is top-left. Then drag it onto the square socket on the motherboard.",
             status_is("cpu", "SEATED"),
             FOCUS_CPU,
             "CPU",
@@ -269,7 +270,7 @@ lab(
     3,
     "Keep it cool",
     "measure",
-    "A CPU turns its power into heat. Paste and a cooler with a running fan carry that heat away.",
+    "A CPU turns its power into heat. Thermal paste and a cooler with a spinning fan carry that heat away.",
     preplaced=test_bench(False) + [CPU] + MEMORY + [SSD],
     tray=[in_tray(PASTE), in_tray(COOLER), in_tray(CFAN)],
     instrument=TEMP,
@@ -281,20 +282,20 @@ lab(
     steps=[
         say(
             "intro",
-            "This PC has no cooler. In a real PC, temperature rises over seconds or minutes; this safe simulation fast-forwards that change so you can watch the reading and learn from it.",
+            "This PC has no cooler on its CPU. A real one heats up over seconds or minutes; here it is sped up so you can watch the temperature.",
             names=True,
         ),
         do(
             "try",
             "Power",
-            "Press the power button, then check the simulated CPU temperature in the readings panel.",
+            "Tap the POWER button on the case, then watch the CPU temperature in the readings panel.",
             presses_at_least(),
             FOCUS_FRONT,
             hints=[f"{PRESS_POWER} Then watch the CPU temperature in the readings panel."],
         ),
         predict(
             "guess",
-            "What is thermal paste for?",
+            "Guess first: what is thermal paste, the grey paste in the syringe in the parts tray, for?",
             [
                 "It fills tiny air gaps so heat flows into the cooler",
                 "It glues the cooler down",
@@ -306,7 +307,7 @@ lab(
         do(
             "paste",
             "Paste",
-            "Put a pea-sized dot of paste on the middle of the CPU, before the cooler goes on.",
+            "Drag the thermal paste from the parts tray onto the middle of the CPU. It leaves a pea-sized dot there, ready for the cooler.",
             status_is("paste", GOOD),
             FOCUS_CPU,
             "PASTE",
@@ -315,7 +316,7 @@ lab(
         do(
             "cooler",
             "Cooler",
-            "Now set the cooler on top of the CPU, over the paste.",
+            "Now drag the CPU cooler, the block with a fan, from the parts tray onto the CPU, over the paste.",
             status_is("cooler", GOOD),
             FOCUS_CPU,
             "COOLER",
@@ -324,7 +325,7 @@ lab(
         do(
             "fan",
             "Fan",
-            "Plug the cooler's fan cable into the CPU_FAN header.",
+            "The fan needs power. Take the fan cable from the parts tray: one end goes on the cooler's fan, the other on the pins labelled CPU_FAN at the top of the board.",
             joined("COOLER_FAN", "CPU_FAN"),
             FOCUS_CPU,
             "CPU_FAN",
@@ -339,14 +340,14 @@ lab(
         do(
             "on",
             "Power",
-            "Press the power button again and watch the temperature.",
+            "Tap the POWER button again and watch the temperature.",
             BOOTS,
             FOCUS_FRONT,
             hints=[f"{PRESS_POWER} Then watch the CPU temperature in the readings panel."],
         ),
     ],
     goal=goal("Running cool", all_of(BOOTS, fact("cpu.temp", max=60))),
-    whatIf="Lift the paste off (take the cooler off first), put the cooler back and see how hot it runs.",
+    whatIf="Try this: drag the cooler off (the paste comes away with it), put the cooler back without paste and see how hot it runs.",
     hints=[],
     solution=[
         NEXT,
@@ -365,7 +366,7 @@ lab(
     4,
     "Memory in pairs",
     "choose",
-    "Two sticks in slots A2 and B2 run in dual channel: two paths to memory at once.",
+    "Two RAM sticks in the slots labelled A2 and B2 run in dual channel: two paths to memory at once.",
     preplaced=test_bench(False) + COOLING + [SSD],
     tray=[in_tray(RAM1), in_tray(RAM2)],
     instrument=FPS,
@@ -376,11 +377,11 @@ lab(
     steps=[
         say(
             "intro",
-            "RAM comes in pairs because the CPU has two memory channels, A and B. One stick per channel doubles the paths.",
+            "RAM, the computer's short-term memory, comes in pairs. The CPU has two paths to memory, called channels A and B. One stick in each channel uses both paths.",
         ),
         predict(
             "guess",
-            "You have two sticks. Which two slots give dual channel the way the board's manual says?",
+            "Guess first, don't move anything yet. Right of the CPU are four long slots, labelled A1, A2, B1 and B2. Which two should your two sticks go in?",
             ["A1 and A2", "A2 and B2", "B1 and B2"],
             1,
             "One stick in each channel. The manual picks A2 and B2 because they are wired best for speed.",
@@ -391,7 +392,7 @@ lab(
         do(
             "place",
             "RAM",
-            "Push both sticks into the slots you chose. The light-grey slots are the ones to fill first.",
+            "Drag both RAM sticks from the parts tray into A2 and B2, the two light-grey slots. The board fills those first.",
             all_of(placed("ram1"), placed("ram2")),
             FOCUS_RAM,
             "DIMM_A2",
@@ -401,7 +402,7 @@ lab(
         ),
         predict(
             "compare",
-            "Which can move data faster: one 16 GB stick or two 8 GB sticks in the paired slots?",
+            "Guess: which moves data faster, one 16 GB stick or two 8 GB sticks in A2 and B2?",
             ["One 16 GB stick", "Two 8 GB sticks"],
             1,
             "Two sticks use dual channel: two paths carry data between the CPU and memory.",
@@ -429,20 +430,20 @@ lab(
     5,
     "Fit the power supply",
     "build",
-    "The PSU feeds the board through the 24-pin cable and the CPU through its own 8-pin cable.",
+    "The power supply (PSU) feeds the motherboard through a wide 24-pin cable and the CPU through its own 8-pin cable.",
     preplaced=NO_POWER,
     tray=[psu(on=False, in_bay=False), in_tray(C24), in_tray(C8)],
     reactions={reaction("board.power", GOOD): "", status_reaction("psu", "OVERSIZED"): ""},
     steps=[
         say(
             "intro",
-            "Now you wire the power yourself. The PSU sits in the bay at the bottom of the case.",
+            "Now you wire the power yourself. The PSU, the power supply box, goes in the dashed PSU BAY outline at the bottom of the case.",
             names=True,
         ),
         do(
             "bay",
             "PSU",
-            "Slide the power supply into the bay.",
+            "Drag the 650 W power supply from the parts tray into the PSU BAY.",
             placed("psu"),
             FOCUS_PSU,
             "PSU_BAY",
@@ -451,7 +452,7 @@ lab(
         do(
             "atx",
             "24-pin",
-            "Connect the wide 24-pin cable from the PSU to the board's right edge.",
+            "Take the wide 24-pin power cable from the parts tray. One end goes on top of the power supply, the other in the socket labelled 24-PIN on the board's right edge.",
             joined("PSU_24", "MB_24"),
             (10, 20, 96, 138),
             "MB_24",
@@ -466,7 +467,7 @@ lab(
         do(
             "eps",
             "8-pin",
-            "Now the 8-pin CPU cable, up to the top-left corner of the board.",
+            "Now the 8-pin CPU power cable: one end on top of the power supply, the other in the socket labelled CPU 8-PIN, in the board's top-left corner.",
             joined("PSU_EPS", "MB_EPS"),
             (-2, -4, 104, 162),
             "MB_EPS",
@@ -481,10 +482,10 @@ lab(
         do(
             "switch",
             "Switch",
-            "Tap the PSU to flip its switch to I (on).",
+            "Tap the power supply in its bay to flip its switch from O (off) to I (on).",
             fact("psu.on", min=1),
             FOCUS_PSU,
-            hints=["Tap the power supply in its bay once. Its switch turns from O (off) to I (on)."],
+            hints=["The switch is on the power supply itself, not the case. Tap the power supply once."],
         ),
     ],
     goal=goal("Standby power", all_of(fact_is("board.power", GOOD), fact("psu.on", min=1))),
@@ -505,7 +506,7 @@ lab(
     6,
     "First power-on",
     "predict",
-    "The case button is just a switch on a cable: it only works once the front-panel cable reaches the board.",
+    "The case's POWER button is just a switch on a cable: it only works once the front-panel cable reaches the board.",
     preplaced=[MONITOR, power_button(), psu(), C24, C8, HDMI_MB] + COOLING + MEMORY,
     tray=[in_tray(FP)],
     instrument=TEMP,
@@ -517,24 +518,25 @@ lab(
     steps=[
         predict(
             "guess",
-            "The front-panel cable is not plugged in yet. What happens if you press the power button?",
+            "Guess first, don't press anything yet. The front-panel cable joins the case's POWER button to the board, and it is not plugged in. What happens if you press POWER?",
             ["Nothing happens", "The PC turns on anyway", "The PSU blows a fuse"],
             0,
             "The button is only a switch on a thin cable. If the cable is not on the board, the board never hears it.",
+            point_at="F_PANEL",
         ),
         do(
             "try",
             "Press",
-            "Try it: press the power button.",
+            "Now try it: tap the POWER button on the case.",
             presses_at_least(),
             FOCUS_FRONT,
             hints=[PRESS_POWER],
         ),
-        say("nothing", "Nothing. Now give the button a way to reach the board."),
+        say("nothing", "Nothing happened. Now give the button a way to reach the board."),
         do(
             "fp",
             "Front panel",
-            "Plug the front-panel cable into the F_PANEL header at the bottom-right of the board.",
+            "Plug the front-panel cable from the parts tray into the case's front panel and into the pins labelled F_PANEL, at the bottom-right of the board.",
             joined("CASE_FP", "F_PANEL"),
             FOCUS_FRONT,
             "F_PANEL",
@@ -549,14 +551,14 @@ lab(
         do(
             "on",
             "Press",
-            "Press the power button again.",
+            "Tap the POWER button again.",
             presses_at_least(2),
             FOCUS_FRONT,
             hints=[f"Tap {POWER_BUTTON} once more."],
         ),
     ],
     goal=goal("It starts", all_of(status_is("pc", "NO_BOOT"))),
-    goalSay="Press the power button to start it.",
+    goalSay="Tap the POWER button on the case to start it.",
     hints=[],
     solution=[answer(0), PRESS, NEXT, pin("fp", "b", "F_PANEL"), pin("fp", "a", "CASE_FP"), PRESS],
 )
@@ -566,7 +568,7 @@ lab(
     7,
     "Give it storage",
     "build",
-    "A PC needs a drive with an operating system to start from. A fast M.2 SSD plugs straight into the board.",
+    "A PC needs a drive with an operating system (like Windows) to start from. An M.2 SSD, a small, fast, flat drive, plugs straight into the board.",
     preplaced=BENCH + COOLING + MEMORY,
     tray=[in_tray(SSD)],
     steps=[
@@ -577,7 +579,7 @@ lab(
         do(
             "ssd",
             "SSD",
-            "Slide the SSD into the M.2 slot just below the CPU.",
+            "Drag the M.2 SSD from the parts tray into the slot labelled M.2, just below the CPU.",
             placed("ssd"),
             FOCUS_BOARD_TOP,
             "M2_1",
@@ -586,7 +588,7 @@ lab(
         pick_step(
             "fasten",
             "Screw",
-            "Fasten the SSD.",
+            "Screw the SSD down.",
             [
                 pick_round(
                     "Tap the end of the SSD to fasten it with its M.2 screw. The screw holds it flat, and it is tiny and easy to lose!",
@@ -605,7 +607,7 @@ lab(
     8,
     "Read the debug lights",
     "fix",
-    "When a PC will not start, the debug lights show which check failed: CPU, DRAM, VGA or BOOT.",
+    "When a PC will not start, the four debug lights on the board show which check failed: CPU, DRAM (memory), VGA (graphics) or BOOT (drive).",
     preplaced=FULL_NO_GPU,
     tray=[],
     variants=[
@@ -618,7 +620,7 @@ lab(
     steps=[
         say(
             "intro",
-            "This PC will not start properly. Check the debug lights beside the 24-pin plug and read the screen: whichever shows the problem points to the fix.",
+            "This PC will not start properly. Look at the four small debug lights beside the 24-PIN socket on the board, and read the monitor on the desk. The lit light or the message points to the fix.",
         )
     ],
     goal=goal("Desktop ready", all_of(BOOTS)),
@@ -644,7 +646,7 @@ lab(
     9,
     "Seat the graphics card",
     "build",
-    "The top PCIe slot has 16 lanes straight to the CPU; that is where the graphics card goes. The screen stays dark until the card has its own power and the screen plugs into it: the next two labs.",
+    "The top long slot, labelled PCIe x16, has 16 lanes (data paths) to the CPU: that is where the graphics card goes. The screen stays dark until the card has its own power and the screen plugs into it: the next two labs.",
     preplaced=FULL_NO_GPU,
     tray=[in_tray(GPU)],
     reactions={
@@ -657,23 +659,25 @@ lab(
     steps=[
         say(
             "intro",
-            "A GPU has thousands of small cores that all work at once. Games, video and AI all lean on it.",
+            "A graphics card (GPU) has thousands of small cores that all work at once. Games, video and AI all lean on it.",
             names=True,
         ),
         predict(
             "guess",
-            "There are two long slots. Which one gives the card full speed?",
+            "Guess first, don't move anything yet. There are two long slots below the CPU. Which one gives the graphics card full speed?",
             ["The top one, nearest the CPU", "The bottom one", "Both are the same"],
             0,
             "They look alike, but the top slot is wired with 16 lanes to the CPU. The lower one only has 4.",
             hints=[
                 "Read the labels under the two long slots: PCIe x16 and PCIe x4. The number is how many lanes each one has."
             ],
+            point_at="PCIE1",
+            point_next="PCIE2",
         ),
         do(
             "seat",
             "GPU",
-            "Push the graphics card into the top PCIe x16 slot.",
+            "Drag the RX-320 graphics card from the parts tray into the top slot, labelled PCIe x16.",
             placed("gpu", ["PCIE1"]),
             FOCUS_GPU,
             "PCIE1",
@@ -690,22 +694,23 @@ lab(
     10,
     "Feed the GPU",
     "predict",
-    "A powerful graphics card needs its own PCIe power cable; the slot only gives 75 W.",
+    "A powerful graphics card needs its own power cable from the power supply; its slot only gives 75 W.",
     preplaced=[spec for spec in FULL if spec is not CPCIE],
     tray=[in_tray(CPCIE)],
     instrument=FPS,
     steps=[
         predict(
             "guess",
-            "The card is in its slot and the screen is plugged into it. Will it work yet?",
+            "Guess first, don't change anything yet. The graphics card is in its slot and the screen is plugged into it. Will it work yet?",
             ["No, it needs its own power cable", "Yes, the slot powers it", "Only at low settings"],
             0,
             "The slot only gives 75 W, and this card needs 320 W. The rest comes through its own power cable from the power supply.",
+            point_at="PCIE1",
         ),
         do(
             "cable",
             "GPU power",
-            f"Run the {GPU_POWER_CABLE} from the power supply to the top edge of the graphics card. Push it all the way in.",
+            f"Take the {GPU_POWER_CABLE} from the parts tray. One end goes on top of the power supply, the other in the power socket on the graphics card's top edge.",
             joined("PSU_PCIE", "GPU1_PWR"),
             (-2, 56, 104, 102),
             "GPU1_PWR",
@@ -739,16 +744,18 @@ lab(
         ),
         predict(
             "guess",
-            "Where should the display cable go now that there is a graphics card?",
+            "Guess first, don't move anything yet. The display cable runs from the monitor to the back of the case. Now that there is a graphics card, where should it plug in?",
             ["Into the graphics card's port", "The motherboard's port is fine", "Either one works"],
             0,
             "Once a graphics card is in, it's the one making the picture, so the screen plugs into the card.",
             hints=["Which part makes the picture once a graphics card is fitted?"],
+            point_at="MB_HDMI",
+            point_next="GPU1_HDMI",
         ),
         do(
             "move",
             "Display",
-            "Move the display cable's end from the board's HDMI port to the graphics card's port.",
+            "Drag the display cable's end out of the board's HDMI port, on the back wall of the case, into the graphics card's port just below it.",
             joined("MON_HDMI", "GPU1_HDMI"),
             FOCUS_DISPLAY,
             "GPU1_HDMI",
@@ -768,7 +775,7 @@ lab(
     12,
     "Pick the power supply",
     "choose",
-    "Add up what the parts draw and pick a PSU with some headroom, but not far more than you need.",
+    "Add up the power the parts use and pick a power supply with some room to spare, but not far more than you need.",
     preplaced=[spec for spec in FULL if spec["id"] != "psu"],
     tray=[
         psu("psu450", 450, in_bay=False),
@@ -778,11 +785,12 @@ lab(
     instrument=LOAD,
     steps=[
         say(
-            "intro", "Add up the parts: CPU 125 W, graphics card 320 W, everything else about 50 W."
+            "intro",
+            "The PSU BAY is empty, and three power supplies wait in the parts tray. The parts use: CPU 125 W, graphics card 320 W, everything else about 50 W.",
         ),
         predict(
             "guess",
-            "That is about 495 W. Which power supply should you pick?",
+            "Guess first: that is about 495 W in all. Which power supply should you pick?",
             ["450 W", "650 W", "850 W"],
             1,
             "450 W is less than the parts need, so the PC would switch off. 650 W gives them what they need with some room to spare. 850 W works too, but it's more than you need.",
@@ -794,7 +802,7 @@ lab(
         do(
             "fit",
             "PSU",
-            "Fit the power supply you chose.",
+            "Drag the power supply you chose from the parts tray into the PSU BAY at the bottom of the case.",
             placed("psu"),
             FOCUS_PSU,
             "PSU_BAY",
@@ -837,24 +845,26 @@ lab(
     13,
     "Benchmark it",
     "tune",
-    "Same parts, different slots: 16 lanes for the GPU and dual-channel memory make the same PC much faster.",
+    "Same parts, different slots: the graphics card in the 16-lane slot and RAM in both channels make the same PC much faster.",
     preplaced=SLOW,
     tray=[],
     instrument=FPS,
     steps=[
         say(
             "intro",
-            "This PC works, but the game benchmark is slow. Get it to 140 frames per second without buying anything.",
+            "This PC works, but it is slow in the game test, the benchmark in the readings panel. Get it to 140 frames per second (FPS) by moving parts, without buying any.",
         ),
         predict(
             "guess",
-            "As the PC was when this lab started, what was slowing it down?",
-            ["The card was in the 4-lane slot", "The memory was in one channel", "Both of those"],
+            "Guess first, before you move anything: what is slowing this PC down?",
+            ["The graphics card is in the 4-lane slot", "Both RAM sticks are in one channel", "Both of those"],
             2,
             "Both. At the start the card sat in the lower slot, which has only 4 lanes, and both sticks were in channel A.",
             hints=[
                 "Check two labels on the board: the one under the card's slot, and the names of the slots the RAM sticks are in."
             ],
+            point_at="PCIE2",
+            point_next="DIMM_A1",
         ),
     ],
     goal=goal("140 FPS", all_of(BOOTS, fact("pc.fps", min=140))),
@@ -912,13 +922,13 @@ lab(
     steps=[
         say(
             "intro",
-            "No steps this time. Build the whole PC and get it to 140 FPS. Tap me if you get stuck.",
+            "No steps this time. Build the whole PC from the parts tray and get the benchmark to 140 FPS. Tap me if you get stuck.",
         )
     ],
     goal=goal(
         "Full build at 140 FPS", all_of(BOOTS, fact("pc.fps", min=140), fact("cpu.temp", max=60))
     ),
-    goalSay="Build the PC, then press the power button.",
+    goalSay="Build the PC, then tap the POWER button on the case.",
     reactions={status_reaction("psu", "OVERSIZED"): ""},
     **hinted(
         (
@@ -1035,14 +1045,14 @@ lab(
     steps=[
         say(
             "intro",
-            "Your PSU is 650 W and you want at least 140 FPS. The CPU and the rest use 175 W.",
+            "Your power supply is 650 W and you want at least 140 FPS in the benchmark. The CPU and the other parts use 175 W. Three graphics cards wait in the parts tray.",
         ),
         predict(
             "guess",
-            "Which card should you buy?",
+            "Guess first: which card should you buy?",
             ["RX-160: 160 W, 90 FPS", "RX-320: 320 W, 160 FPS", "RX-450: 450 W, 210 FPS"],
             1,
-            "The RX-160 is too slow. The RX-450 would push the PSU to about 96%. The RX-320 hits the goal at about 76%.",
+            "The RX-160 is too slow. The RX-450 would push the power supply to about 96% of its limit. The RX-320 hits the goal at about 76%.",
             hints=[
                 "Add each card's watts to the 175 W the rest uses and compare with the 650 W power supply. The card also needs at least 140 FPS."
             ],
@@ -1050,7 +1060,7 @@ lab(
         do(
             "fit",
             "GPU",
-            "Fit the card you chose in the top slot. Its cables are waiting for it.",
+            "Drag the card you chose from the parts tray into the top slot, labelled PCIe x16. Its power and display cables are already waiting there.",
             placed("gpu"),
             FOCUS_GPU,
             "PCIE1",
@@ -1064,9 +1074,9 @@ lab(
     goal=goal(
         "140 FPS with headroom", all_of(BOOTS, fact("pc.fps", min=140), status_is("psu", GOOD))
     ),
-    goalSay="Try the cards until you hit 140 FPS with the PSU load in the green.",
+    goalSay="Try the cards until you hit 140 FPS with the power supply's load in the green.",
     hints=[
-        "Watch two things: the FPS in the readings panel, and whether Puff-Puff warns that the power supply is close to its limit.",
+        "Watch two things: the FPS in the readings panel, and whether Puff-Puff, your lab guide, warns that the power supply is close to its limit.",
         "Leave the power supply some breathing room. When you shop for real, check the card's recommended power supply too.",
     ],
     solution=[NEXT, answer(1), place("gpu320", "PCIE1")],
@@ -1084,7 +1094,7 @@ PROJECTS = [
         "Power and first boot",
         "Wire the power supply, press the button and read the debug lights.",
     ),
-    ("p3", "The graphics card", "Fit, power and connect a GPU, size the PSU and benchmark it."),
+    ("p3", "The graphics card", "Fit, power and connect a graphics card, pick the right power supply and test its speed."),
     (
         "p4",
         "Build your own PC",
@@ -1160,20 +1170,20 @@ PARTS = {
 REACTIONS = {
     status_reaction(
         "pc", "NO_CPU_POWER"
-    ): "The CPU light is on: the CPU has no power. The 8-pin CPU cable goes in the top-left corner.",
-    status_reaction("pc", "NO_CPU"): "The CPU light is on. There is no CPU seated in the socket.",
+    ): "The CPU debug light is on: the CPU has no power. The 8-pin CPU power cable goes from the power supply to CPU 8-PIN, in the board's top-left corner.",
+    status_reaction("pc", "NO_CPU"): "The CPU debug light is on. There is no CPU seated in the socket.",
     status_reaction(
         "cpu", "ROTATED"
     ): f"The gold triangles don't line up, so the contacts can't meet. A real CPU turned like this won't drop in, and pressing it down bends the socket's pins. To turn it, {TURN_ROUND}.",
     status_reaction(
         "pc", "NO_RAM"
-    ): "The DRAM light is on: no memory found. The CPU needs RAM to work with.",
+    ): "The DRAM debug light is on: no memory (RAM) found. The CPU needs RAM to work with.",
     status_reaction(
         "pc", "OVERHEAT"
     ): "It hit {cpu.temp} °C and switched off to protect the CPU. It needs a cooler.",
     status_reaction(
         "pc", "FAN_ERROR"
-    ): "CPU fan error! The cooler's fan cable is not plugged into the CPU_FAN header.",
+    ): "CPU fan error! The cooler's fan cable is not plugged into the pins labelled CPU_FAN.",
     status_reaction(
         "pc", "NO_DISPLAY"
     ): "The PC is running but the screen gets no picture. Check where the screen cable goes, and that the graphics card has power.",

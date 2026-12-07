@@ -5,7 +5,7 @@
  "order": 7,
  "title": "Give it storage",
  "activity": "build",
- "learned": "A PC needs a drive with an operating system to start from. A fast M.2 SSD plugs straight into the board.",
+ "learned": "A PC needs a drive with an operating system (like Windows) to start from. An M.2 SSD, a small, fast, flat drive, plugs straight into the board.",
  "workspace": {
   "type": "pc-case"
  },
@@ -111,21 +111,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
+   "label": "Unplug power",
    "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   },
   {
    "id": "ssd",
    "kind": "do",
    "label": "SSD",
-   "say": "Slide the SSD into the M.2 slot just below the CPU.",
+   "say": "Drag the M.2 SSD from the parts tray into the slot labelled M.2, just below the CPU.",
    "doneWhen": {
     "placed": "ssd"
    },
@@ -144,7 +144,7 @@
    "id": "fasten",
    "kind": "pick",
    "label": "Screw",
-   "say": "Fasten the SSD.",
+   "say": "Screw the SSD down.",
    "rounds": [
     {
      "say": "Tap the end of the SSD to fasten it with its M.2 screw. The screw holds it flat, and it is tiny and easy to lose!",
@@ -164,7 +164,7 @@
     "is": "CONNECTED"
    },
    "hints": [
-    "Reconnect power sits in the strip above the bench, where Unplug power was."
+    "Reconnect power is the button at the top of the bench, where Unplug power was."
    ]
   }
  ],
@@ -176,7 +176,7 @@
     "is": "BOOTS"
    }
   ],
-  "say": "Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to test your work."
+  "say": "Check your connections, then tap Reconnect power at the top of the bench. Then tap the POWER button on the case to test your work."
  },
  "hints": [],
  "solution": [

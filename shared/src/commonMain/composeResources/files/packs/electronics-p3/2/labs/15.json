@@ -76,7 +76,7 @@
    "id": "unclip",
    "kind": "do",
    "label": "Unclip",
-   "say": "Unclip the battery. The beep test only works with the power off.",
+   "say": "Unclip the battery: drag the snap connector's clip off it. The beep test only works with the power off.",
    "doneWhen": {
     "fact": "conn.at.cap",
     "is": ""
@@ -89,35 +89,37 @@
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Turn the dial to the beep setting, called continuity.",
+   "say": "Turn the multimeter's round dial to the beep mark •))), just below the dial. This setting, called continuity, beeps when the meter's probes (its red and black pointed leads) touch two points that are joined.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "CONT"
    },
    "hints": [
-    "Tap the multimeter's round dial until its screen shows the beep mark, •)))."
+    "Drag the multimeter's round dial round until it points at the beep mark •))), just below the dial, or tap that setting where it is printed beside the dial."
    ]
   },
   {
    "id": "before",
    "kind": "predict",
    "label": "Guess",
-   "ask": "The LED's short leg is in column 13. Is it connected to the bottom − rail: beep or no beep?",
+   "ask": "Guess first, don't move anything yet: the LED's short leg is in column 13. If one probe touched hole A13 (row A, column 13) and the other touched the bottom − rail (the very bottom row of holes, beside the blue line), would the meter beep?",
    "options": [
     "Beep",
     "No beep"
    ],
    "answer": 1,
    "why": "The black jumper misses column 13, so the path is broken.",
+   "pointAt": "A:13",
+   "pointNext": "B-:15",
    "hints": [
-    "It only beeps if a wire or a metal strip joins the two probes."
+    "It only beeps if a wire or one of the board's hidden metal strips joins the two places."
    ]
   },
   {
    "id": "check-before",
    "kind": "do",
    "label": "Check",
-   "say": "Try it: red probe in A13, black probe on the bottom − rail. OL means no connection, and there is no beep.",
+   "say": "Now try it: red probe in the glowing hole A13, black probe on the glowing spot in the bottom − rail. OL on the screen means not joined, and there is no beep.",
    "doneWhen": {
     "all": [
      {
@@ -141,14 +143,14 @@
    "pointAt": "A:13",
    "pointNext": "B-:15",
    "hints": [
-    "Drag the red probe's tip to the glowing A13 ring and the black probe's tip to the bottom − rail (beside the blue line)."
+    "Drag the red probe's tip to the glowing A13 ring and the black probe's tip to the bottom − rail (the very bottom row of holes, beside the blue line)."
    ]
   },
   {
    "id": "fix",
    "kind": "do",
    "label": "Fix",
-   "say": "Lift the red probe off the board, then move the black jumper's end from B14 to B13.",
+   "say": "Drag the red probe off the board. Then drag the black jumper wire's end from hole B14 to B13, into column 13 with the LED's short leg.",
    "doneWhen": {
     "all": [
      {
@@ -176,22 +178,24 @@
    "id": "after",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Now is column 13 connected to the bottom − rail: beep or no beep?",
+   "ask": "Guess again before testing: with the jumper now in B13, would probes on hole A13 and the bottom − rail beep?",
    "options": [
     "Beep",
     "No beep"
    ],
    "answer": 0,
    "why": "The black jumper now joins column 13 to the bottom − rail.",
+   "pointAt": "A:13",
+   "pointNext": "B-:15",
    "hints": [
-    "It only beeps if a wire or a metal strip joins the two probes."
+    "It only beeps if a wire or one of the board's hidden metal strips joins the two places."
    ]
   },
   {
    "id": "check-after",
    "kind": "do",
    "label": "Check again",
-   "say": "Try it again: put the red probe back in A13. The meter beeps when the path is connected.",
+   "say": "Now try it: put the red probe back in hole A13. The meter beeps if the path is joined.",
    "doneWhen": {
     "probesOn": [
      "A:13",
@@ -206,20 +210,20 @@
    },
    "pointAt": "A:13",
    "hints": [
-    "Leave the black probe on the bottom − rail (beside the blue line) and drag the red probe's tip to the glowing A13 ring."
+    "Leave the black probe on the bottom − rail (the very bottom row of holes, beside the blue line) and drag the red probe's tip to the glowing A13 ring."
    ]
   },
   {
    "id": "off",
    "kind": "do",
    "label": "Meter off",
-   "say": "Turn the meter off before reconnecting the battery.",
+   "say": "Turn the meter's dial to OFF, at the top, before you clip the battery back on.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "OFF"
    },
    "hints": [
-    "Tap the multimeter's round dial until its screen shows OFF."
+    "Drag the multimeter's round dial round until it points at OFF, at the top of the dial, or tap that setting where it is printed beside the dial."
    ]
   },
   {
@@ -248,7 +252,7 @@
  },
  "goalSay": "Follow the path from + round to − and fix what is wrong.",
  "hints": [
-  "Follow the loop from the top + rail (beside the red line): yellow jumper, 470 Ω resistor, LED, black jumper. Each part must share a column with the next.",
+  "Follow the loop from the top + rail (the very top row of holes, beside the red line): yellow jumper, 470 Ω resistor, LED, black jumper. Each part must share a column with the next.",
   "The LED's short leg is in C13. Is anything else in column 13?",
   "The black jumper has missed column 13 by one hole. Drag its end from B14 to B13."
  ],

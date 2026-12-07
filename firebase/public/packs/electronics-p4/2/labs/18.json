@@ -64,21 +64,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "rgb",
    "kind": "do",
    "label": "LED",
-   "say": "Put the RGB LED in C12 to C15.",
+   "say": "Drag the RGB LED from the parts tray so its four legs go in holes C12, C13, C14 and C15 (row C, columns 12 to 15).",
    "doneWhen": {
     "placed": "rgb1",
     "at": [
@@ -103,7 +103,7 @@
    "id": "ground",
    "kind": "do",
    "label": "Shared leg",
-   "say": "Join its longest leg to −: the black jumper from A13 to the bottom rail.",
+   "say": "Join its longest leg, in column 13, to −: plug the black jumper wire into hole A13 and into the bottom − rail (the very bottom row of holes, beside the blue line).",
    "doneWhen": {
     "joined": [
      "A:13",
@@ -119,14 +119,14 @@
    "pointAt": "A:13",
    "hints": [
     "The longest leg is second from the left, in column 13.",
-    "Pick up the black jumper from the parts tray, plug one end into the glowing A13 ring and the other into the bottom − rail (beside the blue line)."
+    "Pick up the black jumper from the parts tray, plug one end into the glowing A13 ring and the other into the bottom − rail (the very bottom row of holes, beside the blue line)."
    ]
   },
   {
    "id": "feed",
    "kind": "do",
-   "label": "Feed",
-   "say": "Bring + to column 7 with the yellow jumper from the top rail.",
+   "label": "Power in",
+   "say": "Bring + to column 7: plug the yellow jumper wire into the top + rail (the very top row of holes, beside the red line) and into hole A7.",
    "doneWhen": {
     "joined": [
      "T+:2",
@@ -141,14 +141,14 @@
    },
    "pointAt": "A:7",
    "hints": [
-    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (beside the red line) and the other into the glowing A7 ring."
+    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (the very top row of holes, beside the red line) and the other into the glowing A7 ring."
    ]
   },
   {
    "id": "red",
    "kind": "do",
    "label": "Red",
-   "say": "Now a 470 Ω resistor from B7 to B12. That feeds the red leg. Inspect the wiring and polarity, then clip the battery back on to test.",
+   "say": "Now drag the 470 Ω resistor from the parts tray so its legs go in holes B7 and B12. It carries power to the red leg, in column 12. Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "all": [
      {
@@ -174,7 +174,7 @@
    "hints": [
     "Each colour needs its own resistor, just like a single LED.",
     "Drag the 470 Ω resistor from the parts tray so its legs land in the glowing B7 ring and B12.",
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   }
  ],
@@ -186,7 +186,7 @@
     "is": "GOOD"
    }
   ],
-  "say": "Reconnect the battery only after checking the completed wiring."
+  "say": "Clip the battery back on only after checking every wire."
  },
  "recover": [
   {

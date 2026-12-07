@@ -5,7 +5,7 @@
  "order": 4,
  "title": "Memory in pairs",
  "activity": "choose",
- "learned": "Two sticks in slots A2 and B2 run in dual channel: two paths to memory at once.",
+ "learned": "Two RAM sticks in the slots labelled A2 and B2 run in dual channel: two paths to memory at once.",
  "workspace": {
   "type": "pc-case"
  },
@@ -114,13 +114,13 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "RAM comes in pairs because the CPU has two memory channels, A and B. One stick per channel doubles the paths."
+   "say": "RAM, the computer's short-term memory, comes in pairs. The CPU has two paths to memory, called channels A and B. One stick in each channel uses both paths."
   },
   {
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "You have two sticks. Which two slots give dual channel the way the board's manual says?",
+   "ask": "Guess first, don't move anything yet. Right of the CPU are four long slots, labelled A1, A2, B1 and B2. Which two should your two sticks go in?",
    "options": [
     "A1 and A2",
     "A2 and B2",
@@ -135,21 +135,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
+   "label": "Unplug power",
    "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   },
   {
    "id": "place",
    "kind": "do",
    "label": "RAM",
-   "say": "Push both sticks into the slots you chose. The light-grey slots are the ones to fill first.",
+   "say": "Drag both RAM sticks from the parts tray into A2 and B2, the two light-grey slots. The board fills those first.",
    "doneWhen": {
     "all": [
      {
@@ -181,14 +181,14 @@
     "is": "CONNECTED"
    },
    "hints": [
-    "Reconnect power sits in the strip above the bench, where Unplug power was."
+    "Reconnect power is the button at the top of the bench, where Unplug power was."
    ]
   },
   {
    "id": "compare",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Which can move data faster: one 16 GB stick or two 8 GB sticks in the paired slots?",
+   "ask": "Guess: which moves data faster, one 16 GB stick or two 8 GB sticks in A2 and B2?",
    "options": [
     "One 16 GB stick",
     "Two 8 GB sticks"
@@ -228,7 +228,7 @@
     "is": "BOOTS"
    }
   ],
-  "say": "Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to test your work."
+  "say": "Check your connections, then tap Reconnect power at the top of the bench. Then tap the POWER button on the case to test your work."
  },
  "hints": [
   "Both sticks must sit in the light-grey slots, A2 and B2. Drag a stick to move it, then press the POWER button again."

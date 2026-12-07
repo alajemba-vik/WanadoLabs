@@ -5,7 +5,7 @@
  "order": 8,
  "title": "Read the debug lights",
  "activity": "fix",
- "learned": "When a PC will not start, the debug lights show which check failed: CPU, DRAM, VGA or BOOT.",
+ "learned": "When a PC will not start, the four debug lights on the board show which check failed: CPU, DRAM (memory), VGA (graphics) or BOOT (drive).",
  "workspace": {
   "type": "pc-case"
  },
@@ -170,7 +170,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "This PC will not start properly. Check the debug lights beside the 24-pin plug and read the screen: whichever shows the problem points to the fix."
+   "say": "This PC will not start properly. Look at the four small debug lights beside the 24-PIN socket on the board, and read the monitor on the desk. The lit light or the message points to the fix."
   }
  ],
  "goal": {
@@ -181,7 +181,7 @@
     "is": "BOOTS"
    }
   ],
-  "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first. Make the repair. Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to check it."
+  "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first. Make the repair. Check your connections, then tap Reconnect power at the top of the bench. Then tap the POWER button on the case to check it."
  },
  "goalSay": "Find the fault and get it to the desktop.",
  "hints": [

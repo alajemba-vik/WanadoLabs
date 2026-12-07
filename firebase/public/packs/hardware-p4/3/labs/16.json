@@ -143,20 +143,20 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "Your PSU is 650 W and you want at least 140 FPS. The CPU and the rest use 175 W."
+   "say": "Your power supply is 650 W and you want at least 140 FPS in the benchmark. The CPU and the other parts use 175 W. Three graphics cards wait in the parts tray."
   },
   {
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Which card should you buy?",
+   "ask": "Guess first: which card should you buy?",
    "options": [
     "RX-160: 160 W, 90 FPS",
     "RX-320: 320 W, 160 FPS",
     "RX-450: 450 W, 210 FPS"
    ],
    "answer": 1,
-   "why": "The RX-160 is too slow. The RX-450 would push the PSU to about 96%. The RX-320 hits the goal at about 76%.",
+   "why": "The RX-160 is too slow. The RX-450 would push the power supply to about 96% of its limit. The RX-320 hits the goal at about 76%.",
    "hints": [
     "Add each card's watts to the 175 W the rest uses and compare with the 650 W power supply. The card also needs at least 140 FPS."
    ]
@@ -164,21 +164,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
+   "label": "Unplug power",
    "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   },
   {
    "id": "fit",
    "kind": "do",
    "label": "GPU",
-   "say": "Fit the card you chose in the top slot. Its cables are waiting for it.",
+   "say": "Drag the card you chose from the parts tray into the top slot, labelled PCIe x16. Its power and display cables are already waiting there.",
    "doneWhen": {
     "placed": "gpu"
    },
@@ -203,7 +203,7 @@
     "is": "CONNECTED"
    },
    "hints": [
-    "Reconnect power sits in the strip above the bench, where Unplug power was."
+    "Reconnect power is the button at the top of the bench, where Unplug power was."
    ]
   }
  ],
@@ -223,11 +223,11 @@
     "is": "GOOD"
    }
   ],
-  "say": "Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to test your work."
+  "say": "Check your connections, then tap Reconnect power at the top of the bench. Then tap the POWER button on the case to test your work."
  },
- "goalSay": "Try the cards until you hit 140 FPS with the PSU load in the green.",
+ "goalSay": "Try the cards until you hit 140 FPS with the power supply's load in the green.",
  "hints": [
-  "Watch two things: the FPS in the readings panel, and whether Puff-Puff warns that the power supply is close to its limit.",
+  "Watch two things: the FPS in the readings panel, and whether Puff-Puff, your lab guide, warns that the power supply is close to its limit.",
   "Leave the power supply some breathing room. When you shop for real, check the card's recommended power supply too."
  ],
  "solution": [

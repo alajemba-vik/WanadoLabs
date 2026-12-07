@@ -129,14 +129,14 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "Each trimmer sets how much current one colour gets. The top-left trimmer is red, the one below it green, and the one to its right blue."
+   "say": "Each trimmer (the small square part with a white rotor) sets how much current one colour gets. The top-left trimmer is red, the one below it green, and the one to its right blue."
   },
   {
    "id": "match-orange",
    "kind": "do",
    "label": "Orange",
    "chip": "0.8,0.35,0.18",
-   "say": "Turn the three trimmers until the LED matches the orange chip.",
+   "say": "Turn the three trimmers' white rotors until the LED's colour matches the orange chip.",
    "doneWhen": {
     "hold": {
      "all": [
@@ -165,7 +165,7 @@
    "kind": "do",
    "label": "Purple",
    "chip": "0.6,0.18,0.6",
-   "say": "Turn the three trimmers until the LED matches the purple chip.",
+   "say": "Turn the three trimmers' white rotors until the LED's colour matches the purple chip.",
    "doneWhen": {
     "hold": {
      "all": [
@@ -194,7 +194,7 @@
    "kind": "do",
    "label": "Sky blue",
    "chip": "0.25,0.5,0.72",
-   "say": "Turn the three trimmers until the LED matches the sky blue chip.",
+   "say": "Turn the three trimmers' white rotors until the LED's colour matches the sky blue chip.",
    "doneWhen": {
     "hold": {
      "all": [

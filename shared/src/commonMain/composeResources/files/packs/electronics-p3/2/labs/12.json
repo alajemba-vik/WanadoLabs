@@ -70,21 +70,21 @@
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Turn the meter's dial to 20 under V⎓, the 20-volt range. Volts tell you how hard the battery is pushing.",
+   "say": "This is a multimeter, a tool that measures electricity. Turn its round dial to the 20 printed under V⎓, the 20-volt range. Volts (V) tell you how hard the battery is pushing.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "V"
    },
    "hints": [
-    "Tap the multimeter's round dial until its screen shows V.",
-    "Or tap the 20 printed under V⎓, on the dial's left. The 2 next to it only goes up to 2 V, too little for a 9 V battery."
+    "Drag the multimeter's round dial round until it points at the 20 printed under V⎓, on the dial's upper left, or tap that setting where it is printed beside the dial.",
+    "Pick the 20, not the 2 next to it: the 2 setting only goes up to 2 V, too little for a 9 V battery."
    ]
   },
   {
    "id": "battery",
    "kind": "do",
    "label": "Battery",
-   "say": "Touch the red probe to the top rail (+) and the black probe to the bottom rail (−). That measures the whole battery.",
+   "say": "The probes are the meter's two pointed leads, one red and one black. Drag the red probe's tip to the glowing hole in the top + rail (the very top row of holes, beside the red line), and the black probe's tip to the glowing hole in the bottom − rail, the very bottom row. That measures the whole battery.",
    "doneWhen": {
     "fact": "meter.value",
     "min": 8.95,
@@ -99,14 +99,14 @@
    "pointAt": "T+:3",
    "pointNext": "B-:3",
    "hints": [
-    "Drag the red probe's tip to the glowing ring in the top + rail (beside the red line) and the black probe's tip to the bottom − rail (beside the blue line)."
+    "Drag the red probe's tip to the glowing ring in the top + rail (the very top row of holes, beside the red line) and the black probe's tip to the bottom − rail (the very bottom row of holes, beside the blue line)."
    ]
   },
   {
    "id": "resistor",
    "kind": "do",
    "label": "Resistor",
-   "say": "Now across the resistor: red probe in column 7, black probe in column 12.",
+   "say": "Now measure across the resistor (the small striped part): red probe in hole A7 (row A, column 7), black probe in hole A12. Its two legs sit in columns 7 and 12.",
    "doneWhen": {
     "fact": "meter.value",
     "min": 6.95,
@@ -129,7 +129,7 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "The battery gives 9 V and the resistor uses 7 V. What is across the LED?",
+   "ask": "Guess first, don't move the probes yet: the battery gives 9 V and the resistor uses 7 V. How many volts are across the LED, between the two glowing holes A12 and A13?",
    "options": [
     "9 V",
     "7 V",
@@ -137,13 +137,15 @@
     "0 V"
    ],
    "answer": 2,
-   "why": "The voltages around a loop add up to the battery's: 7 V + 2 V = 9 V."
+   "why": "The voltages around a loop add up to the battery's: 7 V + 2 V = 9 V.",
+   "pointAt": "A:12",
+   "pointNext": "A:13"
   },
   {
    "id": "led",
    "kind": "do",
    "label": "LED",
-   "say": "Check it: red probe in column 12, black probe in column 13.",
+   "say": "Check your guess: red probe in hole A12, black probe in hole A13. The LED's legs sit in columns 12 and 13.",
    "doneWhen": {
     "fact": "meter.value",
     "min": 1.95,

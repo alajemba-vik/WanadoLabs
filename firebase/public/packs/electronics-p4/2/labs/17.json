@@ -76,10 +76,10 @@
    "id": "match",
    "kind": "pick",
    "label": "Match",
-   "say": "Match symbols and parts.",
+   "say": "Match each symbol on the diagram card to its part on the bench.",
    "rounds": [
     {
-     "say": "Which real part does this symbol stand for?",
+     "say": "Which part on the bench does the highlighted symbol stand for? Tap that part.",
      "highlight": "symbol:battery",
      "correct": [
       "battery"
@@ -107,7 +107,7 @@
      ]
     },
     {
-     "say": "Now the other way. Which symbol is this part?",
+     "say": "Now the other way: tap the symbol on the card for the highlighted part.",
      "highlight": "led1",
      "correct": [
       "symbol:led"

@@ -156,9 +156,11 @@ CLIP_BATTERY = pin("conn", "cap", "BAT")
 
 # ---------------------------------------------------------------- words for the board
 
-TOP_RAIL = "the top + rail (beside the red line)"
-BOTTOM_RAIL = "the bottom − rail (beside the blue line)"
+TOP_RAIL = "the top + rail (the very top row of holes, beside the red line)"
+BOTTOM_RAIL = "the bottom − rail (the very bottom row of holes, beside the blue line)"
 BATTERY_RING = "the glowing ring at the top of the battery"
+SNAP = "snap connector (the black clip with a red and a black wire)"
+"""The battery's connector, named so a beginner can find it in the tray."""
 LOOP = "yellow jumper, 470 Ω resistor, LED, black jumper"
 """The parts of the LED circuit in loop order, from the + rail to the − rail."""
 
@@ -190,9 +192,19 @@ def probes_in(red: str, black: str) -> str:
     return f"Drag the red probe's tip to {red} and the black probe's tip to {black}."
 
 
-def dial_to(screen_shows: str) -> str:
-    """A multimeter hint: tapping the dial steps through its settings."""
-    return f"Tap the multimeter's round dial until its screen shows {screen_shows}."
+def dial_to(setting: str) -> str:
+    """A multimeter hint: dragging the dial round turns it, and a tap on a printed setting turns
+    straight to it."""
+    return (
+        f"Drag the multimeter's round dial round until it points at {setting}, "
+        "or tap that setting where it is printed beside the dial."
+    )
+
+
+DIAL_V20 = "the 20 printed under V⎓, on the dial's upper left"
+DIAL_MA = "mA, on the dial's lower left"
+DIAL_BEEP = "the beep mark •))), just below the dial"
+DIAL_OFF = "OFF, at the top of the dial"
 
 SWITCH_HOLES = ["C:5", "C:6", "C:7"]
 POT_HOLES = ["E:7", "E:8", "E:9"]
@@ -207,14 +219,14 @@ lab(
     1,
     "Power the board",
     "build",
-    "Electricity only flows around a complete loop, out of the battery's + and back into its −. The long rows along the edges, called rails, spread that power along the board.",
+    "Electricity only flows around a complete loop, out of the battery's + and back into its −. The long rows of holes along the top and bottom edges, called rails, spread that power along the board.",
     preplaced=[BATTERY],
     tray=[part("conn", "connector")],
     steps=[
         do(
             "snap",
             "Connect the battery",
-            f"Start here: drag the snap connector {FROM_TRAY} onto the two studs at the top of the battery. A real one only fits one way round.",
+            f"Start here: drag the {SNAP} {FROM_TRAY} onto the two studs at the top of the battery. A real one only fits one way round.",
             BATTERY_CLIPPED,
             (-40, -3, 34, 20),
             "BAT",
@@ -223,20 +235,20 @@ lab(
         do(
             "red",
             "Red lead",
-            "Now plug the red lead into the top row of holes, next to the red line. That whole row is now connected to +.",
+            "Now drag the end of the red wire (the red lead) into the glowing hole in the very top row of the board, beside the red line. That row is the top + rail: every hole along it is now joined to the battery's +.",
             fact_is("conn.at.red", "T+"),
             (-40, -3, 62, 20),
             "T+:2",
-            hints=["Drag the tip of the snap connector's red lead to the glowing ring in the top row, beside the red line."],
+            hints=["Drag the tip of the snap connector's red lead to the glowing ring in the very top row of the board, beside the red line."],
         ),
         do(
             "black",
             "Black lead",
-            "Last one: the black lead goes in the bottom row, next to the blue line. That row is connected to −.",
+            "Last one: drag the end of the black wire (the black lead) into the glowing hole in the very bottom row, beside the blue line. That row is the bottom − rail, joined to the battery's −.",
             fact_is("conn.at.black", "B-"),
             (-40, 36, 62, 22),
             "B-:2",
-            hints=["Drag the tip of the black lead to the glowing ring in the bottom row, beside the blue line."],
+            hints=["Drag the tip of the snap connector's black lead to the glowing ring in the very bottom row of the board, beside the blue line."],
         ),
     ],
     goal=goal(
@@ -260,7 +272,7 @@ lab(
         do(
             "jumper",
             "Connect the yellow jumper",
-            "Connect the yellow jumper from the top rail to A7. The red battery lead already powers the rail. Letters and numbers name each hole, like squares on a map.",
+            f"Each hole has a name, like a square on a map: its row letter (A to J, printed at the sides) and its column number (printed along the top). Drag the yellow jumper wire (a short wire with a pin at each end) {FROM_TRAY}: one end into {TOP_RAIL}, the other into hole A7 (row A, column 7).",
             joined("T+:2", "A:7"),
             (4, 0, 30, 28),
             "A:7",
@@ -268,18 +280,19 @@ lab(
         ),
         predict(
             "guess",
-            "Which of these holes is now connected to +?",
+            "Guess first, don't tap anything yet: the jumper brings + to the glowing hole A7. Which of these holes is now connected to + too?",
             ["B7", "A8", "F7", "None of them"],
             0,
-            "B7 is in the same column of five as A7, so it shares the same metal strip.",
-            hints=["Holes A7, B7, C7, D7 and E7 share one hidden metal strip. Which choice is one of them?"],
+            "B7 is in the same column of five as A7, so it shares the same hidden metal strip.",
+            hints=["Holes A7, B7, C7, D7 and E7 (column 7, rows A to E) share one hidden metal strip. Which choice is one of them?"],
+            point_at="A:7",
         ),
         # The only probe step: the learner taps holes and the board says which ones are live.
         {
             "id": "test",
             "kind": "probe",
             "label": "Test",
-            "say": "Now test your guess. B7, C7 and D7 share the same hidden strip as A7, so they are all connected to +. Check those three, then try G7 below the middle gap.",
+            "say": "Now test your guess by tapping holes. B7, C7 and D7 share A7's hidden strip, so they should all be connected to +. Tap those three, then tap G7, in column 7 below the centre gap.",
             "need": {"live": 3, "dead": 1},
             "filter": "7",
             "checks": ["B7", "C7", "D7", "G7"],
@@ -308,14 +321,14 @@ lab(
     3,
     "Which way round",
     "build",
-    "An LED only lights up one way round: the longer leg goes towards +.",
+    "An LED (a little light) only lights up one way round: its longer leg goes towards +.",
     preplaced=[BATTERY, CONN, FEED, R1, RET],
     tray=[led()],
     instrument=AMMETER,
     steps=[
         predict(
             "guess",
-            "An LED has a long leg and a short leg. Which one goes toward +?",
+            "Guess first: an LED (the little light) has a long leg and a short leg. Which one goes towards the + side?",
             ["The long leg", "The short leg", "It does not matter"],
             0,
             "The long leg goes towards +. If an LED is in the wrong way round, it just stays dark.",
@@ -323,7 +336,7 @@ lab(
         do(
             "led",
             "LED",
-            f"Put the LED in holes C12 and C13. Tap it {IN_TRAY} first if you need to turn it round.",
+            f"Drag the LED {FROM_TRAY} so its long leg goes in hole C12 (row C, column 12) and its short leg in C13. To turn it round, tap it {IN_TRAY} first.",
             all_of(placed("led1", ["C:12", "C:13"]), led_good()),
             (22, 9, 22, 20),
             "C:12",
@@ -334,11 +347,11 @@ lab(
         ),
         say(
             "measure",
-            "It's glowing! That means electricity is flowing all the way round the loop. The readings panel shows how much is flowing, in milliamps (mA).",
+            "It's glowing! That means electricity is flowing all the way round the loop. The readings panel above the bench shows how much is flowing, in milliamps (mA), the unit for small currents.",
         ),
     ],
     goal=goal("LED lit", all_of(led_good())),
-    whatIf="Flip it and see what happens.",
+    whatIf="Put the LED in the other way round and see what happens.",
     hints=[],
     solution=[answer(0), place("led1", "C:12"), NEXT],
 )
@@ -348,26 +361,26 @@ lab(
     4,
     "Choose the right resistor",
     "choose",
-    "Too little resistance lets too much current through and destroys parts.",
+    "A resistor holds back current. Too little resistance lets too much current through and destroys parts.",
     preplaced=[BATTERY, CONN, FEED, LED1, RET],
     tray=[resistor(100), resistor(470), resistor(2200), resistor(10000)],
     instrument=AMMETER,
     steps=[
         predict(
             "guess",
-            "A resistor holds back the flow of electricity. Which one lets just enough through to light the LED safely, between 10 and 20 mA?",
+            "Guess first: a resistor (the small striped part) holds back the flow of electricity. Which one lets just enough through to light the LED safely, between 10 and 20 mA (milliamps)?",
             ["100 Ω", "470 Ω", "2.2 kΩ", "10 kΩ"],
             1,
             "470 Ω gives about 15 mA: nice and bright, and safe. 100 Ω lets far too much through and burns the LED out. The bigger ones are safe but make it dimmer.",
             hints=[
-                "The more ohms, the less electricity gets through.",
+                "Resistance is measured in ohms (Ω). The more ohms, the less electricity gets through. k means a thousand, so 2.2 kΩ is 2,200 Ω.",
                 "Quick maths: (9 V − 2 V) ÷ ohms gives the current. You want it between 10 and 20 mA.",
             ],
         ),
         do(
             "place",
             "Resistor",
-            "Now put a resistor across the gap, from column 7 to column 12.",
+            f"Now drag the resistor you chose {FROM_TRAY} so its legs go in holes D7 (row D, column 7) and D12. That joins the yellow jumper's column to the LED's.",
             placed("resistor"),
             (10, 9, 36, 20),
             "D:7",
@@ -394,7 +407,7 @@ lab(
         do(
             "switch",
             "Switch",
-            "Push the switch into C5, C6 and C7.",
+            f"Drag the switch {FROM_TRAY} so its three legs go in holes C5, C6 and C7 (row C, columns 5 to 7).",
             placed("sw", SWITCH_HOLES),
             (4, 9, 30, 20),
             "C:5",
@@ -402,8 +415,8 @@ lab(
         ),
         do(
             "feed",
-            "Feed",
-            "Give the switch power: connect the yellow jumper from the top rail to A6. That's the column with the switch's middle leg.",
+            "Power in",
+            f"Give the switch power: plug one end of the yellow jumper wire into {TOP_RAIL} and the other into hole A6 (row A, column 6). Column 6 holds the switch's middle leg.",
             joined("T+:2", "A:6"),
             (4, 0, 30, 28),
             "A:6",
@@ -415,7 +428,7 @@ lab(
         do(
             "slide",
             "Slide",
-            "Slide the switch on, then off, then on again, and watch the LED each time.",
+            "Tap the switch to slide it: on, then off, then on again. Watch the LED each time.",
             sequence(led_good(), led_off(), led_good()),
             (4, 9, 44, 20),
             hints=[
@@ -457,7 +470,7 @@ lab(
     steps=[
         say(
             "intro",
-            "No steps this time. Build Lab 5's circuit from an empty board: one loop from the battery's + through the switch, the safe resistor and the LED, and back to −. Tap me if you get stuck.",
+            "No steps this time. Build Lab 5's circuit from an empty board: one loop from the battery's + through the switch, the safe 470 Ω resistor and the LED, and back to −. Tap me if you get stuck.",
         )
     ],
     goal=goal(
@@ -468,19 +481,19 @@ lab(
     recover=[NEW_LED],
     **hinted(
         (
-            f"Start with power: plug the snap connector's red lead into {TOP_RAIL} and its black lead into {BOTTOM_RAIL}. Leave its clip off the battery until the loop is finished.",
+            f"Start with power: drag the {SNAP} {FROM_TRAY}, plug its red lead into {TOP_RAIL} and its black lead into {BOTTOM_RAIL}. Leave its clip off the battery until the loop is finished.",
             all_of(fact_is("conn.at.red", "T+"), fact_is("conn.at.black", "B-")),
         ),
         (
-            "Put the switch in C5, C6 and C7, then run the yellow jumper from the top + rail to A6, in line with the switch's middle leg.",
+            "Put the switch's legs in holes C5, C6 and C7 (row C, columns 5 to 7). Then plug the yellow jumper into the top + rail and hole A6, in column 6 with the switch's middle leg.",
             all_of(placed("sw", SWITCH_HOLES), joined("T+:2", "A:6")),
         ),
         (
-            "Next, the 470 Ω resistor from D7 to D12, then the LED with its long leg in C12 and its short leg in C13.",
+            "Next, put the 470 Ω resistor's legs in holes D7 and D12, then the LED with its long leg in C12 and its short leg in C13.",
             all_of(placed("r470", ["D:7", "D:12"]), placed("led1", ["C:12", "C:13"])),
         ),
         (
-            "Close the loop: run the black jumper from B13, beside the LED's short leg, to the bottom − rail. Then clip the battery on and tap the switch off and on.",
+            "Close the loop: plug the black jumper into hole B13, in column 13 with the LED's short leg, and into the bottom − rail. Then clip the battery on and tap the switch off and on.",
             None,
         ),
     ),
@@ -535,8 +548,8 @@ lab(
                     f"Tap the 470 Ω resistor {IN_TRAY}. Yellow is 4, violet is 7, brown adds one zero.",
                     ["r470"],
                 ),
-                pick_round("Now tap the 10 kΩ. That is 1, 0 and three zeros.", ["r10k"]),
-                pick_round("Last one: tap the 220 Ω.", ["r220"]),
+                pick_round("Now tap the 10 kΩ resistor (10,000 Ω): brown 1, black 0, then orange adds three zeros.", ["r10k"]),
+                pick_round("Last one: tap the 220 Ω resistor. Work out its stripes from the colour card.", ["r220"]),
             ],
             hints=[
                 f"Tap the resistor {IN_TRAY} whose stripes match. Black 0, brown 1, red 2, orange 3, yellow 4, green 5, blue 6, violet 7, grey 8, white 9.",
@@ -545,7 +558,7 @@ lab(
         do(
             "fit",
             "Fit",
-            "Now fit the one that lights the LED safely.",
+            f"Now drag the resistor that lights the LED safely {FROM_TRAY} so its legs go in holes D7 (row D, column 7) and D12.",
             placed("resistor"),
             (10, 9, 36, 20),
             "D:7",
@@ -574,7 +587,7 @@ lab(
         do(
             "button",
             "Button",
-            "The button sits across the gap in the middle of the board. Put it in columns 5 and 7.",
+            f"Drag the push button {FROM_TRAY} so it sits across the gap down the middle of the board, with its four legs in holes E5, E7, F5 and F7 (rows E and F, columns 5 and 7).",
             placed("btn", ["E:5", "F:5", "E:7", "F:7"]),
             (4, 14, 30, 24),
             "E:5",
@@ -587,8 +600,8 @@ lab(
         ),
         do(
             "feed",
-            "Feed",
-            "Connect the yellow jumper from the top rail to A5, so the button gets power.",
+            "Power in",
+            f"Give the button power: plug one end of the yellow jumper wire into {TOP_RAIL} and the other into hole A5 (row A, column 5).",
             joined("T+:2", "A:5"),
             (4, 0, 30, 28),
             "A:5",
@@ -641,7 +654,7 @@ lab(
         do(
             "pot",
             "Trimmer",
-            "This is a trimmer potentiometer: a resistor you change by turning the white rotor on top. Its three legs go in E7, E8 and E9.",
+            f"This is a trimmer potentiometer: a resistor you change by turning the white rotor on top. Drag it {FROM_TRAY} so its three legs go in holes E7, E8 and E9 (row E, columns 7 to 9).",
             placed("pot", POT_HOLES),
             (8, 9, 30, 20),
             "E:7",
@@ -649,8 +662,8 @@ lab(
         ),
         do(
             "link",
-            "Link",
-            "Connect the trimmer's middle leg to the resistor with the green jumper, from A8 to A10.",
+            "Join",
+            "Join the trimmer's middle leg to the resistor: plug the green jumper wire into holes A8 and A10 (row A, columns 8 and 10).",
             joined("A:8", "A:10"),
             (8, 9, 30, 20),
             "A:8",
@@ -661,7 +674,7 @@ lab(
         ),
         predict(
             "guess",
-            "Turning the rotor up adds resistance. What happens to the LED?",
+            "Guess first, don't turn it yet: turning the trimmer's white rotor up adds resistance. What happens to the LED?",
             ["It gets brighter", "It gets dimmer", "Nothing"],
             1,
             "More resistance means less current, so less light.",
@@ -681,7 +694,7 @@ lab(
     goal=goal("5 mA", all_of(fact("led1.mA", min=4.2, max=5.8))),
     reactions={status_reaction("led1", DIM): "", status_reaction("led1", GOOD): ""},
     recover=[NEW_LED],
-    whatIf="The 470 Ω is the LED's bodyguard. Swap it for a plain wire and turn the dial right down.",
+    whatIf="The 470 Ω resistor is the LED's bodyguard. Swap it for a plain wire and turn the trimmer's rotor right down.",
     hints=[],
     solution=[
         place("pot", "E:7"),
@@ -705,15 +718,15 @@ lab(
     steps=[
         predict(
             "guess",
-            "Add a second LED in the same loop. What happens?",
+            "Guess first: if you add a second LED in the same loop, one after the other, what happens?",
             ["Both are as bright as before", "Both are dimmer", "The second one stays dark"],
             1,
-            "Each LED uses 2 V, so less voltage is left to push current through both.",
+            "Each LED uses 2 V (volts measure how hard the battery pushes), so less is left to push current through both.",
         ),
         do(
             "move",
-            "Move",
-            "Make room: lift the black jumper out of B13 and put that end in A14.",
+            "Make room",
+            "Make room: drag the black jumper wire's end out of hole B13 (row B, column 13) and drop it in hole A14.",
             fact_is("ret.at.a", "U14"),
             (26, 9, 20, 20),
             "A:14",
@@ -722,7 +735,7 @@ lab(
         do(
             "led",
             "LED",
-            "Put the new LED in D13 and D14, right after the first.",
+            f"Drag the new LED {FROM_TRAY} so its long leg goes in hole D13 and its short leg in D14, right after the first LED.",
             placed("led2", ["D:13", "D:14"]),
             (26, 9, 20, 20),
             "D:13",
@@ -757,8 +770,8 @@ lab(
         say("intro", "This time give the second LED its own path, with its own resistor."),
         do(
             "cross",
-            "Cross",
-            "The gap splits the board in two. Use the yellow jumper from E7 to F7 to carry power across it.",
+            "Cross the gap",
+            "The gap down the middle splits the board in two. Plug the yellow jumper wire into holes E7 and F7 (rows E and F, column 7), one each side of the gap, to carry power across.",
             joined("A:7", "F:7"),
             (8, 9, 26, 38),
             "F:7",
@@ -769,8 +782,8 @@ lab(
         ),
         do(
             "branch",
-            "Branch",
-            "Build the same thing again below: a resistor from H7 to H12, then the LED in G12 and G13.",
+            "Second path",
+            "Build the same thing again below the gap: the resistor's legs in holes H7 and H12, then the LED with its long leg in G12 and its short leg in G13.",
             all_of(placed("r2", ["H:7", "H:12"]), placed("led2", ["G:12", "G:13"])),
             (10, 26, 36, 22),
             "H:7",
@@ -781,8 +794,8 @@ lab(
         ),
         do(
             "return",
-            "Return",
-            "Finish the loop: the black jumper from J13 to the bottom rail.",
+            "Way back",
+            f"Finish the loop: plug the black jumper wire into hole J13 and into {BOTTOM_RAIL}.",
             joined("J:13", "B-:2"),
             (20, 28, 30, 28),
             "J:13",
@@ -830,17 +843,17 @@ lab(
         do(
             "dial",
             "Dial",
-            "Turn the meter's dial to 20 under V⎓, the 20-volt range. Volts tell you how hard the battery is pushing.",
+            "This is a multimeter, a tool that measures electricity. Turn its round dial to the 20 printed under V⎓, the 20-volt range. Volts (V) tell you how hard the battery is pushing.",
             meter_mode("V"),
             hints=[
-                dial_to("V"),
-                "Or tap the 20 printed under V⎓, on the dial's left. The 2 next to it only goes up to 2 V, too little for a 9 V battery.",
+                dial_to(DIAL_V20),
+                "Pick the 20, not the 2 next to it: the 2 setting only goes up to 2 V, too little for a 9 V battery.",
             ],
         ),
         do(
             "battery",
             "Battery",
-            "Touch the red probe to the top rail (+) and the black probe to the bottom rail (−). That measures the whole battery.",
+            f"The probes are the meter's two pointed leads, one red and one black. Drag the red probe's tip to the glowing hole in {TOP_RAIL}, and the black probe's tip to the glowing hole in the bottom − rail, the very bottom row. That measures the whole battery.",
             meter_reads(8.95, 9.05),
             (0, -2, 84, 58),
             "T+:3",
@@ -850,7 +863,7 @@ lab(
         do(
             "resistor",
             "Resistor",
-            "Now across the resistor: red probe in column 7, black probe in column 12.",
+            "Now measure across the resistor (the small striped part): red probe in hole A7 (row A, column 7), black probe in hole A12. Its two legs sit in columns 7 and 12.",
             meter_reads(6.95, 7.05),
             (10, 9, 36, 20),
             "A:7",
@@ -862,15 +875,17 @@ lab(
         ),
         predict(
             "guess",
-            "The battery gives 9 V and the resistor uses 7 V. What is across the LED?",
+            "Guess first, don't move the probes yet: the battery gives 9 V and the resistor uses 7 V. How many volts are across the LED, between the two glowing holes A12 and A13?",
             ["9 V", "7 V", "2 V", "0 V"],
             2,
             "The voltages around a loop add up to the battery's: 7 V + 2 V = 9 V.",
+            point_at="A:12",
+            point_next="A:13",
         ),
         do(
             "led",
             "LED",
-            "Check it: red probe in column 12, black probe in column 13.",
+            "Check your guess: red probe in hole A12, black probe in hole A13. The LED's legs sit in columns 12 and 13.",
             meter_reads(1.95, 2.05),
             (22, 9, 22, 20),
             "A:12",
@@ -911,29 +926,29 @@ lab(
         do(
             "dial",
             "Dial",
-            "Turn the dial to mA, for milliamps. That measures how much electricity is flowing.",
+            "Turn the multimeter's round dial to mA, on its lower left. mA means milliamps, the unit for how much electricity is flowing.",
             meter_mode("mA"),
-            hints=[dial_to("mA")],
+            hints=[dial_to(DIAL_MA)],
         ),
         do(
             "lead",
-            "Lead",
-            "Now move the red lead to the socket marked mA. The dial picks what the meter shows, but the current only goes through the meter's mA socket. On a real meter you pull the red plug out and push it into mA.",
+            "Red lead",
+            "Now tap the socket marked mA, second from the left along the bottom of the meter, to move the red lead's plug into it. The dial picks what the meter shows, but current can only flow through the meter by the mA socket. On a real meter you pull the red plug out and push it into mA.",
             meter_jack("mA"),
             hints=[tap_jack("mA", "second from the left")],
         ),
         do(
             "open",
-            "Open",
-            "Pull out the yellow jumper. Now there's a gap in the loop.",
+            "Make a gap",
+            f"Pull the yellow jumper wire out: drag it off the board, from hole A7 (row A, column 7), and drop it {IN_TRAY}. Now there's a gap in the loop.",
             removed("feed"),
             (4, 0, 30, 28),
             hints=[f"Drag the yellow jumper off the board, from A7, and drop it {IN_TRAY}."],
         ),
         do(
             "bridge",
-            "Bridge",
-            "Fill the gap with the meter: red probe on the top rail, black probe in column 7, right where the jumper was.",
+            "Fill the gap",
+            f"Fill the gap with the meter. Drag the red probe (the meter's red pointed lead) to the glowing hole in {TOP_RAIL}, and the black probe to hole A7, where the jumper was.",
             all_of(
                 fact_is("conn.at.cap", ""),
                 fact_is("meter.at.red", "T+"),
@@ -943,14 +958,14 @@ lab(
             "T+:8",
             hints=[
                 "The current has to flow in through one probe and out through the other, so the meter takes the jumper's place.",
-                probes_in(TOP_RAIL, f"{ring('A:7')}, where the jumper's two ends were"),
+                probes_in(f"the glowing hole in {TOP_RAIL}", f"{ring('A:7')}, where the jumper's end was"),
             ],
             point_next="A:7",
         ),
         do(
             "measure",
             "Measure",
-            "Clip the battery back on and read the meter.",
+            f"Clip the battery back on: drag the snap connector's clip onto {BATTERY_RING}. Then read the meter's screen.",
             all_of(meter_mode("mA"), meter_reads(14.7, 15.1)),
             point_at="BAT",
             hints=[
@@ -960,7 +975,7 @@ lab(
         do(
             "back",
             "Lead back",
-            "That's 14.9 mA. Now unclip the battery and move the red lead back to VΩ. Left in mA, the meter is almost a bare wire, so the next time you measure volts it would short the battery through the meter.",
+            "That's 14.9 mA. Now unclip the battery, then tap the VΩ socket, on the right along the bottom of the meter, to move the red lead back. Left in mA, the meter acts like a bare wire, so measuring volts next time would make a short circuit: + joined straight to − through the meter.",
             all_of(fact_is("conn.at.cap", ""), meter_jack("VΩ")),
             hints=[
                 "Drag the snap connector's clip off the battery first.",
@@ -985,13 +1000,13 @@ lab(
 )
 
 BEEP = ["Beep", "No beep"]
-BEEP_HINTS = ["It only beeps if a wire or a metal strip joins the two probes."]
+BEEP_HINTS = ["It only beeps if a wire or one of the board's hidden metal strips joins the two places."]
 lab(
     "p3",
     14,
     "Check the connections",
     "measure",
-    "A continuity test shows whether two points are joined, with the power off.",
+    "A continuity test, the meter's beep test, shows whether two points are joined, with the power off.",
     preplaced=[BATTERY, CONN_OFF, FEED, R1, LED1, RET, METER],
     tray=[],
     instrument=MULTI,
@@ -1000,26 +1015,28 @@ lab(
         do(
             "dial",
             "Dial",
-            "Turn the dial to the beep setting, called continuity. The meter beeps when two points are connected.",
+            "Turn the multimeter's round dial to the beep mark •))), just below the dial. This setting is called continuity: the meter beeps when its probes (the red and black pointed leads) touch two points that are joined.",
             meter_mode("CONT"),
-            hints=[dial_to("the beep mark, •)))")],
+            hints=[dial_to(DIAL_BEEP)],
         ),
         say(
             "intro",
-            "The battery is unclipped, because the beep test only works with the power off. Beep means the two points are connected. OL on the screen means they aren't.",
+            "The battery is unclipped, because the beep test only works with the power off. A beep means the two points are joined. OL on the screen means they are not joined.",
         ),
         predict(
             "g1",
-            "Probes on the top rail and on A7. Beep or no beep?",
+            f"Guess first, don't move anything yet: if the red probe touched {TOP_RAIL} and the black probe touched hole A7 (row A, column 7), would the meter beep? The two glowing spots show where.",
             BEEP,
             0,
-            "The yellow jumper joins the rail to column 7.",
+            "The yellow jumper wire joins the top + rail to column 7, so the two spots are connected.",
             hints=BEEP_HINTS,
+            point_at="T+:2",
+            point_next="A:7",
         ),
         do(
             "c1",
             "Check 1",
-            "Try it: one probe on the top rail, the other in A7.",
+            "Now try it: drag the red probe's tip to the glowing spot on the top + rail and the black probe's tip to the glowing A7.",
             probes_on("T+:2", "A:7"),
             (4, 0, 30, 28),
             "T+:2",
@@ -1030,16 +1047,18 @@ lab(
         ),
         predict(
             "g2",
-            "Now A7 and E7, the two ends of one column. Beep or no beep?",
+            "Guess again before moving anything: if the probes touched holes A7 and E7, the top and bottom of column 7's five holes, would the meter beep?",
             BEEP,
             0,
-            "Both holes sit on the same metal strip.",
+            "Both holes sit on the same hidden metal strip.",
             hints=BEEP_HINTS,
+            point_at="A:7",
+            point_next="E:7",
         ),
         do(
             "c2",
             "Check 2",
-            "Try it: probes in A7 and E7.",
+            "Now try it: leave the probe in A7 where it is, and move the other probe to the glowing hole E7.",
             probes_on("A:7", "E:7"),
             (8, 9, 26, 20),
             "E:7",
@@ -1047,16 +1066,18 @@ lab(
         ),
         predict(
             "g3",
-            "Last one: E7 and F7, either side of the groove.",
+            "Last guess, before moving anything: holes E7 and F7 sit either side of the gap down the middle of the board. If the probes touched them, would the meter beep?",
             BEEP,
             1,
-            "The groove separates the two halves, so they are not joined.",
+            "The centre gap separates the two halves of the board, so they are not joined.",
             hints=BEEP_HINTS,
+            point_at="E:7",
+            point_next="F:7",
         ),
         do(
             "c3",
             "Check 3",
-            "Try it: probes in E7 and F7.",
+            "Now try it: leave the probe in E7 where it is, and move the other probe to the glowing hole F7, just below the centre gap.",
             probes_on("E:7", "F:7"),
             (8, 14, 26, 24),
             "F:7",
@@ -1097,48 +1118,50 @@ lab(
         ),
         do(
             "unclip", "Unclip",
-            "Unclip the battery. The beep test only works with the power off.",
+            "Unclip the battery: drag the snap connector's clip off it. The beep test only works with the power off.",
             fact_is("conn.at.cap", ""),
             hints=["Drag the snap connector's clip off the battery."],
         ),
         do(
             "dial", "Dial",
-            "Turn the dial to the beep setting, called continuity.",
+            "Turn the multimeter's round dial to the beep mark •))), just below the dial. This setting, called continuity, beeps when the meter's probes (its red and black pointed leads) touch two points that are joined.",
             meter_mode("CONT"),
-            hints=[dial_to("the beep mark, •)))")],
+            hints=[dial_to(DIAL_BEEP)],
         ),
         predict(
-            "before", "The LED's short leg is in column 13. Is it connected to the bottom − rail: beep or no beep?",
+            "before", f"Guess first, don't move anything yet: the LED's short leg is in column 13. If one probe touched hole A13 (row A, column 13) and the other touched {BOTTOM_RAIL}, would the meter beep?",
             BEEP, 1, "The black jumper misses column 13, so the path is broken.", hints=BEEP_HINTS,
+            point_at="A:13", point_next="B-:15",
         ),
         do(
             "check-before", "Check",
-            "Try it: red probe in A13, black probe on the bottom − rail. OL means no connection, and there is no beep.",
+            "Now try it: red probe in the glowing hole A13, black probe on the glowing spot in the bottom − rail. OL on the screen means not joined, and there is no beep.",
             all_of(probes_on("A:13", "B-:15"), fact_is("meter.at.red", "U13")), (20, 9, 32, 45), "A:13",
             hints=[probes_in(ring("A:13"), BOTTOM_RAIL)],
             point_next="B-:15",
         ),
         do(
             "fix", "Fix",
-            "Lift the red probe off the board, then move the black jumper's end from B14 to B13.",
+            "Drag the red probe off the board. Then drag the black jumper wire's end from hole B14 to B13, into column 13 with the LED's short leg.",
             all_of(fact_is("meter.at.red", ""), fact_is("ret.at.a", "U13")),
             (20, 9, 32, 30), "B:13",
             hints=["Drag the red probe off the board, then drag the black jumper's end from B14 to the glowing B13 ring."],
         ),
         predict(
-            "after", "Now is column 13 connected to the bottom − rail: beep or no beep?",
+            "after", "Guess again before testing: with the jumper now in B13, would probes on hole A13 and the bottom − rail beep?",
             BEEP, 0, "The black jumper now joins column 13 to the bottom − rail.", hints=BEEP_HINTS,
+            point_at="A:13", point_next="B-:15",
         ),
         do(
             "check-after", "Check again",
-            "Try it again: put the red probe back in A13. The meter beeps when the path is connected.",
+            "Now try it: put the red probe back in hole A13. The meter beeps if the path is joined.",
             probes_on("A:13", "B-:15"), (20, 9, 32, 45), "A:13",
             hints=[f"Leave the black probe on {BOTTOM_RAIL} and drag the red probe's tip to {ring('A:13')}."],
         ),
         do(
             "off", "Meter off",
-            "Turn the meter off before reconnecting the battery.", meter_mode("OFF"),
-            hints=[dial_to("OFF")],
+            "Turn the meter's dial to OFF, at the top, before you clip the battery back on.", meter_mode("OFF"),
+            hints=[dial_to(DIAL_OFF)],
         ),
         do(
             "test", "Test",
@@ -1183,7 +1206,7 @@ lab(
     steps=[
         say(
             "intro",
-            "Something's wrong with this circuit. Look it over carefully before you clip the battery on.",
+            "Something's wrong with this circuit. Look it over carefully before you clip the battery on. The multimeter's beep test can help you check connections.",
         )
     ],
     goal=goal("LED lit safely", all_of(BATTERY_CLIPPED, led_good())),
@@ -1193,7 +1216,7 @@ lab(
         f"Before you clip the battery on, follow the loop from {TOP_RAIL}: {LOOP}.",
         f"Read the resistor's bands: yellow, violet, brown is 470 Ω. A spare 470 Ω waits {IN_TRAY}.",
         f"The LED's long leg belongs in C12. If it faces the wrong way, {TURN_ROUND}.",
-        "Check both ends of each jumper: yellow from the top + rail to A7, black from B13 to the bottom − rail.",
+        "Check both ends of each jumper wire: yellow from the top + rail (the very top row, not the − row just below it) to hole A7, black from hole B13 to the bottom − rail.",
     ],
     solution=[
         variants(
@@ -1222,10 +1245,10 @@ lab(
         pick_step(
             "match",
             "Match",
-            "Match symbols and parts.",
+            "Match each symbol on the diagram card to its part on the bench.",
             [
                 pick_round(
-                    "Which real part does this symbol stand for?",
+                    "Which part on the bench does the highlighted symbol stand for? Tap that part.",
                     ["battery"],
                     highlight="symbol:battery",
                 ),
@@ -1233,7 +1256,7 @@ lab(
                 pick_round("This one?", ["led1"], highlight="symbol:led"),
                 pick_round("One more.", ["sw"], highlight="symbol:switch"),
                 pick_round(
-                    "Now the other way. Which symbol is this part?",
+                    "Now the other way: tap the symbol on the card for the highlighted part.",
                     ["symbol:led"],
                     highlight="led1",
                 ),
@@ -1286,7 +1309,7 @@ lab(
         do(
             "rgb",
             "LED",
-            "Put the RGB LED in C12 to C15.",
+            f"Drag the RGB LED {FROM_TRAY} so its four legs go in holes C12, C13, C14 and C15 (row C, columns 12 to 15).",
             placed("rgb1", RGB_HOLES),
             (22, 9, 26, 20),
             "C:12",
@@ -1295,7 +1318,7 @@ lab(
         do(
             "ground",
             "Shared leg",
-            "Join its longest leg to −: the black jumper from A13 to the bottom rail.",
+            f"Join its longest leg, in column 13, to −: plug the black jumper wire into hole A13 and into {BOTTOM_RAIL}.",
             joined("A:13", "B-:2"),
             (22, 9, 30, 46),
             "A:13",
@@ -1306,8 +1329,8 @@ lab(
         ),
         do(
             "feed",
-            "Feed",
-            "Bring + to column 7 with the yellow jumper from the top rail.",
+            "Power in",
+            f"Bring + to column 7: plug the yellow jumper wire into {TOP_RAIL} and into hole A7.",
             joined("T+:2", "A:7"),
             (4, 0, 30, 28),
             "A:7",
@@ -1316,7 +1339,7 @@ lab(
         do(
             "red",
             "Red",
-            "Now a 470 Ω resistor from B7 to B12. That feeds the red leg.",
+            f"Now drag the 470 Ω resistor {FROM_TRAY} so its legs go in holes B7 and B12. It carries power to the red leg, in column 12.",
             all_of(placed("rr", ["B:7", "B:12"]), channel_good("red")),
             (10, 9, 36, 20),
             "B:7",
@@ -1361,7 +1384,7 @@ lab(
     steps=[
         predict(
             "g1",
-            "Red light plus green light makes…?",
+            "Guess first: red light plus green light makes…?",
             ["Brown", "Yellow", "White"],
             1,
             "Mixing light is not like mixing paint. Red and green light together look yellow.",
@@ -1369,7 +1392,7 @@ lab(
         do(
             "green",
             "Green",
-            "Feed the green leg: the green jumper from the top rail to A9, then a 470 Ω from D9 to D14.",
+            f"Power the green leg, in column 14: plug the green jumper wire into {TOP_RAIL} and hole A9 (row A, column 9). Then put a 470 Ω resistor's legs in holes D9 and D14.",
             channel_good("green"),
             (14, 0, 34, 28),
             "D:9",
@@ -1380,7 +1403,7 @@ lab(
         ),
         predict(
             "g2",
-            "Now add blue. All three together make…?",
+            "Guess again: now add blue light too. All three together make…?",
             ["Black", "Purple", "White"],
             2,
             "Red, green and blue light together look white.",
@@ -1388,7 +1411,7 @@ lab(
         do(
             "blue",
             "Blue",
-            "Feed the blue leg: the white jumper from the top rail to A10, then a 470 Ω from E10 to E15.",
+            "Power the blue leg, in column 15: plug the white jumper wire into the top + rail and hole A10. Then put the other 470 Ω resistor's legs in holes E10 and E15.",
             channel_good("blue"),
             (14, 0, 34, 28),
             "E:10",
@@ -1455,7 +1478,7 @@ def colour_match_step(name: str, red: float, green: float, blue: float) -> dict:
         "kind": "do",
         "label": name.capitalize(),
         "chip": f"{red},{green},{blue}",
-        "say": f"Turn the three trimmers until the LED matches the {name} chip.",
+        "say": f"Turn the three trimmers' white rotors until the LED's colour matches the {name} chip.",
         "doneWhen": hold(
             all_of(
                 brightness_near("red", red),
@@ -1505,7 +1528,7 @@ lab(
     steps=[
         say(
             "intro",
-            "Each trimmer sets how much current one colour gets. The top-left trimmer is red, the one below it green, and the one to its right blue.",
+            "Each trimmer (the small square part with a white rotor) sets how much current one colour gets. The top-left trimmer is red, the one below it green, and the one to its right blue.",
         )
     ]
     + [colour_match_step(*target) for target in COLOUR_TARGETS],
@@ -1533,7 +1556,7 @@ PROJECTS = [
     (
         "p2",
         "Read and control",
-        "Read resistor values, then control light with a button and a dial.",
+        "Read resistor values, then control light with a button and a trimmer you turn.",
     ),
     ("p3", "Measure and fix", "Use a multimeter to measure a circuit and track down faults."),
     ("p4", "Mix colours", "Read circuit diagrams and mix any colour with an RGB LED."),
@@ -1588,7 +1611,7 @@ PARTS = {
     "meter": (
         "Multimeter",
         "Measures voltage, current and whether two points are connected.",
-        "A multimeter is several measuring tools in one, and the dial picks which. On V it measures volts: touch the probes to two points to see how hard the electricity is pushing between them. The 20 range reads up to 20 V; the 2 range reads small voltages more finely, up to 2 V. On mA it measures how much electricity flows, but the flow has to pass through the meter, so you open the loop, move the red lead to the socket marked mA, and put the meter in the gap. With the red lead in mA, never put the probes straight across a battery: that's a short circuit and it blows the meter's fuse. Move it back to VΩ when you're done. On the beep setting it beeps when two points are connected, with the power off. The black lead always goes in the socket marked COM.",
+        "A multimeter is several measuring tools in one, and the dial picks which. On V it measures volts: touch the probes, the pointed ends of its red and black leads, to two points to see how hard the electricity is pushing between them. The 20 range reads up to 20 V; the 2 range reads small voltages more finely, up to 2 V. On mA it measures how much electricity flows, but the flow has to pass through the meter, so you open the loop, move the red lead to the socket marked mA, and put the meter in the gap. With the red lead in mA, never put the probes straight across a battery: that's a short circuit and it blows the meter's fuse. Move it back to VΩ when you're done. On the beep setting it beeps when two points are connected, with the power off. The black lead always goes in the socket marked COM.",
     ),
     "rgb": (
         "RGB LED",

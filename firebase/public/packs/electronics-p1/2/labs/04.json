@@ -5,7 +5,7 @@
  "order": 4,
  "title": "Choose the right resistor",
  "activity": "choose",
- "learned": "Too little resistance lets too much current through and destroys parts.",
+ "learned": "A resistor holds back current. Too little resistance lets too much current through and destroys parts.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -80,7 +80,7 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "A resistor holds back the flow of electricity. Which one lets just enough through to light the LED safely, between 10 and 20 mA?",
+   "ask": "Guess first: a resistor (the small striped part) holds back the flow of electricity. Which one lets just enough through to light the LED safely, between 10 and 20 mA (milliamps)?",
    "options": [
     "100 Ω",
     "470 Ω",
@@ -90,28 +90,28 @@
    "answer": 1,
    "why": "470 Ω gives about 15 mA: nice and bright, and safe. 100 Ω lets far too much through and burns the LED out. The bigger ones are safe but make it dimmer.",
    "hints": [
-    "The more ohms, the less electricity gets through.",
+    "Resistance is measured in ohms (Ω). The more ohms, the less electricity gets through. k means a thousand, so 2.2 kΩ is 2,200 Ω.",
     "Quick maths: (9 V − 2 V) ÷ ohms gives the current. You want it between 10 and 20 mA."
    ]
   },
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "place",
    "kind": "do",
    "label": "Resistor",
-   "say": "Now put a resistor across the gap, from column 7 to column 12.",
+   "say": "Now drag the resistor you chose from the parts tray so its legs go in holes D7 (row D, column 7) and D12. That joins the yellow jumper's column to the LED's.",
    "doneWhen": {
     "placed": "resistor"
    },
@@ -129,14 +129,14 @@
   {
    "id": "safety-reconnect-0",
    "kind": "do",
-   "label": "Reconnect power",
-   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "label": "Clip battery on",
+   "say": "Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "fact": "safety.power",
     "is": "CONNECTED"
    },
    "hints": [
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   }
  ],
@@ -148,7 +148,7 @@
     "is": "GOOD"
    }
   ],
-  "say": "Reconnect the battery only after checking the completed wiring."
+  "say": "Clip the battery back on only after checking every wire."
  },
  "recover": [
   {

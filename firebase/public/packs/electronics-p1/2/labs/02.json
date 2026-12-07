@@ -40,21 +40,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "jumper",
    "kind": "do",
    "label": "Connect the yellow jumper",
-   "say": "Connect the yellow jumper from the top rail to A7. The red battery lead already powers the rail. Letters and numbers name each hole, like squares on a map.",
+   "say": "Each hole has a name, like a square on a map: its row letter (A to J, printed at the sides) and its column number (printed along the top). Drag the yellow jumper wire (a short wire with a pin at each end) from the parts tray: one end into the top + rail (the very top row of holes, beside the red line), the other into hole A7 (row A, column 7).",
    "doneWhen": {
     "joined": [
      "T+:2",
@@ -69,27 +69,27 @@
    },
    "pointAt": "A:7",
    "hints": [
-    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (beside the red line) and the other into the glowing A7 ring."
+    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (the very top row of holes, beside the red line) and the other into the glowing A7 ring."
    ]
   },
   {
    "id": "safety-reconnect-0",
    "kind": "do",
-   "label": "Reconnect power",
-   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "label": "Clip battery on",
+   "say": "Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "fact": "safety.power",
     "is": "CONNECTED"
    },
    "hints": [
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   },
   {
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Which of these holes is now connected to +?",
+   "ask": "Guess first, don't tap anything yet: the jumper brings + to the glowing hole A7. Which of these holes is now connected to + too?",
    "options": [
     "B7",
     "A8",
@@ -97,16 +97,17 @@
     "None of them"
    ],
    "answer": 0,
-   "why": "B7 is in the same column of five as A7, so it shares the same metal strip.",
+   "why": "B7 is in the same column of five as A7, so it shares the same hidden metal strip.",
+   "pointAt": "A:7",
    "hints": [
-    "Holes A7, B7, C7, D7 and E7 share one hidden metal strip. Which choice is one of them?"
+    "Holes A7, B7, C7, D7 and E7 (column 7, rows A to E) share one hidden metal strip. Which choice is one of them?"
    ]
   },
   {
    "id": "test",
    "kind": "probe",
    "label": "Test",
-   "say": "Now test your guess. B7, C7 and D7 share the same hidden strip as A7, so they are all connected to +. Check those three, then try G7 below the middle gap.",
+   "say": "Now test your guess by tapping holes. B7, C7 and D7 share A7's hidden strip, so they should all be connected to +. Tap those three, then tap G7, in column 7 below the centre gap.",
    "need": {
     "live": 3,
     "dead": 1
@@ -132,7 +133,7 @@
  ],
  "goal": {
   "label": "Column 7 tested",
-  "say": "Reconnect the battery only after checking the completed wiring."
+  "say": "Clip the battery back on only after checking every wire."
  },
  "hints": [],
  "solution": [

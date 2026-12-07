@@ -5,7 +5,7 @@
  "order": 3,
  "title": "Which way round",
  "activity": "build",
- "learned": "An LED only lights up one way round: the longer leg goes towards +.",
+ "learned": "An LED (a little light) only lights up one way round: its longer leg goes towards +.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -65,7 +65,7 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "An LED has a long leg and a short leg. Which one goes toward +?",
+   "ask": "Guess first: an LED (the little light) has a long leg and a short leg. Which one goes towards the + side?",
    "options": [
     "The long leg",
     "The short leg",
@@ -77,21 +77,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "led",
    "kind": "do",
    "label": "LED",
-   "say": "Put the LED in holes C12 and C13. Tap it in the parts tray first if you need to turn it round. Inspect the wiring and polarity, then clip the battery back on to test.",
+   "say": "Drag the LED from the parts tray so its long leg goes in hole C12 (row C, column 12) and its short leg in C13. To turn it round, tap it in the parts tray first. Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "all": [
      {
@@ -117,14 +117,14 @@
    "hints": [
     "Drag the LED from the parts tray so its long leg lands in the glowing C12 ring and its short leg in C13.",
     "If it stays dark, drag it back to the parts tray, tap it there to turn it round, and put it in again.",
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   },
   {
    "id": "measure",
    "kind": "say",
    "label": "",
-   "say": "It's glowing! That means electricity is flowing all the way round the loop. The readings panel shows how much is flowing, in milliamps (mA)."
+   "say": "It's glowing! That means electricity is flowing all the way round the loop. The readings panel above the bench shows how much is flowing, in milliamps (mA), the unit for small currents."
   }
  ],
  "goal": {
@@ -135,9 +135,9 @@
     "is": "GOOD"
    }
   ],
-  "say": "Reconnect the battery only after checking the completed wiring."
+  "say": "Clip the battery back on only after checking every wire."
  },
- "whatIf": "Flip it and see what happens.",
+ "whatIf": "Put the LED in the other way round and see what happens.",
  "hints": [],
  "solution": [
   {

@@ -21,4 +21,12 @@ class StepTargetTest {
         run.setPin("meter", "red", "T+:3")
         assertEquals(listOf("B-:3"), targets())
     }
+
+    @Test
+    fun aGuessLightsBothPlacesItAsksAbout() {
+        val lab = parseLab(TestPacks.current("electronics-p3", "labs/14.json"))
+        val guess = lab.steps.first { it.id == "g1" }
+        val run = LabRunner(lab, ElectronicsField).also { it.start() }
+        assertEquals(listOf("T+:2", "A:7"), ElectronicsField.targetsOf(guess, run.scene))
+    }
 }

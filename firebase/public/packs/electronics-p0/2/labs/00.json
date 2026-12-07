@@ -5,7 +5,7 @@
  "order": 0,
  "title": "Your first safe circuit",
  "activity": "build",
- "learned": "Disconnect the battery before changing a circuit. Inspect it before applying power.",
+ "learned": "Unclip the battery before you change a circuit. Check your work before you clip it back on.",
  "workspace": {
   "type": "breadboard-half"
  },
@@ -66,39 +66,39 @@
    "id": "workspace",
    "kind": "say",
    "label": "",
-   "say": "Use a dry, clear bench. Real circuits need supervision and suitable eye protection when there is an eye hazard. Never experiment with mains power.",
+   "say": "Work on a dry, clear table. With real circuits, have an adult nearby, and wear safety glasses if anything could fly into your eyes. Never experiment with mains power, the electricity from wall sockets.",
    "illustration": "safety-goggles"
   },
   {
    "id": "goggles",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Do ordinary gloves protect you from electric shock?",
+   "ask": "Guess: do ordinary gloves protect you from an electric shock?",
    "options": [
     "Yes, always",
-    "No, use appropriate equipment and safe procedures"
+    "No. Use the right equipment and switch the power off"
    ],
    "answer": 1,
-   "why": "Ordinary gloves are not electrical protection. Use the right equipment for the task, and disconnect the supply before changing a circuit."
+   "why": "Ordinary gloves don't protect you from electricity. Use the right equipment for the job, and switch off or unclip the power before you change a circuit."
   },
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "remove",
    "kind": "do",
    "label": "Remove resistor",
-   "say": "With the battery off, return the old resistor to the parts tray.",
+   "say": "With the battery unclipped, drag the old resistor, the small striped part in holes D7 to D12, back to the parts tray.",
    "doneWhen": {
     "removed": "r1"
    },
@@ -111,7 +111,7 @@
    "id": "replace",
    "kind": "do",
    "label": "Fit resistor",
-   "say": "Fit the new 470 Ω resistor across the same holes.",
+   "say": "Drag the new 470 Ω resistor from the parts tray into the same holes, D7 to D12.",
    "doneWhen": {
     "placed": "resistor",
     "at": [
@@ -121,34 +121,34 @@
    },
    "pointAt": "D:7",
    "hints": [
-    "Drag the new 470 Ω resistor from the parts tray to D7."
+    "Drop one end of the new resistor on the glowing hole, D7. Its other end lands in D12."
    ]
   },
   {
    "id": "test",
    "kind": "do",
    "label": "Inspect and test",
-   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "say": "Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "fact": "led1.status",
     "is": "GOOD"
    },
    "pointAt": "BAT",
    "hints": [
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   },
   {
    "id": "safety-isolate-1",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "The LED works. Lift the battery clip again: that is how every lab starts and ends, so the bench is always safe to touch.",
+   "label": "Unclip battery",
+   "say": "The LED lights. Now unclip the battery again. Every lab starts and ends this way, so the circuit is always safe to touch.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "The LED works. Lift the battery clip again: that is how every lab starts and ends, so the bench is always safe to touch."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   }
  ],

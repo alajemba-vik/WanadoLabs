@@ -76,20 +76,20 @@
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Turn the dial to mA, for milliamps. That measures how much electricity is flowing.",
+   "say": "Turn the multimeter's round dial to mA, on its lower left. mA means milliamps, the unit for how much electricity is flowing.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "mA"
    },
    "hints": [
-    "Tap the multimeter's round dial until its screen shows mA."
+    "Drag the multimeter's round dial round until it points at mA, on the dial's lower left, or tap that setting where it is printed beside the dial."
    ]
   },
   {
    "id": "lead",
    "kind": "do",
-   "label": "Lead",
-   "say": "Now move the red lead to the socket marked mA. The dial picks what the meter shows, but the current only goes through the meter's mA socket. On a real meter you pull the red plug out and push it into mA.",
+   "label": "Red lead",
+   "say": "Now tap the socket marked mA, second from the left along the bottom of the meter, to move the red lead's plug into it. The dial picks what the meter shows, but current can only flow through the meter by the mA socket. On a real meter you pull the red plug out and push it into mA.",
    "doneWhen": {
     "fact": "meter.jack",
     "is": "mA"
@@ -101,8 +101,8 @@
   {
    "id": "open",
    "kind": "do",
-   "label": "Open",
-   "say": "Pull out the yellow jumper. Now there's a gap in the loop.",
+   "label": "Make a gap",
+   "say": "Pull the yellow jumper wire out: drag it off the board, from hole A7 (row A, column 7), and drop it in the parts tray. Now there's a gap in the loop.",
    "doneWhen": {
     "removed": "feed"
    },
@@ -119,8 +119,8 @@
   {
    "id": "bridge",
    "kind": "do",
-   "label": "Bridge",
-   "say": "Fill the gap with the meter: red probe on the top rail, black probe in column 7, right where the jumper was.",
+   "label": "Fill the gap",
+   "say": "Fill the gap with the meter. Drag the red probe (the meter's red pointed lead) to the glowing hole in the top + rail (the very top row of holes, beside the red line), and the black probe to hole A7, where the jumper was.",
    "doneWhen": {
     "all": [
      {
@@ -147,14 +147,14 @@
    "pointNext": "A:7",
    "hints": [
     "The current has to flow in through one probe and out through the other, so the meter takes the jumper's place.",
-    "Drag the red probe's tip to the top + rail (beside the red line) and the black probe's tip to the glowing A7 ring, where the jumper's two ends were."
+    "Drag the red probe's tip to the glowing hole in the top + rail (the very top row of holes, beside the red line) and the black probe's tip to the glowing A7 ring, where the jumper's end was."
    ]
   },
   {
    "id": "measure",
    "kind": "do",
    "label": "Measure",
-   "say": "Clip the battery back on and read the meter.",
+   "say": "Clip the battery back on: drag the snap connector's clip onto the glowing ring at the top of the battery. Then read the meter's screen.",
    "doneWhen": {
     "all": [
      {
@@ -177,7 +177,7 @@
    "id": "back",
    "kind": "do",
    "label": "Lead back",
-   "say": "That's 14.9 mA. Now unclip the battery and move the red lead back to VΩ. Left in mA, the meter is almost a bare wire, so the next time you measure volts it would short the battery through the meter.",
+   "say": "That's 14.9 mA. Now unclip the battery, then tap the VΩ socket, on the right along the bottom of the meter, to move the red lead back. Left in mA, the meter acts like a bare wire, so measuring volts next time would make a short circuit: + joined straight to − through the meter.",
    "doneWhen": {
     "all": [
      {
@@ -198,7 +198,7 @@
  ],
  "goal": {
   "label": "14.9 mA",
-  "say": "Keep the battery disconnected while connecting the current meter."
+  "say": "Keep the battery unclipped while you connect the meter."
  },
  "recover": [
   {

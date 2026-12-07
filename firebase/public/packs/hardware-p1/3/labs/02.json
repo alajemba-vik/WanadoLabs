@@ -5,7 +5,7 @@
  "order": 2,
  "title": "Seat the CPU",
  "activity": "build",
- "learned": "A CPU only fits one way: match its gold triangle to the mark on the socket.",
+ "learned": "The CPU only fits one way: match its gold triangle to the gold mark on its socket, the square on the motherboard.",
  "workspace": {
   "type": "pc-case"
  },
@@ -69,46 +69,47 @@
   }
  ],
  "reactions": {
-  "pc.status=NO_RAM": "The CPU is in. The DRAM light means it is looking for memory next. That is the next lab."
+  "pc.status=NO_RAM": "The CPU is in. The light marked DRAM on the board means it is looking for memory (RAM) next. That is the next lab."
  },
  "steps": [
   {
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "Someone has wired the power for you. You will do that part yourself in the next chapter, Power and first boot."
+   "say": "The CPU, the computer's brain, waits in the parts tray. Someone has wired the power for you; you will do that yourself in the next chapter, Power and first boot."
   },
   {
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "The CPU has a small gold triangle in one corner. Where should it go?",
+   "ask": "Guess first, don't move anything yet. The CPU has a small gold triangle in one corner. Where should that corner go?",
    "options": [
-    "Over the gold mark on the socket",
+    "Over the gold mark on the CPU socket",
     "Any corner, it is square",
     "Toward the memory slots"
    ],
    "answer": 0,
-   "why": "Hundreds of tiny contacts must line up exactly, so the triangle must sit over the socket's mark."
+   "why": "Hundreds of tiny contacts must line up exactly, so the triangle must sit over the socket's mark.",
+   "pointAt": "CPU"
   },
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
+   "label": "Unplug power",
    "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   },
   {
    "id": "seat",
    "kind": "do",
    "label": "CPU",
-   "say": "Tap the CPU in the parts tray to turn it until its triangle is top-left, then drop it into the socket.",
+   "say": "Tap the CPU in the parts tray to turn it until its gold triangle is top-left. Then drag it onto the square socket on the motherboard.",
    "doneWhen": {
     "fact": "cpu.status",
     "is": "SEATED"

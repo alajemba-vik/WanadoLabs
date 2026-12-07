@@ -23,14 +23,21 @@ UNPLUG = {"power": "disconnect"}
 RECONNECT = {"power": "connect"}
 BOOT = press("pwr")
 
-ELECTRONICS_LIFT = "Lift the snap connector from the battery before changing the circuit."
-ELECTRONICS_CLIP = "Inspect the wiring and polarity, then clip the battery back on to test."
+ELECTRONICS_LIFT = "Unclip the battery first: drag the snap connector's clip off the top of the battery."
+ELECTRONICS_CLIP = "Check every wire is in the right hole, then clip the battery back on to test."
+ELECTRONICS_LIFT_HINT = ("The snap connector is the clip on the battery's two studs, with a red and a "
+                         "black lead. Drag the clip off the battery and drop it on the bench.")
+ELECTRONICS_CLIP_HINT = "Drag the snap connector's clip back onto the two studs at the top of the battery."
 PC_ISOLATE = ("Before working inside the PC, tap Unplug power at the top of the bench. If the PC "
               "is running, tap Shut down there first.")
 PC_RECONNECT = "Check your connections, then tap Reconnect power at the top of the bench."
-PC_ISOLATE_HINT = ("Unplug power sits in the strip above the bench. The case button and the PSU's "
-                   "own switch don't cut the mains: a plugged-in PC still has power on its board.")
-PC_RECONNECT_HINT = "Reconnect power sits in the strip above the bench, where Unplug power was."
+PC_ISOLATE_HINT = ("Look at the button at the top of the bench. If it says Shut down, tap it; it then "
+                   "turns into Unplug power, so tap that too. The POWER button on the case doesn't "
+                   "unplug the PC.")
+PC_RECONNECT_HINT = "Reconnect power is the button at the top of the bench, where Unplug power was."
+HINTS = {PC_ISOLATE: PC_ISOLATE_HINT, PC_RECONNECT: PC_RECONNECT_HINT,
+         ELECTRONICS_LIFT: ELECTRONICS_LIFT_HINT, ELECTRONICS_CLIP: ELECTRONICS_CLIP_HINT}
+"""The hint for each standard power step: it adds where and why, never just repeats the step."""
 
 EDITS = ("place", "remove", "flip", "pin")
 """The solution actions that change what is on the bench."""
@@ -84,15 +91,18 @@ def _insert(lab, anchor, new_step, after=False):
     lab["steps"].insert(index + int(after), new_step)
 
 
-def _isolation_step(index, message):
+def _isolation_step(index, message, hint=None, pc=None):
     # The hint adds where and why, so it never just repeats the step's words.
-    hint = PC_ISOLATE_HINT if message == PC_ISOLATE else message
-    return do(f"safety-isolate-{index}", "Isolate power", message, ISOLATED, hints=[hint])
+    hint = hint or HINTS.get(message, message)
+    pc = message == PC_ISOLATE if pc is None else pc
+    label = "Unplug power" if pc else "Unclip battery"
+    return do(f"safety-isolate-{index}", label, message, ISOLATED, hints=[hint])
 
 
 def _reconnect_step(index, message, condition):
-    hint = PC_RECONNECT_HINT if message == PC_RECONNECT else message
-    return do(f"safety-reconnect-{index}", "Reconnect power", message, condition, hints=[hint])
+    hint = HINTS.get(message, message)
+    label = "Reconnect power" if message == PC_RECONNECT else "Clip battery on"
+    return do(f"safety-reconnect-{index}", label, message, condition, hints=[hint])
 
 
 def _goal_hint(lab, text):
@@ -127,10 +137,13 @@ ELECTRONICS_EDITS = {
 def _power_board_first(lab):
     """Lab 1 wires the rails before the battery goes on: leads first, then the clip."""
     snap, red, black = (_step(lab, step_id) for step_id in ("snap", "red", "black"))
-    red["say"] = ("Lay the snap connector on the bench, not the battery. Then connect the red "
-                  "lead to the top + rail.")
-    black["say"] = "Connect the black lead to the bottom − rail, keeping the battery disconnected."
-    snap["say"] = "Inspect both leads. Now clip the connector onto the battery to power the rails."
+    red["say"] = ("The snap connector in the parts tray is the clip that goes on the battery, with a "
+                  "red and a black lead. Leave the battery alone for now. Drag the red lead's tip "
+                  "into the top row of holes, beside the red line: the + rail.")
+    black["say"] = ("Now drag the black lead's tip into the bottom row, beside the blue line: the − "
+                    "rail. Keep the clip off the battery.")
+    snap["say"] = ("Check the leads: red in the top row, black in the bottom row. Now drag the "
+                   "connector's clip onto the two studs at the top of the battery to power the rails.")
     lab["steps"] = [red, black, snap]
     clip = [op for op in lab["solution"] if op == CLIP]
     lab["solution"] = [op for op in lab["solution"] if op != CLIP] + clip
@@ -152,53 +165,58 @@ def electronics(book, working_parts):
             _insert(lab, start_step, _isolation_step(index, ELECTRONICS_LIFT))
             if powered_condition:
                 _step(lab, end_step)["say"] += f" {ELECTRONICS_CLIP}"
-                _step(lab, end_step).setdefault("hints", []).append(ELECTRONICS_CLIP)
+                _step(lab, end_step).setdefault("hints", []).append(ELECTRONICS_CLIP_HINT)
             else:
                 reconnect = _reconnect_step(index, ELECTRONICS_CLIP, CONNECTED)
                 _insert(lab, end_step, reconnect, after=True)
-        _goal_hint(lab, "Reconnect the battery only after checking the completed wiring.")
+        _goal_hint(lab, "Clip the battery back on only after checking every wire.")
 
     free = labs[6]
     free["solution"].remove(CLIP)
     free["solution"].insert(_first(free["solution"], "toggle"), deepcopy(CLIP))
     _step(free, "intro")["say"] += (
-        " Keep the battery disconnected until every component and wire is in place."
+        " Keep the clip off the battery until every part and wire is in place."
     )
-    _goal_hint(free, "Finish the circuit with the battery off. Check the wiring, then clip it on.")
-    _goal_hint(labs[13], "Keep the battery disconnected while connecting the current meter.")
-    _goal_hint(labs[14], "Leave the battery disconnected during all continuity measurements.")
-    _goal_hint(labs[16], "Make repairs with the battery disconnected; reconnect only to test.")
+    _goal_hint(free, "Finish the circuit with the battery unclipped. Check every wire, then clip it on.")
+    _goal_hint(labs[13], "Keep the battery unclipped while you connect the meter.")
+    _goal_hint(labs[14], "Keep the battery unclipped for every beep test.")
+    _goal_hint(labs[16], "Unclip the battery before each repair, and clip it back on only to test.")
 
     gloves = predict(
-        "goggles", "Do ordinary gloves protect you from electric shock?",
-        ["Yes, always", "No, use appropriate equipment and safe procedures"], 1,
-        "Ordinary gloves are not electrical protection. Use the right equipment for the task, "
-        "and disconnect the supply before changing a circuit.",
+        "goggles", "Guess: do ordinary gloves protect you from an electric shock?",
+        ["Yes, always", "No. Use the right equipment and switch the power off"], 1,
+        "Ordinary gloves don't protect you from electricity. Use the right equipment for the job, "
+        "and switch off or unclip the power before you change a circuit.",
     )
     book.add(
         "p0", 0, "Your first safe circuit", "build",
-        "Disconnect the battery before changing a circuit. Inspect it before applying power.",
+        "Unclip the battery before you change a circuit. Check your work before you clip it back on.",
         preplaced=deepcopy(working_parts),
         tray=[part("safe470", "resistor", ohms=470)],
         steps=[
             # The goggles go with the step about eye protection.
-            {**say("workspace", "Use a dry, clear bench. Real circuits need supervision and "
-                   "suitable eye protection when there is an eye hazard. Never experiment with "
-                   "mains power."), "illustration": "safety-goggles"},
+            {**say("workspace", "Work on a dry, clear table. With real circuits, have an adult "
+                   "nearby, and wear safety glasses if anything could fly into your eyes. Never "
+                   "experiment with mains power, the electricity from wall sockets."),
+             "illustration": "safety-goggles"},
             gloves,
             _isolation_step(0, ELECTRONICS_LIFT),
-            do("remove", "Remove resistor", "With the battery off, return the old resistor "
-               "to the parts tray.", removed("r1"), point_at="D:7",
+            do("remove", "Remove resistor", "With the battery unclipped, drag the old resistor, "
+               "the small striped part in holes D7 to D12, back to the parts tray.",
+               removed("r1"), point_at="D:7",
                hints=["Drag the old resistor from D7 back to its drawer in the parts tray."]),
-            do("replace", "Fit resistor", "Fit the new 470 Ω resistor across the same holes.",
+            do("replace", "Fit resistor", "Drag the new 470 Ω resistor from the parts tray into "
+               "the same holes, D7 to D12.",
                # Any resistor: the old one went back to the tray looking just like the new one,
                # so whichever 470 Ω the learner picks must count.
                placed("resistor", ["D:7", "D:12"]), point_at="D:7",
-               hints=["Drag the new 470 Ω resistor from the parts tray to D7."]),
+               hints=["Drop one end of the new resistor on the glowing hole, D7. Its other end "
+                      "lands in D12."]),
             do("test", "Inspect and test", ELECTRONICS_CLIP, status_is("led1", "GOOD"),
-               point_at="BAT", hints=[ELECTRONICS_CLIP]),
-            _isolation_step(1, "The LED works. Lift the battery clip again: that is how every "
-                            "lab starts and ends, so the bench is always safe to touch."),
+               point_at="BAT", hints=[ELECTRONICS_CLIP_HINT]),
+            _isolation_step(1, "The LED lights. Now unclip the battery again. Every lab starts "
+                            "and ends this way, so the circuit is always safe to touch.",
+                            hint=ELECTRONICS_LIFT_HINT, pc=False),
         ],
         goal=goal("Bench-ready", all_of(ISOLATED, placed("resistor", ["D:7", "D:12"]))),
         whatIf="You know the routine now: battery off to change a circuit, on only to test it. "
@@ -248,11 +266,11 @@ def hardware(book, working_parts):
         else:
             _goal_hint(lab, PC_ISOLATE)
         if boot:
-            _goal_hint(lab, f"{PC_RECONNECT} Press the case power button to test your work.")
+            _goal_hint(lab, f"{PC_RECONNECT} Then tap the POWER button on the case to test your work.")
 
     # A deliberate simulated thermal fault is never a real-world experiment to repeat.
     _step(labs[3], "intro")["say"] += (
-        " This is a simulated failure demonstration. Never power a real CPU without cooling."
+        " This is only a simulation. Never switch on a real CPU without its cooler."
     )
     # These labs start with no supply installed, so their mains starts disconnected: power may
     # be reconnected only after fitting the supply and all its cables.
@@ -265,8 +283,9 @@ def hardware(book, working_parts):
 
     full = labs[14]
     full["solution"].insert(_first(full["solution"], "press"), deepcopy(RECONNECT))
-    _step(full, "intro")["say"] += " Build with mains disconnected."
-    _goal_hint(full, f"{PC_RECONNECT} Press the case power button when assembly is complete.")
+    _step(full, "intro")["say"] += " Build with the power unplugged."
+    _goal_hint(full, f"{PC_RECONNECT} Then tap the POWER button on the case when the build is "
+                     "finished.")
 
     for number in (8, 15):
         lab = labs[number]
@@ -277,23 +296,24 @@ def hardware(book, working_parts):
                 continue
             solutions[index] = _wrap_edits(ops, [SHUTDOWN, UNPLUG], [RECONNECT, BOOT], 1)
         _goal_hint(lab, f"{PC_ISOLATE} Make the repair. {PC_RECONNECT} "
-                        "Press the case power button to check it.")
+                        "Then tap the POWER button on the case to check it.")
 
     standby = predict(
-        "standby", "Is a PC safe to service just because its screen is dark?",
-        ["Yes", "No, shut it down and disconnect mains first"], 1,
-        "The board can still receive standby power. Shut down and unplug the equipment. "
-        "Follow its instructions for residual charge before handling internal parts.",
+        "standby", "Guess: the PC's screen is dark. Is it now safe to work inside the PC?",
+        ["Yes", "No, shut it down and unplug it first"], 1,
+        "While it's plugged in, the board still gets a little standby power, even with the "
+        "screen dark. Shut it down and unplug it. On a real PC, also follow the maker's advice "
+        "about power left inside the parts.",
     )
     workspace = say(
-        "workspace", "Work on a dry, clear surface. For real PC servicing, follow the "
-        "manufacturer's anti-static and residual-power instructions. Use an appropriate "
-        "ESD strap when specified. Never open a power supply enclosure.",
+        "workspace", "Work on a dry, clear table. On a real PC, follow the maker's instructions "
+        "about static and power left inside, and wear an anti-static wrist strap if they ask "
+        "for one. Never open the power supply's box.",
     )
     workspace["illustration"] = "safety-wrist-strap"
     book.add(
         "p0", 0, "Prepare your PC bench", "build",
-        "A switched-off PC can still have mains connected. Shut down and unplug before servicing.",
+        "A PC that is switched off can still get power from the wall. Shut it down and unplug it before you work inside.",
         # The case starts closed: this is the one lab where the learner takes the side panel off.
         # Every other PC lab starts with it already off.
         preplaced=deepcopy(working_parts) + [part("panel", "panel", at="SIDE_PANEL")],
@@ -301,28 +321,37 @@ def hardware(book, working_parts):
         steps=[
             workspace,
             standby,
-            do("shutdown", "Shut down", "Use Shut down in the power strip above the bench.",
-               CONNECTED, hints=["Tap Shut down."]),
+            do("shutdown", "Shut down", "The PC is running. Tap Shut down at the top of the "
+               "bench to switch it off properly.",
+               CONNECTED, hints=["Shut down is the button at the top of the bench, above the "
+                                 "case. Tap it once."]),
             _isolation_step(0, PC_ISOLATE),
-            do("panel", "Open the case", "Now it is safe to open the case. Touch the bare metal "
-               "of the case first: that lets any static in your hands go to the case, not into "
-               "the parts. Then take the side panel off and put it in the parts tray.",
+            do("panel", "Open the case", "Now it's safe to open the case. In real life, touch "
+               "the case's bare metal first, so static from your hands goes into the case, not "
+               "the parts. Then drag the side panel, the cover hiding the inside, to the parts "
+               "tray.",
                removed("panel"),
                hints=["Drag the side panel off the case and drop it in the parts tray. In real "
                       "life, undo the two thumbscrews at the back, then slide the panel back and "
                       "lift it away."]),
-            do("remove", "Remove memory", "With power disconnected, lift the second RAM stick "
-               "out of its slot and put it in the parts tray.", removed("ram2"),
+            do("remove", "Remove RAM", "The long thin sticks right of the CPU are RAM, the "
+               "computer's short-term memory. Drag the stick in the glowing slot, labelled B2, "
+               "to the parts tray.", removed("ram2"),
                point_at="DIMM_B2",
-               hints=["Drag the RAM stick out of DIMM B2 and drop it in the parts tray."]),
-            do("replace", "Fit memory", "Hold memory by its edges in real life. Refit the stick "
-               "in the highlighted slot.", placed("ram2", ["DIMM_B2"]), point_at="DIMM_B2",
-               hints=["Drag the RAM stick from the parts tray back into DIMM B2."]),
+               hints=["Press on the RAM stick in the glowing slot marked B2, drag it out and drop "
+                      "it in the parts tray."]),
+            do("replace", "Refit RAM", "Now put it back: drag the RAM stick from the parts tray "
+               "into the same glowing slot, B2. In real life, hold RAM by its edges.",
+               placed("ram2", ["DIMM_B2"]), point_at="DIMM_B2",
+               hints=["Drop the RAM stick on the glowing slot marked B2, the one it came from."]),
             _reconnect_step(0, PC_RECONNECT, CONNECTED),
-            do("boot", "Test the PC", "Press the case power button to check your work.",
-               status_is("pc", "BOOTS"), hints=["Tap the POWER button on the case."]),
-            _isolation_step(1, "The PC boots. Shut it down and unplug it again: that is how "
-                            "every lab starts and ends, so the case is always safe to open."),
+            do("boot", "Test the PC", "Test your work: tap the POWER button on the case.",
+               status_is("pc", "BOOTS"),
+               hints=["The POWER button is on the front panel, the part of the case on the "
+                      "right. Tap it once."]),
+            _isolation_step(1, "It works. Now tap Shut down, then Unplug power, at the top of "
+                            "the bench. Every lab starts and ends this way, so the case is "
+                            "always safe to open.", hint=PC_ISOLATE_HINT, pc=True),
         ],
         goal=goal("Bench-ready", all_of(ISOLATED, placed("ram2", ["DIMM_B2"]))),
         whatIf="You know the routine now: shut down and unplug before you touch the insides, "

@@ -5,7 +5,7 @@
  "order": 12,
  "title": "Pick the power supply",
  "activity": "choose",
- "learned": "Add up what the parts draw and pick a PSU with some headroom, but not far more than you need.",
+ "learned": "Add up the power the parts use and pick a power supply with some room to spare, but not far more than you need.",
  "workspace": {
   "type": "pc-case"
  },
@@ -138,13 +138,13 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "Add up the parts: CPU 125 W, graphics card 320 W, everything else about 50 W."
+   "say": "The PSU BAY is empty, and three power supplies wait in the parts tray. The parts use: CPU 125 W, graphics card 320 W, everything else about 50 W."
   },
   {
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "That is about 495 W. Which power supply should you pick?",
+   "ask": "Guess first: that is about 495 W in all. Which power supply should you pick?",
    "options": [
     "450 W",
     "650 W",
@@ -161,7 +161,7 @@
    "id": "fit",
    "kind": "do",
    "label": "PSU",
-   "say": "Fit the power supply you chose.",
+   "say": "Drag the power supply you chose from the parts tray into the PSU BAY at the bottom of the case.",
    "doneWhen": {
     "placed": "psu"
    },
@@ -186,7 +186,7 @@
     "is": "CONNECTED"
    },
    "hints": [
-    "Reconnect power sits in the strip above the bench, where Unplug power was."
+    "Reconnect power is the button at the top of the bench, where Unplug power was."
    ]
   },
   {

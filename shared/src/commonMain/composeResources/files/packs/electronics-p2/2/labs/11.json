@@ -91,21 +91,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "cross",
    "kind": "do",
-   "label": "Cross",
-   "say": "The gap splits the board in two. Use the yellow jumper from E7 to F7 to carry power across it.",
+   "label": "Cross the gap",
+   "say": "The gap down the middle splits the board in two. Plug the yellow jumper wire into holes E7 and F7 (rows E and F, column 7), one each side of the gap, to carry power across.",
    "doneWhen": {
     "joined": [
      "A:7",
@@ -127,8 +127,8 @@
   {
    "id": "branch",
    "kind": "do",
-   "label": "Branch",
-   "say": "Build the same thing again below: a resistor from H7 to H12, then the LED in G12 and G13.",
+   "label": "Second path",
+   "say": "Build the same thing again below the gap: the resistor's legs in holes H7 and H12, then the LED with its long leg in G12 and its short leg in G13.",
    "doneWhen": {
     "all": [
      {
@@ -162,8 +162,8 @@
   {
    "id": "return",
    "kind": "do",
-   "label": "Return",
-   "say": "Finish the loop: the black jumper from J13 to the bottom rail.",
+   "label": "Way back",
+   "say": "Finish the loop: plug the black jumper wire into hole J13 and into the bottom − rail (the very bottom row of holes, beside the blue line).",
    "doneWhen": {
     "joined": [
      "J:13",
@@ -179,20 +179,20 @@
    "pointAt": "J:13",
    "hints": [
     "The second LED needs its own way back to the bottom − rail.",
-    "Pick up the black jumper from the parts tray, plug one end into the glowing J13 ring and the other into the bottom − rail (beside the blue line)."
+    "Pick up the black jumper from the parts tray, plug one end into the glowing J13 ring and the other into the bottom − rail (the very bottom row of holes, beside the blue line)."
    ]
   },
   {
    "id": "safety-reconnect-0",
    "kind": "do",
-   "label": "Reconnect power",
-   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "label": "Clip battery on",
+   "say": "Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "fact": "safety.power",
     "is": "CONNECTED"
    },
    "hints": [
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   }
  ],
@@ -212,7 +212,7 @@
     "min": 29
    }
   ],
-  "say": "Reconnect the battery only after checking the completed wiring."
+  "say": "Clip the battery back on only after checking every wire."
  },
  "reactions": {
   "led2.status=GOOD": "Both are at full brightness, and the battery now supplies both currents added together.",

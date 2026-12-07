@@ -132,7 +132,7 @@
    "id": "guess",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Where should the display cable go now that there is a graphics card?",
+   "ask": "Guess first, don't move anything yet. The display cable runs from the monitor to the back of the case. Now that there is a graphics card, where should it plug in?",
    "options": [
     "Into the graphics card's port",
     "The motherboard's port is fine",
@@ -140,6 +140,8 @@
    ],
    "answer": 0,
    "why": "Once a graphics card is in, it's the one making the picture, so the screen plugs into the card.",
+   "pointAt": "MB_HDMI",
+   "pointNext": "GPU1_HDMI",
    "hints": [
     "Which part makes the picture once a graphics card is fitted?"
    ]
@@ -147,21 +149,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
+   "label": "Unplug power",
    "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   },
   {
    "id": "move",
    "kind": "do",
    "label": "Display",
-   "say": "Move the display cable's end from the board's HDMI port to the graphics card's port.",
+   "say": "Drag the display cable's end out of the board's HDMI port, on the back wall of the case, into the graphics card's port just below it.",
    "doneWhen": {
     "joined": [
      "MON_HDMI",
@@ -190,7 +192,7 @@
     "is": "CONNECTED"
    },
    "hints": [
-    "Reconnect power sits in the strip above the bench, where Unplug power was."
+    "Reconnect power is the button at the top of the bench, where Unplug power was."
    ]
   }
  ],
@@ -202,7 +204,7 @@
     "is": "BOOTS"
    }
   ],
-  "say": "Check your connections, then tap Reconnect power at the top of the bench. Press the case power button to test your work."
+  "say": "Check your connections, then tap Reconnect power at the top of the bench. Then tap the POWER button on the case to test your work."
  },
  "hints": [],
  "solution": [

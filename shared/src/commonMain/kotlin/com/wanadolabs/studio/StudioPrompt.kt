@@ -131,6 +131,8 @@ object StudioPrompt {
         - The lab must be completable: include a "solution" block that, replayed step by step, finishes every step and meets the goal (for labs with "variants", give one solution per variant).
         - Use only the part types, sockets and facts listed below. Never invent new ones.
         - Short sentences a beginner can read, in plain words. Warm, encouraging, never scary. Name real parts correctly.
+        - Every step says what to do and exactly where, as the bench shows it. Explain a term in a few words the first time a lab uses it (a probe, a rail, continuity, RAM). Name a breadboard hole in full the first time ("hole A7, row A, column 7") and the rails by what they look like ("the top + rail, the long strip marked with a red line").
+        - A "predict" step says plainly that it is a guess before trying ("Guess first, don't move anything yet: ..."), and gives "pointAt" (and "pointNext" for a second place) so the places it asks about glow on the bench.
         - The bench is a simulation. Never tell the learner to do anything unsafe in real life, such as opening a power supply or touching mains electricity.
         - Keep labs focused: about 3 to 8 steps. Mix kinds: "say" to introduce, "predict" before testing, "do" to build.
         - Only teach what the field's simulator models.
@@ -179,7 +181,7 @@ object StudioPrompt {
         - "steps": in order. Every step has "id", "kind", "label" (2-3 words). Kinds:
           - "say": Puff-Puff talks, the learner taps on. Fields: "say".
           - "do": wait until "doneWhen" (a condition) is true. Fields: "say", "hints", "pointAt" (a socket), optional "pointNext" (a second socket that glows too, for the other probe of a meter), optional "focus" (rect inside overview). See "Guiding the learner".
-          - "predict": a question before testing. Fields: "ask", "options" (2-4 strings), "answer" (index), "why".
+          - "predict": a question before testing. Fields: "ask", "options" (2-4 strings), "answer" (index), "why", optional "pointAt" and "pointNext" (the places the question is about).
           - "pick": tap the right parts. Fields: "rounds": [{"say","correct":[part ids],"wrong","highlight"}].
           - "probe": the learner taps holes to find which are live. Fields: "say", "need": {"live": n, "dead": n} (how many live and dead holes to find), optional "filter" (a column such as "7"; taps outside it don't count), optional "checks" (holes such as "B7", shown as a checklist that fills in as each is tapped), optional "focus". The solution taps with {"tap": socket}.
         - "goal": a condition plus "label" (short) and optional "say". The lab completes when all steps are done and the goal holds.

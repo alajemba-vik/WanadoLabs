@@ -53,6 +53,7 @@ fun InvitationScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(link) { model.preview(link) }
+    LaunchedEffect(state.alreadyIn) { state.alreadyIn?.let(navigate) }
     WorkshopPage(
         header = { WorkshopHeader(stringResource(Res.string.social_invitation), onBack) }
     ) {

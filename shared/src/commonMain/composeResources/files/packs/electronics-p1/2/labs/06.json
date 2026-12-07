@@ -76,7 +76,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "No steps this time. Build Lab 5's circuit from an empty board: one loop from the battery's + through the switch, the safe resistor and the LED, and back to −. Tap me if you get stuck. Keep the battery disconnected until every component and wire is in place."
+   "say": "No steps this time. Build Lab 5's circuit from an empty board: one loop from the battery's + through the switch, the safe 470 Ω resistor and the LED, and back to −. Tap me if you get stuck. Keep the clip off the battery until every part and wire is in place."
   }
  ],
  "goal": {
@@ -103,7 +103,7 @@
     "is": "GOOD"
    }
   ],
-  "say": "Finish the circuit with the battery off. Check the wiring, then clip it on."
+  "say": "Finish the circuit with the battery unclipped. Check every wire, then clip it on."
  },
  "goalSay": "Build the loop, then switch it off and on.",
  "recover": [
@@ -114,10 +114,10 @@
   }
  ],
  "hints": [
-  "Start with power: plug the snap connector's red lead into the top + rail (beside the red line) and its black lead into the bottom − rail (beside the blue line). Leave its clip off the battery until the loop is finished.",
-  "Put the switch in C5, C6 and C7, then run the yellow jumper from the top + rail to A6, in line with the switch's middle leg.",
-  "Next, the 470 Ω resistor from D7 to D12, then the LED with its long leg in C12 and its short leg in C13.",
-  "Close the loop: run the black jumper from B13, beside the LED's short leg, to the bottom − rail. Then clip the battery on and tap the switch off and on."
+  "Start with power: drag the snap connector (the black clip with a red and a black wire) from the parts tray, plug its red lead into the top + rail (the very top row of holes, beside the red line) and its black lead into the bottom − rail (the very bottom row of holes, beside the blue line). Leave its clip off the battery until the loop is finished.",
+  "Put the switch's legs in holes C5, C6 and C7 (row C, columns 5 to 7). Then plug the yellow jumper into the top + rail and hole A6, in column 6 with the switch's middle leg.",
+  "Next, put the 470 Ω resistor's legs in holes D7 and D12, then the LED with its long leg in C12 and its short leg in C13.",
+  "Close the loop: plug the black jumper into hole B13, in column 13 with the LED's short leg, and into the bottom − rail. Then clip the battery on and tap the switch off and on."
  ],
  "hintsDone": [
   {

@@ -67,21 +67,21 @@
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "Lift the snap connector from the battery before changing the circuit.",
+   "label": "Unclip battery",
+   "say": "Unclip the battery first: drag the snap connector's clip off the top of the battery.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Lift the snap connector from the battery before changing the circuit."
+    "The snap connector is the clip on the battery's two studs, with a red and a black lead. Drag the clip off the battery and drop it on the bench."
    ]
   },
   {
    "id": "switch",
    "kind": "do",
    "label": "Switch",
-   "say": "Push the switch into C5, C6 and C7.",
+   "say": "Drag the switch from the parts tray so its three legs go in holes C5, C6 and C7 (row C, columns 5 to 7).",
    "doneWhen": {
     "placed": "sw",
     "at": [
@@ -104,8 +104,8 @@
   {
    "id": "feed",
    "kind": "do",
-   "label": "Feed",
-   "say": "Give the switch power: connect the yellow jumper from the top rail to A6. That's the column with the switch's middle leg.",
+   "label": "Power in",
+   "say": "Give the switch power: plug one end of the yellow jumper wire into the top + rail (the very top row of holes, beside the red line) and the other into hole A6 (row A, column 6). Column 6 holds the switch's middle leg.",
    "doneWhen": {
     "joined": [
      "T+:2",
@@ -121,27 +121,27 @@
    "pointAt": "A:6",
    "hints": [
     "The switch's middle leg is in column 6, so power has to reach column 6.",
-    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (beside the red line) and the other into the glowing A6 ring."
+    "Pick up the yellow jumper from the parts tray, plug one end into the top + rail (the very top row of holes, beside the red line) and the other into the glowing A6 ring."
    ]
   },
   {
    "id": "safety-reconnect-0",
    "kind": "do",
-   "label": "Reconnect power",
-   "say": "Inspect the wiring and polarity, then clip the battery back on to test.",
+   "label": "Clip battery on",
+   "say": "Check every wire is in the right hole, then clip the battery back on to test.",
    "doneWhen": {
     "fact": "safety.power",
     "is": "CONNECTED"
    },
    "hints": [
-    "Inspect the wiring and polarity, then clip the battery back on to test."
+    "Drag the snap connector's clip back onto the two studs at the top of the battery."
    ]
   },
   {
    "id": "slide",
    "kind": "do",
    "label": "Slide",
-   "say": "Slide the switch on, then off, then on again, and watch the LED each time.",
+   "say": "Tap the switch to slide it: on, then off, then on again. Watch the LED each time.",
    "doneWhen": {
     "seq": [
      {
@@ -185,7 +185,7 @@
     "is": "GOOD"
    }
   ],
-  "say": "Reconnect the battery only after checking the completed wiring."
+  "say": "Clip the battery back on only after checking every wire."
  },
  "hints": [],
  "solution": [

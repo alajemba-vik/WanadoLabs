@@ -5,7 +5,7 @@
  "order": 0,
  "title": "Prepare your PC bench",
  "activity": "build",
- "learned": "A switched-off PC can still have mains connected. Shut down and unplug before servicing.",
+ "learned": "A PC that is switched off can still get power from the wall. Shut it down and unplug it before you work inside.",
  "workspace": {
   "type": "pc-case"
  },
@@ -126,52 +126,52 @@
    "id": "workspace",
    "kind": "say",
    "label": "",
-   "say": "Work on a dry, clear surface. For real PC servicing, follow the manufacturer's anti-static and residual-power instructions. Use an appropriate ESD strap when specified. Never open a power supply enclosure.",
+   "say": "Work on a dry, clear table. On a real PC, follow the maker's instructions about static and power left inside, and wear an anti-static wrist strap if they ask for one. Never open the power supply's box.",
    "illustration": "safety-wrist-strap"
   },
   {
    "id": "standby",
    "kind": "predict",
    "label": "Guess",
-   "ask": "Is a PC safe to service just because its screen is dark?",
+   "ask": "Guess: the PC's screen is dark. Is it now safe to work inside the PC?",
    "options": [
     "Yes",
-    "No, shut it down and disconnect mains first"
+    "No, shut it down and unplug it first"
    ],
    "answer": 1,
-   "why": "The board can still receive standby power. Shut down and unplug the equipment. Follow its instructions for residual charge before handling internal parts."
+   "why": "While it's plugged in, the board still gets a little standby power, even with the screen dark. Shut it down and unplug it. On a real PC, also follow the maker's advice about power left inside the parts."
   },
   {
    "id": "shutdown",
    "kind": "do",
    "label": "Shut down",
-   "say": "Use Shut down in the power strip above the bench.",
+   "say": "The PC is running. Tap Shut down at the top of the bench to switch it off properly.",
    "doneWhen": {
     "fact": "safety.power",
     "is": "CONNECTED"
    },
    "hints": [
-    "Tap Shut down."
+    "Shut down is the button at the top of the bench, above the case. Tap it once."
    ]
   },
   {
    "id": "safety-isolate-0",
    "kind": "do",
-   "label": "Isolate power",
+   "label": "Unplug power",
    "say": "Before working inside the PC, tap Unplug power at the top of the bench. If the PC is running, tap Shut down there first.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "Unplug power sits in the strip above the bench. The case button and the PSU's own switch don't cut the mains: a plugged-in PC still has power on its board."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   },
   {
    "id": "panel",
    "kind": "do",
    "label": "Open the case",
-   "say": "Now it is safe to open the case. Touch the bare metal of the case first: that lets any static in your hands go to the case, not into the parts. Then take the side panel off and put it in the parts tray.",
+   "say": "Now it's safe to open the case. In real life, touch the case's bare metal first, so static from your hands goes into the case, not the parts. Then drag the side panel, the cover hiding the inside, to the parts tray.",
    "doneWhen": {
     "removed": "panel"
    },
@@ -182,21 +182,21 @@
   {
    "id": "remove",
    "kind": "do",
-   "label": "Remove memory",
-   "say": "With power disconnected, lift the second RAM stick out of its slot and put it in the parts tray.",
+   "label": "Remove RAM",
+   "say": "The long thin sticks right of the CPU are RAM, the computer's short-term memory. Drag the stick in the glowing slot, labelled B2, to the parts tray.",
    "doneWhen": {
     "removed": "ram2"
    },
    "pointAt": "DIMM_B2",
    "hints": [
-    "Drag the RAM stick out of DIMM B2 and drop it in the parts tray."
+    "Press on the RAM stick in the glowing slot marked B2, drag it out and drop it in the parts tray."
    ]
   },
   {
    "id": "replace",
    "kind": "do",
-   "label": "Fit memory",
-   "say": "Hold memory by its edges in real life. Refit the stick in the highlighted slot.",
+   "label": "Refit RAM",
+   "say": "Now put it back: drag the RAM stick from the parts tray into the same glowing slot, B2. In real life, hold RAM by its edges.",
    "doneWhen": {
     "placed": "ram2",
     "at": [
@@ -205,7 +205,7 @@
    },
    "pointAt": "DIMM_B2",
    "hints": [
-    "Drag the RAM stick from the parts tray back into DIMM B2."
+    "Drop the RAM stick on the glowing slot marked B2, the one it came from."
    ]
   },
   {
@@ -218,33 +218,33 @@
     "is": "CONNECTED"
    },
    "hints": [
-    "Reconnect power sits in the strip above the bench, where Unplug power was."
+    "Reconnect power is the button at the top of the bench, where Unplug power was."
    ]
   },
   {
    "id": "boot",
    "kind": "do",
    "label": "Test the PC",
-   "say": "Press the case power button to check your work.",
+   "say": "Test your work: tap the POWER button on the case.",
    "doneWhen": {
     "fact": "pc.status",
     "is": "BOOTS"
    },
    "hints": [
-    "Tap the POWER button on the case."
+    "The POWER button is on the front panel, the part of the case on the right. Tap it once."
    ]
   },
   {
    "id": "safety-isolate-1",
    "kind": "do",
-   "label": "Isolate power",
-   "say": "The PC boots. Shut it down and unplug it again: that is how every lab starts and ends, so the case is always safe to open.",
+   "label": "Unplug power",
+   "say": "It works. Now tap Shut down, then Unplug power, at the top of the bench. Every lab starts and ends this way, so the case is always safe to open.",
    "doneWhen": {
     "fact": "safety.isolated",
     "is": true
    },
    "hints": [
-    "The PC boots. Shut it down and unplug it again: that is how every lab starts and ends, so the case is always safe to open."
+    "Look at the button at the top of the bench. If it says Shut down, tap it; it then turns into Unplug power, so tap that too. The POWER button on the case doesn't unplug the PC."
    ]
   }
  ],

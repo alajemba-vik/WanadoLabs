@@ -107,7 +107,7 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "No steps this time. Build the whole PC and get it to 140 FPS. Tap me if you get stuck. Build with mains disconnected."
+   "say": "No steps this time. Build the whole PC from the parts tray and get the benchmark to 140 FPS. Tap me if you get stuck. Build with the power unplugged."
   }
  ],
  "goal": {
@@ -126,9 +126,9 @@
     "max": 60
    }
   ],
-  "say": "Check your connections, then tap Reconnect power at the top of the bench. Press the case power button when assembly is complete."
+  "say": "Check your connections, then tap Reconnect power at the top of the bench. Then tap the POWER button on the case when the build is finished."
  },
- "goalSay": "Build the PC, then press the power button.",
+ "goalSay": "Build the PC, then tap the POWER button on the case.",
  "reactions": {
   "psu.status=OVERSIZED": ""
  },
