@@ -52,8 +52,6 @@ import wanadolabs.shared.generated.resources.social_former
 import wanadolabs.shared.generated.resources.social_loading
 import wanadolabs.shared.generated.resources.social_place_nd
 import wanadolabs.shared.generated.resources.social_place_rd
-import wanadolabs.shared.generated.resources.social_place_shared
-import wanadolabs.shared.generated.resources.social_place_shared_note
 import wanadolabs.shared.generated.resources.social_place_st
 import wanadolabs.shared.generated.resources.social_place_th
 import wanadolabs.shared.generated.resources.social_rank_apprentice
@@ -198,33 +196,21 @@ fun InvitationAnswer(
 }
 
 /**
- * Where a row stands: its [place] (1 for first) and whether another row [shares] it, which reads
- * "=1st".
+ * A place in standings as words: "1st", "2nd", "3rd". Learners with equal results share a place and
+ * both read it plainly; their equal scores beside it show the tie.
  */
-data class Place(val place: Int, val shares: Boolean)
-
-/** [places] as [Place]s, each marked when another row has the same place. */
-fun placesOf(places: List<Int>): List<Place> {
-    val counts = places.groupingBy { it }.eachCount()
-    return places.map { Place(it, (counts[it] ?: 0) > 1) }
-}
-
-/** "1st", "2nd", "=3rd". */
 @Composable
-fun Place.label(): String {
-    val ordinal =
-        stringResource(
-            when {
-                place % 100 in 11..13 -> Res.string.social_place_th
-                place % 10 == 1 -> Res.string.social_place_st
-                place % 10 == 2 -> Res.string.social_place_nd
-                place % 10 == 3 -> Res.string.social_place_rd
-                else -> Res.string.social_place_th
-            },
-            place,
-        )
-    return if (shares) stringResource(Res.string.social_place_shared, ordinal) else ordinal
-}
+fun placeLabel(place: Int): String =
+    stringResource(
+        when {
+            place % 100 in 11..13 -> Res.string.social_place_th
+            place % 10 == 1 -> Res.string.social_place_st
+            place % 10 == 2 -> Res.string.social_place_nd
+            place % 10 == 3 -> Res.string.social_place_rd
+            else -> Res.string.social_place_th
+        },
+        place,
+    )
 
 /** A challenge's total time as a clock reads it: "4:12", or "1:04:12" past an hour. */
 fun Duration.clockLabel(): String {
@@ -236,13 +222,6 @@ fun Duration.clockLabel(): String {
     else "$minutes:$secs"
 }
 
-/** Under standings with a shared place: what "=" means. */
-@Composable
-fun SharedPlaceNote(places: List<Place>) {
-    if (places.any { it.shares })
-        Txt(stringResource(Res.string.social_place_shared_note), Type.caption, Ink.ink2)
-}
-
 /**
  * One row of a standings list: the [place] (null where results aren't ranked), the learner ("You"
  * on the reader's [own] row, tinted like a selected item), an optional [detail] line and a [score].
@@ -250,7 +229,7 @@ fun SharedPlaceNote(places: List<Place>) {
  */
 @Composable
 fun StandingRow(
-    place: Place?,
+    place: Int?,
     learner: LearnerSummary?,
     detail: String?,
     score: String,
@@ -264,7 +243,8 @@ fun StandingRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        if (place != null) Txt(place.label(), Type.number, modifier = Modifier.widthIn(min = PLACE))
+        if (place != null)
+            Txt(placeLabel(place), Type.number, modifier = Modifier.widthIn(min = PLACE))
         Column(Modifier.weight(1f)) {
             LearnerName(learner, name = if (own) stringResource(Res.string.social_you) else null)
             if (detail != null) Txt(detail, Type.caption, Ink.ink2)
@@ -274,7 +254,7 @@ fun StandingRow(
     }
 }
 
-/** Room for "=10th", so names line up down the list. */
+/** Room for "10th", so names line up down the list. */
 private val PLACE = 40.dp
 
 /**

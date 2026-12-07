@@ -34,7 +34,6 @@ import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.ShareLinkDialog
-import com.wanadolabs.ui.components.SharedPlaceNote
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.StandingRow
 import com.wanadolabs.ui.components.StarRow
@@ -45,7 +44,6 @@ import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.components.clockLabel
-import com.wanadolabs.ui.components.placesOf
 import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.components.words
 import com.wanadolabs.ui.theme.Ink
@@ -300,7 +298,7 @@ private fun ChallengeStandings(
             )
         return
     }
-    val places = placesOf(state.standings.map { it.place })
+    val places = state.standings.map { it.place }
     WorkshopCard(Modifier.fillMaxWidth()) {
         state.standings.forEachIndexed { index, standing ->
             if (index > 0) HairlineDivider()
@@ -342,7 +340,6 @@ private fun ChallengeStandings(
             )
         }
     }
-    if (ranked) SharedPlaceNote(places)
     if (state.nextStanding != null)
         QuietButton(
             stringResource(Res.string.social_more),

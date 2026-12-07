@@ -226,8 +226,6 @@
     <string name="social_place_nd">%1$dnd</string>
     <string name="social_place_rd">%1$drd</string>
     <string name="social_place_th">%1$dth</string>
-    <string name="social_place_shared">=%1$s</string>
-    <string name="social_place_shared_note">= marks a shared place: equal results rank together.</string>
     <string name="social_stars_time">%1$s · %2$s</string>
     <string name="social_learner_actions">More for %1$s</string>
     <string name="social_report_or_block">Report or block %1$s</string>

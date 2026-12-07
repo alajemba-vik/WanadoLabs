@@ -28,7 +28,6 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.ShareLinkDialog
-import com.wanadolabs.ui.components.SharedPlaceNote
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.StandingRow
 import com.wanadolabs.ui.components.Txt
@@ -37,7 +36,6 @@ import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.components.clockLabel
-import com.wanadolabs.ui.components.placesOf
 import com.wanadolabs.ui.screens.challenges.ChallengeForm
 import com.wanadolabs.ui.screens.challenges.ChallengeFormKind
 import com.wanadolabs.ui.theme.Ink
@@ -264,8 +262,8 @@ private fun LeagueStandings(
             Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
         return
     }
-    val places = placesOf(state.standings.map { it.place })
-    // Before anyone scores, every member would be "=1st": places show once there is a lead.
+    val places = state.standings.map { it.place }
+    // Before anyone scores, every member would share first place: places show once there is a lead.
     val ranked = state.standings.any { it.entry.points > 0 }
     WorkshopCard(Modifier.fillMaxWidth()) {
         state.standings.forEachIndexed { index, standing ->
@@ -307,7 +305,6 @@ private fun LeagueStandings(
             )
         }
     }
-    if (ranked) SharedPlaceNote(places)
     if (state.nextStanding != null)
         QuietButton(
             stringResource(Res.string.social_more),
@@ -328,8 +325,8 @@ private fun RoundStandings(
             Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
         return
     }
-    val places = placesOf(state.roundStandings.map { it.place })
-    // Before anyone finishes a lab, every entrant would be "=1st".
+    val places = state.roundStandings.map { it.place }
+    // Before anyone finishes a lab, every entrant would share first place.
     val ranked = state.roundStandings.any { it.entry.completedLabs > 0 }
     WorkshopCard(Modifier.fillMaxWidth()) {
         state.roundStandings.forEachIndexed { index, standing ->
@@ -358,7 +355,6 @@ private fun RoundStandings(
             )
         }
     }
-    if (ranked) SharedPlaceNote(places)
     if (state.nextRoundStanding != null)
         QuietButton(
             stringResource(Res.string.social_more),
