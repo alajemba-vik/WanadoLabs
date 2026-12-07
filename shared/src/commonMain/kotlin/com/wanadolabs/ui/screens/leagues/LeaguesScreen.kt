@@ -37,6 +37,7 @@ import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.InvitationAnswer
 import com.wanadolabs.ui.components.ListGroup
+import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.NavigationRow
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
@@ -243,12 +244,21 @@ private fun LeagueForm(onClose: () -> Unit, create: (LeagueDetails, Int) -> Unit
     }
 }
 
-/** The league emblems in rows of four, the chosen one ticked. */
+/**
+ * The league emblems in rows of four, the chosen one ticked. On a phone held sideways, where the
+ * dialog is short, they sit in one row when it fits.
+ */
 @Composable
 private fun EmblemPicker(chosen: LeagueEmblem, choose: (LeagueEmblem) -> Unit) {
+    val sideways = LocalSideways.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val scale = maxOf(1f, LocalDensity.current.fontScale)
-        val columns = if (maxWidth >= EMBLEM_GRID_MIN * scale) EMBLEMS_PER_ROW else 2
+        val columns =
+            when {
+                sideways && maxWidth >= EMBLEM_ROW_MIN * scale -> LeagueEmblem.entries.size
+                maxWidth >= EMBLEM_GRID_MIN * scale -> EMBLEMS_PER_ROW
+                else -> 2
+            }
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             LeagueEmblem.entries.chunked(columns).forEach { group ->
                 Row(
@@ -314,5 +324,8 @@ private val LEAGUE_SIZES = listOf(4, 8, 16, LeaguePolicy.MEMBER_LIMIT.last)
 
 private const val EMBLEMS_PER_ROW = 4
 private val EMBLEM_GRID_MIN = 288.dp
+
+/** The least width for all eight emblems in one row: room for each label. */
+private val EMBLEM_ROW_MIN = 576.dp
 
 internal val LEAGUE_ART = 68.dp
