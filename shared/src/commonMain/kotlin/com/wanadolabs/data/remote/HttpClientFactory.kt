@@ -31,5 +31,11 @@ private val REQUEST_TIMEOUT = 3.minutes
 fun createHttpClient(): HttpClient = HttpClient {
     expectSuccess = false
     install(ContentNegotiation) { json(NetworkJson) }
-    install(HttpTimeout) { requestTimeoutMillis = REQUEST_TIMEOUT.inWholeMilliseconds }
+    install(HttpTimeout) {
+        requestTimeoutMillis = REQUEST_TIMEOUT.inWholeMilliseconds
+        // Without this OkHttp (Android) gives up after 10 seconds without a byte, long before an
+        // AI answer arrives, and the person reads "Could not reach the AI". The browser's fetch
+        // has no such limit and ignores it.
+        socketTimeoutMillis = REQUEST_TIMEOUT.inWholeMilliseconds
+    }
 }

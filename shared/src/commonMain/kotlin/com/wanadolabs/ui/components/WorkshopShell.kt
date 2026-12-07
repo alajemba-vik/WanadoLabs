@@ -3,7 +3,6 @@ package com.wanadolabs.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -63,10 +62,10 @@ val LocalBottomBarSpace = compositionLocalOf { 0.dp }
 val LocalTopLevel = compositionLocalOf { false }
 
 /**
- * A page in the app's frame. On a desktop: the sidebar on the left (collapsible to a rail of
- * pictures, and a rail by itself below [FULL_SIDEBAR_FROM] until the learner chooses), and a top
- * bar with [actions] over the page. On a phone the page has the whole screen; Home and Profile
- * carry [actions] in their headers, and the main pages run behind [WithBottomBar]'s capsule.
+ * A page in the app's frame. On a desktop: the sidebar on the left (a rail of pictures until the
+ * learner opens it, which is remembered), and a top bar with [actions] over the page. On a phone
+ * the page has the whole screen; Home and Profile carry [actions] in their headers, and the main
+ * pages run behind [WithBottomBar]'s capsule.
  */
 @Composable
 fun WithSidebar(
@@ -91,11 +90,12 @@ fun WithSidebar(
         }
         return
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         val prefs: PreferencesManager = koinInject()
-        // Null until the learner chooses: then the window's width decides.
+        // Null until the learner chooses: until then it starts as the rail of pictures, as most
+        // web apps start their sidebars collapsed, and the menu button opens it.
         var chosen by remember { mutableStateOf(prefs.getFlag(SIDEBAR_RAIL_KEY)) }
-        val rail = chosen ?: (maxWidth < FULL_SIDEBAR_FROM)
+        val rail = chosen ?: true
         Row(Modifier.fillMaxSize()) {
             WorkshopSidebar(
                 current,
@@ -128,9 +128,6 @@ private fun TopBar(actions: @Composable RowScope.() -> Unit) {
         content = actions,
     )
 }
-
-/** From this window width the sidebar shows its names, unless the learner chose otherwise. */
-private val FULL_SIDEBAR_FROM = 1200.dp
 
 /** The learner's choice of a collapsed (true) or full (false) sidebar, kept between visits. */
 private const val SIDEBAR_RAIL_KEY = "shell.sidebar.rail"

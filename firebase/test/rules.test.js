@@ -703,7 +703,7 @@ describe('community publishing', () => {
 
   // ModerationRepositoryImpl.approve for a first approval: the log entry, the lab, and the
   // author's contribution reward with their XP.
-  function approvalBatch(uid) {
+  function approvalBatch(uid, reward = true) {
     const store = db(uid);
     const entryId = id20('moderationEntry');
     const batch = writeBatch(store);
@@ -720,6 +720,7 @@ describe('community publishing', () => {
       moderatedAt: serverTimestamp(),
       publishedAt: serverTimestamp(),
     }, { merge: true });
+    if (!reward) return batch.commit();
     const rewardId = `contribution~${LAB}`;
     batch.set(doc(store, `progress/${ALICE}/rewards/${rewardId}`), {
       source: 'contribution', entityId: LAB, xp: 50, createdAt: serverTimestamp(),
@@ -781,6 +782,17 @@ describe('community publishing', () => {
   it('refuses the author approving their own lab', async () => {
     await seedPublished();
     await assertFails(approvalBatch(ALICE));
+  });
+
+  // While autoPublish() is on (the contest), an author lists their own lab, without the reward.
+  it('accepts the author approving their own lab without the reward (autoPublish)', async () => {
+    await seedPublished();
+    await assertSucceeds(approvalBatch(ALICE, false));
+  });
+
+  it('refuses another learner approving the lab without the reward', async () => {
+    await seedPublished();
+    await assertFails(approvalBatch(BOB, false));
   });
 
   it('accepts a moderator approving it (control)', async () => {

@@ -44,8 +44,8 @@
     <!-- The request box's placeholder on a short screen, where there is no room for an example. -->
     <string name="studio_hint_short">Describe a change…</string>
     <string name="studio_hint_refine">e.g. Make the fault harder to find, or add a question about why it happened.</string>
-    <string name="studio_hint_hardware">e.g. A lab where the PC boots but there’s no picture, and the child has to find out why.</string>
-    <string name="studio_hint_any">e.g. A lab where something is broken, and the child has to find out why.</string>
+    <string name="studio_hint_hardware">e.g. A lab where the PC boots but there’s no picture, and you have to find out why.</string>
+    <string name="studio_hint_any">e.g. A lab where something is broken, and you have to find out why.</string>
     <string name="studio_hint_electronics">e.g. A lab about why two LEDs in a row are dimmer than one.</string>
     <string name="studio_change_lab">Change the lab</string>
     <string name="studio_connect_to_create">Connect AI to create</string>
@@ -80,7 +80,6 @@
     <string name="studio_fixed_in_tries">%1$s (Checked and fixed in %2$d tries.)</string>
     <string name="studio_error_generic">Something went wrong.</string>
     <string name="studio_opened">Opened “%1$s”. Tell me what to change.</string>
-    <string name="studio_saved_message">Saved to My labs — ready on this device and your other signed-in devices.</string>
     <string name="studio_save_failed">Could not save.</string>
     <string name="studio_too_long_title">The title is too long to save. Keep it to %1$d characters or fewer.</string>
     <string name="studio_too_long_blurb">The description is too long to save. Keep it to %1$d characters or fewer.</string>

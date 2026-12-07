@@ -12,7 +12,10 @@ fun NavController.goToTopLevel(destination: NavDestinations) {
     navigate(destination) {
         popUpTo(NavDestinations.Home) { saveState = true }
         launchSingleTop = true
-        restoreState = destination != NavDestinations.Home
+        // Saved state is kept per kind of page, not per workshop: restoring it for a workshop would
+        // bring back the last workshop left (Electronics) when another (PC Hardware) is chosen.
+        restoreState =
+            destination != NavDestinations.Home && destination !is NavDestinations.Workshop
     }
 }
 

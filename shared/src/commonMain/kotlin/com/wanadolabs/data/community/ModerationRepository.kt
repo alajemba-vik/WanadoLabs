@@ -31,6 +31,13 @@ interface ModerationRepository {
     suspend fun approve(labId: String): Result<Unit>
 
     /**
+     * The author approves their own [labId] while [com.wanadolabs.AppConfig.AUTO_PUBLISH] is on:
+     * the same move as [approve], without the contribution XP that only a moderator's approval
+     * pays.
+     */
+    suspend fun approveOwn(labId: String): Result<Unit>
+
+    /**
      * Turns [labId]'s latest version down for [reason]. A lab already in the library stays there
      * with its approved version; any other stays shared as it was (link sharing may go on).
      */

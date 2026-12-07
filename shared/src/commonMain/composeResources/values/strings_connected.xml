@@ -257,12 +257,12 @@
     <string name="library_explore">Explore</string>
     <string name="library_mine">Mine</string>
     <string name="library_saved">Saved</string>
-    <string name="library_mine_note">Your labs from Lab Studio, including drafts and shared labs.</string>
+    <string name="library_mine_note">Your labs from Lab Studio, private and shared.</string>
     <string name="library_saved_note">Labs you have saved from Explore.</string>
     <string name="library_mine_empty">Make a lab in Lab Studio. The labs you make will appear here.</string>
     <string name="library_saved_empty">Save labs you want to try later. You can find them here.</string>
     <string name="library_sign_in_note">Sign in to keep the labs you make and save.</string>
-    <string name="library_status_draft">Draft</string>
+    <string name="library_status_draft">Private</string>
     <string name="library_status_link_only">Link only</string>
     <string name="library_older_version">Older version shared</string>
     <string name="library_lab_page">Lab page</string>

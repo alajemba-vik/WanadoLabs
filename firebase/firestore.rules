@@ -24,6 +24,10 @@ service cloud.firestore {
     function communityLabXp() { return 10; }
     function communityRewardsPerDay() { return 5; }
     function contributionXp() { return 50; }
+
+    // For the contest: an author may approve their own lab for the library, so it is listed at
+    // once. Moderators can still restrict it. Mirrors AppConfig.AUTO_PUBLISH; turn both off together.
+    function autoPublish() { return true; }
     function leagueFinishPoints() { return 5; }
     function leaguePointsPerStar() { return 1; }
     function rateWindowHours() { return 24; }
@@ -1749,7 +1753,7 @@ service cloud.firestore {
     function communityIsModeration(labId, before, after) {
       let entryPath = docPath('moderation/' + after.moderation.entryId);
       let entry = getAfter(entryPath).data;
-      return isAdmin()
+      return (isAdmin() || communityIsSelfApproval(before, after))
         && !exists(entryPath)
         && hasOnlyKeys(after.moderation, ['entryId', 'outcome', 'reason'])
         && entry.labId == labId
@@ -1760,6 +1764,14 @@ service cloud.firestore {
         && (communityIsApproval(labId, before, after, entry)
           || communityIsRejection(before, after, entry)
           || communityIsRestriction(after, entry));
+    }
+
+    // While autoPublish() is on, an active author approves their own waiting lab; nothing else.
+    function communityIsSelfApproval(before, after) {
+      return autoPublish()
+        && isActiveLearner()
+        && communityIsAuthor(before)
+        && after.moderation.outcome == 'approved';
     }
 
     // Approval of the waiting version: the lab becomes public with that version's listing.
@@ -1884,7 +1896,11 @@ service cloud.firestore {
     // The moderation log: moderators only, each entry written with the decision it records.
     match /moderation/{entryId} {
       allow read: if isAdmin();
-      allow create: if isAdmin()
+      allow create: if (isAdmin()
+          || (autoPublish()
+            && isActiveLearner()
+            && request.resource.data.outcome == 'approved'
+            && communityIsAuthor(get(communityLabPath(request.resource.data.labId)).data)))
         && hasOnlyKeys(request.resource.data,
           ['labId', 'version', 'adminId', 'outcome', 'reason', 'at'])
         && request.resource.data.adminId == me()

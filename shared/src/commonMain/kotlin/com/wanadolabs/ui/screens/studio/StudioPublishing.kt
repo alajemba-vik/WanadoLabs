@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.studio
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.wanadolabs.AppConfig
 import com.wanadolabs.core.field.FieldRegistry
 import com.wanadolabs.core.lab.parseLab
 import com.wanadolabs.data.community.CommunityException
@@ -10,7 +11,9 @@ import com.wanadolabs.data.community.CommunityLimits
 import com.wanadolabs.data.community.CommunityProblem
 import com.wanadolabs.data.community.CommunityWorkshop
 import com.wanadolabs.data.community.LabListing
+import com.wanadolabs.data.community.ModerationRepository
 import com.wanadolabs.data.community.Publication
+import com.wanadolabs.data.community.PublicationStatus
 import com.wanadolabs.data.community.PublishingRepository
 import com.wanadolabs.data.community.ValidatedLab
 import com.wanadolabs.data.model.UserLab
@@ -53,6 +56,7 @@ class StudioPublishing(
     private val session: StudioSession,
     private val userLabs: UserLabsRepository,
     private val publishing: PublishingRepository,
+    private val moderation: ModerationRepository,
 ) {
     private var latest by mutableStateOf<Publication?>(null)
     private var failure by mutableStateOf<Pair<String, UiText>?>(null)
@@ -150,7 +154,12 @@ class StudioPublishing(
             // The checker replays the lab's solution: real work, kept off the main thread.
             val validated = withContext(Dispatchers.Default) { validate(saved) }
             step = PublishStep.SENDING
-            send(validated).getOrThrow()
+            val sent = send(validated).getOrThrow()
+            // For the contest the author approves their own lab at once (AppConfig.AUTO_PUBLISH).
+            if (AppConfig.AUTO_PUBLISH && sent.status == PublicationStatus.PENDING_MODERATION) {
+                moderation.approveOwn(sent.id).getOrThrow()
+                publishing.publicationOf(saved).getOrThrow() ?: sent
+            } else sent
         }
 
     /**

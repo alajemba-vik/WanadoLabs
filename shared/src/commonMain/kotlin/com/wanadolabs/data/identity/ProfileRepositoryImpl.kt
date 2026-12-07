@@ -28,7 +28,24 @@ class ProfileRepositoryImpl(
 ) : ProfileRepository {
     override suspend fun ownProfile(): Result<OwnProfile?> = networkResult {
         val uid = signedInUid()
-        firestore.get<ProfileDocument>(IdentityPaths.profile(uid))?.data?.toOwnProfile(uid)
+        val profile =
+            firestore.get<ProfileDocument>(IdentityPaths.profile(uid))?.data?.toOwnProfile(uid)
+        if (profile != null) ensureAccount(uid)
+        profile
+    }
+
+    /**
+     * Gives a profile made before accounts/{uid} existed its account record, which every like,
+     * save, share and challenge needs (the rules' `isActiveLearner`). Without it those are refused
+     * as "not allowed". A record that exists, whatever its status, is left alone.
+     */
+    private suspend fun ensureAccount(uid: String) {
+        if (firestore.get<AccountDocument>(IdentityPaths.account(uid)) != null) return
+        try {
+            firestore.commit(createAccount(uid))
+        } catch (refused: FirestoreException) {
+            // Another device wrote it first; any other refusal shows up on the next action.
+        }
     }
 
     override suspend fun isUsernameFree(username: String): Result<Boolean> = networkResult {

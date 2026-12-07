@@ -6,8 +6,11 @@ import com.wanadolabs.core.json.parseJson
 import com.wanadolabs.core.json.toJson
 import com.wanadolabs.core.lab.LabFileKey
 import com.wanadolabs.data.community.CommunityException
+import com.wanadolabs.data.community.CommunityLabVersion
 import com.wanadolabs.data.community.CommunityProblem
 import com.wanadolabs.data.community.LabListing
+import com.wanadolabs.data.community.ModerationReason
+import com.wanadolabs.data.community.ModerationRepository
 import com.wanadolabs.data.community.Publication
 import com.wanadolabs.data.community.PublishingRepository
 import com.wanadolabs.data.community.ValidatedLab
@@ -59,7 +62,8 @@ class StudioPublishingTest {
             ai,
         )
     private val sent = ArrayList<ValidatedLab>()
-    private val publishing = StudioPublishing(session, userLabs, RecordingPublishing(sent))
+    private val publishing =
+        StudioPublishing(session, userLabs, RecordingPublishing(sent), NoModeration)
 
     init {
         FieldRegistry.register(ElectronicsField)
@@ -131,6 +135,27 @@ class StudioPublishingTest {
             .readText()
 
     /** Publishing that keeps what it was sent and answers as the server would. */
+    /** Moderation these tests only reach through the contest's self-approval, which succeeds. */
+    private object NoModeration : ModerationRepository {
+        private fun <T> none(): Result<T> =
+            Result.failure(IllegalStateException("not in this test"))
+
+        override suspend fun isModerator(): Result<Boolean> = none()
+
+        override suspend fun queue(after: PageCursor?): Result<ItemPage<Publication>> = none()
+
+        override suspend fun versionToReview(labId: String): Result<CommunityLabVersion> = none()
+
+        override suspend fun approve(labId: String): Result<Unit> = none()
+
+        override suspend fun approveOwn(labId: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun reject(labId: String, reason: ModerationReason): Result<Unit> = none()
+
+        override suspend fun restrict(labId: String, reason: ModerationReason): Result<Unit> =
+            none()
+    }
+
     private class RecordingPublishing(private val sent: MutableList<ValidatedLab>) :
         PublishingRepository {
         private fun published(lab: ValidatedLab): Result<Publication> {

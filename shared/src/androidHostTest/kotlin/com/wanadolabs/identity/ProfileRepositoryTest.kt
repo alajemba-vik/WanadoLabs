@@ -14,6 +14,7 @@ import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -129,6 +130,7 @@ class ProfileRepositoryTest {
     @Test
     fun aUsernameChangesOnceEveryThirtyDays() = runBlocking {
         documents.put("profiles/$UID", PROFILE.copy(usernameChangedAt = NOW - 29.days))
+        documents.put("accounts/$UID", AccountDocument(AccountDocument.ACTIVE))
         assertProblem(ProfileProblem.USERNAME_CHANGE_TOO_SOON) {
             profiles.changeUsername("grace").getOrThrow()
         }
@@ -136,6 +138,19 @@ class ProfileRepositoryTest {
 
         clock.now = NOW + 1.days
         profiles.changeUsername("grace").getOrThrow()
+        assertEquals(1, documents.commits.size)
+    }
+
+    @Test
+    fun aProfileWithoutAnAccountRecordGetsOneWhenRead() = runBlocking {
+        documents.put("profiles/$UID", PROFILE)
+        assertNotNull(profiles.ownProfile().getOrThrow())
+        val write = documents.commits.single().single()
+        assertEquals("accounts/$UID", write.writePath)
+
+        // Once it exists, reading the profile writes nothing more.
+        documents.put("accounts/$UID", AccountDocument(AccountDocument.ACTIVE))
+        profiles.ownProfile().getOrThrow()
         assertEquals(1, documents.commits.size)
     }
 

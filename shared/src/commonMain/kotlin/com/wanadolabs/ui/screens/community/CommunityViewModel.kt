@@ -38,6 +38,8 @@ class CommunityViewModel(
     val state = _state.asStateFlow()
     private var listJob: Job? = null
     private var detailJob: Job? = null
+    /** False until the page has been shown once: [init] already reads the list for that time. */
+    private var shown = false
 
     val signedIn: Boolean
         get() = auth.signedIn
@@ -48,6 +50,19 @@ class CommunityViewModel(
 
     /** Replaces discovery results, keeping the selected item only if it still exists. */
     fun refresh() = load(append = false)
+
+    /**
+     * The page is on screen again: reads the list quietly, keeping what is shown until the new
+     * results arrive, so labs listed since the last visit appear. The first showing is [init]'s.
+     */
+    fun revisit() {
+        if (!shown) {
+            shown = true
+            return
+        }
+        if (_state.value.query.isBlank() && !_state.value.loading)
+            load(append = false, quiet = true)
+    }
 
     /** Searches the library for [query] after a short pause in typing. */
     fun search(query: String) {
@@ -74,16 +89,16 @@ class CommunityViewModel(
         if (!_state.value.loading && _state.value.next != null) load(append = true)
     }
 
-    private fun load(append: Boolean, debounce: Boolean = false) {
+    private fun load(append: Boolean, debounce: Boolean = false, quiet: Boolean = false) {
         listJob?.cancel()
-        if (!append) {
+        if (!append && !quiet) {
             detailJob?.cancel()
             _state.update {
                 it.copy(cards = emptyList(), detail = null, selectedId = null, next = null)
             }
         }
         val snapshot = _state.value
-        _state.update { it.copy(loading = true, listProblem = null) }
+        if (!quiet) _state.update { it.copy(loading = true, listProblem = null) }
         listJob = viewModelScope.launch {
             if (debounce) delay(SEARCH_PAUSE)
             repository
@@ -118,7 +133,9 @@ class CommunityViewModel(
                     }
                 }
                 .onFailure { error ->
-                    _state.update { it.copy(loading = false, listProblem = error.words()) }
+                    // A quiet reread that fails leaves the list as it was.
+                    if (!quiet)
+                        _state.update { it.copy(loading = false, listProblem = error.words()) }
                 }
         }
     }

@@ -99,7 +99,7 @@ Follow these 9 steps (on the live web app, Android, or iOS) to see the core expe
 
 ## Origin Story
 
-The idea came from **Teen2Tech** in Ghana, a STEM initiative for children, co-founded by the author, that has run free AI, robotics, and coding workshops for more than 150 students. We never had enough electronics kits for every student. WanadoLabs lets them do real labs on the phones they already own, with skills that carry over to real hardware. Read the full story in [ESSAY.md](ESSAY.md).
+The idea came from **Teen2Tech** in Ghana, a STEM initiative for children, co-founded by the author, that has run free AI, robotics, and coding workshops for more than 150 students. We never had enough electronics kits for every student. WanadoLabs lets them, and learners everywhere from first-timers to hobbyists, do real labs on the phones they already own, with skills that carry over to real hardware. Read the full story in [ESSAY.md](ESSAY.md).
 
 ---
 

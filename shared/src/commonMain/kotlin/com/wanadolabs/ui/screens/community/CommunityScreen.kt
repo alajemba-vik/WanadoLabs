@@ -64,6 +64,8 @@ fun ExploreTab(
         remember(onPlay, onAccount, onChallenge) {
             CommunityActions(onPlay, onAccount, onChallenge)
         }
+    // Coming back to Explore shows labs listed since the last visit.
+    LaunchedEffect(Unit) { viewModel.revisit() }
     LaunchedEffect(initialLab, viewModel.signedIn) {
         (initialLab ?: state.selectedId)?.let { viewModel.select(it, force = true) }
         linkOpened = true

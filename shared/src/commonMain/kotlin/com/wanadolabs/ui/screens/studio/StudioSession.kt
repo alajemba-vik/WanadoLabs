@@ -46,7 +46,6 @@ import wanadolabs.shared.generated.resources.studio_fixed_in_tries
 import wanadolabs.shared.generated.resources.studio_opened
 import wanadolabs.shared.generated.resources.studio_out_of_scope_default
 import wanadolabs.shared.generated.resources.studio_save_failed
-import wanadolabs.shared.generated.resources.studio_saved_message
 
 /**
  * Lab Studio's state. It outlives the screen so a person can try a draft on the bench and come back
@@ -264,6 +263,7 @@ class StudioSession(
         busy = true
         saveMessage = null
         say(UiText.Plain(text), fromPerson = true)
+        val sent = _messages.last()
         request = ""
         try {
             val result = author.write(settings, fieldId, text, lab?.json) { status = it.words() }
@@ -299,7 +299,12 @@ class StudioSession(
                     featureRequest = text.takeIf { noWorkingLab },
                 )
             )
-            if (lab == null) request = text // nothing was made: give the words back to edit
+            // Nothing was made: the words go back into the field to edit or send again, and leave
+            // the conversation, so they don't show twice.
+            if (lab == null) {
+                _messages.remove(sent)
+                request = text
+            }
         } finally {
             busy = false
             status = null
@@ -362,7 +367,7 @@ class StudioSession(
                     // save() updates the local list immediately; refresh also reconciles it with
                     // the server so returning to Studio never needs a manual page leave/re-enter.
                     userLabs.refresh()
-                    saveMessage = UiText.Resource(Res.string.studio_saved_message)
+                    // The Save button turning to "Saved" says it worked; only a failure gets words.
                     publishDraft()
                 }
                 .onFailure { error ->

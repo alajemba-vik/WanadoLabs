@@ -41,6 +41,14 @@ class ModerationRepositoryImpl(
         }
 
     override suspend fun approve(labId: String): Result<Unit> = networkResult {
+        approveWaiting(labId, reward = true)
+    }
+
+    override suspend fun approveOwn(labId: String): Result<Unit> = networkResult {
+        approveWaiting(labId, reward = false)
+    }
+
+    private suspend fun approveWaiting(labId: String, reward: Boolean) {
         val lab = waiting(labId)
         val version =
             firestore.get<VersionDocument>(CommunityPaths.version(labId, lab.version))?.data
@@ -66,7 +74,7 @@ class ModerationRepositoryImpl(
                     SetMode.MERGE,
                     times.map(FieldTransform::ServerTime),
                 ),
-            ) + contribution(lab, labId)
+            ) + if (reward) contribution(lab, labId) else emptyList()
         )
         val notice = ActivityNotice.publicationApproved(lab.authorId, labId, lab.version)
         followUps.notify(listOf(notice))
