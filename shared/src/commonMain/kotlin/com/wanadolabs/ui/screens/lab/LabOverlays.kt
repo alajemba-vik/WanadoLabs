@@ -64,7 +64,8 @@ internal fun LabOverlays(
                 loadImage,
             )
     }
-    // The result waits a moment after the last step, so the finished build is seen first.
+    // The result waits a moment after the last step, so the finished build (the lit LEDs, the
+    // booted PC) is seen before the card covers it.
     var celebrate by remember(ui.completed) { mutableStateOf(false) }
     val still = Motion.reduced
     LaunchedEffect(ui.completed, still) {
@@ -106,4 +107,4 @@ internal fun LabOverlays(
     }
 }
 
-private val RESULT_DELAY = 360.milliseconds
+private val RESULT_DELAY = 1500.milliseconds

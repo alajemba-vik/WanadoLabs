@@ -94,10 +94,11 @@ import wanadolabs.shared.generated.resources.social_retry
  * won) stays out of the way.
  *
  * The card sits in the middle of the screen on every size of screen, phone and web alike, like
- * every other dialog. The veil is light, so the finished build (the lit LED, the booted PC) stays
- * in view around it: that is the reward. It starts at [veilTop], below the top bar, so the learner
- * can still leave the lab or open its options. In a short landscape window the card lays out in two
- * columns so nothing needs scrolling. Its main button, named for [finish], calls [onFinish].
+ * every other dialog. It comes after the learner has had a moment to see the finished build (the
+ * lit LED, the booted PC; see LabOverlays), over a veil that dims the bench as a dialog's would, so
+ * the card reads clearly. The veil starts at [veilTop], below the top bar, so the learner can still
+ * leave the lab or open its options. In a short landscape window the card lays out in two columns
+ * so nothing needs scrolling. Its main button, named for [finish], calls [onFinish].
  */
 @Composable
 internal fun ResultSheet(
@@ -113,7 +114,7 @@ internal fun ResultSheet(
         Box(
             Modifier.matchParentSize()
                 .padding(top = veilTop)
-                .background(Ink.ink.copy(alpha = if (expanded) VEIL_WIDE else VEIL))
+                .background(Ink.ink.copy(alpha = VEIL))
                 .pointerInput(Unit) { detectTapGestures {} }
         )
         val sideways = maxWidth > maxHeight && maxHeight < SIDEWAYS_HEIGHT
@@ -336,8 +337,7 @@ private val ENTER = 215.milliseconds
 private val XP_COUNT = 420.milliseconds
 private val STAR = 30.dp
 /** The veil over the bench: lighter on a wide screen, where more of the build shows around it. */
-private const val VEIL = .24f
-private const val VEIL_WIDE = .12f
+private const val VEIL = .4f
 /**
  * A landscape window shorter than this lays the result out in two columns. Taller than the app's
  * sideways phone height, so a short tablet window gets the two columns too.
