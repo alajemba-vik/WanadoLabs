@@ -185,6 +185,18 @@
    ]
   },
   {
+   "id": "compare",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Which can move data faster: one 16 GB stick or two 8 GB sticks in the paired slots?",
+   "options": [
+    "One 16 GB stick",
+    "Two 8 GB sticks"
+   ],
+   "answer": 1,
+   "why": "Two sticks use dual channel: two paths carry data between the CPU and memory."
+  },
+  {
    "id": "on",
    "kind": "do",
    "label": "Power",
@@ -244,6 +256,9 @@
   },
   {
    "power": "connect"
+  },
+  {
+   "answer": 1
   },
   {
    "press": "pwr"

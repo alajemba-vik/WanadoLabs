@@ -209,7 +209,7 @@ HARDWARE_EDITS = {
     3: ("paste", "fan", True),
     4: ("place", "place", True),
     6: ("fp", "fp", True),
-    7: ("ssd", "ssd", True),
+    7: ("ssd", "fasten", True),
     9: ("seat", "seat", False),
     10: ("cable", "cable", True),
     11: ("move", "move", True),
@@ -225,8 +225,14 @@ def hardware(book, working_parts):
     for number, (start_step, end_step, boot) in HARDWARE_EDITS.items():
         lab = labs[number]
         (start, end), = _edit_runs(lab["solution"])
+        # Fastening the SSD is a pick action, but it belongs to the isolated work.
+        if number == 7:
+            assert lab["solution"][end] == {"pick": "ssd"}
+            end += 1
         following = lab["solution"][end:]
-        presses_next = bool(following) and "press" in following[0]
+        # Questions can sit between the work and the learner's own power step.
+        next_action = next((op for op in following if "answer" not in op), None)
+        presses_next = next_action is not None and "press" in next_action
         after = ([RECONNECT] + ([] if presses_next else [BOOT])) if boot else []
         lab["solution"] = _wrap(lab["solution"], [(start, end)], [SHUTDOWN, UNPLUG], after)
         if start_step:
