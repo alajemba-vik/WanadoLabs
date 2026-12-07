@@ -27,6 +27,7 @@ import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.ParticipationStep
 import com.wanadolabs.ui.screens.SocialActions
 import com.wanadolabs.ui.screens.challenges.ChallengeChoice
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,12 +140,17 @@ class LeagueViewModel(
 
     /**
      * While league [id] is on screen: reads its card every [LEAGUE_WATCH] and, when someone joined
-     * or left or the round moved on, the whole page again, quietly. Firestore's REST API has no
-     * listeners, so the owner sees a new member this way. Cancelled with the caller.
+     * or left or the round moved on, the whole page again, quietly. Every [STANDINGS_WATCH] it also
+     * reads both standings again, so a member who finishes a lab or the round moves up the table
+     * without anyone leaving the page; standings the reader has paged further down stay as they
+     * are. Firestore's REST API has no listeners, so this is how others' progress shows. Cancelled
+     * with the caller.
      */
     suspend fun watch(id: String) {
+        var sinceStandings = Duration.ZERO
         while (true) {
             delay(LEAGUE_WATCH)
+            sinceStandings += LEAGUE_WATCH
             val shown = _state.value.league ?: continue
             if (_state.value.loading) continue
             val now = leagues.league(id).getOrNull() ?: continue
@@ -152,9 +158,25 @@ class LeagueViewModel(
                 now.memberCount != shown.memberCount ||
                     now.activeRoundId != shown.activeRoundId ||
                     now.ownerId != shown.ownerId
-            if (changed) runCatching { read(id) }
+            if (changed) {
+                runCatching { read(id) }
+                sinceStandings = Duration.ZERO
+            } else if (sinceStandings >= STANDINGS_WATCH) {
+                sinceStandings = Duration.ZERO
+                runCatching {
+                    if (!pagedStandings) readStandings(id, false)
+                    val round = _state.value.round
+                    if (round != null && !pagedRound) readRound(id, round.id, false)
+                }
+            }
         }
     }
+
+    /**
+     * Whether the reader has paged further down either standings, which a quiet re-read would cut.
+     */
+    private var pagedStandings = false
+    private var pagedRound = false
 
     private suspend fun read(id: String) {
         val league = leagues.league(id).getOrThrow()
@@ -166,15 +188,23 @@ class LeagueViewModel(
                     rounds.attempt(id, round.id, it).getOrThrow()
                 }
         _state.update { it.copy(league = league, round = round, attempt = attempt) }
+        pagedStandings = false
+        pagedRound = false
         readStandings(id, false)
         if (round != null) readRound(id, round.id, false)
     }
 
     /** Reads the next page of standings. */
-    fun moreStandings(id: String) = actions.run { readStandings(id, true) }
+    fun moreStandings(id: String) = actions.run {
+        pagedStandings = true
+        readStandings(id, true)
+    }
 
     /** Reads the next page of the round's standings. */
-    fun moreRound(id: String, roundId: String) = actions.run { readRound(id, roundId, true) }
+    fun moreRound(id: String, roundId: String) = actions.run {
+        pagedRound = true
+        readRound(id, roundId, true)
+    }
 
     private suspend fun readStandings(id: String, append: Boolean) {
         val page =
@@ -289,6 +319,9 @@ class LeagueViewModel(
  * joining appears while the owner is still looking.
  */
 private val LEAGUE_WATCH = 5.seconds
+
+/** How often an open league reads its standings again, for others' progress in the round. */
+private val STANDINGS_WATCH = 15.seconds
 
 /** How often My leagues reads the learner's leagues again, for member counts and invitations. */
 private val LEAGUES_WATCH = 15.seconds
