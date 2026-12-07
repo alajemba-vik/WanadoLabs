@@ -27,6 +27,10 @@
     <string name="coach_wrong_spot">The %1$s went in at %2$s, but this step wants it at %3$s. Move it there.</string>
     <string name="coach_other_half">That’s the other half of the board: the %1$s is in %2$s, but the gap in the middle splits the board, so nothing joins across it. Put it in %3$s.</string>
     <string name="coach_wrong_removal">That was the %1$s, which this step needs in place. Put it back where it was, then take out the %2$s.</string>
+    <string name="coach_connects_nothing">Both ends of that wire are in the same strip, so it connects nothing. Move one end to another strip.</string>
+    <string name="coach_loop_open">The loop is still open between the %1$s and the %2$s. Find where they should share a strip and join them.</string>
+    <string name="coach_plus_rail">+ rail</string>
+    <string name="coach_minus_rail">− rail</string>
     <string name="coach_answer_first">Answer the question first. The bench waits until you have.</string>
     <string name="coach_same_fault">The new %1$s went into the same circuit that broke the last one, so it broke too. Fix the cause first (check the resistor), then fit another.</string>
     <string name="coach_nudge_continue">Take your time. When you’re ready, press Continue.</string>
@@ -59,6 +63,7 @@
     <string name="guide_right">Right. %1$s</string>
     <string name="guide_not_quite">Not quite. %1$s</string>
     <string name="guide_about_part">About %1$s</string>
+    <string name="guide_turn_round">Turn the %1$s round</string>
     <string name="guide_state_yours_correct">your answer, correct</string>
     <string name="guide_state_correct">correct answer</string>
     <string name="guide_state_yours_wrong">your answer, not correct</string>

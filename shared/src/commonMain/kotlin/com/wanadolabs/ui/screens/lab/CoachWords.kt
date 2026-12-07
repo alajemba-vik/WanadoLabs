@@ -6,8 +6,11 @@ import com.wanadolabs.core.lab.NudgeKind
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.coach_answer_first
+import wanadolabs.shared.generated.resources.coach_connects_nothing
 import wanadolabs.shared.generated.resources.coach_goal
 import wanadolabs.shared.generated.resources.coach_goal_not_met
+import wanadolabs.shared.generated.resources.coach_loop_open
+import wanadolabs.shared.generated.resources.coach_minus_rail
 import wanadolabs.shared.generated.resources.coach_nudge_continue
 import wanadolabs.shared.generated.resources.coach_nudge_hint
 import wanadolabs.shared.generated.resources.coach_nudge_step
@@ -15,6 +18,7 @@ import wanadolabs.shared.generated.resources.coach_other_half
 import wanadolabs.shared.generated.resources.coach_pick_right
 import wanadolabs.shared.generated.resources.coach_pick_right_named
 import wanadolabs.shared.generated.resources.coach_pick_wrong
+import wanadolabs.shared.generated.resources.coach_plus_rail
 import wanadolabs.shared.generated.resources.coach_same_fault
 import wanadolabs.shared.generated.resources.coach_stay_in_column
 import wanadolabs.shared.generated.resources.coach_wrong_removal
@@ -55,6 +59,13 @@ internal fun CoachMessage.words(): String =
                 }
             )
         CoachMessage.AnswerFirst -> stringResource(Res.string.coach_answer_first)
+        CoachMessage.ConnectsNothing -> stringResource(Res.string.coach_connects_nothing)
+        is CoachMessage.LoopOpen ->
+            stringResource(
+                Res.string.coach_loop_open,
+                fromPlus ?: stringResource(Res.string.coach_plus_rail),
+                fromMinus ?: stringResource(Res.string.coach_minus_rail),
+            )
     }
 
 /** True when there is nothing to say: finished words that are blank. */

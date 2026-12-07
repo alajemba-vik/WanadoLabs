@@ -4,6 +4,7 @@ import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.ActionKind.*
 import com.wanadolabs.core.field.BenchSafety
 import com.wanadolabs.core.field.Field
+import com.wanadolabs.core.field.LoopGap
 import com.wanadolabs.core.field.PartType
 import com.wanadolabs.core.field.StatusScale
 import com.wanadolabs.core.field.buildPart
@@ -343,6 +344,53 @@ object ElectronicsField : Field {
             Type.BUTTON -> "push button"
             else -> part.type
         }
+
+    /** A jumper with both ends in the same strip (one rail, or one five-hole column). */
+    override fun connectsNothing(part: Part): Boolean {
+        if (part.type != Type.JUMPER || part.inTray) return false
+        val a = part.pins[Pin.A] ?: return false
+        val b = part.pins[Pin.B] ?: return false
+        return Breadboard.group(a) == Breadboard.group(b)
+    }
+
+    /**
+     * With the battery clipped on, follows the parts out from each battery terminal through the
+     * strips they share; when the two sides never meet, names the last part reached from each.
+     * Jumpers, switches and buttons join strips; the meter is left out, as it only measures.
+     */
+    override fun openLoop(scene: Scene): LoopGap? {
+        if (!Nets.connectorOn(scene)) return null
+        val nets = Nets.build(scene)
+        val links =
+            scene.parts
+                .filter { !it.inTray && it.type in LOOP_PARTS }
+                .map { part -> part to part.pins.values.filterNotNull().map(nets::netOf).toSet() }
+                .filter { it.second.size >= 2 }
+        fun reach(from: String): Pair<Set<String>, Part?> {
+            val seen = linkedSetOf(nets.netOf(from))
+            val used = HashSet<String>()
+            var last: Part? = null
+            var grew = true
+            while (grew) {
+                grew = false
+                for ((part, strips) in links) {
+                    if (part.id in used || strips.none { it in seen }) continue
+                    used += part.id
+                    last = part
+                    seen += strips
+                    grew = true
+                }
+            }
+            return seen to last
+        }
+        val (plusSide, fromPlus) = reach(Breadboard.BATTERY_PLUS)
+        if (nets.netOf(Breadboard.BATTERY_MINUS) in plusSide) return null
+        val fromMinus = reach(Breadboard.BATTERY_MINUS).second
+        return LoopGap(fromPlus?.let(::label), fromMinus?.let(::label))
+    }
+
+    /** The parts current flows through, end to end, on its way round the loop. */
+    private val LOOP_PARTS = setOf(Type.RESISTOR, Type.LED, Type.POT, Type.RGB)
 
     /** Holes between a resistor's legs, as it is bent to fit a breadboard. */
     internal const val RESISTOR_SPAN = 5

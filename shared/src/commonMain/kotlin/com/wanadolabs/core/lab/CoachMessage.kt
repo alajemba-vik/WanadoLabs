@@ -46,6 +46,16 @@ sealed interface CoachMessage {
     /** The learner took out the [removed] part, but the step asks for the [wanted] one. */
     data class WrongRemoval(val removed: String, val wanted: String) : CoachMessage
 
+    /** A wire went in with both ends in the same strip, so it joins nothing. */
+    data object ConnectsNothing : CoachMessage
+
+    /**
+     * A move in a fault-finding lab left the loop still open, between [fromPlus] (the last part
+     * reached from the + side) and [fromMinus] (the last from the − side); null names that side's
+     * rail.
+     */
+    data class LoopOpen(val fromPlus: String?, val fromMinus: String?) : CoachMessage
+
     /** A move on the bench while a question waits for its answer. */
     data object AnswerFirst : CoachMessage
 

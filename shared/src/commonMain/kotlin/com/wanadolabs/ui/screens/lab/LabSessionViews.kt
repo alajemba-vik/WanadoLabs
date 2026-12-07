@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.lab
 import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.field.isInstrument
 import com.wanadolabs.core.lab.StepKind
+import com.wanadolabs.core.scene.Part
 import com.wanadolabs.data.model.PartText
 import kotlin.time.Duration
 
@@ -27,6 +28,21 @@ fun LabSession.showResult() {
 
 val LabSession.selectedText: PartText?
     get() = selected?.let { id -> runner.scene.part(id)?.type ?: id }?.let { partTexts[it] }
+
+/**
+ * The part selected on the bench, when it can be turned round where it sits (an LED, swapping its
+ * legs); null otherwise. In the tray a tap turns it instead.
+ */
+val LabSession.turnable: Part?
+    get() =
+        selected?.let(runner.scene::part)?.takeIf {
+            it.placed() && ActionKind.FLIP in field.partTypes[it.type]?.actions.orEmpty()
+        }
+
+/** Turns the selected part round where it sits; see [turnable]. */
+fun LabSession.turnRound() {
+    turnable?.let { act(it.id, ActionKind.FLIP) }
+}
 
 val LabSession.pickHighlight: String
     get() =
