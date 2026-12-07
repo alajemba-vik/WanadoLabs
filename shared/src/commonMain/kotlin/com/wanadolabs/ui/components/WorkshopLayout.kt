@@ -75,8 +75,8 @@ val EXPANDED_WIDTH = 1024.dp
  */
 fun sidePanelWidth(window: Dp): Dp =
     when {
-        window >= EXPANDED_WIDTH -> maxOf(window / 3, SIDE_PANEL_MIN)
-        window >= COMPACT_WIDTH -> window / 2
+        window >= EXPANDED_WIDTH -> (window / 3).coerceIn(SIDE_PANEL_MIN, 480.dp)
+        window >= COMPACT_WIDTH -> (window / 2).coerceAtMost(416.dp)
         else -> window * PHONE_PANEL_SHARE
     }
 
@@ -118,6 +118,7 @@ fun WorkshopPage(
     aside: (@Composable ColumnScope.() -> Unit)? = null,
     asideFirstWhenStacked: Boolean = false,
     puffMoments: Boolean = false,
+    centerContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -130,6 +131,7 @@ fun WorkshopPage(
             aside = aside,
             asideFirstWhenStacked = asideFirstWhenStacked,
             modifier = moments?.inputWatcher ?: Modifier,
+            centerContent = centerContent,
             content = content,
         )
     }
@@ -144,6 +146,7 @@ private fun PageLayout(
     aside: (@Composable ColumnScope.() -> Unit)?,
     asideFirstWhenStacked: Boolean,
     modifier: Modifier,
+    centerContent: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val bar = LocalBottomBarSpace.current
@@ -159,7 +162,7 @@ private fun PageLayout(
             val sideways = LocalSideways.current
             val scale = maxOf(1f, LocalDensity.current.fontScale / 1.3f)
             val railThreshold = if (sideways) SIDEWAYS_RAIL_MIN else RAIL_BESIDE_WIDTH
-            val side = aside != null && this.maxWidth >= railThreshold * scale
+            val side = aside != null && this.maxWidth >= (railThreshold + Space.screen * 2) * scale
             val asideWidth = if (sideways) SIDEWAYS_ASIDE_WIDTH else ASIDE_WIDTH
             // On a wide screen the page breathes: bigger margins, and the content column caps at a
             // readable width.
@@ -184,11 +187,15 @@ private fun PageLayout(
                 // instead of floating in the middle of the window.
                 val pageWidth =
                     when {
+                        centerContent && !side -> cap
+                        side ->
+                            (cap + asideWidth + Space.xxxl).coerceAtMost(
+                                DEFAULT_PAGE_WIDTH + ASIDE_WIDTH
+                            )
                         wide -> DEFAULT_PAGE_WIDTH + ASIDE_WIDTH
-                        side -> cap + asideWidth
                         else -> cap
                     }
-                val mainCap = if (side) Dp.Unspecified else cap
+                val mainCap = cap
                 // The header spans the page above both columns, so a title never ends up below the
                 // rail.
                 if (header != null)
@@ -206,7 +213,7 @@ private fun PageLayout(
                             Arrangement.spacedBy(if (sideways) Space.xl else Space.xxxl),
                     ) {
                         Column(
-                            Modifier.weight(1f),
+                            Modifier.weight(1f).widthIn(max = cap),
                             verticalArrangement = Arrangement.spacedBy(Space.section),
                             content = content,
                         )
@@ -298,11 +305,9 @@ fun WorkshopHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
-        // With the sidebar on screen, every destination is one click away, so pages skip the back
-        // button and show their title large, like a desktop app. A phone's capsule pages skip it
-        // too: they are where the capsule leads, not a step from somewhere.
+        // Root destinations do not need back navigation; child destinations do on every platform.
         val wide = LocalExpanded.current
-        if (!wide && !LocalTopLevel.current)
+        if (!LocalTopLevel.current)
             CircleButton(
                 stringResource(Res.string.action_back),
                 Glyph.Back,

@@ -41,11 +41,11 @@ import wanadolabs.shared.generated.resources.studio_empty
 import wanadolabs.shared.generated.resources.studio_empty_title
 import wanadolabs.shared.generated.resources.studio_example_tag
 import wanadolabs.shared.generated.resources.studio_not_saved
+import wanadolabs.shared.generated.resources.studio_preview_pending
 import wanadolabs.shared.generated.resources.studio_save_problem
 import wanadolabs.shared.generated.resources.studio_saved
 import wanadolabs.shared.generated.resources.studio_step_count
 import wanadolabs.shared.generated.resources.studio_steps
-import wanadolabs.shared.generated.resources.studio_working
 
 /** The lab's card as Home and Profile will show it: workshop, title, description and picture. */
 @Composable
@@ -201,7 +201,8 @@ private fun EmptyStageWords(session: StudioSession, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Txt(
             stringResource(
-                if (session.busy) Res.string.studio_working else Res.string.studio_empty_title
+                if (session.busy) Res.string.studio_preview_pending
+                else Res.string.studio_empty_title
             ),
             Type.bodyStrong,
         )

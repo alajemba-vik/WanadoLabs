@@ -146,6 +146,7 @@ private fun BrowseRow(
     val index = ids.indexOf(state.selectedId)
     if (index < 0) return
     val hasMore = state.next != null
+    if (ids.size <= 1 && !hasMore) return
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

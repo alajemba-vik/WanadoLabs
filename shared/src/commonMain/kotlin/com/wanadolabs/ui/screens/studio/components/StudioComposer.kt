@@ -8,21 +8,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.TextInput
+import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.screens.studio.StudioFit
 import com.wanadolabs.ui.screens.studio.StudioSession
+import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
+import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_change_lab
-import wanadolabs.shared.generated.resources.studio_connect
-import wanadolabs.shared.generated.resources.studio_connect_to_create
 import wanadolabs.shared.generated.resources.studio_create
 import wanadolabs.shared.generated.resources.studio_hint_refine
 import wanadolabs.shared.generated.resources.studio_hint_short
 import wanadolabs.shared.generated.resources.studio_send
-import wanadolabs.shared.generated.resources.studio_working
+import wanadolabs.shared.generated.resources.studio_service_unavailable
 
 /**
  * What to write next, with an example of a request as its placeholder, and the button that sends
@@ -36,7 +37,9 @@ fun StudioComposer(
     locked: Boolean,
     onSend: () -> Unit,
 ) {
-    val enabled = !locked && session.request.isNotBlank() && session.fieldId.isNotEmpty()
+    val ready = session.connection.settings.ready
+    val enabled = ready && !locked && session.request.isNotBlank() && session.fieldId.isNotEmpty()
+    if (!ready) Txt(stringResource(Res.string.studio_service_unavailable), Type.caption, Ink.ink2)
     if (fit.inlineSend)
         Row(
             Modifier.fillMaxWidth(),
@@ -94,13 +97,9 @@ private fun RequestInput(
  * first lab says up front that it needs an AI, rather than only after the press.
  */
 private fun sendLabel(session: StudioSession, inline: Boolean): StringResource {
-    val ready = session.connection.settings.ready
     return when {
-        session.busy -> Res.string.studio_working
-        inline && !ready -> Res.string.studio_connect
         inline -> Res.string.studio_send
         session.lab != null -> Res.string.studio_change_lab
-        !ready -> Res.string.studio_connect_to_create
         else -> Res.string.studio_create
     }
 }

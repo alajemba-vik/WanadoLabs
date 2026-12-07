@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.model.LabInfo
@@ -21,6 +22,7 @@ import com.wanadolabs.ui.components.Eyebrow
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.NumberBadge
 import com.wanadolabs.ui.components.PoweredWorkshopArt
 import com.wanadolabs.ui.components.PushButton
@@ -55,6 +57,8 @@ internal val TWO_COLUMN_WIDTH = 640.dp
  */
 @Composable
 fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
+    val short = LocalSideways.current
+    val fontScale = maxOf(1f, LocalDensity.current.fontScale / 1.3f)
     val workshop = next.workshop
     val lab = next.lab
     val look = WorkshopLook.forField(workshop.id)
@@ -89,9 +93,10 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
             brush = Brush.verticalGradient(listOf(heroTint, heroTint.copy(alpha = HERO_FADE))),
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth >= TWO_COLUMN_WIDTH)
+                if (maxWidth >= (if (short) 480.dp else TWO_COLUMN_WIDTH) * fontScale)
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = HERO_MIN_HEIGHT),
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = if (short) 204.dp else HERO_MIN_HEIGHT),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         HeroCopy(
@@ -99,9 +104,13 @@ fun HomeHero(next: NextLab, onOpenLab: (String) -> Unit) {
                             lab.title,
                             blurb,
                             start,
-                            Modifier.weight(1f).padding(Space.xxxl),
+                            Modifier.weight(1f).padding(if (short) Space.md else Space.xxxl),
                         )
-                        art?.invoke(Modifier.weight(ART_WEIGHT).height(SIDE_ART).padding(Space.lg))
+                        art?.invoke(
+                            Modifier.weight(if (short) 0.85f else ART_WEIGHT)
+                                .height(if (short) 188.dp else SIDE_ART)
+                                .padding(if (short) Space.sm else Space.lg)
+                        )
                     }
                 else
                     HeroStacked(eyebrow, art) { modifier ->

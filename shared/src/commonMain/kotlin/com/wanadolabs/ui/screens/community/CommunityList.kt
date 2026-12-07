@@ -2,12 +2,14 @@ package com.wanadolabs.ui.screens.community
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -20,7 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.wanadolabs.ui.components.CenteredState
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.EmptyState
@@ -29,11 +34,11 @@ import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.LocalBottomBarSpace
 import com.wanadolabs.ui.components.LocalSideways
+import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SearchField
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.Txt
-import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -47,7 +52,6 @@ import wanadolabs.shared.generated.resources.community_page_empty_note
 import wanadolabs.shared.generated.resources.community_page_empty_title
 import wanadolabs.shared.generated.resources.community_recent
 import wanadolabs.shared.generated.resources.community_search_scope
-import wanadolabs.shared.generated.resources.community_sort
 import wanadolabs.shared.generated.resources.search_clear
 import wanadolabs.shared.generated.resources.social_all
 import wanadolabs.shared.generated.resources.social_community_empty
@@ -89,7 +93,11 @@ internal fun CommunityList(
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 items(state.cards, key = { it.id }) { lab ->
-                    CommunityCard(lab, state.authors[lab.authorId], lab.id == state.selectedId) {
+                    CommunityCard(
+                        lab,
+                        state.authors[lab.authorId],
+                        layout == CommunityListLayout.Pane && lab.id == state.selectedId,
+                    ) {
                         select(lab.id)
                     }
                 }
@@ -205,26 +213,37 @@ private fun CategoryChips(
 @Composable
 private fun SortControl(state: CommunityUiState, model: CommunityViewModel) {
     var sorting by remember { mutableStateOf(false) }
-    LinkButton(
-        stringResource(state.sort.label()),
-        { sorting = true },
-        style = Type.captionStrong,
-        trailing = Glyph.ChevronDown,
-    )
-    if (sorting)
-        WorkshopDialog(stringResource(Res.string.community_sort), { sorting = false }) {
-            CommunitySort.entries.forEach { sort ->
-                Chip(
-                    stringResource(sort.label()),
-                    state.sort == sort,
-                    {
-                        model.sort(sort)
-                        sorting = false
-                    },
-                    Modifier.fillMaxWidth().heightIn(min = Dim.touch),
-                )
+    Box {
+        LinkButton(
+            stringResource(state.sort.label()),
+            { sorting = !sorting },
+            style = Type.captionStrong,
+            trailing = Glyph.ChevronDown,
+        )
+        if (sorting) {
+            val below = with(LocalDensity.current) { (Dim.touch + Space.xs).roundToPx() }
+            Popup(
+                alignment = Alignment.TopEnd,
+                offset = IntOffset(0, below),
+                onDismissRequest = { sorting = false },
+                properties = PopupProperties(focusable = true),
+            ) {
+                PaddedCard(Modifier.width(216.dp), padding = Space.sm, spacing = Space.xs) {
+                    CommunitySort.entries.forEach { sort ->
+                        Chip(
+                            stringResource(sort.label()),
+                            state.sort == sort,
+                            {
+                                sorting = false
+                                model.sort(sort)
+                            },
+                            Modifier.fillMaxWidth().heightIn(min = Dim.touch),
+                        )
+                    }
+                }
             }
         }
+    }
 }
 
 @Composable

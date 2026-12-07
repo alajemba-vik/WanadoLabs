@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -27,7 +28,7 @@ import com.wanadolabs.navigation.ProfileMode
 import com.wanadolabs.ui.components.CircleButton
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.LocalExpanded
-import com.wanadolabs.ui.components.LocalSideways
+import com.wanadolabs.ui.components.LocalTopLevel
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.ProgressStats
 import com.wanadolabs.ui.components.QuietButton
@@ -117,28 +118,35 @@ fun AccountScreen(
         onBackCompleted = closeForm,
     )
     // Desktop and a phone held sideways: progress sits in the rail.
-    val rail = wide || LocalSideways.current
+    val rail = wide && account != null
     // The overview and a form are two pages in one place: each starts at its own top. Sharing one
     // scroll position left a form opened from far down the overview (a phone held sideways) with
     // its header and mode switch above the screen.
     key(overview) {
         WorkshopPage(
-            maxWidth = if (wide) PROFILE_WIDTH_WIDE else PROFILE_WIDTH,
+            maxWidth =
+                if (!overview) AUTH_WIDTH else if (wide) PROFILE_WIDTH_WIDE else PROFILE_WIDTH,
+            centerContent = true,
             header = {
-                WorkshopHeader(
-                    stringResource(
-                        if (overview) Res.string.account_title_profile else Res.string.account_title
-                    ),
-                    if (overview) onBack else closeForm,
+                CompositionLocalProvider(
+                    LocalTopLevel provides (overview && LocalTopLevel.current)
                 ) {
-                    if (overview)
-                        CircleButton(
-                            stringResource(Res.string.settings_title),
-                            Glyph.Settings,
-                            onOpenSettings,
-                            fill = Ink.surfaceMuted,
-                            outlined = true,
-                        )
+                    WorkshopHeader(
+                        stringResource(
+                            if (overview) Res.string.account_title_profile
+                            else Res.string.account_title
+                        ),
+                        if (overview) onBack else closeForm,
+                    ) {
+                        if (overview)
+                            CircleButton(
+                                stringResource(Res.string.settings_title),
+                                Glyph.Settings,
+                                onOpenSettings,
+                                fill = Ink.surfaceMuted,
+                                outlined = true,
+                            )
+                    }
                 }
             },
             aside =
@@ -150,6 +158,7 @@ fun AccountScreen(
                             summary.confirmedXp,
                             summary.pendingXp,
                         )
+                        WorkshopsProgress(state.workshops, journey)
                     })
                 else null,
         ) {
@@ -167,14 +176,17 @@ fun AccountScreen(
                             setupAsked = false
                         },
                     )
-                if (!rail)
+                if (account == null && AppConfig.accountsEnabled)
+                    AccountForms(form, state, viewModel) { form = it }
+                if (!rail) {
                     ProgressStats(
                         journey,
                         progress.totalLabs,
                         summary.confirmedXp,
                         summary.pendingXp,
                     )
-                WorkshopsProgress(state.workshops, journey)
+                    WorkshopsProgress(state.workshops, journey)
+                }
             }
             when {
                 // The same tiles as Home: a made lab is a lab, and here it opens like one.
@@ -183,7 +195,8 @@ fun AccountScreen(
                         identity.contributions?.let { CreatorSummaryCard(it) }
                         ProfileLinks(onActivity, onModeration)
                     }
-                AppConfig.accountsEnabled -> AccountForms(form, state, viewModel) { form = it }
+                !overview && AppConfig.accountsEnabled ->
+                    AccountForms(form, state, viewModel) { form = it }
             }
         }
     }
@@ -216,6 +229,7 @@ private fun AccountForms(
 /** Profile is narrower than a form page: one card wide. */
 private val PROFILE_WIDTH = 600.dp
 private val PROFILE_WIDTH_WIDE = 640.dp
+private val AUTH_WIDTH = 480.dp
 
 /** The person's puff, name and email; or, signed out, a word about where progress is kept. */
 @Composable

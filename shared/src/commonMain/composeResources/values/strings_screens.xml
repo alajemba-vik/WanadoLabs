@@ -177,11 +177,11 @@
     <string name="settings_sign_out_cancel">Cancel</string>
 
     <!-- Problems from the servers: the account, saved labs and lab packs -->
-    <string name="problem_unreachable">Could not reach %1$s. Check your connection.</string>
+    <string name="problem_unreachable">Check your internet connection and try again.</string>
     <string name="problem_sign_in_for_labs">Sign in to use your labs.</string>
     <string name="problem_sign_in_to_save">Sign in to save labs to your account.</string>
     <string name="problem_refresh_failed">Could not refresh your sign-in. Check your connection.</string>
-    <string name="problem_server_error">Something went wrong (%1$d). Try again.</string>
+    <string name="problem_server_error">Something went wrong. Try again.</string>
     <string name="problem_email_exists">There is already an account with that email. Try signing in.</string>
     <string name="problem_wrong_credentials">That email and password don’t match an account.</string>
     <string name="problem_invalid_email">That doesn’t look like an email address.</string>
@@ -206,10 +206,10 @@
     <string name="problem_rate_limited">That’s a lot at once. Wait a minute and try again.</string>
     <string name="problem_unavailable">WanadoLabs’ server is busy. Try again in a moment.</string>
     <string name="problem_labs_load_failed">Could not load your labs.</string>
-    <string name="problem_unknown_pack">Unknown pack ‘%1$s’</string>
+    <string name="problem_unknown_pack">This workshop is unavailable.</string>
     <string name="problem_download_stopped">The download stopped. Check your connection and try again.</string>
-    <string name="problem_lab_file_missing">Lab file %1$s is missing</string>
-    <string name="problem_pack_http">HTTP %1$d for %2$s</string>
+    <string name="problem_lab_file_missing">We couldn’t load this lab. Check your connection and try again.</string>
+    <string name="problem_pack_http">We couldn’t load the workshop. Check your connection and try again.</string>
     <string name="saved_lab_untitled">Untitled lab</string>
 
     <!-- The splash -->

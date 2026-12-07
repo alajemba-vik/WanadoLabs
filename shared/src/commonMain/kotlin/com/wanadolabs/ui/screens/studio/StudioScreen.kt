@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,8 +16,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -113,7 +116,7 @@ fun StudioScreen(
     // Nothing to start over from on a fresh page, and nothing to start while Studio is busy.
     val canStartOver = !locked && (session.lab != null || session.messages.isNotEmpty())
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val fit = studioFit(maxWidth)
+        val fit = studioFit(maxWidth, maxHeight)
         WorkshopFixedPage(
             header = {
                 WorkshopHeader(stringResource(Res.string.sidebar_studio), leave) {
@@ -132,7 +135,7 @@ fun StudioScreen(
                 }
             }
         ) {
-            StudioPanes(fit, screen) { pane, modifier ->
+            StudioPanes(fit, screen, session.lab != null) { pane, modifier ->
                 when (pane) {
                     StudioView.Conversation ->
                         StudioConversation(
@@ -194,9 +197,14 @@ fun StudioScreen(
 private fun StudioPanes(
     fit: StudioFit,
     screen: StudioScreenState,
+    hasLab: Boolean,
     pane: @Composable (StudioView, Modifier) -> Unit,
 ) {
-    if (fit.split)
+    if (fit.split && !hasLab)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            pane(StudioView.Conversation, Modifier.widthIn(max = 680.dp).fillMaxSize())
+        }
+    else if (fit.split)
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             pane(StudioView.Conversation, Modifier.weight(CONVERSATION_SHARE).fillMaxHeight())
             pane(StudioView.Preview, Modifier.weight(PREVIEW_SHARE).fillMaxHeight())

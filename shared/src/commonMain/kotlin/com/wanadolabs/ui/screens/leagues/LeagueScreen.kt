@@ -24,12 +24,14 @@ import com.wanadolabs.ui.components.LearnerAction
 import com.wanadolabs.ui.components.LearnerMenu
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PaddedCard
+import com.wanadolabs.ui.components.Pill
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.ShareLinkDialog
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.StandingRow
+import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.components.WorkshopDialog
@@ -46,6 +48,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.league_personal_finished
+import wanadolabs.shared.generated.resources.league_round_results_final
+import wanadolabs.shared.generated.resources.league_round_results_live
 import wanadolabs.shared.generated.resources.social_cancel
 import wanadolabs.shared.generated.resources.social_challenge_named
 import wanadolabs.shared.generated.resources.social_completed
@@ -66,6 +71,7 @@ import wanadolabs.shared.generated.resources.social_play_round
 import wanadolabs.shared.generated.resources.social_points
 import wanadolabs.shared.generated.resources.social_round
 import wanadolabs.shared.generated.resources.social_round_closed
+import wanadolabs.shared.generated.resources.social_round_generating
 import wanadolabs.shared.generated.resources.social_round_standings
 import wanadolabs.shared.generated.resources.social_standings
 import wanadolabs.shared.generated.resources.social_stars_count
@@ -174,7 +180,7 @@ fun LeagueScreen(
                 destructive = true,
             )
         }
-    state.link?.let { ShareLinkDialog(it, model::clearLink) }
+    state.link?.let { ShareLinkDialog(it, onClose = model::clearLink) }
 }
 
 @Composable
@@ -224,8 +230,8 @@ private fun RoundCard(
 ) {
     val round = state.round
     val open = round?.isOpenAt(Clock.System.now()) == true
-    // A plain card: the standings switch under it is the page's one warm element.
-    PaddedCard {
+    val finished = state.attempt?.state == AttemptState.FINISHED
+    PaddedCard(tint = if (finished) Ink.goodLight else Ink.surface) {
         val owner = model.uid == league.ownerId
         if (round == null) {
             Txt(stringResource(Res.string.social_no_round), Type.body, Ink.ink2)
@@ -234,6 +240,15 @@ private fun RoundCard(
                 Txt(stringResource(Res.string.social_no_round_member), Type.caption, Ink.ink2)
         } else {
             Txt(stringResource(Res.string.social_round, round.number), Type.title)
+            Pill(
+                stringResource(
+                    if (open) Res.string.league_round_results_live
+                    else Res.string.league_round_results_final
+                ),
+                tone = if (open) Tone.Quiet else Tone.Good,
+            )
+            if (finished)
+                Txt(stringResource(Res.string.league_personal_finished), Type.title, Ink.mintDark)
             LabCompletion(state.attempt?.completedLabs ?: 0, round.sequence.labs.size)
             // Any member may play an open round, whenever they joined the league.
             val playable = state.attempt?.state != AttemptState.FINISHED
@@ -248,7 +263,10 @@ private fun RoundCard(
         }
         if (owner && !open)
             PushButton(
-                stringResource(Res.string.social_open_round),
+                stringResource(
+                    if (state.openingRound) Res.string.social_round_generating
+                    else Res.string.social_open_round
+                ),
                 onOpenRound,
                 Modifier.fillMaxWidth(),
                 enabled = !state.loading,

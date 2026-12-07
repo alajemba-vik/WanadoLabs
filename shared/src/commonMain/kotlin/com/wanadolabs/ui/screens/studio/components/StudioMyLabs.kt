@@ -27,6 +27,7 @@ import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LinkButton
+import com.wanadolabs.ui.components.LoadingLine
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.UiText
@@ -45,6 +46,7 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.studio_current_lab
 import wanadolabs.shared.generated.resources.studio_delete
 import wanadolabs.shared.generated.resources.studio_delete_open_unsaved
 import wanadolabs.shared.generated.resources.studio_delete_question
@@ -100,7 +102,7 @@ fun StudioMyLabs(
     MyLabsSyncError(myLabs)
     problem?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
     if (myLabs.labs.isEmpty()) {
-        if (myLabs.syncing) Txt(stringResource(Res.string.studio_loading), Type.body, Ink.ink2)
+        if (myLabs.syncing) LoadingLine(stringResource(Res.string.studio_loading))
         else if (problem == null && myLabs.error == null)
             EmptyState(
                 Illustration.LibraryCreated,
@@ -121,6 +123,7 @@ fun StudioMyLabs(
                     statuses[lab.id],
                     workshops.firstOrNull { it.id == lab.field }?.title.orEmpty(),
                     locked = locked,
+                    current = open,
                     onOpen = { onOpen(lab) },
                     onMenu = { menuFor = if (menuFor == lab.id) null else lab.id },
                 )
@@ -158,6 +161,7 @@ private fun SavedLabRow(
     status: MineEntry?,
     catalogTitle: String,
     locked: Boolean,
+    current: Boolean,
     onOpen: () -> Unit,
     onMenu: () -> Unit,
 ) {
@@ -178,6 +182,12 @@ private fun SavedLabRow(
             ArtThumb(look, Modifier.size(THUMB), picture = image)
             Column(Modifier.weight(1f)) {
                 Txt(savedLabTitle(lab), Type.bodyStrong)
+                if (current)
+                    Txt(
+                        stringResource(Res.string.studio_current_lab),
+                        Type.captionStrong,
+                        Ink.brandDark,
+                    )
                 val workshop = look.title(catalogTitle)
                 if (workshop.isNotEmpty()) Txt(workshop, Type.caption, Ink.muted)
                 status?.let { MineChips(it.status, it.olderVersionShared) }

@@ -48,8 +48,8 @@ import wanadolabs.shared.generated.resources.studio_title
 
 /**
  * Sharing the open saved lab from Lab Studio's preview: where it stands (status chips) with the
- * share button, Publish (to the Library, after review, or by link), and challenging friends with it
- * on its page in the Library. Only a saved lab with no unsaved changes can be shared.
+ * share button, Publish (to the Library, or by link), and challenging friends with it on its page
+ * in the Library. Only a saved lab with no unsaved changes can be shared.
  */
 @Composable
 internal fun StudioPublishActions(

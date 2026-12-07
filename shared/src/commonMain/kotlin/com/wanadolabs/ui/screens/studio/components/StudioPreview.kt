@@ -73,7 +73,7 @@ fun StudioPreview(
     var stepsOnly by rememberSaveable(session.resultRevision) { mutableStateOf(false) }
     val showingSteps = fit.short && stepsOnly
     val scroll = rememberScrollState()
-    val scrollActions = LocalDensity.current.fontScale > 1.3f
+    val scrollActions = fit.short || LocalDensity.current.fontScale > 1.3f
     val pagePreview = LocalCompact.current && !fit.split
     LaunchedEffect(session.resultRevision, showingSteps, editing) { scroll.scrollTo(0) }
     val content: @Composable ColumnScope.() -> Unit = {
@@ -162,7 +162,8 @@ private fun LabDetails(
     onRefine: () -> Unit,
     pagePreview: Boolean,
 ) {
-    if (session.busy) Txt(stringResource(Res.string.studio_updating), Type.caption, Ink.ink2)
+    if (session.busy && !fit.split)
+        Txt(stringResource(Res.string.studio_updating), Type.caption, Ink.ink2)
     if (editing) LabCardEditor(session, onDraw, enabled = !locked)
     else LabSummary(session, lab, fit)
     LabFacts(session, lab)
@@ -216,7 +217,7 @@ private fun PreviewActions(
         }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val scale = maxOf(1f, LocalDensity.current.fontScale)
-        if (LocalCompact.current || maxWidth < PREVIEW_ACTIONS_MIN * scale)
+        if (maxWidth < PREVIEW_ACTIONS_MIN * scale)
             Column(
                 Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
@@ -232,4 +233,4 @@ private fun PreviewActions(
     }
 }
 
-private val PREVIEW_ACTIONS_MIN = 252.dp
+private val PREVIEW_ACTIONS_MIN = 320.dp

@@ -50,6 +50,8 @@
     <string name="studio_change_lab">Change the lab</string>
     <string name="studio_connect_to_create">Connect AI to create</string>
     <string name="studio_create">Create the lab</string>
+    <string name="studio_current_lab">Open now</string>
+    <string name="studio_service_unavailable">Lab Studio is unavailable right now. Please try again later.</string>
     <!-- The one-word send button beside the request box, and what it says before an AI is connected. -->
     <string name="studio_send">Send</string>
     <string name="studio_connect">Connect AI</string>
@@ -153,7 +155,7 @@
     <string name="studio_description_hint">What someone will learn or do in this lab</string>
 
     <!-- My labs -->
-    <string name="studio_sign_in_keep">Sign in to keep your labs and play them on your phone.</string>
+    <string name="studio_sign_in_keep">Sign in to save your labs and access them across devices.</string>
     <string name="studio_sign_in_or_create">Sign in or create an account</string>
     <string name="studio_loading">Loading…</string>
     <string name="studio_nothing_saved">Save a lab in Lab Studio to find it here later.</string>
@@ -165,4 +167,5 @@
     <string name="studio_delete_open_unsaved">Delete this saved lab and discard its unsaved changes?</string>
     <string name="studio_delete_failed">Could not delete the lab. Please try again.</string>
     <string name="studio_open_failed">This saved lab could not be opened.</string>
+    <string name="studio_preview_pending">Your preview is on its way</string>
 </resources>

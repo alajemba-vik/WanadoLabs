@@ -55,7 +55,9 @@ fun InvitationScreen(
     LaunchedEffect(link) { model.preview(link) }
     LaunchedEffect(state.alreadyIn) { state.alreadyIn?.let(navigate) }
     WorkshopPage(
-        header = { WorkshopHeader(stringResource(Res.string.social_invitation), onBack) }
+        maxWidth = 640.dp,
+        centerContent = true,
+        header = { WorkshopHeader(stringResource(Res.string.social_invitation), onBack) },
     ) {
         SocialProblem(state.problem, state.loading) { model.preview(link) }
         val preview = state.preview ?: return@WorkshopPage

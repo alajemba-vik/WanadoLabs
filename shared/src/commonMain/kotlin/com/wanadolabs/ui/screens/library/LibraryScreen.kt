@@ -111,7 +111,9 @@ fun LibraryScreen(
     LaunchedEffect(tab) { model.select(tab) }
     var detailsOpen by rememberSaveable(initialLab) { mutableStateOf(initialLab != null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val split = maxWidth >= COMMUNITY_SPLIT * maxOf(1f, LocalDensity.current.fontScale / 1.3f)
+        val split =
+            maxWidth >= COMMUNITY_SPLIT * maxOf(1f, LocalDensity.current.fontScale / 1.3f) &&
+                maxHeight >= 480.dp
         // On a phone one Explore lab takes the page, under its own title, without the tabs.
         val oneLab = tab == LibraryTab.EXPLORE && detailsOpen && !split
         val closesLab = oneLab && initialLab == null
@@ -331,7 +333,11 @@ private fun MineRow(entry: MineEntry, actions: LibraryActions) {
             }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val scale = maxOf(1f, LocalDensity.current.fontScale)
-            if (maxWidth < MINE_ACTION_MIN * commands.size * scale)
+            if (
+                maxWidth <
+                    (MINE_ACTION_MIN * commands.size +
+                        Space.sm * (commands.size - 1).coerceAtLeast(0)) * scale
+            )
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     commands.forEach { (label, run) ->
                         QuietButton(label, run, Modifier.fillMaxWidth())

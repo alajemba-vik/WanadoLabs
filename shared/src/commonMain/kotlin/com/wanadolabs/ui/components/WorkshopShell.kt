@@ -110,7 +110,11 @@ fun WithSidebar(
             Box(Modifier.width(Border.hairline).fillMaxHeight().background(Ink.line))
             Column(Modifier.weight(1f).fillMaxSize().background(Ink.paper)) {
                 CompositionLocalProvider(LocalShowsBell provides bell) { TopBar(actions) }
-                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    CompositionLocalProvider(LocalTopLevel provides isSidebarPage(current)) {
+                        content()
+                    }
+                }
             }
         }
     }

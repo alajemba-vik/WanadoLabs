@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wanadolabs.AppConfig
 import com.wanadolabs.data.challenge.Challenge
 import com.wanadolabs.data.challenge.ChallengeInvitation
 import com.wanadolabs.ui.components.ChallengeWords
@@ -91,18 +92,20 @@ fun ChallengesScreen(
     // column, not an empty main column beside a rail.
     val mainEmpty =
         state.step != ParticipationStep.READY &&
-            state.invitations.isEmpty() &&
+            (!AppConfig.ACTIVITY_CENTRE || state.invitations.isEmpty()) &&
             state.problem == null
     WorkshopPage(
         header = { WorkshopHeader(stringResource(Res.string.social_challenges), onBack) },
         aside = if (mainEmpty) null else cards,
-        asideFirstWhenStacked = state.invitations.isEmpty(),
+        asideFirstWhenStacked = state.history.isEmpty(),
+        centerContent = mainEmpty,
     ) {
         if (mainEmpty) cards()
         SocialProblem(state.problem, state.loading) { model.history() }
-        state.invitations.forEach { invitation ->
-            ChallengeInvitationCard(invitation, state, model, onOpen)
-        }
+        if (AppConfig.ACTIVITY_CENTRE)
+            state.invitations.forEach { invitation ->
+                ChallengeInvitationCard(invitation, state, model, onOpen)
+            }
         if (state.step == ParticipationStep.READY) ChallengeHistory(state, model, onOpen)
     }
     if (creating)

@@ -116,11 +116,25 @@ private fun weightOf(glyph: Glyph): Float =
         Glyph.Restart,
         Glyph.ZoomOut,
         Glyph.ZoomIn -> LIGHT_WEIGHT
+        Glyph.Home,
+        Glyph.Community,
+        Glyph.Trophy,
+        Glyph.Profile,
+        Glyph.Bell,
+        Glyph.Bookmark,
+        Glyph.Share,
+        Glyph.Search,
+        Glyph.Back,
+        Glyph.Close,
+        Glyph.Menu,
+        Glyph.ChevronDown,
+        Glyph.ChevronRight -> NAV_WEIGHT
         Glyph.Eye,
         Glyph.EyeOff -> EYE_WEIGHT
         else -> REGULAR_WEIGHT
     }
 
+private const val NAV_WEIGHT = .072f
 private const val REGULAR_WEIGHT = .13f
 private const val LIGHT_WEIGHT = .105f
 private const val EYE_WEIGHT = .09f

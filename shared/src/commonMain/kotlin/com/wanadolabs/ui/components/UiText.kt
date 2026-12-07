@@ -21,13 +21,11 @@ sealed interface UiText {
 
     companion object {
         /**
-         * The words for a typed failure from the data layer; for any other error its own message
-         * when it has one, otherwise [fallback].
+         * The words for a typed failure from the data layer; for any other error use learner-facing
+         * text using [fallback] instead of exposing internal exception details.
          */
         fun of(error: Throwable, fallback: StringResource): UiText =
-            dataProblemWords(error)
-                ?: error.message?.takeIf { it.isNotBlank() }?.let(::Plain)
-                ?: Resource(fallback)
+            dataProblemWords(error) ?: Resource(fallback)
     }
 }
 

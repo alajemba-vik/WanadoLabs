@@ -16,15 +16,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.pictureFrom
 import com.wanadolabs.data.rememberPicturePicker
-import com.wanadolabs.studio.AiPreset
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.LinkButton
-import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.TextInput
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopLook
 import com.wanadolabs.ui.components.resolve
-import com.wanadolabs.ui.screens.studio.AiConnection
 import com.wanadolabs.ui.screens.studio.StudioSession
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -32,18 +29,12 @@ import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_add_photo
-import wanadolabs.shared.generated.resources.studio_cant_draw
-import wanadolabs.shared.generated.resources.studio_cant_draw_unset
-import wanadolabs.shared.generated.resources.studio_change
 import wanadolabs.shared.generated.resources.studio_change_photo
 import wanadolabs.shared.generated.resources.studio_description
 import wanadolabs.shared.generated.resources.studio_description_hint
 import wanadolabs.shared.generated.resources.studio_draw_ai
 import wanadolabs.shared.generated.resources.studio_drawing
-import wanadolabs.shared.generated.resources.studio_drawn_by
 import wanadolabs.shared.generated.resources.studio_picture
-import wanadolabs.shared.generated.resources.studio_picture_model
-import wanadolabs.shared.generated.resources.studio_picture_model_hint
 import wanadolabs.shared.generated.resources.studio_remove_picture
 import wanadolabs.shared.generated.resources.studio_title
 
@@ -60,7 +51,6 @@ fun LabCardEditor(
 ) {
     val image = remember(session.picture) { pictureFrom(session.picture) }
     PictureRow(session, image, onDraw, enabled)
-    if (enabled) PictureSource(session.connection)
     session.pictureError?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
     TextInput(
         stringResource(Res.string.studio_title),
@@ -107,28 +97,30 @@ private fun PictureRow(
             inset = Space.sm,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            QuietButton(
-                stringResource(
-                    if (image == null) Res.string.studio_add_photo
-                    else Res.string.studio_change_photo
-                ),
-                {
-                    pickedFor = session.resultRevision
-                    pick()
-                },
-                Modifier.fillMaxWidth(),
-                enabled = enabled,
-            )
-            if (session.connection.settings.canDraw)
-                QuietButton(
+            if (enabled) {
+                LinkButton(
                     stringResource(
-                        if (session.drawing) Res.string.studio_drawing
-                        else Res.string.studio_draw_ai
+                        if (image == null) Res.string.studio_add_photo
+                        else Res.string.studio_change_photo
                     ),
-                    onDraw,
-                    Modifier.fillMaxWidth(),
-                    enabled = enabled && session.connection.pictureModel.isNotBlank(),
+                    {
+                        pickedFor = session.resultRevision
+                        pick()
+                    },
+                    style = Type.captionStrong,
                 )
+                if (
+                    session.connection.settings.canDraw &&
+                        session.connection.pictureModel.isNotBlank()
+                )
+                    LinkButton(
+                        stringResource(Res.string.studio_draw_ai),
+                        onDraw,
+                        style = Type.captionStrong,
+                    )
+            } else if (session.drawing) {
+                Txt(stringResource(Res.string.studio_drawing), Type.caption, Ink.ink2)
+            }
             if (image != null && enabled)
                 LinkButton(
                     stringResource(Res.string.studio_remove_picture),
@@ -137,58 +129,6 @@ private fun PictureRow(
                     style = Type.caption,
                 )
         }
-    }
-}
-
-/**
- * Where a drawn picture would come from: why this AI can't draw, the picture model to type, or the
- * model in use with a way to change it.
- */
-@Composable
-private fun PictureSource(connection: AiConnection) {
-    var changingModel by remember { mutableStateOf(false) }
-    val settings = connection.settings
-    when {
-        !settings.canDraw ->
-            Txt(
-                if (!settings.ready) stringResource(Res.string.studio_cant_draw_unset)
-                else
-                    stringResource(
-                        Res.string.studio_cant_draw,
-                        stringResource(settings.preset.providerName),
-                    ),
-                Type.caption,
-                Ink.ink2,
-            )
-        // WanadoLabs AI's picture model is fixed: nothing to type or change.
-        settings.preset == AiPreset.WANADOLABS -> Unit
-        changingModel || connection.pictureModel.isBlank() ->
-            TextInput(
-                stringResource(Res.string.studio_picture_model),
-                connection.pictureModel,
-                { connection.pictureModel = it.trim() },
-                Modifier.fillMaxWidth(),
-                placeholder =
-                    stringResource(
-                        Res.string.studio_picture_model_hint,
-                        stringResource(settings.preset.label),
-                    ),
-            )
-        else ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Txt(
-                    stringResource(Res.string.studio_drawn_by, connection.pictureModel),
-                    Type.caption,
-                    Ink.ink2,
-                    Modifier.weight(1f),
-                    maxLines = 1,
-                )
-                LinkButton(
-                    stringResource(Res.string.studio_change),
-                    { changingModel = true },
-                    style = Type.caption,
-                )
-            }
     }
 }
 

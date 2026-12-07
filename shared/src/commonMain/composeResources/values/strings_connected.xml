@@ -43,7 +43,7 @@
     <string name="social_display_name">Display name</string>
     <string name="social_done">Done</string>
     <string name="social_edit_identity">Edit profile</string>
-    <string name="social_edit_lab">Edit in Lab Studio</string>
+    <string name="social_edit_lab">Edit</string>
     <string name="social_electronics">Electronics</string>
     <string name="social_emblem_atom">Atom</string>
     <string name="social_emblem_bolt">Lightning</string>
@@ -115,9 +115,10 @@
     <string name="social_publish">Publish lab</string>
     <string name="social_publish_approved">Published</string>
     <string name="social_publish_confirm_withdraw">Take this lab out of Explore? It stays in your labs.</string>
-    <string name="social_publish_note">Public labs appear after review.</string>
+    <string name="social_publish_note">Publish your lab to Explore so other learners can discover and play it.</string>
     <string name="social_publish_pending">Waiting for review</string>
-    <string name="social_publish_public">Submit to Explore</string>
+    <string name="social_publish_public">Publish to Explore</string>
+    <string name="social_publish_processing">Publication pending</string>
     <string name="social_publish_rejected">Not approved</string>
     <string name="social_publish_restricted">Unavailable</string>
     <string name="social_publish_stop">Stop sharing</string>
@@ -266,4 +267,5 @@
     <string name="library_status_link_only">Link only</string>
     <string name="library_older_version">Older version shared</string>
     <string name="library_lab_page">Lab page</string>
+    <string name="social_round_generating">Preparing challenge…</string>
 </resources>

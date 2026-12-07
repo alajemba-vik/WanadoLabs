@@ -57,7 +57,7 @@ import wanadolabs.shared.generated.resources.problem_wrong_credentials
  */
 internal fun dataProblemWords(error: Throwable): UiText? =
     when (error) {
-        is NetworkException -> UiText.Resource(Res.string.problem_unreachable, error.host)
+        is NetworkException -> UiText.Resource(Res.string.problem_unreachable)
         is AccountException -> error.words()
         is PackException -> error.words()
         is FirestoreException -> error.words()
@@ -101,7 +101,7 @@ private fun AccountException.words(): UiText =
         AccountProblem.SIGN_IN_FOR_LABS -> UiText.Resource(Res.string.problem_sign_in_for_labs)
         AccountProblem.SIGN_IN_TO_SAVE -> UiText.Resource(Res.string.problem_sign_in_to_save)
         AccountProblem.REFRESH_FAILED -> UiText.Resource(Res.string.problem_refresh_failed)
-        AccountProblem.SERVER_ERROR -> UiText.Resource(Res.string.problem_server_error, status ?: 0)
+        AccountProblem.SERVER_ERROR -> UiText.Resource(Res.string.problem_server_error)
         AccountProblem.EMAIL_EXISTS -> UiText.Resource(Res.string.problem_email_exists)
         AccountProblem.WRONG_CREDENTIALS -> UiText.Resource(Res.string.problem_wrong_credentials)
         AccountProblem.INVALID_EMAIL -> UiText.Resource(Res.string.problem_invalid_email)
@@ -112,8 +112,8 @@ private fun AccountException.words(): UiText =
         AccountProblem.ACCOUNT_GONE -> UiText.Resource(Res.string.problem_account_gone)
         AccountProblem.SIGN_IN_AGAIN -> UiText.Resource(Res.string.problem_sign_in_again)
         AccountProblem.EMAIL_SIGN_IN_OFF -> UiText.Resource(Res.string.problem_email_sign_in_off)
-        // Text from the server itself, shown as it came.
-        AccountProblem.OTHER_CODE -> UiText.Plain(detail)
+        // Do not expose server details to learners.
+        AccountProblem.OTHER_CODE -> UiText.Resource(Res.string.problem_server_error)
     }
 
 private fun FirestoreException.words(): UiText =
@@ -125,19 +125,16 @@ private fun FirestoreException.words(): UiText =
         FirestoreProblem.MISSING_INDEX -> UiText.Resource(Res.string.problem_missing_index)
         FirestoreProblem.RATE_LIMITED -> UiText.Resource(Res.string.problem_rate_limited)
         FirestoreProblem.UNAVAILABLE -> UiText.Resource(Res.string.problem_unavailable)
-        // The server's own explanation when it gave one.
-        FirestoreProblem.UNEXPECTED ->
-            if (detail.isNotBlank()) UiText.Plain(detail)
-            else UiText.Resource(Res.string.problem_server_error, status ?: 0)
+        // Do not expose server details to learners.
+        FirestoreProblem.UNEXPECTED -> UiText.Resource(Res.string.problem_server_error)
     }
 
 private fun PackException.words(): UiText =
     when (problem) {
-        PackProblem.UNKNOWN_PACK -> UiText.Resource(Res.string.problem_unknown_pack, detail)
+        PackProblem.UNKNOWN_PACK -> UiText.Resource(Res.string.problem_unknown_pack)
         PackProblem.DOWNLOAD_STOPPED -> UiText.Resource(Res.string.problem_download_stopped)
-        PackProblem.LAB_FILE_MISSING -> UiText.Resource(Res.string.problem_lab_file_missing, detail)
-        PackProblem.HTTP_FAILED ->
-            UiText.Resource(Res.string.problem_pack_http, status ?: 0, detail)
+        PackProblem.LAB_FILE_MISSING -> UiText.Resource(Res.string.problem_lab_file_missing)
+        PackProblem.HTTP_FAILED -> UiText.Resource(Res.string.problem_pack_http)
     }
 
 private fun InvitationException.words(): UiText =

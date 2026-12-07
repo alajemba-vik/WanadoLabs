@@ -5,7 +5,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.ui.components.LocalExpanded
-import com.wanadolabs.ui.components.LocalSideways
+import com.wanadolabs.ui.components.SIDEWAYS_MAX_HEIGHT
 import com.wanadolabs.ui.theme.Space
 import org.jetbrains.compose.resources.StringResource
 import wanadolabs.shared.generated.resources.Res
@@ -44,16 +44,17 @@ data class StudioFit(
 )
 
 @Composable
-fun studioFit(available: Dp): StudioFit {
+fun studioFit(available: Dp, height: Dp): StudioFit {
     val expanded = LocalExpanded.current
     val margin = if (expanded) Space.xxxl else Space.screen
     val contentWidth = available - margin * 2
     val scale = maxOf(1f, LocalDensity.current.fontScale / 1.3f)
-    val split = contentWidth >= MIN_SPLIT_WIDTH * scale
+    val short = height < SIDEWAYS_MAX_HEIGHT
+    val split = contentWidth >= MIN_SPLIT_WIDTH * scale && height >= 360.dp
     return StudioFit(
         split = split,
-        short = LocalSideways.current,
-        inlineSend = split && !expanded,
+        short = short,
+        inlineSend = (split && !expanded) || (short && contentWidth >= 420.dp * scale),
         newLabInHeader = contentWidth >= HEADER_ROOM_FOR_NEW_LAB * scale,
     )
 }
@@ -64,4 +65,4 @@ fun studioFit(available: Dp): StudioFit {
  */
 private val HEADER_ROOM_FOR_NEW_LAB = 400.dp
 
-private val MIN_SPLIT_WIDTH = 660.dp
+private val MIN_SPLIT_WIDTH = 720.dp

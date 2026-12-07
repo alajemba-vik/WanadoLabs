@@ -48,13 +48,13 @@ fun <T> SegmentedSwitch(
             Motion.tween(SELECTION_SLIDE),
         )
     Box(
-        modifier.clip(CircleShape).background(Ink.canvasWarm).padding(Space.xs),
+        modifier.clip(CircleShape).background(Ink.surfaceMuted).padding(Space.xs),
     ) {
         Canvas(Modifier.matchParentSize()) {
             val slot = size.width / options.size
             if (selectedIndex >= 0)
                 drawRoundRect(
-                    Ink.surface,
+                    Ink.brandLight,
                     topLeft = Offset(slot * position, 0f),
                     size = Size(slot, size.height),
                     cornerRadius = CornerRadius(size.height / 2),
@@ -71,7 +71,7 @@ fun <T> SegmentedSwitch(
                         .heightIn(min = Dim.touch)
                         .clip(CircleShape)
                         .selectable(active, role = Role.Tab) { onSelect(option) }
-                        .padding(horizontal = Space.xs, vertical = Space.sm),
+                        .padding(horizontal = Space.xs, vertical = Space.xs),
                     contentAlignment = Alignment.Center,
                 ) {
                     Txt(

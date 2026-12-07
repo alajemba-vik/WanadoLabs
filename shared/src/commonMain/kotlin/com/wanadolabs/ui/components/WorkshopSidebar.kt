@@ -172,6 +172,20 @@ internal fun WorkshopSidebar(
     }
 }
 
+/**
+ * True for a page the sidebar itself opens: it needs no back button on a desktop. Pages under it
+ * (Settings, a challenge, a league, ranks) keep theirs.
+ */
+internal fun isSidebarPage(route: NavDestinations): Boolean =
+    route is NavDestinations.Home ||
+        route is NavDestinations.Workshop ||
+        route is NavDestinations.Library ||
+        route is NavDestinations.LibraryMine ||
+        route is NavDestinations.LibrarySaved ||
+        route is NavDestinations.Challenges ||
+        route is NavDestinations.Studio ||
+        route is NavDestinations.Profile
+
 /** The Library's tabs and a shared lab opened in it are one destination. */
 private fun NavDestinations?.isLibrary() =
     this is NavDestinations.Library ||

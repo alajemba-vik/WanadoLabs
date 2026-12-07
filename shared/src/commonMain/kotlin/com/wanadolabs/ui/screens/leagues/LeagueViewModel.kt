@@ -50,6 +50,7 @@ data class LeagueUiState(
     val learners: Map<String, LearnerSummary?> = emptyMap(),
     val step: ParticipationStep = ParticipationStep.SIGN_IN,
     val loading: Boolean = false,
+    val openingRound: Boolean = false,
     val problem: UiText? = null,
     val link: String? = null,
 )
@@ -266,8 +267,13 @@ class LeagueViewModel(
 
     /** Opens a new round of league [id] made from [choice]. */
     fun openRound(id: String, choice: ChallengeChoice) = actions.run {
-        rounds.openRound(id, choice.scope, choice.difficulty, choice.length).getOrThrow()
-        read(id)
+        _state.update { it.copy(openingRound = true) }
+        try {
+            rounds.openRound(id, choice.scope, choice.difficulty, choice.length).getOrThrow()
+            read(id)
+        } finally {
+            _state.update { it.copy(openingRound = false) }
+        }
     }
 
     /** Accepts invitation [id] and opens its league. */

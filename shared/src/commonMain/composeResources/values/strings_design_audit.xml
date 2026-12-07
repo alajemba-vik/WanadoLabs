@@ -32,4 +32,12 @@
     <string name="challenge_experiments">Labs in this challenge</string>
     <string name="challenge_hero_title">Put your science to the test</string>
     <string name="league_hero_title">Build a team of scientists</string>
+    <string name="challenge_personal_finished">You completed this challenge</string>
+    <string name="challenge_results_final">Final results</string>
+    <string name="challenge_results_live">Live standings</string>
+    <string name="challenge_results_expired">Challenge ended</string>
+    <string name="challenge_awaiting_participants">Waiting for participants</string>
+    <string name="league_personal_finished">You completed this round</string>
+    <string name="league_round_results_final">Final round results</string>
+    <string name="league_round_results_live">Live round results</string>
 </resources>

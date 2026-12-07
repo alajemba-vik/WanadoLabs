@@ -77,7 +77,7 @@ internal fun ColumnScope.CommunityDetail(
     var reporting by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
     val canReport = AppConfig.SAFETY_TOOLS && LabPermission.REPORT in detail.viewer.permissions
-    val scrollActions = LocalSideways.current && LocalDensity.current.fontScale > 1.3f
+    val scrollActions = LocalSideways.current || LocalDensity.current.fontScale > 1.3f
     Column(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Space.md),

@@ -21,6 +21,7 @@ import com.wanadolabs.data.challenge.Attempt
 import com.wanadolabs.data.challenge.AttemptState
 import com.wanadolabs.data.challenge.Challenge
 import com.wanadolabs.data.challenge.ChallengeKind
+import com.wanadolabs.data.challenge.ChallengeState
 import com.wanadolabs.data.challenge.ChallengeStatus
 import com.wanadolabs.ui.components.DialogActions
 import com.wanadolabs.ui.components.EmptyState
@@ -31,12 +32,14 @@ import com.wanadolabs.ui.components.LearnerMenu
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.NumberBadge
 import com.wanadolabs.ui.components.PaddedCard
+import com.wanadolabs.ui.components.Pill
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.ShareLinkDialog
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.StandingRow
 import com.wanadolabs.ui.components.StarRow
+import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopArt
 import com.wanadolabs.ui.components.WorkshopCard
@@ -56,9 +59,14 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.challenge_awaiting_participants
 import wanadolabs.shared.generated.resources.challenge_empty_results_note
 import wanadolabs.shared.generated.resources.challenge_empty_results_title
 import wanadolabs.shared.generated.resources.challenge_experiments
+import wanadolabs.shared.generated.resources.challenge_personal_finished
+import wanadolabs.shared.generated.resources.challenge_results_expired
+import wanadolabs.shared.generated.resources.challenge_results_final
+import wanadolabs.shared.generated.resources.challenge_results_live
 import wanadolabs.shared.generated.resources.social_cancel_challenge
 import wanadolabs.shared.generated.resources.social_cancel_challenge_note
 import wanadolabs.shared.generated.resources.social_challenge_cancelled
@@ -74,7 +82,6 @@ import wanadolabs.shared.generated.resources.social_keep_challenge
 import wanadolabs.shared.generated.resources.social_more
 import wanadolabs.shared.generated.resources.social_play
 import wanadolabs.shared.generated.resources.social_rematch
-import wanadolabs.shared.generated.resources.social_standings
 import wanadolabs.shared.generated.resources.social_stars_count
 import wanadolabs.shared.generated.resources.social_stars_time
 import wanadolabs.shared.generated.resources.social_withdraw
@@ -116,7 +123,7 @@ fun ChallengeScreen(
         }
         ChallengeStandings(challenge, state, model)
     }
-    state.link?.let { ShareLinkDialog(it, model::clearLink) }
+    state.link?.let { ShareLinkDialog(it, onClose = model::clearLink) }
 }
 
 @Composable
@@ -129,8 +136,11 @@ private fun ChallengeSummary(
 ) {
     val words = challenge.words()
     val attempt = state.attempt
-    val live = challenge.isLive(Clock.System.now())
-    PaddedCard(tint = Ink.brandLight) {
+    val now = Clock.System.now()
+    val phase = challenge.state(now)
+    val live = challenge.isLive(now)
+    val finished = attempt?.state == AttemptState.FINISHED
+    PaddedCard(tint = if (finished) Ink.goodLight else Ink.brandLight) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.md),
@@ -141,6 +151,17 @@ private fun ChallengeSummary(
                 Txt(words.kindNote.resolve(), Type.captionStrong, Ink.brandDark)
             }
         }
+        when (phase) {
+            ChallengeState.COMPLETED ->
+                Pill(stringResource(Res.string.challenge_results_final), tone = Tone.Good)
+            ChallengeState.EXPIRED -> Pill(stringResource(Res.string.challenge_results_expired))
+            ChallengeState.AWAITING_PARTICIPANTS ->
+                Pill(stringResource(Res.string.challenge_awaiting_participants))
+            ChallengeState.ACTIVE -> Pill(stringResource(Res.string.challenge_results_live))
+            ChallengeState.CANCELLED -> Unit
+        }
+        if (finished)
+            Txt(stringResource(Res.string.challenge_personal_finished), Type.title, Ink.mintDark)
         Txt(words.description.resolve(), Type.body, Ink.ink2)
         if (attempt != null) LabCompletion(attempt.completedLabs, challenge.labCount)
         val playing =
@@ -282,9 +303,14 @@ private fun ChallengeStandings(
     model: ChallengesViewModel,
 ) {
     val ranked = challenge.kind == ChallengeKind.RANKED
+    val resultsFinal =
+        challenge.state(Clock.System.now()) in
+            setOf(ChallengeState.COMPLETED, ChallengeState.EXPIRED)
     Txt(
         stringResource(
-            if (ranked) Res.string.social_standings else Res.string.social_friendly_results
+            if (resultsFinal) Res.string.challenge_results_final
+            else if (ranked) Res.string.challenge_results_live
+            else Res.string.social_friendly_results
         ),
         Type.title,
     )

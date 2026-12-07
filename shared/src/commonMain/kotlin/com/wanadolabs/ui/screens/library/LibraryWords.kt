@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.wanadolabs.AppConfig
 import com.wanadolabs.data.community.CreatorSummary
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.Pill
@@ -30,6 +31,7 @@ import wanadolabs.shared.generated.resources.social_creator_saves
 import wanadolabs.shared.generated.resources.social_creator_stats
 import wanadolabs.shared.generated.resources.social_publish_approved
 import wanadolabs.shared.generated.resources.social_publish_pending
+import wanadolabs.shared.generated.resources.social_publish_processing
 import wanadolabs.shared.generated.resources.social_publish_rejected
 import wanadolabs.shared.generated.resources.social_publish_restricted
 import wanadolabs.shared.generated.resources.social_publish_withdrawn
@@ -46,7 +48,9 @@ fun MineStatus.label(): StringResource =
     when (this) {
         MineStatus.DRAFT -> Res.string.library_status_draft
         MineStatus.LINK_ONLY -> Res.string.library_status_link_only
-        MineStatus.IN_REVIEW -> Res.string.social_publish_pending
+        MineStatus.IN_REVIEW ->
+            if (AppConfig.AUTO_PUBLISH) Res.string.social_publish_processing
+            else Res.string.social_publish_pending
         MineStatus.PUBLISHED -> Res.string.social_publish_approved
         MineStatus.NOT_APPROVED -> Res.string.social_publish_rejected
         MineStatus.WITHDRAWN -> Res.string.social_publish_withdrawn

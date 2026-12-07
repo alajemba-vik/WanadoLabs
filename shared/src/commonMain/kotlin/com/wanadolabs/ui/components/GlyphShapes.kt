@@ -142,14 +142,15 @@ private fun GlyphPen.home() {
 
 /** Head and shoulders, the familiar "account" mark. */
 private fun GlyphPen.profile() {
-    dot(.2f, .5f, .3f)
+    ring(.18f, .5f, .3f)
     scope.drawArc(
         color,
         180f,
         180f,
-        useCenter = true,
-        topLeft = at(.12f, .6f),
-        size = size(.76f, .7f),
+        useCenter = false,
+        topLeft = at(.16f, .58f),
+        size = size(.68f, .58f),
+        style = stroke,
     )
 }
 

@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wanadolabs.AppConfig
 import com.wanadolabs.data.league.League
 import com.wanadolabs.data.league.LeagueDetails
 import com.wanadolabs.data.league.LeagueEmblem
@@ -102,21 +103,26 @@ fun LeaguesScreen(
     }
     WorkshopPage(
         header = { WorkshopHeader(stringResource(Res.string.social_my_leagues), onBack) },
-        aside = { NewLeagueCard(state, onAccount) { creating = true } },
-        asideFirstWhenStacked = state.invitations.isEmpty(),
+        aside =
+            if (state.leagues.isNotEmpty())
+                ({ NewLeagueCard(state, onAccount) { creating = true } })
+            else null,
+        centerContent = state.leagues.isEmpty(),
     ) {
         SocialProblem(state.problem, state.loading) { model.refresh() }
-        state.invitations.forEach { invitation ->
-            PaddedCard(tint = Ink.brandLight) {
-                Txt(stringResource(Res.string.social_invitation), Type.caption, Ink.brandDark)
-                Txt(invitation.leagueName, Type.title)
-                InvitationAnswer(
-                    onAccept = { model.accept(invitation.id, onOpen) },
-                    onDecline = { model.decline(invitation.id) },
-                    enabled = !state.loading,
-                )
+        if (state.leagues.isEmpty()) NewLeagueCard(state, onAccount) { creating = true }
+        if (AppConfig.ACTIVITY_CENTRE)
+            state.invitations.forEach { invitation ->
+                PaddedCard(tint = Ink.brandLight) {
+                    Txt(stringResource(Res.string.social_invitation), Type.caption, Ink.brandDark)
+                    Txt(invitation.leagueName, Type.title)
+                    InvitationAnswer(
+                        onAccept = { model.accept(invitation.id, onOpen) },
+                        onDecline = { model.decline(invitation.id) },
+                        enabled = !state.loading,
+                    )
+                }
             }
-        }
         if (state.step == ParticipationStep.READY) LeagueList(state, model, onOpen)
     }
     if (creating)

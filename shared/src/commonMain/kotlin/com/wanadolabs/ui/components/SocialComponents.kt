@@ -1,5 +1,11 @@
 package com.wanadolabs.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +14,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -19,6 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -131,7 +141,7 @@ fun SocialProblem(
 ) {
     val signIn = LocalSignIn.current
     when {
-        loading -> Txt(stringResource(Res.string.social_loading), Type.body, Ink.ink2)
+        loading -> LoadingLine(stringResource(Res.string.social_loading))
         problem != null ->
             Column(
                 Modifier.fillMaxWidth().padding(vertical = Space.lg),
@@ -290,5 +300,50 @@ fun ShareLinkDialog(link: String, onClose: () -> Unit) {
             Modifier.fillMaxWidth(),
         )
         if (failed) Txt(stringResource(Res.string.social_copy_failed), Type.caption, Ink.bad)
+    }
+}
+
+@Composable
+fun LoadingLine(label: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.padding(vertical = Space.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        val angle =
+            if (com.wanadolabs.ui.theme.Motion.reduced) 0f
+            else {
+                val transition = rememberInfiniteTransition(label = "loading")
+                val rotation by
+                    transition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 360f,
+                        animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing)),
+                        label = "loading-rotation",
+                    )
+                rotation
+            }
+        Canvas(Modifier.size(20.dp).progressSemantics()) {
+            drawCircle(
+                Ink.line,
+                radius = (size.minDimension - 2.dp.toPx()) / 2f,
+                style = Stroke(2.dp.toPx()),
+            )
+            val inset = 1.dp.toPx()
+            drawArc(
+                Ink.brand,
+                angle,
+                100f,
+                false,
+                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                size =
+                    androidx.compose.ui.geometry.Size(
+                        size.width - inset * 2,
+                        size.height - inset * 2,
+                    ),
+                style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+        Txt(label, Type.body, Ink.ink2)
     }
 }
