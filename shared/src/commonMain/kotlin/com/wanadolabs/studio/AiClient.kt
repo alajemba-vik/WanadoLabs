@@ -179,6 +179,9 @@ class AiClient(private val http: HttpClient) {
                 429 ->
                     when {
                         settings.preset != AiPreset.WANADOLABS -> AiProblem.TOO_MANY_REQUESTS
+                        // The Worker's one-minute limit per visitor, not the day's credit.
+                        !message.contains("used up", ignoreCase = true) ->
+                            AiProblem.TOO_MANY_REQUESTS
                         path == IMAGES_PATH -> AiProblem.FREE_PICTURES_USED_UP
                         else -> AiProblem.FREE_LIMIT_REACHED
                     }

@@ -87,7 +87,18 @@ export default {
       return passOn(upstream, origin);
     }
 
-    if (typeof body.max_tokens === "number") body.max_tokens = Math.min(body.max_tokens, MAX_OUTPUT_TOKENS);
+    // Only the fields Lab Studio sends go on, so a caller can't raise the cost another way.
+    const asked = body;
+    body = {
+      model: asked.model,
+      max_tokens: Math.min(Number(asked.max_tokens) || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS),
+      system: asked.system,
+      messages: asked.messages,
+    };
+    if (asked.output_config && typeof asked.output_config.effort === "string") {
+      body.output_config = { effort: asked.output_config.effort };
+    }
+    if (asked.fallbacks === "default") body.fallbacks = "default";
 
     const headers = {
       "Content-Type": "application/json",
@@ -99,7 +110,7 @@ export default {
     const upstream = await fetch(ANTHROPIC + path, { method: "POST", headers, body: JSON.stringify(body) });
     // The key's limit is reached (rate or spend), or its credit has ended: say so plainly.
     if (upstream.status === 429 || upstream.status === 402) {
-      return error(429, "Today's free WanadoLabs AI is used up. Try again tomorrow, or use your own key.", origin);
+      return error(429, "Today's free WanadoLabs AI is used up. Try again tomorrow.", origin);
     }
     return passOn(upstream, origin);
   },

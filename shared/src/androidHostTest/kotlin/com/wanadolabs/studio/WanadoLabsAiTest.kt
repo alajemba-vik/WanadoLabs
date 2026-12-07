@@ -38,7 +38,8 @@ class WanadoLabsAiTest {
 
     @Test
     fun aNewLearnerStartsOnItReadyToWrite() {
-        assertTrue(BuildKonfig.AI_PROXY_URL.isNotBlank())
+        // A build made with AI switched off has nothing to check here.
+        if (BuildKonfig.AI_PROXY_URL.isBlank()) return
         val settings = AiSettings.load(prefs())
         assertEquals(AiPreset.WANADOLABS, settings.preset)
         assertEquals("claude-sonnet-5-5", settings.model)
@@ -76,7 +77,7 @@ class WanadoLabsAiTest {
                     MockEngine { request ->
                         sent = request
                         respond(
-                            """{"error":{"message":"Daily limit reached"}}""",
+                            """{"error":{"message":"Today's free WanadoLabs AI is used up. Try again tomorrow."}}""",
                             HttpStatusCode.TooManyRequests,
                             headersOf("Content-Type", "application/json"),
                         )
@@ -100,7 +101,11 @@ class WanadoLabsAiTest {
                 HttpClient(
                     MockEngine { request ->
                         sent = request
-                        respond("", HttpStatusCode.TooManyRequests)
+                        respond(
+                            """{"error":{"message":"Today's free WanadoLabs AI pictures are used up."}}""",
+                            HttpStatusCode.TooManyRequests,
+                            headersOf("Content-Type", "application/json"),
+                        )
                     }
                 ) {
                     install(ContentNegotiation) { json(NetworkJson) }
@@ -128,6 +133,29 @@ class WanadoLabsAiTest {
         val settings =
             AiSettings(AiPreset.CLAUDE, "sk-ant-test", "claude-opus-5-5", AiPreset.CLAUDE.baseUrl)
         val error = assertFailsWith<AiException> { client.complete(settings, "system", "user") }
+        assertEquals(AiProblem.TOO_MANY_REQUESTS, error.problem)
+    }
+
+    @Test
+    fun theWorkersOneMinuteLimitIsNotTheDaysCredit() = runBlocking {
+        val client =
+            AiClient(
+                HttpClient(
+                    MockEngine {
+                        respond(
+                            """{"error":{"message":"Too many requests from here. Wait a minute and try again."}}""",
+                            HttpStatusCode.TooManyRequests,
+                            headersOf("Content-Type", "application/json"),
+                        )
+                    }
+                ) {
+                    install(ContentNegotiation) { json(NetworkJson) }
+                }
+            )
+        val error =
+            assertFailsWith<AiException> {
+                client.complete(AiSettings.load(prefs()), "system", "user")
+            }
         assertEquals(AiProblem.TOO_MANY_REQUESTS, error.problem)
     }
 }
