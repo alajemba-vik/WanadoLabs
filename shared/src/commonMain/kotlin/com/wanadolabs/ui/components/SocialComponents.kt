@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,13 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.problem_activity_sign_in
+import wanadolabs.shared.generated.resources.problem_challenge_sign_in
+import wanadolabs.shared.generated.resources.problem_community_sign_in
+import wanadolabs.shared.generated.resources.problem_invitation_sign_in
+import wanadolabs.shared.generated.resources.problem_league_sign_in
+import wanadolabs.shared.generated.resources.problem_profile_sign_in
+import wanadolabs.shared.generated.resources.problem_safety_sign_in
 import wanadolabs.shared.generated.resources.social_accept
 import wanadolabs.shared.generated.resources.social_copied
 import wanadolabs.shared.generated.resources.social_copy_failed
@@ -57,6 +65,7 @@ import wanadolabs.shared.generated.resources.social_rank_master_scientist
 import wanadolabs.shared.generated.resources.social_rank_science_legend
 import wanadolabs.shared.generated.resources.social_retry
 import wanadolabs.shared.generated.resources.social_share
+import wanadolabs.shared.generated.resources.social_sign_in
 import wanadolabs.shared.generated.resources.social_you
 
 /** The illustration a community lab's card shows: one of the approved pictures, never an upload. */
@@ -112,8 +121,9 @@ fun LearnerName(
 }
 
 /**
- * What a social page says while it reads, or its failure with a way to try again; with no [retry]
- * (a failure trying again can't change) only the words.
+ * A page's loading line, or its [problem] with Try again ([retry]). A problem that only signing in
+ * can solve (a share link opened while signed out) is said plainly, not in red, with a Sign in
+ * button ([LocalSignIn]) in place of a Try again that could change nothing.
  */
 @Composable
 fun SocialProblem(
@@ -121,6 +131,7 @@ fun SocialProblem(
     loading: Boolean,
     retry: (() -> Unit)?,
 ) {
+    val signIn = LocalSignIn.current
     when {
         loading -> Txt(stringResource(Res.string.social_loading), Type.body, Ink.ink2)
         problem != null ->
@@ -129,11 +140,39 @@ fun SocialProblem(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Space.md),
             ) {
-                Txt(problem.resolve(), Type.body, Ink.bad, align = TextAlign.Center)
-                if (retry != null) QuietButton(stringResource(Res.string.social_retry), retry)
+                val needsAccount = problem.asksToSignIn()
+                Txt(
+                    problem.resolve(),
+                    Type.body,
+                    if (needsAccount) Ink.ink2 else Ink.bad,
+                    align = TextAlign.Center,
+                )
+                when {
+                    needsAccount && signIn != null ->
+                        PushButton(stringResource(Res.string.social_sign_in), signIn)
+                    needsAccount -> Unit
+                    retry != null -> QuietButton(stringResource(Res.string.social_retry), retry)
+                }
             }
     }
 }
+
+/** Opens sign-in, for a page whose content needs an account; provided by the navigation. */
+val LocalSignIn = compositionLocalOf<(() -> Unit)?> { null }
+
+/** True for the words that say an area needs an account, whichever area said them. */
+private fun UiText.asksToSignIn(): Boolean = this is UiText.Resource && id in SIGN_IN_PROBLEMS
+
+private val SIGN_IN_PROBLEMS =
+    setOf(
+        Res.string.problem_invitation_sign_in,
+        Res.string.problem_profile_sign_in,
+        Res.string.problem_challenge_sign_in,
+        Res.string.problem_league_sign_in,
+        Res.string.problem_community_sign_in,
+        Res.string.problem_activity_sign_in,
+        Res.string.problem_safety_sign_in,
+    )
 
 /** Accept and Decline for an invitation, side by side, the acceptance on the right. */
 @Composable

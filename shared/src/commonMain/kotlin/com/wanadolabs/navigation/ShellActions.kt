@@ -25,6 +25,7 @@ import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.HairlineDivider
 import com.wanadolabs.ui.components.IconTile
 import com.wanadolabs.ui.components.LocalExpanded
+import com.wanadolabs.ui.components.LocalShowsBell
 import com.wanadolabs.ui.components.NavigationRow
 import com.wanadolabs.ui.components.WorkshopCard
 import com.wanadolabs.ui.screens.activity.ActivityButton
@@ -39,13 +40,14 @@ import wanadolabs.shared.generated.resources.shell_account_menu
 import wanadolabs.shared.generated.resources.sidebar_profile
 
 /**
- * The app's own actions on every main page: the Activity bell (with accounts on) and, on a desktop,
- * the account menu with Profile, Settings and, for a moderator, Moderation. Each move goes through
- * [leave], so a page with unsaved work (Lab Studio) can ask first.
+ * The app's own actions on every main page: the Activity bell (with accounts on, on Home and
+ * Profile only) and, on a desktop, the account menu with Profile, Settings and, for a moderator,
+ * Moderation. Each move goes through [leave], so a page with unsaved work (Lab Studio) can ask
+ * first.
  */
 @Composable
 internal fun RowScope.ShellActions(nav: NavController, leave: (() -> Unit) -> Unit = { it() }) {
-    if (AppConfig.accountsEnabled)
+    if (AppConfig.accountsEnabled && LocalShowsBell.current)
         ActivityButton({
             leave { nav.navigate(NavDestinations.Activity) { launchSingleTop = true } }
         })

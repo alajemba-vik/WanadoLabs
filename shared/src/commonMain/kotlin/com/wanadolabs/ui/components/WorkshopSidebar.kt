@@ -186,12 +186,14 @@ private fun NavDestinations?.isChallenges() =
         this is NavDestinations.Leagues ||
         this is NavDestinations.League
 
-/** The pages reached from Profile keep Profile lit: Settings, Activity, ranks and Moderation. */
+/**
+ * The pages reached from Profile keep Profile lit: Settings, ranks and Moderation. Activity, opened
+ * from the bell on Home as well, lights nothing.
+ */
 private fun NavDestinations?.isProfile() =
     this is NavDestinations.Profile ||
         this is NavDestinations.Settings ||
         this is NavDestinations.Licences ||
-        this is NavDestinations.Activity ||
         this is NavDestinations.Ranks ||
         this is NavDestinations.Moderation
 

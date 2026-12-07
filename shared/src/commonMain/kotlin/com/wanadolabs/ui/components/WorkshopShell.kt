@@ -46,6 +46,9 @@ import org.koin.compose.koinInject
  */
 val LocalShellActions = compositionLocalOf<(@Composable RowScope.() -> Unit)?> { null }
 
+/** Whether this page shows the Activity bell among [LocalShellActions]: on Home and Profile. */
+val LocalShowsBell = compositionLocalOf { false }
+
 /**
  * The height the phone's floating capsule takes at the bottom of the screen (with the system bar
  * under it), or zero when there is none. A page draws behind it and pads its scrolling content's
@@ -73,14 +76,15 @@ fun WithSidebar(
     actions: @Composable RowScope.() -> Unit,
     content: @Composable () -> Unit,
 ) {
+    // The bell sits on Home and Profile only, on every screen size, as most apps keep
+    // notifications to the home screen and the account. So Activity never offers itself again.
+    val bell = current == NavDestinations.Home || current is NavDestinations.Profile
     if (!LocalExpanded.current) {
         val primary = isPrimaryDestination(current)
-        // On phones the bell sits on Home and Profile only, as most apps keep notifications to
-        // the home screen and the account; the desktop's bar shows it on every page.
-        val bell = current == NavDestinations.Home || current is NavDestinations.Profile
         CompositionLocalProvider(
             LocalShellActions provides actions.takeIf { bell },
             LocalTopLevel provides (primary && AppConfig.accountsEnabled),
+            LocalShowsBell provides bell,
         ) {
             // The capsule itself is drawn once, above every page, by [WithBottomBar].
             content()
@@ -105,7 +109,7 @@ fun WithSidebar(
             )
             Box(Modifier.width(Border.hairline).fillMaxHeight().background(Ink.line))
             Column(Modifier.weight(1f).fillMaxSize().background(Ink.paper)) {
-                TopBar(actions)
+                CompositionLocalProvider(LocalShowsBell provides bell) { TopBar(actions) }
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
             }
         }

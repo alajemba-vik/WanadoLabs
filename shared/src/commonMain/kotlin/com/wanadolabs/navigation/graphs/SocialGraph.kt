@@ -1,6 +1,7 @@
 package com.wanadolabs.navigation.graphs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -16,6 +17,7 @@ import com.wanadolabs.navigation.ShellActions
 import com.wanadolabs.navigation.goHome
 import com.wanadolabs.navigation.goToTopLevel
 import com.wanadolabs.navigation.replaceInvitation
+import com.wanadolabs.ui.components.LocalSignIn
 import com.wanadolabs.ui.components.WithSidebar
 import com.wanadolabs.ui.screens.account.RanksScreen
 import com.wanadolabs.ui.screens.activity.ActivityScreen
@@ -36,12 +38,15 @@ import com.wanadolabs.ui.screens.studio.StudioScreen
  * pages share links open, each with the sidebar on a desktop.
  */
 fun NavGraphBuilder.socialGraph(nav: NavController, workshops: List<WorkshopInfo>) {
-    @Composable
-    fun Page(route: NavDestinations, content: @Composable () -> Unit) =
-        WithSidebar(route, workshops, { nav.goToTopLevel(it) }, { ShellActions(nav) }, content)
-
     val back: () -> Unit = { if (!nav.popBackStack()) nav.goHome() }
     val account: () -> Unit = { nav.navigate(NavDestinations.Profile(ProfileMode.SIGN_IN)) }
+
+    // A page opened signed out (a shared league, say) offers Sign in where its problem shows.
+    @Composable
+    fun Page(route: NavDestinations, content: @Composable () -> Unit) =
+        WithSidebar(route, workshops, { nav.goToTopLevel(it) }, { ShellActions(nav) }) {
+            CompositionLocalProvider(LocalSignIn provides account, content = content)
+        }
     // Taking part needs a profile: this opens the page with its form open when one is missing.
     val setUp: () -> Unit = {
         nav.navigate(NavDestinations.Profile(ProfileMode.SET_UP)) { launchSingleTop = true }
