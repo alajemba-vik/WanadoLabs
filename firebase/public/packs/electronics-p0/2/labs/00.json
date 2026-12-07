@@ -66,7 +66,8 @@
    "id": "workspace",
    "kind": "say",
    "label": "",
-   "say": "Use a dry, clear bench. Real circuits need supervision and suitable eye protection when there is an eye hazard. Never experiment with mains power."
+   "say": "Use a dry, clear bench. Real circuits need supervision and suitable eye protection when there is an eye hazard. Never experiment with mains power.",
+   "illustration": "safety-goggles"
   },
   {
    "id": "goggles",
@@ -78,8 +79,7 @@
     "No, use appropriate equipment and safe procedures"
    ],
    "answer": 1,
-   "why": "Ordinary gloves are not electrical protection. Use the right equipment for the task, and disconnect the supply before changing a circuit.",
-   "illustration": "safety-goggles"
+   "why": "Ordinary gloves are not electrical protection. Use the right equipment for the task, and disconnect the supply before changing a circuit."
   },
   {
    "id": "safety-isolate-0",

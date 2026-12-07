@@ -169,15 +169,16 @@ def electronics(book, working_parts):
         "Ordinary gloves are not electrical protection. Use the right equipment for the task, "
         "and disconnect the supply before changing a circuit.",
     )
-    gloves["illustration"] = "safety-goggles"
     book.add(
         "p0", 0, "Your first safe circuit", "build",
         "Disconnect the battery before changing a circuit. Inspect it before applying power.",
         preplaced=deepcopy(working_parts),
         tray=[part("safe470", "resistor", ohms=470)],
         steps=[
-            say("workspace", "Use a dry, clear bench. Real circuits need supervision and suitable "
-                "eye protection when there is an eye hazard. Never experiment with mains power."),
+            # The goggles go with the step about eye protection.
+            {**say("workspace", "Use a dry, clear bench. Real circuits need supervision and "
+                   "suitable eye protection when there is an eye hazard. Never experiment with "
+                   "mains power."), "illustration": "safety-goggles"},
             gloves,
             _isolation_step(0, ELECTRONICS_LIFT),
             do("remove", "Remove resistor", "With the battery off, return the old resistor "
