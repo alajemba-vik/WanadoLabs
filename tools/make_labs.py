@@ -1089,7 +1089,56 @@ lab(
         say(
             "intro",
             "Oh no, the LED is dark! Something on the way back to the battery isn't right. Can you spot it?",
-        )
+        ),
+        do(
+            "unclip", "Unclip",
+            "Unclip the battery. The beep test only works with the power off.",
+            fact_is("conn.at.cap", ""),
+            hints=["Drag the snap connector's clip off the battery."],
+        ),
+        do(
+            "dial", "Dial",
+            "Turn the dial to the beep setting, called continuity.",
+            meter_mode("CONT"),
+            hints=[dial_to("the beep mark, •)))")],
+        ),
+        predict(
+            "before", "The LED's short leg is in column 13. Is it connected to the bottom − rail: beep or no beep?",
+            BEEP, 1, "The black jumper misses column 13, so the path is broken.", hints=BEEP_HINTS,
+        ),
+        do(
+            "check-before", "Check",
+            "Try it: red probe in A13, black probe on the bottom − rail. OL means no connection, and there is no beep.",
+            all_of(probes_on("A:13", "B-:15"), fact_is("meter.at.red", "U13")), (20, 9, 32, 45), "A:13",
+            hints=[probes_in(ring("A:13"), BOTTOM_RAIL)],
+        ),
+        do(
+            "fix", "Fix",
+            "Lift the red probe off the board, then move the black jumper's end from B14 to B13.",
+            all_of(fact_is("meter.at.red", ""), fact_is("ret.at.a", "U13")),
+            (20, 9, 32, 30), "B:13",
+            hints=["Drag the red probe off the board, then drag the black jumper's end from B14 to the glowing B13 ring."],
+        ),
+        predict(
+            "after", "Now is column 13 connected to the bottom − rail: beep or no beep?",
+            BEEP, 0, "The black jumper now joins column 13 to the bottom − rail.", hints=BEEP_HINTS,
+        ),
+        do(
+            "check-after", "Check again",
+            "Try it again: put the red probe back in A13. The meter beeps when the path is connected.",
+            probes_on("A:13", "B-:15"), (20, 9, 32, 45), "A:13",
+            hints=[f"Leave the black probe on {BOTTOM_RAIL} and drag the red probe's tip to {ring('A:13')}."],
+        ),
+        do(
+            "off", "Meter off",
+            "Turn the meter off before reconnecting the battery.", meter_mode("OFF"),
+            hints=[dial_to("OFF")],
+        ),
+        do(
+            "test", "Test",
+            "Clip the battery back on. Does the LED light?", led_good(), point_at="BAT",
+            hints=[f"Drag the snap connector's clip onto {BATTERY_RING}."],
+        ),
     ],
     goal=goal("LED lit", all_of(led_good())),
     goalSay="Follow the path from + round to − and fix what is wrong.",
@@ -1098,7 +1147,12 @@ lab(
         "The LED's short leg is in C13. Is anything else in column 13?",
         "The black jumper has missed column 13 by one hole. Drag its end from B14 to B13.",
     ],
-    solution=[NEXT, pin("ret", "a", "B:13")],
+    solution=[
+        NEXT, {"pin": ["conn", "cap"]}, turn_dial("CONT"), answer(1),
+        pin("meter", "red", "A:13"), pin("meter", "black", "B-:15"),
+        {"pin": ["meter", "red"]}, pin("ret", "a", "B:13"), answer(0),
+        pin("meter", "red", "A:13"), turn_dial("OFF"), CLIP_BATTERY,
+    ],
 )
 
 lab(

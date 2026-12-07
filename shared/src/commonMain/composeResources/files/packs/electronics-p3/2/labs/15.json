@@ -70,7 +70,170 @@
    "id": "intro",
    "kind": "say",
    "label": "",
-   "say": "Oh no, the LED is dark! Something on the way back to the battery isn't right. Can you spot it? Lift the snap connector from the battery before changing the circuit."
+   "say": "Oh no, the LED is dark! Something on the way back to the battery isn't right. Can you spot it?"
+  },
+  {
+   "id": "unclip",
+   "kind": "do",
+   "label": "Unclip",
+   "say": "Unclip the battery. The beep test only works with the power off.",
+   "doneWhen": {
+    "fact": "conn.at.cap",
+    "is": ""
+   },
+   "hints": [
+    "Drag the snap connector's clip off the battery."
+   ]
+  },
+  {
+   "id": "dial",
+   "kind": "do",
+   "label": "Dial",
+   "say": "Turn the dial to the beep setting, called continuity.",
+   "doneWhen": {
+    "fact": "meter.mode",
+    "is": "CONT"
+   },
+   "hints": [
+    "Tap the multimeter's round dial until its screen shows the beep mark, •)))."
+   ]
+  },
+  {
+   "id": "before",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "The LED's short leg is in column 13. Is it connected to the bottom − rail: beep or no beep?",
+   "options": [
+    "Beep",
+    "No beep"
+   ],
+   "answer": 1,
+   "why": "The black jumper misses column 13, so the path is broken.",
+   "hints": [
+    "It only beeps if a wire or a metal strip joins the two probes."
+   ]
+  },
+  {
+   "id": "check-before",
+   "kind": "do",
+   "label": "Check",
+   "say": "Try it: red probe in A13, black probe on the bottom − rail. OL means no connection, and there is no beep.",
+   "doneWhen": {
+    "all": [
+     {
+      "probesOn": [
+       "A:13",
+       "B-:15"
+      ]
+     },
+     {
+      "fact": "meter.at.red",
+      "is": "U13"
+     }
+    ]
+   },
+   "focus": {
+    "x": 20,
+    "y": 9,
+    "w": 32,
+    "h": 45
+   },
+   "pointAt": "A:13",
+   "hints": [
+    "Drag the red probe's tip to the glowing A13 ring and the black probe's tip to the bottom − rail (beside the blue line)."
+   ]
+  },
+  {
+   "id": "fix",
+   "kind": "do",
+   "label": "Fix",
+   "say": "Lift the red probe off the board, then move the black jumper's end from B14 to B13.",
+   "doneWhen": {
+    "all": [
+     {
+      "fact": "meter.at.red",
+      "is": ""
+     },
+     {
+      "fact": "ret.at.a",
+      "is": "U13"
+     }
+    ]
+   },
+   "focus": {
+    "x": 20,
+    "y": 9,
+    "w": 32,
+    "h": 30
+   },
+   "pointAt": "B:13",
+   "hints": [
+    "Drag the red probe off the board, then drag the black jumper's end from B14 to the glowing B13 ring."
+   ]
+  },
+  {
+   "id": "after",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Now is column 13 connected to the bottom − rail: beep or no beep?",
+   "options": [
+    "Beep",
+    "No beep"
+   ],
+   "answer": 0,
+   "why": "The black jumper now joins column 13 to the bottom − rail.",
+   "hints": [
+    "It only beeps if a wire or a metal strip joins the two probes."
+   ]
+  },
+  {
+   "id": "check-after",
+   "kind": "do",
+   "label": "Check again",
+   "say": "Try it again: put the red probe back in A13. The meter beeps when the path is connected.",
+   "doneWhen": {
+    "probesOn": [
+     "A:13",
+     "B-:15"
+    ]
+   },
+   "focus": {
+    "x": 20,
+    "y": 9,
+    "w": 32,
+    "h": 45
+   },
+   "pointAt": "A:13",
+   "hints": [
+    "Leave the black probe on the bottom − rail (beside the blue line) and drag the red probe's tip to the glowing A13 ring."
+   ]
+  },
+  {
+   "id": "off",
+   "kind": "do",
+   "label": "Meter off",
+   "say": "Turn the meter off before reconnecting the battery.",
+   "doneWhen": {
+    "fact": "meter.mode",
+    "is": "OFF"
+   },
+   "hints": [
+    "Tap the multimeter's round dial until its screen shows OFF."
+   ]
+  },
+  {
+   "id": "test",
+   "kind": "do",
+   "label": "Test",
+   "say": "Clip the battery back on. Does the LED light?",
+   "doneWhen": {
+    "fact": "led1.status",
+    "is": "GOOD"
+   },
+   "pointAt": "BAT",
+   "hints": [
+    "Drag the snap connector's clip onto the glowing ring at the top of the battery."
+   ]
   }
  ],
  "goal": {
@@ -80,8 +243,7 @@
     "fact": "led1.status",
     "is": "GOOD"
    }
-  ],
-  "say": "Lift the snap connector from the battery before changing the circuit. Inspect the wiring and polarity, then clip the battery back on to test. Reconnect the battery only after checking the completed wiring."
+  ]
  },
  "goalSay": "Follow the path from + round to − and fix what is wrong.",
  "hints": [
@@ -100,11 +262,52 @@
    ]
   },
   {
+   "turn": "meter",
+   "to": 3
+  },
+  {
+   "answer": 1
+  },
+  {
+   "pin": [
+    "meter",
+    "red",
+    "A:13"
+   ]
+  },
+  {
+   "pin": [
+    "meter",
+    "black",
+    "B-:15"
+   ]
+  },
+  {
+   "pin": [
+    "meter",
+    "red"
+   ]
+  },
+  {
    "pin": [
     "ret",
     "a",
     "B:13"
    ]
+  },
+  {
+   "answer": 0
+  },
+  {
+   "pin": [
+    "meter",
+    "red",
+    "A:13"
+   ]
+  },
+  {
+   "turn": "meter",
+   "to": 0
   },
   {
    "pin": [
