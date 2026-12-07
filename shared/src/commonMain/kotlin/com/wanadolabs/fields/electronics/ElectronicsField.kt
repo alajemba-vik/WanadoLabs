@@ -269,7 +269,7 @@ object ElectronicsField : Field {
                     // The fuse is in the socket the red lead is in, whatever the dial says.
                     val rawMilliamps = number(result, ElectronicsFacts.meterRawMilliamps(part.id))
                     val limit =
-                        when (MeterJack.of(part.texts[PartKey.JACK])) {
+                        when (MeterJack.of(part)) {
                             MeterJack.MILLIAMPS -> FUSE_MA
                             MeterJack.AMPS -> FUSE_10A_MA
                             MeterJack.VOLTS_OHMS -> Double.POSITIVE_INFINITY

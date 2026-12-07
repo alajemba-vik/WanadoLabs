@@ -55,7 +55,8 @@
   {
    "id": "meter",
    "type": "meter",
-   "mode": "V"
+   "mode": "V",
+   "jack": "VΩ"
   }
  ],
  "tray": [],

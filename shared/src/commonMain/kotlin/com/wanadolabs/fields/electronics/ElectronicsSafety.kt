@@ -74,7 +74,7 @@ internal object ElectronicsSafety : BenchSafety {
         if (change is BenchChange.Control && change.action == ActionKind.CONNECT) {
             // The red lead moves into or out of a current socket only with the probes off a live
             // circuit, as the dial does to or from a current range.
-            val from = MeterJack.of(part.texts[PartKey.JACK])
+            val from = MeterJack.of(part)
             val to = MeterJack.at(change.value)
             val touching = part.pins.values.any { it != null }
             return if (touching && from != to && (from.current || to.current))

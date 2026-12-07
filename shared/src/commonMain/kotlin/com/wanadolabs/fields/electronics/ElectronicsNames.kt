@@ -1,6 +1,7 @@
 package com.wanadolabs.fields.electronics
 
 import com.wanadolabs.core.field.DAMAGE_MARK
+import com.wanadolabs.core.scene.Part
 import kotlin.math.roundToInt
 
 /*
@@ -171,6 +172,19 @@ enum class MeterJack(val label: String) {
 
     companion object {
         fun of(label: String?): MeterJack = entries.firstOrNull { it.label == label } ?: VOLTS_OHMS
+
+        /**
+         * Where [meter]'s red lead is. A meter whose lab sets its "jack" (or once the learner moves
+         * the lead) keeps it where it was put. One whose lab never does, as in labs made before the
+         * lead could move, has it follow the dial into mA and out again, so those labs still read
+         * current as they did.
+         */
+        fun of(meter: Part): MeterJack {
+            val label = meter.texts[PartKey.JACK]
+            if (label != null) return of(label)
+            return if (MeterMode.of(meter.texts[PartKey.MODE]) == MeterMode.MILLIAMPS) MILLIAMPS
+            else VOLTS_OHMS
+        }
 
         /** The socket a plug to [value] (an index, as lab files give it) lands in. */
         fun at(value: Double): MeterJack =

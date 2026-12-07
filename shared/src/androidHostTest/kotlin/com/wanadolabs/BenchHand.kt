@@ -411,7 +411,7 @@ internal class BenchHand(
             return "the meter's ${jack.label} socket is covered"
         tap(at)
         settle()
-        return if (MeterJack.of(target.texts[PartKey.JACK]) == jack) null
+        return if (MeterJack.of(target) == jack) null
         else "tapping the ${jack.label} socket left the red lead in ${target.texts[PartKey.JACK]}"
     }
 

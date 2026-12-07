@@ -15,7 +15,6 @@ import com.wanadolabs.fields.electronics.ElectronicsPart
 import com.wanadolabs.fields.electronics.MeterJack
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.MeterText
-import com.wanadolabs.fields.electronics.PartKey
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
@@ -102,7 +101,7 @@ internal fun Modifier.meterAccess(
     val reading = stringResource(line.words, line.value)
     val description = stringResource(Res.string.meter_bench, bench, reading)
     val changeMode = stringResource(Res.string.meter_change_mode)
-    val jack = MeterJack.of(meter.texts[PartKey.JACK])
+    val jack = MeterJack.of(meter)
     val moveLead = stringResource(Res.string.meter_move_lead, jack.label)
     val haptics = LocalHapticFeedback.current
     fun tick() {

@@ -241,8 +241,7 @@ private fun DrawScope.drawProbeLeads(
  * moves by itself when the dial turns, as on a real meter).
  */
 private fun probeJack(part: Part, pin: String): PointMm =
-    if (pin == Pin.BLACK) Cal.METER_SOCKET_BLACK
-    else RED_JACK_AT.getValue(MeterJack.of(part.texts[PartKey.JACK]))
+    if (pin == Pin.BLACK) Cal.METER_SOCKET_BLACK else RED_JACK_AT.getValue(MeterJack.of(part))
 
 /** Where each socket the red lead can go into sits. */
 private val RED_JACK_AT =

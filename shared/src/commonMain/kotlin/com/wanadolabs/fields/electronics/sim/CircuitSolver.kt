@@ -136,7 +136,7 @@ object CircuitSolver : Simulator {
                     // The red lead's socket decides what joins the probes: a current socket's shunt
                     // (until its fuse blows) whatever the dial says, or VΩ's input on volts.
                     when {
-                        MeterJack.of(part.texts[PartKey.JACK]).current ->
+                        MeterJack.of(part).current ->
                             if (!part.flag(PartKey.DEAD_FUSE))
                                 circuit.resistances.add(probes(METER_SHUNT_OHMS))
                         MeterMode.of(part.texts[PartKey.MODE]).volts ->
@@ -236,7 +236,7 @@ object CircuitSolver : Simulator {
         facts: MutableMap<String, Any>,
     ) {
         val mode = MeterMode.of(meter.texts[PartKey.MODE])
-        val jack = MeterJack.of(meter.texts[PartKey.JACK])
+        val jack = MeterJack.of(meter)
         val reading = read(scene, circuit, meter, mode)
         val status =
             when {
@@ -265,7 +265,7 @@ object CircuitSolver : Simulator {
         mode: MeterMode,
     ): Reading {
         val ready = meter.placed()
-        val jack = MeterJack.of(meter.texts[PartKey.JACK])
+        val jack = MeterJack.of(meter)
         fun across() =
             circuit.voltage(circuit.net(meter, Pin.RED)) -
                 circuit.voltage(circuit.net(meter, Pin.BLACK))
@@ -276,9 +276,12 @@ object CircuitSolver : Simulator {
             else across() / METER_SHUNT_OHMS * 1000
         return when {
             mode == MeterMode.OFF -> Reading("", rawMilliamps = raw)
-            mode == MeterMode.MILLIAMPS &&
-                jack == MeterJack.MILLIAMPS &&
-                meter.flag(PartKey.DEAD_FUSE) -> Reading(MeterText.FUSE)
+            // A blown fuse in the socket the red lead is in leaves the reading range nothing to
+            // read: the display says so rather than a plausible 0.
+            meter.flag(PartKey.DEAD_FUSE) &&
+                jack.current &&
+                (mode.volts || (mode == MeterMode.MILLIAMPS && jack == MeterJack.MILLIAMPS)) ->
+                Reading(MeterText.FUSE)
             !ready -> Reading(if (mode == MeterMode.CONTINUITY) MeterText.OPEN else MeterText.IDLE)
             // The mA range reads only the mA socket: with the red lead anywhere else it shows 0.
             mode == MeterMode.MILLIAMPS && jack != MeterJack.MILLIAMPS ->

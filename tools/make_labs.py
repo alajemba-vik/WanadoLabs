@@ -895,7 +895,8 @@ lab(
     "Measure current",
     "measure",
     "To measure current, you open the loop and let the electricity flow through the meter itself.",
-    preplaced=[BATTERY, CONN_OFF, FEED, R1, LED1, RET, part("meter", "meter", mode="V")],
+    # Setting the jack makes the learner move the red lead by hand; without it, it follows the dial.
+    preplaced=[BATTERY, CONN_OFF, FEED, R1, LED1, RET, part("meter", "meter", mode="V", jack="VΩ")],
     tray=[],
     instrument=MULTI,
     overview=METER_OVERVIEW,
