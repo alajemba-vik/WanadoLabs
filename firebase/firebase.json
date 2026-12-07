@@ -40,6 +40,15 @@
         ]
       },
       {
+        "source": "/composeResources/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "/@(c|l|lab)/**",
         "headers": [
           {
