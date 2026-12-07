@@ -426,7 +426,11 @@ class LabRunner(
         return done
     }
 
-    /** A harmless move can undo an earlier placement without being a mistake. */
+    /**
+     * A harmless move can undo an earlier placement without being a mistake. The note is the
+     * mildest news, so it never covers a warning the move brought (a short, a wire that joins
+     * nothing, a wrong spot, the wrong part out, an open loop) nor a fault still standing.
+     */
     private inline fun moving(partId: String, move: () -> Boolean): Boolean {
         val step = currentStep
         val part = scene.part(partId)
@@ -435,13 +439,15 @@ class LabRunner(
         val done = move()
         if (done && part != null) {
             previousPlacements.forgetIfAsked(part, step)
+            val warned =
+                coach.seq != said &&
+                    (coach.kind == FeedbackKind.BAD || coach.message is CoachMessage.LoopOpen)
             if (
                 !completed &&
                     currentStep === step &&
                     old != null &&
-                    !(coach.seq != said &&
-                        (coach.message is CoachMessage.WrongRemoval ||
-                            coach.message is CoachMessage.LoopOpen))
+                    !warned &&
+                    !coach.faultStanding(facts)
             ) {
                 previousPlacements.message(part, old)?.let { coach.say(it, FeedbackKind.INFO) }
             }
