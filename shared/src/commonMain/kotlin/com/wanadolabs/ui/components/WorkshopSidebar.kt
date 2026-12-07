@@ -5,7 +5,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -26,8 +28,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,6 +110,7 @@ internal fun WorkshopSidebar(
         // One button in one place in both widths, so it keeps keyboard focus when it is pressed.
         Row(
             if (compact) Modifier else Modifier.padding(bottom = Space.xxl),
+            horizontalArrangement = Arrangement.spacedBy(Space.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SidebarMenuButton(toggle, onToggle)
@@ -237,19 +243,28 @@ private fun SidebarMenuButton(description: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
+    // A click leaves the button focused; only focus reached from the keyboard shows the ring.
+    var clicked by remember { mutableStateOf(false) }
+    LaunchedEffect(interaction) {
+        interaction.interactions.collect {
+            when (it) {
+                is PressInteraction.Press -> clicked = true
+                is FocusInteraction.Unfocus -> clicked = false
+            }
+        }
+    }
     val shape = RoundedCornerShape(Dim.radiusMd)
     Box(
         Modifier.sizeIn(minWidth = Dim.iconButton, minHeight = Dim.iconButton)
             .clip(shape)
-            .background(if (hovered || focused) Ink.canvasWarm else Ink.paper)
-            .focusRing(focused, shape)
+            .focusRing(focused && !clicked, shape)
             .clickable(interaction, null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
             .padding(horizontal = Space.md, vertical = Space.sm),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(SIDEBAR_TILE), contentAlignment = Alignment.Center) {
-            GlyphIcon(Glyph.Menu, SIDEBAR_GLYPH, Ink.ink2)
+            GlyphIcon(Glyph.Menu, SIDEBAR_GLYPH, if (hovered) Ink.ink else Ink.ink2)
         }
     }
 }
