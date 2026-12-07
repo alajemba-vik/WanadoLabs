@@ -122,7 +122,7 @@ Screen --events--> ViewModel --> Repository (interface) --> local / remote
 - **ViewModels** (lifecycle `ViewModel`, provided by Koin) expose a `StateFlow` of one `…UiState` and turn events into repository or engine calls. `LabViewModel` loads a lab (Loading, Failed, Ready) and owns a `LabSession`, the live state of one run on the bench.
 - **Repositories** are the only way to reach data, behind interfaces, so tests use in-memory fakes. Calls that go over the network return a `Result` instead of throwing.
 - **`core`** knows nothing about electricity or PCs. **`fields/`** plug a workshop into it, so a new subject is a new package with no change to the engine.
-- **Navigation Compose** with type-safe `@Serializable` routes. On the web the NavController is bound to the browser, so the address bar shows the page (`#lab/…`, `#workshop/electronics`), the back and forward buttons work, and a link opens the same page.
+- **Navigation Compose** with type-safe `@Serializable` routes. On the web the NavController is bound to the browser, so the address bar shows the page as a clean path (`/lab/electronics-p1-05`, `/workshop/electronics`), the back and forward buttons work, and a link or a reload opens the same page.
 - **kotlinx.serialization** decodes the pack manifest, the catalog and part descriptions into data classes. Lab files are read as JSON trees because their parts and steps are open-ended.
 
 Libraries, each with a wasmJs build: Koin, Navigation Compose, lifecycle ViewModel, Ktor, kotlinx.serialization and multiplatform-settings, plus the BuildKonfig Gradle plugin. Their versions are in `gradle/libs.versions.toml`.
@@ -162,7 +162,6 @@ Planned updates, kept out of this release on purpose:
 
 - **More AI providers in Lab Studio.** OpenRouter, local models through Ollama, and any service with an OpenAI-style API are built but hidden: Anthropic, OpenAI and Gemini already show the whole flow.
 - **Content migrations.** When lab rules change (as the bench safety rules did), a one-time migration will upgrade stored community labs and running challenges automatically and flag the few it can't for their authors to update with their AI. Until then, older content is labelled "Made for an older version".
-- **Web addresses without the `#`** (`/lab/…` instead of `/#lab/…`), once lab and share-link routes are separated.
 - **Real circuit diagrams** drawn from the circuit's connections, in place of the reference card's symbol grid.
 - **More hands-on steps found in testing.** A continuity-meter step in *Find the fault*, an M.2 screw when fitting the SSD, a one-stick versus two-sticks comparison in *Memory in pairs*, and a word from Puff-Puff when an LED or resistor stands with both legs in one column.
 - **A multimeter whose red lead you move** to the mA socket yourself, with the blown fuse or empty reading a real meter gives when you forget.

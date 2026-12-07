@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Every place in the app. Routes are type-safe; the serial names are what the web build shows in
- * the address bar after the #, so a lab can be bookmarked or shared as …/#lab/electronics-p1-05.
+ * the address bar's path, so a lab can be bookmarked or shared as …/lab/electronics-p1-05.
  */
 @Serializable
 sealed interface NavDestinations {

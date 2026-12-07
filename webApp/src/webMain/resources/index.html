@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WanadoLabs</title>
-    <!-- Share links (/c/…, /l/…, /lab/…) serve this page too (firebase.json), so every relative
-         address below, and the ones the app loads, resolve from the site's root. -->
+    <!-- Every path (/library, /lab/…, share links) serves this page (firebase.json), so every
+         relative address below, and the ones the app loads, resolve from the site's root. -->
     <base href="/">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <!-- Ink.paper, the app's background (ui/theme/Theme.kt). -->
@@ -22,16 +22,9 @@
                               repeatCount="indefinite"/>
         </circle>
     </svg>
-    <!-- The app names its pages after '#' (#library, #workshop/electronics). An address typed
-         without it, like /library, is turned into /#library before the app starts; share links
-         (/c/…, /l/…, /lab/…) are the app's own and stay as they are. -->
-    <script>
-        (function () {
-            var path = location.pathname.replace(/^\/+|\/+$/g, "");
-            if (!path || path === "index.html" || /^(c|l|lab)\//.test(path) || location.hash) return;
-            history.replaceState(null, "", "/" + location.search + "#" + path);
-        })();
-    </script>
+    <!-- The app reads its page from the path (/library, /workshop/electronics, /lab/…) or from
+         an older /#… address, and opens share links (/c/…, /l/…, /lab/…) itself
+         (PlatformNavigation.wasmJs.kt). -->
     <script type="application/javascript" src="webApp.js"></script>
 </body>
 </html>
