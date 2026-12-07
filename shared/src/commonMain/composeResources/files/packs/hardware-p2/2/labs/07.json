@@ -141,6 +141,20 @@
    ]
   },
   {
+   "id": "fasten",
+   "kind": "pick",
+   "label": "Screw",
+   "say": "Fasten the SSD.",
+   "rounds": [
+    {
+     "say": "Tap the end of the SSD to fasten it with its M.2 screw. The screw holds it flat, and it is tiny and easy to lose!",
+     "correct": [
+      "ssd"
+     ]
+    }
+   ]
+  },
+  {
    "id": "safety-reconnect-0",
    "kind": "do",
    "label": "Reconnect power",
@@ -178,6 +192,9 @@
   {
    "place": "ssd",
    "at": "M2_1"
+  },
+  {
+   "pick": "ssd"
   },
   {
    "power": "connect"

@@ -395,6 +395,13 @@ lab(
                 f"Drag each 8 GB RAM stick {FROM_TRAY} into a light-grey slot: one into the glowing A2 slot and one into B2."
             ],
         ),
+        predict(
+            "compare",
+            "Which can move data faster: one 16 GB stick or two 8 GB sticks in the paired slots?",
+            ["One 16 GB stick", "Two 8 GB sticks"],
+            1,
+            "Two sticks use dual channel: two paths carry data between the CPU and memory.",
+        ),
         do(
             "on",
             "Power",
@@ -408,7 +415,7 @@ lab(
     hints=[
         "Both sticks must sit in the light-grey slots, A2 and B2. Drag a stick to move it, then press the POWER button again.",
     ],
-    solution=[NEXT, answer(1), place("ram1", "DIMM_A2"), place("ram2", "DIMM_B2"), PRESS],
+    solution=[NEXT, answer(1), place("ram1", "DIMM_A2"), place("ram2", "DIMM_B2"), answer(1), PRESS],
 )
 
 # ================================================================ Project 2: Power and first boot
@@ -572,10 +579,21 @@ lab(
             "M2_1",
             hints=[drag_from_tray("M.2 SSD", "into the glowing slot marked M.2, just below the CPU")],
         ),
+        pick_step(
+            "fasten",
+            "Screw",
+            "Fasten the SSD.",
+            [
+                pick_round(
+                    "Tap the end of the SSD to fasten it with its M.2 screw. The screw holds it flat, and it is tiny and easy to lose!",
+                    ["ssd"],
+                )
+            ],
+        ),
     ],
     goal=goal("Desktop ready", all_of(BOOTS)),
     hints=[],
-    solution=[NEXT, place("ssd", "M2_1")],
+    solution=[NEXT, place("ssd", "M2_1"), pick("ssd")],
 )
 
 lab(
