@@ -154,6 +154,7 @@ class LabRunner(
         breaks.reset()
         progress.reset()
         probes.clear()
+        idleWires.clear()
         pendingEvents.clear()
         completed = false
         score.reset()
@@ -360,8 +361,37 @@ class LabRunner(
     ): Boolean {
         if (answerFirst()) return false
         if (!safetyGate.allows(partId, change)) return false
-        return changed(apply())
+        val said = coach.seq
+        val slips = score.mistakes
+        val done = changed(apply())
+        // The bench's own news (a short, a lit LED) comes first; otherwise say what the move left.
+        if (done && coach.seq == said) explainMove(partId, slips)
+        return done
     }
+
+    /**
+     * After an accepted move on [partId] that the bench had nothing to say about: a wire that joins
+     * nothing is pointed out, once per wire, and in a fault-finding lab whose steps are done a loop
+     * still open is said to be open, and where, once nothing but reading is left. [slips] is the
+     * mistake count before the move.
+     */
+    private fun explainMove(partId: String, slips: Int) {
+        val part = scene.part(partId)
+        if (part != null && part.id !in idleWires && field.connectsNothing(part)) {
+            idleWires += part.id
+            sayWrong(CoachMessage.ConnectsNothing, slips)
+            return
+        }
+        // Only once the lab has stopped asking for anything else, so it never talks over a step.
+        val waiting = currentStep?.kind.let { it == null || it == StepKind.SAY }
+        if (lab.activity != LabActivity.FIX.tag || !waiting || completed) return
+        field.openLoop(scene)?.let {
+            coach.say(CoachMessage.LoopOpen(it.fromPlus, it.fromMinus), FeedbackKind.INFO)
+        }
+    }
+
+    /** Wires already said to join nothing, so it is said once for each. */
+    private val idleWires = HashSet<String>()
 
     /**
      * While a question waits for its answer the bench stays as it is, so the build can't give the

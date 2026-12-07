@@ -32,6 +32,8 @@ import com.wanadolabs.ui.components.resolve
 import com.wanadolabs.ui.screens.lab.LabSession
 import com.wanadolabs.ui.screens.lab.LabUi
 import com.wanadolabs.ui.screens.lab.selectedText
+import com.wanadolabs.ui.screens.lab.turnRound
+import com.wanadolabs.ui.screens.lab.turnable
 import com.wanadolabs.ui.screens.lab.words
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
@@ -44,6 +46,7 @@ import wanadolabs.shared.generated.resources.guide_done_text
 import wanadolabs.shared.generated.resources.guide_hint_costs
 import wanadolabs.shared.generated.resources.guide_hint_count
 import wanadolabs.shared.generated.resources.guide_try_this
+import wanadolabs.shared.generated.resources.guide_turn_round
 
 /*
  * The guide card's body: what the step says, its answers, Puff-Puff's feedback, the hint and the
@@ -179,6 +182,13 @@ private fun CurrentStep(
                 session::openPartDetails,
             )
         }
+    // An LED on the bench turns round where it sits, without a trip back to the tray.
+    session.turnable?.let { part ->
+        GuideAction(
+            stringResource(Res.string.guide_turn_round, session.field.label(part)),
+            session::turnRound,
+        )
+    }
 }
 
 /**

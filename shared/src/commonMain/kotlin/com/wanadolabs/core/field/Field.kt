@@ -162,7 +162,26 @@ interface Field {
      * is broken when it carries a value whose name starts with [DAMAGE_MARK].
      */
     fun isDamaged(part: Part): Boolean = part.numbers.keys.any { it.startsWith(DAMAGE_MARK) }
+
+    /**
+     * Whether [part] is in place but joins nothing to anything else, such as a wire with both ends
+     * in one strip. Never, by default.
+     */
+    fun connectsNothing(part: Part): Boolean = false
+
+    /**
+     * Where the supply's loop is still open, when it is: the parts either side of the gap. Null
+     * when the loop is closed, the supply is off, or the field cannot tell.
+     */
+    fun openLoop(scene: Scene): LoopGap? = null
 }
+
+/**
+ * Where a supply's loop is open: [fromPlus] is the last part reached from the + side and
+ * [fromMinus] the last reached from the − side, each as [Field.label] names it, or null when that
+ * side reaches no part beyond its own rail.
+ */
+data class LoopGap(val fromPlus: String?, val fromMinus: String?)
 
 /** The start of the value a field sets on a broken part: "dead", or "dead.red" for one channel. */
 const val DAMAGE_MARK = "dead"
