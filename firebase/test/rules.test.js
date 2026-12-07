@@ -19,6 +19,7 @@ const {
   writeBatch,
   serverTimestamp,
   increment,
+  arrayUnion,
   setLogLevel,
 } = require('firebase/firestore');
 
@@ -541,6 +542,52 @@ describe('league round results', () => {
     batch.set(doc(bob, attemptPath), attemptDoc(BOB));
     batch.update(doc(bob, `leagues/${LID}/rounds/${RID}`), { participantCount: increment(1) });
     await assertSucceeds(batch.commit());
+  });
+
+  // A member who joined after the round opened adds themselves as they enter.
+  const CAROL_ATTEMPT = `leagues/${LID}/rounds/${RID}/attempts/${CAROL}`;
+  function lateEntry(uid, eligible) {
+    const learner = db(uid);
+    const batch = writeBatch(learner);
+    batch.set(doc(learner, `leagues/${LID}/rounds/${RID}/attempts/${uid}`), attemptDoc(uid));
+    batch.update(doc(learner, `leagues/${LID}/rounds/${RID}`), {
+      participantCount: increment(1),
+      eligible,
+    });
+    return batch.commit();
+  }
+
+  it('accepts a later member entering an open round', async () => {
+    await seedLeague([
+      ...learnerDocs(CAROL, 'Carol'),
+      [`leagues/${LID}`, leagueDoc({ memberCount: 3 })],
+      [`leagues/${LID}/members/${CAROL}`, memberDoc(CAROL, 'member')],
+    ]);
+    await assertSucceeds(lateEntry(CAROL, arrayUnion(CAROL)));
+  });
+
+  it('refuses a non-member adding themselves to a round', async () => {
+    await seedLeague([...learnerDocs(CAROL, 'Carol')]);
+    await assertFails(lateEntry(CAROL, arrayUnion(CAROL)));
+  });
+
+  it('refuses a later member adding someone else to a round', async () => {
+    await seedLeague([
+      ...learnerDocs(CAROL, 'Carol'),
+      [`leagues/${LID}`, leagueDoc({ memberCount: 3 })],
+      [`leagues/${LID}/members/${CAROL}`, memberDoc(CAROL, 'member')],
+    ]);
+    await assertFails(lateEntry(CAROL, [ALICE, BOB, CAROL, 'someoneElse0000000000']));
+  });
+
+  it('refuses a later member entering a round that has ended', async () => {
+    await seedLeague([
+      ...learnerDocs(CAROL, 'Carol'),
+      [`leagues/${LID}`, leagueDoc({ memberCount: 3 })],
+      [`leagues/${LID}/members/${CAROL}`, memberDoc(CAROL, 'member')],
+      [`leagues/${LID}/rounds/${RID}`, roundDoc({ finishedCount: 2 })],
+    ]);
+    await assertFails(lateEntry(CAROL, arrayUnion(CAROL)));
   });
 
   it('accepts a member recording a round result', async () => {

@@ -1281,13 +1281,22 @@ service cloud.firestore {
     }
 
     // participantCount and finishedCount move by one with the learner's own attempt entering or
-    // finishing in the same commit.
+    // finishing in the same commit. A member who joined after the round opened adds themselves to
+    // `eligible` as they enter, while it is open: a round is scored on labs, stars and time, not on
+    // when someone starts.
     function leagueIsRoundEntry(lid, rid) {
       let attempt = leagueAttemptPath(lid, rid, me());
-      return changesOnly(['participantCount'])
-        && movedBy(resource.data, request.resource.data, 'participantCount', 1)
+      let before = resource.data;
+      let after = request.resource.data;
+      return changesOnly(['participantCount', 'eligible'])
+        && movedBy(before, after, 'participantCount', 1)
         && !exists(attempt)
-        && existsAfter(attempt);
+        && existsAfter(attempt)
+        && (after.eligible == before.eligible
+          || (!(me() in before.eligible)
+            && after.eligible == before.eligible.concat([me()])
+            && exists(leagueMemberPath(lid, me()))
+            && leagueRoundIsOpen(before)));
     }
 
     function leagueIsRoundFinish(lid, rid) {
@@ -1317,12 +1326,13 @@ service cloud.firestore {
         && leagueRoundIsOpen(get(leagueRoundPath(lid, rid)).data);
     }
 
-    // Entering a round: an eligible member, counted in participantCount in the same commit.
+    // Entering a round: an eligible member (or one who becomes eligible in this commit), counted
+    // in participantCount in the same commit.
     function leagueIsRoundJoin(lid, rid) {
       let round = leagueRoundPath(lid, rid);
       return isAttemptJoin(request.resource.data, me())
         && !('invitation' in request.resource.data)
-        && me() in get(round).data.eligible
+        && me() in getAfter(round).data.eligible
         && getAfter(round).data.participantCount == get(round).data.participantCount + 1;
     }
 

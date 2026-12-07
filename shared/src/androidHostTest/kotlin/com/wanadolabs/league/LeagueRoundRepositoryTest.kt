@@ -137,9 +137,22 @@ class LeagueRoundRepositoryTest {
     }
 
     @Test
-    fun laterMembersAndEndedRoundsCantBeEntered() = runBlocking {
+    fun aLaterMemberJoinsTheRoundAsTheyEnter() = runBlocking {
         round(eligible = listOf(OTHER, THIRD))
-        assertEquals(LeagueProblem.NOT_ELIGIBLE, problemOf(rounds.start(LEAGUE, ROUND)))
+        server.afterCommit = {
+            server.attempt(ROUND, ME, AttemptState.JOINED)
+            server.afterCommit = { server.attempt(ROUND, ME, AttemptState.PLAYING) }
+        }
+        rounds.start(LEAGUE, ROUND).getOrThrow()
+
+        val counted = server.commits.first()[1]
+        assertEquals(mapOf("participantCount" to 1L), counted.increments)
+        assertTrue(counted.toString().contains("appendMissingElements"), counted.toString())
+        assertTrue(counted.toString().contains(ME), counted.toString())
+    }
+
+    @Test
+    fun endedRoundsCantBeEntered() = runBlocking {
         round(openedAt = NOW - LeaguePolicy.ROUND_TIME)
         assertEquals(LeagueProblem.ROUND_CLOSED, problemOf(rounds.start(LEAGUE, ROUND)))
         assertTrue(server.commits.isEmpty())

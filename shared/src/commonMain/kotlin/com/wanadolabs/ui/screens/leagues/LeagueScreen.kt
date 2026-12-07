@@ -66,7 +66,6 @@ import wanadolabs.shared.generated.resources.social_play_round
 import wanadolabs.shared.generated.resources.social_points
 import wanadolabs.shared.generated.resources.social_round
 import wanadolabs.shared.generated.resources.social_round_closed
-import wanadolabs.shared.generated.resources.social_round_joined_late
 import wanadolabs.shared.generated.resources.social_round_standings
 import wanadolabs.shared.generated.resources.social_standings
 import wanadolabs.shared.generated.resources.social_stars_count
@@ -236,8 +235,8 @@ private fun RoundCard(
         } else {
             Txt(stringResource(Res.string.social_round, round.number), Type.title)
             LabCompletion(state.attempt?.completedLabs ?: 0, round.sequence.labs.size)
-            val playable =
-                model.uid in round.eligible && state.attempt?.state != AttemptState.FINISHED
+            // Any member may play an open round, whenever they joined the league.
+            val playable = state.attempt?.state != AttemptState.FINISHED
             if (open && playable)
                 PushButton(
                     stringResource(Res.string.social_play_round),
@@ -245,9 +244,6 @@ private fun RoundCard(
                     Modifier.fillMaxWidth(),
                     enabled = !state.loading,
                 )
-            // A round's entrants are the members when it started; someone who joined since waits.
-            if (open && model.uid !in round.eligible)
-                Txt(stringResource(Res.string.social_round_joined_late), Type.caption, Ink.ink2)
             if (!open) Txt(stringResource(Res.string.social_round_closed), Type.caption, Ink.ink2)
         }
         if (owner && !open)

@@ -2,6 +2,7 @@ package com.wanadolabs.data.remote.firestore
 
 import kotlin.time.Instant
 import kotlinx.serialization.SerializationStrategy
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -28,6 +29,9 @@ sealed interface FieldTransform {
 
     /** Adds [by] (negative to subtract) to an integer, starting from 0 when absent. */
     data class Increment(override val field: String, val by: Long) : FieldTransform
+
+    /** Adds each of [values] to the end of an array that doesn't hold it yet. */
+    data class AppendMissing(override val field: String, val values: List<String>) : FieldTransform
 }
 
 /** How a [DocumentWrite.set] treats the fields the value does not carry. */
@@ -146,5 +150,12 @@ private fun FieldTransform.toJson() = buildJsonObject {
     when (this@toJson) {
         is FieldTransform.ServerTime -> put("setToServerValue", "REQUEST_TIME")
         is FieldTransform.Increment -> put("increment", FirestoreValues.of(by))
+        is FieldTransform.AppendMissing ->
+            put(
+                "appendMissingElements",
+                buildJsonObject {
+                    put("values", JsonArray(values.map { FirestoreValues.of(it) }))
+                },
+            )
     }
 }

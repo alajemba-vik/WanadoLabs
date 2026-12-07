@@ -18,9 +18,9 @@ interface LeagueRoundRepository {
      * "Start a league challenge": the owner opens round number `roundCount + 1`, drawn by the
      * foundation's [com.wanadolabs.data.challenge.ChallengeGenerator] from the official labs of
      * [scope] (not [ChallengeScope.CUSTOM]) at [difficulty], [length] labs long. Everyone who is a
-     * member now is eligible; later members wait for the next round. Fails with
-     * [LeagueProblem.NOT_OWNER], [LeagueProblem.ROUND_ACTIVE] while the last round is open, or
-     * [LeagueProblem.NO_LABS].
+     * member now is eligible; a later member joins the round as they start it, while it is open.
+     * Fails with [LeagueProblem.NOT_OWNER], [LeagueProblem.ROUND_ACTIVE] while the last round is
+     * open, or [LeagueProblem.NO_LABS].
      */
     suspend fun openRound(
         leagueId: String,
@@ -43,8 +43,8 @@ interface LeagueRoundRepository {
 
     /**
      * The learner enters the round, if they haven't, and starts playing it. Safe to call again: it
-     * returns the attempt as it stands. Fails with [LeagueProblem.NOT_ELIGIBLE] or
-     * [LeagueProblem.ROUND_CLOSED].
+     * returns the attempt as it stands. A member who joined after the round opened joins it here.
+     * Fails with [LeagueProblem.ROUND_CLOSED].
      */
     suspend fun start(leagueId: String, roundId: String): Result<RoundAttempt>
 

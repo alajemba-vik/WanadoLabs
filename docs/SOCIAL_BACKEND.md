@@ -619,12 +619,14 @@ league never lacks a valid owner.
 `leagues/{lid}/rounds/{roundId}`: `{number, sequence, theme, openedAt, eligible: [uid],
 participantCount, finishedCount}`. Only the owner opens one, only when `activeRoundId` is absent
 or that round has closed (`openedAt + roundDays()`, 7, a constant C adds). `eligible` is the member
-list when the round opens (`size() == memberCount`, owner included); later joiners can't enter it.
+list when the round opens (`size() == memberCount`, owner included). A member who joined later adds
+themselves as they enter, while the round is open: the entry commit appends exactly `me()`
+(`appendMissingElements`) beside the `participantCount` increment.
 The league's `activeRoundId` is set in the same commit. Rules can't prove `eligible` lists exactly
 the members (they can't query); they check its size and that each entrant is in it and a member.
 
 `leagues/{lid}/rounds/{rid}/attempts/{uid}`: the same attempt shape and functions as challenges;
-join requires `me() in round.eligible` and membership.
+join requires `me()` in the round's `eligible` after the commit, and membership.
 
 ### League points
 

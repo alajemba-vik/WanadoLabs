@@ -229,15 +229,21 @@ class LeagueRoundRepositoryImpl(
         ItemPage(page.items.map { it.data.toPoints() }, page.next)
     }
 
-    /** The learner's new attempt at an open round they are eligible for. */
+    /**
+     * The learner's new attempt at an open round. A member who joined after it opened adds
+     * themselves to its eligible list in the same commit: a round is scored on labs, stars and
+     * time, not on when someone starts.
+     */
     private suspend fun enter(
         leagueId: String,
         roundId: String,
         uid: String,
     ): FirestoreDocument<AttemptDocument> {
         val round = roundOf(leagueId, roundId)
-        if (uid !in round.eligible) throw LeagueException(LeagueProblem.NOT_ELIGIBLE)
         if (!round.isOpenAt(clock.now())) throw LeagueException(LeagueProblem.ROUND_CLOSED)
+        val joining =
+            if (uid in round.eligible) emptyList()
+            else listOf(FieldTransform.AppendMissing(RoundDocument::eligible.name, listOf(uid)))
         val entry =
             listOf(
                 DocumentWrite.set(
@@ -248,7 +254,8 @@ class LeagueRoundRepositoryImpl(
                 ),
                 DocumentWrite.transform(
                     LeaguePaths.round(leagueId, roundId),
-                    listOf(FieldTransform.Increment(RoundDocument::participantCount.name, 1)),
+                    listOf(FieldTransform.Increment(RoundDocument::participantCount.name, 1)) +
+                        joining,
                 ),
             )
         firestore.commitUnlessApplied(entry) { attemptOf(leagueId, roundId, uid) != null }

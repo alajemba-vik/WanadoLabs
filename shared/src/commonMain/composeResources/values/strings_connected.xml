@@ -96,7 +96,6 @@
     <string name="social_no_results">No results yet</string>
     <string name="social_no_round">No round yet</string>
     <string name="social_no_round_member">The league’s owner starts each round. You’ll be able to play as soon as they do.</string>
-    <string name="social_round_joined_late">This round started before you joined. You’ll play the next one.</string>
     <string name="social_objectives">What you’ll learn</string>
     <string name="social_open_round">Start a league challenge</string>
     <string name="social_owner">Owner</string>
