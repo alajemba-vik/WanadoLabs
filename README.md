@@ -2,7 +2,7 @@
 
 A pocket workshop for learning electronics and PC building by doing. You pick up real parts, plug them into a breadboard or a motherboard, and see what happens: an LED lights, a fuse blows, a PC boots or shows its debug lights. Puff-Puff, your lab guide, explains each step and what went wrong when something burns out. Nothing to buy and nothing to break.
 
-One Kotlin Multiplatform codebase runs on **Android**, **iOS** and the **web** (WebAssembly). More than **95% of the code is shared** in `commonMain`: the circuit simulator, the lab engine, every screen and every drawing on the bench.
+One Kotlin Multiplatform codebase (Kotlin 2.4, Compose Multiplatform 1.12) runs on **Android**, **iOS** and the **web** (WebAssembly). More than **95% of the code is shared** in `commonMain`: the circuit simulator, the lab engine, every screen and every drawing on the bench.
 
 Live web version: https://wanadolabs.web.app
 
@@ -19,9 +19,9 @@ Contest essay: [ESSAY.md](ESSAY.md). To see the main features quickly, follow th
 - **Lab Studio.** Describe a lab in your own words and your own AI writes it (Anthropic, OpenAI or Gemini). WanadoLabs then checks the lab and replays its solution on the simulator before you see it, so every lab can be finished. Give it your own title, description and picture (a photo, or one drawn by your AI), then save it to your account. A recorded example shows the whole flow without any AI set up.
 - **Works offline.** Lab content ships in versioned packs bundled with the app; only new or updated packs are downloaded.
 - **Accounts are optional.** Every lab works on the device without one. An account keeps your stars, XP, rank and streak, and the labs you make in Lab Studio.
-- **Stars you earn.** Three stars for a lab finished with no hints and no mistakes, two for one or two, one for more. The result says why, and the hint button says it costs a star before you first use it.
+- **Stars you earn.** Three stars for a lab finished with no hints and no mistakes, two for one or two, one for more. The result says why, and the first hint you open notes once that hints and mistakes lower a lab's stars.
 - **Learning together.** Ranked or friendly challenges on the same labs for 2 to 8 friends, ranked by labs finished, then stars, then total time; private leagues with rounds run by their owner; and one Library, where Explore holds the labs learners share once a moderator approves them, Mine holds every lab you made with its status, and Saved holds the labs you kept. A bell shows new activity, and learners can be reported or blocked. There is no server code: Firestore security rules check every write. The design is in [docs/SOCIAL_BACKEND.md](docs/SOCIAL_BACKEND.md).
-- **Designed for every screen.** One column on a phone held upright, the parts rack down the side when it is turned, and a sidebar with a right-hand rail on a desktop browser. Reduced motion, screen-reader labels and haptics are supported.
+- **Designed for every screen.** On a phone held upright, one column with a floating navigation bar (Home, Library, Challenges, Profile) that stays put while pages change; turned sideways, the bar becomes a rail down the left edge and a lab's parts rack moves down the right side. On a desktop browser, a sidebar and a right-hand rail. Pages keep their place and scroll position when you come back to them. Reduced motion, screen-reader labels and haptics are supported.
 
 ## Try it without building
 
@@ -70,8 +70,9 @@ Leave either Firebase value blank and the app hides accounts and "My labs". None
 4. **Measure it.** In a multimeter lab, turn the dial and touch the probes to the circuit. The reading is what the simulator computes.
 5. **Build a PC.** Open *PC Hardware*, seat the CPU and memory, wire the power supply and read the debug lights when it will not boot.
 6. **Turn the phone sideways.** The parts rack moves down the right side; portrait stays fully usable.
-7. **Make a lab (web).** Open https://wanadolabs.web.app on a desktop browser, go to Lab Studio and choose *See an example*. It plays a recorded session, so no AI key is needed, then shows the lab preview. Choose *Try it* to play the new lab on the bench.
-8. **Start over.** Profile → Settings → *Reset learning progress* clears the progress kept on this device and returns to Home. Labs you made are kept.
+7. **Make a lab.** Open Lab Studio (in the sidebar on a desktop browser; on a phone, Library → *Mine* → *Make a lab in Lab Studio*) and choose *See an example*. It plays a recorded session, so no AI key is needed, then shows the lab preview. Choose *Try it* to play the new lab on the bench.
+8. **Learn together.** Create an account from Profile, then open *Challenges* → *Challenge friends*, create the challenge and send its link with *Invite friends*. A second account (another browser or device) opens the link, joins and plays the same labs; the standings rank you by labs finished, then stars, then time. *Library* → *Explore* holds labs other learners have shared, once a moderator approves them.
+9. **Start over.** Profile → Settings → *Reset learning progress* clears the progress kept on this device and returns to Home. Labs you made are kept.
 
 ## How it is built
 
