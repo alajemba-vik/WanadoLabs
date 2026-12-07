@@ -151,6 +151,19 @@ class MeterLeadTest {
     }
 
     @Test
+    fun theTenAmpSocketHasItsOwnFuse() {
+        val circuit = scene(power, meter("V", "T+:3", "B-:3", jack = "mA"))
+        field.tick(circuit, field.simulator.solve(circuit), Duration.ZERO)
+        assertEquals("FUSE", facts(circuit)["meter.text"])
+        // The blown mA fuse leaves the 10A socket's path whole: current still flows through it.
+        field.act(circuit.part("meter")!!, ActionKind.CONNECT, 2.0)
+        val solved = facts(circuit)
+        assertEquals("10A", solved["meter.jack"])
+        assertEquals("0.00", solved["meter.text"])
+        assertTrue((solved["meter.rawmA"] as Double) > 0.0)
+    }
+
+    @Test
     fun voltsInVoltsOhmsNeverBlowTheFuse() {
         val circuit = scene(power, meter("V", "T+:3", "B-:3"))
         assertEquals(

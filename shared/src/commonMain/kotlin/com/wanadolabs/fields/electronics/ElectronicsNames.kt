@@ -116,7 +116,14 @@ object PartKey {
     const val MODE = "mode"
     /** The meter socket the red lead is plugged into: a [MeterJack] label; VΩ when unset. */
     const val JACK = "jack"
+    /** The mA socket's fuse has blown. */
     const val DEAD_FUSE = "deadFuse"
+    /** The 10A socket's own fuse has blown. */
+    const val DEAD_FUSE_10A = "deadFuse10A"
+
+    /** The blown flag of the fuse behind current socket [jack]; each socket has its own. */
+    fun deadFuse(jack: MeterJack) = if (jack == MeterJack.AMPS) DEAD_FUSE_10A else DEAD_FUSE
+
     /** A connector spec that starts "on" is already snapped onto the battery. */
     const val ON = "on"
 }

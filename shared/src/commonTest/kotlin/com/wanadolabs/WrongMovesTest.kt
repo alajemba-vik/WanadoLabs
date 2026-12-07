@@ -42,9 +42,14 @@ class WrongMovesTest {
              "solution":[]}
             """
             )
-        return LabRunner(lab, field, mapOf("event:*.burned" to "Burned.")).also {
-            it.start()
-        }
+        return LabRunner(
+                lab,
+                field,
+                mapOf("event:*.burned" to "Burned.", "circuit.status=SHORT" to "Short."),
+            )
+            .also {
+                it.start()
+            }
     }
 
     private val ledStep =
@@ -183,6 +188,35 @@ class WrongMovesTest {
         assertTrue(run.setPin("feed", "a", null))
         assertEquals(CoachMessage.EarlierPlacement("jumper wire", "T+8 and A7"), run.coachMessage)
         assertEquals(0, run.mistakes)
+    }
+
+    private val jumperFirst =
+        """{"id":"wire","kind":"do","say":"Fit the jumper.",
+            "doneWhen":{"placed":"feed","at":["T+:8","A:7"]}}"""
+
+    @Test
+    fun aShortFromMovingAnEarlierPlacementIsNotCoveredByTheNote() {
+        // The electronics bench refuses moves while the battery is on; without that gate a move
+        // can short the battery, and the short's warning must stay up.
+        val field =
+            object : Field by ElectronicsField {
+                override val safety = null
+            }
+        val run = run("$jumperFirst,$ledStep", field)
+        assertTrue(run.setPin("conn", "cap", "BAT"))
+        val slips = run.mistakes
+        assertTrue(run.setPin("feed", "b", "B-:5"))
+        assertEquals(CoachMessage.Text("Short."), run.coachMessage)
+        assertTrue(run.faultStanding, "the short stands until it is fixed")
+        assertEquals(slips + 1, run.mistakes)
+    }
+
+    @Test
+    fun aJumperMovedToJoinNothingIsSaidOverTheNote() {
+        val run = run("$jumperFirst,$ledStep")
+        assertTrue(run.setPin("feed", "a", "E:7"))
+        assertEquals(CoachMessage.ConnectsNothing, run.coachMessage)
+        assertEquals(1, run.mistakes)
     }
 
     @Test

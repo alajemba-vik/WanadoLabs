@@ -137,7 +137,7 @@ object CircuitSolver : Simulator {
                     // (until its fuse blows) whatever the dial says, or VΩ's input on volts.
                     when {
                         MeterJack.of(part).current ->
-                            if (!part.flag(PartKey.DEAD_FUSE))
+                            if (!part.flag(PartKey.deadFuse(MeterJack.of(part))))
                                 circuit.resistances.add(probes(METER_SHUNT_OHMS))
                         MeterMode.of(part.texts[PartKey.MODE]).volts ->
                             circuit.resistances.add(probes(METER_VOLTS_OHMS))
@@ -272,13 +272,14 @@ object CircuitSolver : Simulator {
         // The current through a current socket's shunt flows (and can blow its fuse) whatever the
         // dial says, even with the meter off.
         val raw =
-            if (!ready || !jack.current || meter.flag(PartKey.DEAD_FUSE) || circuit.shorted) 0.0
+            if (!ready || !jack.current || meter.flag(PartKey.deadFuse(jack)) || circuit.shorted)
+                0.0
             else across() / METER_SHUNT_OHMS * 1000
         return when {
             mode == MeterMode.OFF -> Reading("", rawMilliamps = raw)
             // A blown fuse in the socket the red lead is in leaves the reading range nothing to
             // read: the display says so rather than a plausible 0.
-            meter.flag(PartKey.DEAD_FUSE) &&
+            meter.flag(PartKey.deadFuse(jack)) &&
                 jack.current &&
                 (mode.volts || (mode == MeterMode.MILLIAMPS && jack == MeterJack.MILLIAMPS)) ->
                 Reading(MeterText.FUSE)
