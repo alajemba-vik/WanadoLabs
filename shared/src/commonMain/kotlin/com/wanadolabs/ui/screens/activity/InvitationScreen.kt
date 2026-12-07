@@ -122,7 +122,10 @@ fun InvitationScreen(
                     else onAccount()
                 },
                 Modifier.fillMaxWidth(),
-                enabled = !state.loading && !state.blockedInviter,
+                enabled =
+                    !state.loading &&
+                        !state.blockedInviter &&
+                        state.step != ParticipationStep.CHECKING,
             )
         }
     }

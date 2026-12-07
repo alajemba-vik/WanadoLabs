@@ -48,7 +48,7 @@ data class LeagueUiState(
     val nextStanding: StandingsCursor? = null,
     val nextRoundStanding: StandingsCursor? = null,
     val learners: Map<String, LearnerSummary?> = emptyMap(),
-    val step: ParticipationStep = ParticipationStep.SIGN_IN,
+    val step: ParticipationStep = ParticipationStep.CHECKING,
     val loading: Boolean = false,
     val openingRound: Boolean = false,
     val problem: UiText? = null,

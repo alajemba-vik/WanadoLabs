@@ -41,7 +41,7 @@ data class InvitationUiState(
     val players: Pair<Int, Int>? = null,
     /** The reader blocked the inviter, so joining would be refused. */
     val blockedInviter: Boolean = false,
-    val step: ParticipationStep = ParticipationStep.SIGN_IN,
+    val step: ParticipationStep = ParticipationStep.CHECKING,
     val loading: Boolean = false,
     val problem: UiText? = null,
     /** The reader is already in the league or challenge: the page opens it instead. */

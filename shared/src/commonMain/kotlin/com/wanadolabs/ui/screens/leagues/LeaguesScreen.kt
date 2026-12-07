@@ -158,7 +158,7 @@ private fun NewLeagueCard(
             stringResource(state.step.action ?: Res.string.social_new_league),
             { if (state.step == ParticipationStep.READY) onCreate() else onAccount() },
             Modifier.fillMaxWidth(),
-            enabled = !state.loading,
+            enabled = !state.loading && state.step != ParticipationStep.CHECKING,
         )
     }
 }

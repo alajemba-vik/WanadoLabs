@@ -41,7 +41,7 @@ data class ChallengesUiState(
     val next: PageCursor? = null,
     val nextStanding: StandingsCursor? = null,
     val loading: Boolean = false,
-    val step: ParticipationStep = ParticipationStep.SIGN_IN,
+    val step: ParticipationStep = ParticipationStep.CHECKING,
     val problem: UiText? = null,
     val link: String? = null,
 )
