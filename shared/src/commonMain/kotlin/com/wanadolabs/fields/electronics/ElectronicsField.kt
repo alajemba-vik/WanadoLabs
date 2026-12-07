@@ -266,16 +266,19 @@ object ElectronicsField : Field {
                         burn(part, key, channel, result, elapsed)?.let(events::add)
                     }
                 Type.METER -> {
-                    // The fuse is in the socket the red lead is in, whatever the dial says.
+                    // The fuse is the one behind the socket the red lead is in, whatever the dial
+                    // says.
                     val rawMilliamps = number(result, ElectronicsFacts.meterRawMilliamps(part.id))
+                    val jack = MeterJack.of(part)
+                    val fuse = PartKey.deadFuse(jack)
                     val limit =
-                        when (MeterJack.of(part)) {
+                        when (jack) {
                             MeterJack.MILLIAMPS -> FUSE_MA
                             MeterJack.AMPS -> FUSE_10A_MA
                             MeterJack.VOLTS_OHMS -> Double.POSITIVE_INFINITY
                         }
-                    if (!part.flag(PartKey.DEAD_FUSE) && abs(rawMilliamps) > limit) {
-                        part.numbers[PartKey.DEAD_FUSE] = 1.0
+                    if (!part.flag(fuse) && abs(rawMilliamps) > limit) {
+                        part.numbers[fuse] = 1.0
                         events.add(ElectronicsFacts.FUSE_BLOWN)
                     }
                 }
