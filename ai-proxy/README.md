@@ -5,8 +5,9 @@ draw their cover pictures with Google Gemini without any key in the app, the web
 requests here with no key; the Worker checks them and adds the key from its secret.
 
 It accepts only `POST /v1/messages` (Claude) and `POST /images/generations` (Gemini), only the models listed in `src/index.js`, only from the
-WanadoLabs website, a local development server or the apps, and at most 10 calls a minute from one
-address. The spend limit on the Anthropic workspace and the quota and budget on the Google key cap the total cost.
+WanadoLabs website, a local development server or the apps, with Cloudflare's rate limit of about 10
+calls a minute from one address (best effort: Cloudflare counts per data centre and lets bursts
+through, as measured on 7 December). The spend limit on the Anthropic workspace and the quota and budget on the Google key cap the total cost: they are the real limit.
 
 ## Deploy
 

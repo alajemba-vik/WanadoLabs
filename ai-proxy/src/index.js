@@ -5,9 +5,10 @@
  * secret GEMINI_KEY. Neither key is ever in the app, the web page or the repository.
  *
  * It only accepts those two calls, only the models listed below, from the
- * WanadoLabs website, its local development server or the apps (which send no Origin), and at most
- * PER_VISITOR calls a minute from one address. The spend limits set on the keys (Anthropic console,
- * Google Cloud quota and budget) cap the total.
+ * WanadoLabs website, its local development server or the apps (which send no Origin), with about
+ * PER_VISITOR calls a minute from one address. Cloudflare's rate limit is best effort (counted per
+ * data centre, bursts get through), so the spend limits set on the keys (Anthropic console,
+ * Google Cloud quota and budget) are what cap the total.
  */
 
 const ANTHROPIC = "https://api.anthropic.com";
