@@ -23,17 +23,22 @@ import org.w3c.dom.events.Event
 actual suspend fun NavController.bindToPlatformNavigation() {
     val location = window.location
     val page = addressBarPage()
-    // A page this app wrote keeps navigation's state in its history entry, so a reload of it is
-    // not a share link, even when it is a lab's own address (/lab/electronics-p1-01).
-    val reloaded = window.history.state != null
+    // A page this app wrote keeps navigation's back stack in its history entry, so a reload of it
+    // is not a share link, even when it is a lab's own address (/lab/electronics-p1-01).
+    val saved = savedBackStack()
     val shared = ShareLink.parse(location.href).takeIf { location.hash.isEmpty() }
     // The library writes each address after the path it finds here, so it starts from the root.
-    // With no state it replaces this entry instead of adding one: a reload opens its page once.
+    // With no state it replaces this entry instead of adding one, so a reload opens its page once;
+    // the stack it saved is rebuilt below and written back by the library.
     window.history.replaceState(null, "", "/")
     // A shared link (/c/…, /l/…, /lab/…) opens through the same path as on the phones.
-    if (shared != null && !(reloaded && shared is ShareLink.OfficialLab))
+    if (shared != null && !(saved != null && shared is ShareLink.OfficialLab))
         IncomingLinks.receive(shared.url)
-    else open(page)
+    else {
+        // A reload keeps the pages beneath: back from a lab opened from a workshop goes to it.
+        saved?.let { restore(WebAddress.beneath(it)) }
+        open(page)
+    }
     val typedByHand: (Event) -> Unit = { event ->
         if ((event as PopStateEvent).state == null) open(addressBarPage())
     }
@@ -45,41 +50,46 @@ actual suspend fun NavController.bindToPlatformNavigation() {
     }
 }
 
-/**
- * The page the address bar names: the part after a # (where addresses lived before they became
- * paths, so old links such as /#lab/electronics-p1-05 still open their page), or else the path and
- * its query.
- */
+/** The page the address bar names ([WebAddress.page]), decoded. */
 private fun addressBarPage(): String {
     val location = window.location
-    val typed =
-        if (location.hash.length > 1) location.hash.substringAfter('#')
-        else location.pathname.trim('/') + location.search
-    return decodeURIComponent(typed).trim('/').takeUnless { it == "index.html" }.orEmpty()
+    return decodeURIComponent(WebAddress.page(location.hash, location.pathname, location.search))
 }
 
+/** The back stack navigation saved in this history entry (one route per line), or null. */
+private fun savedBackStack(): String? =
+    js("typeof window.history.state === 'string' ? window.history.state : null")
+
 /**
- * Goes to [page]. An address the app has no page for (a mistyped or outdated link) leaves the app
- * where it is, and a query the page doesn't take is dropped. Home is already open beneath.
+ * Goes to [page]. Home goes back to Home. An address the app has no page for (a mistyped or
+ * outdated link) leaves the app where it is, and a query the page doesn't take is dropped.
  */
 private fun NavController.open(page: String) {
-    for (typed in listOf(page, page.substringBefore('?')).distinct()) {
-        val route = RENAMED[typed] ?: typed
-        if (route.isEmpty() || route == routeName<NavDestinations.Home>()) return
-        try {
-            navigate(route)
-            return
-        } catch (_: IllegalArgumentException) {
-            // navigate() throws this for a route no destination matches.
-        }
+    if (WebAddress.isHome(page)) {
+        if (currentDestination?.hasRoute<NavDestinations.Home>() == false)
+            popBackStack<NavDestinations.Home>(inclusive = false)
+        return
     }
+    WebAddress.routes(page).firstOrNull { tryToOpen(it) }
 }
 
 /**
- * Addresses of pages that were renamed, and the page each now opens, so bookmarks and links shared
- * before still work: Community became the Library's Explore tab.
+ * Opens saved [routes] one above the other, as navigation wrote them (arguments encoded), stopping
+ * at the first the app no longer has.
  */
-private val RENAMED = mapOf("community" to "library")
+private fun NavController.restore(routes: List<String>) {
+    for (route in routes) if (!tryToOpen(route) && !tryToOpen(decodeURIComponent(route))) return
+}
+
+/** Opens [route], or returns false when no destination matches it. */
+private fun NavController.tryToOpen(route: String): Boolean =
+    try {
+        navigate(route)
+        true
+    } catch (_: IllegalArgumentException) {
+        // navigate() throws this for a route no destination matches.
+        false
+    }
 
 /**
  * A readable address for each page, the path after the site's root, that opens the same page when
