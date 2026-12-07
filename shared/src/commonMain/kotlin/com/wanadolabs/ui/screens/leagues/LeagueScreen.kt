@@ -59,12 +59,14 @@ import wanadolabs.shared.generated.resources.social_members
 import wanadolabs.shared.generated.resources.social_more
 import wanadolabs.shared.generated.resources.social_no_results
 import wanadolabs.shared.generated.resources.social_no_round
+import wanadolabs.shared.generated.resources.social_no_round_member
 import wanadolabs.shared.generated.resources.social_open_round
 import wanadolabs.shared.generated.resources.social_owner
 import wanadolabs.shared.generated.resources.social_play_round
 import wanadolabs.shared.generated.resources.social_points
 import wanadolabs.shared.generated.resources.social_round
 import wanadolabs.shared.generated.resources.social_round_closed
+import wanadolabs.shared.generated.resources.social_round_joined_late
 import wanadolabs.shared.generated.resources.social_round_standings
 import wanadolabs.shared.generated.resources.social_standings
 import wanadolabs.shared.generated.resources.social_stars_count
@@ -225,8 +227,13 @@ private fun RoundCard(
     val open = round?.isOpenAt(Clock.System.now()) == true
     // A plain card: the standings switch under it is the page's one warm element.
     PaddedCard {
-        if (round == null) Txt(stringResource(Res.string.social_no_round), Type.body, Ink.ink2)
-        else {
+        val owner = model.uid == league.ownerId
+        if (round == null) {
+            Txt(stringResource(Res.string.social_no_round), Type.body, Ink.ink2)
+            // Only the owner starts rounds: a member learns why there is nothing to press.
+            if (!owner)
+                Txt(stringResource(Res.string.social_no_round_member), Type.caption, Ink.ink2)
+        } else {
             Txt(stringResource(Res.string.social_round, round.number), Type.title)
             LabCompletion(state.attempt?.completedLabs ?: 0, round.sequence.labs.size)
             val playable =
@@ -238,9 +245,12 @@ private fun RoundCard(
                     Modifier.fillMaxWidth(),
                     enabled = !state.loading,
                 )
+            // A round's entrants are the members when it started; someone who joined since waits.
+            if (open && model.uid !in round.eligible)
+                Txt(stringResource(Res.string.social_round_joined_late), Type.caption, Ink.ink2)
             if (!open) Txt(stringResource(Res.string.social_round_closed), Type.caption, Ink.ink2)
         }
-        if (model.uid == league.ownerId && !open)
+        if (owner && !open)
             PushButton(
                 stringResource(Res.string.social_open_round),
                 onOpenRound,
