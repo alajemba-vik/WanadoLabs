@@ -152,14 +152,6 @@ fun WithBottomBar(
             AppConfig.accountsEnabled &&
             !LocalExpanded.current &&
             isPrimaryDestination(current)
-    if (tabs && current != null && LocalSideways.current) {
-        // Sideways the capsule stands on end down the left edge, beside the page.
-        Row(Modifier.fillMaxSize().background(Ink.paper)) {
-            FloatingNavigationRail(current, goTo)
-            Box(Modifier.weight(1f).fillMaxHeight()) { content() }
-        }
-        return
-    }
     val show = tabs && !typing
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalBottomBarSpace provides if (show) barHeight else 0.dp) {
