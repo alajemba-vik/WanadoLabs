@@ -230,7 +230,9 @@ private fun PageLayout(
  * Studio's conversation beside its preview. It keeps [WorkshopPage]'s paper, safe areas (the
  * keyboard among them, so it shrinks the parts rather than covering them), margins, page width and
  * [header]; [content] fills the height left below the header. On a phone held sideways the space
- * above and below tightens, so the parts keep room to scroll.
+ * above and below tightens, so the parts keep room to scroll. Under the floating capsule the page
+ * runs to the bottom edge, as [WorkshopPage] does: each scrolling part pads its own end by
+ * [LocalBottomBarSpace], and anything pinned at the bottom of a part keeps clear of the capsule.
  */
 @Composable
 fun WorkshopFixedPage(
@@ -254,8 +256,8 @@ fun WorkshopFixedPage(
         Modifier.fillMaxSize()
             .background(Ink.paper)
             .windowInsetsPadding(insets)
-            .padding(horizontal = if (wide) Space.xxxl else Space.screen, vertical = edge)
-            .padding(bottom = bar),
+            .padding(horizontal = if (wide) Space.xxxl else Space.screen)
+            .padding(top = edge, bottom = if (bar > 0.dp) 0.dp else edge),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(

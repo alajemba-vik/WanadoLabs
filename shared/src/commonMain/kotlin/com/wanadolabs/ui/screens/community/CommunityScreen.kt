@@ -3,6 +3,7 @@ package com.wanadolabs.ui.screens.community
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanadolabs.ui.components.Chip
 import com.wanadolabs.ui.components.Illustration
+import com.wanadolabs.ui.components.LocalBottomBarSpace
+import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SocialProblem
@@ -87,8 +90,17 @@ fun ExploreTab(
         viewModel.select(it)
         onDetails(true)
     }
+    // With nothing listed, the list's own picture and words fill the width; a split would leave
+    // them squeezed beside an empty pane.
+    val nothingListed =
+        state.cards.isEmpty() &&
+            state.detail == null &&
+            state.blocked == null &&
+            !state.loading &&
+            !state.detailLoading &&
+            state.detailProblem == null
     when {
-        split ->
+        split && !nothingListed ->
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
                 CommunityList(
                     state,
@@ -150,6 +162,9 @@ private fun BrowseRow(
 /** At this width both the card list and full description have room after page margins. */
 /** From this width Explore's list and its open lab sit side by side. */
 internal val COMMUNITY_SPLIT = 760.dp
+
+/** The empty Explore picture on a phone held sideways, where height is short. */
+private val EMPTY_ART_SIDEWAYS = 88.dp
 private val EMPTY_ART = 144.dp
 
 /** The detail pane's share of the width when list and detail sit side by side. */
@@ -164,30 +179,51 @@ private fun CommunityList(
     modifier: Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        TextInput(
-            "",
-            state.query,
-            model::search,
-            Modifier.fillMaxWidth(),
-            placeholder = stringResource(Res.string.social_search),
-        )
+        val search: @Composable (Modifier) -> Unit = { mod ->
+            TextInput(
+                "",
+                state.query,
+                model::search,
+                mod,
+                placeholder = stringResource(Res.string.social_search),
+            )
+        }
         // The workshop filter is a row of chips, so it never reads as a second set of tabs under
         // Explore, Mine and Saved.
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        ) {
-            CommunityFilter.entries.forEach { filter ->
-                Chip(
-                    stringResource(filter.label()),
-                    filter == state.filter,
-                    { model.filter(filter) },
-                )
+        val chips: @Composable (Modifier) -> Unit = { mod ->
+            Row(
+                mod.horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
+                CommunityFilter.entries.forEach { filter ->
+                    Chip(
+                        stringResource(filter.label()),
+                        filter == state.filter,
+                        { model.filter(filter) },
+                    )
+                }
             }
+        }
+        if (LocalSideways.current)
+            // Held sideways, height is short: the search and the chips share one line.
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+            ) {
+                search(Modifier.weight(1f))
+                chips(Modifier.weight(1f, fill = false))
+            }
+        else {
+            search(Modifier.fillMaxWidth())
+            chips(Modifier.fillMaxWidth())
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             state = listState,
+            // The list runs on under the floating capsule and ends above it.
+            contentPadding = PaddingValues(bottom = LocalBottomBarSpace.current + Space.sm),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             items(state.cards, key = { it.id }) { lab ->
@@ -201,7 +237,12 @@ private fun CommunityList(
                     if (state.query.isBlank() && state.filter == CommunityFilter.ALL) {
                         WorkshopArt(
                             Illustration.Community,
-                            Modifier.fillMaxWidth().padding(Space.xl).heightIn(max = EMPTY_ART),
+                            Modifier.fillMaxWidth()
+                                .padding(if (LocalSideways.current) Space.sm else Space.xl)
+                                .heightIn(
+                                    max =
+                                        if (LocalSideways.current) EMPTY_ART_SIDEWAYS else EMPTY_ART
+                                ),
                         )
                         Txt(
                             stringResource(Res.string.social_community_empty),
@@ -248,7 +289,11 @@ private fun DetailPane(
     modifier: Modifier,
 ) {
     val detail = state.detail
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+    // The pane's Play and Save buttons stay pinned at its foot, so the pane ends above the capsule.
+    Column(
+        modifier.padding(bottom = LocalBottomBarSpace.current),
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
         val blocked = state.blocked
         if (blocked != null && detail == null)
             PaddedCard {

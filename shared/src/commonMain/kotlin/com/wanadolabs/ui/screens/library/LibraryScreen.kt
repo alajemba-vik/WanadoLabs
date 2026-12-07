@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -35,6 +36,8 @@ import com.wanadolabs.navigation.showAddress
 import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.Illustration
+import com.wanadolabs.ui.components.LocalBottomBarSpace
+import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.LocalTopLevel
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
@@ -116,6 +119,7 @@ fun LibraryScreen(
         // On a phone one Explore lab takes the page, under its own title, without the tabs.
         val oneLab = tab == LibraryTab.EXPLORE && detailsOpen && !split
         val closesLab = oneLab && initialLab == null
+        val sideways = LocalSideways.current
         NavigationBackHandler(
             rememberNavigationEventState(NavigationEventInfo.None),
             isBackEnabled = closesLab,
@@ -132,12 +136,20 @@ fun LibraryScreen(
                             if (oneLab) Res.string.social_about else Res.string.library_title
                         ),
                         { if (closesLab) detailsOpen = false else actions.onBack() },
+                        trailing = {
+                            // Held sideways, height is short: the tabs share the title's row.
+                            if (sideways && !oneLab)
+                                LibraryTabs(tab, Modifier.width(SIDEWAYS_TABS_WIDTH)) {
+                                    tab = it
+                                    showAddress(it.address)
+                                }
+                        },
                     )
                 }
             }
         ) {
-            if (!oneLab) {
-                LibraryTabs(tab) {
+            if (!oneLab && !sideways) {
+                LibraryTabs(tab, Modifier.fillMaxWidth()) {
                     tab = it
                     showAddress(it.address)
                 }
@@ -176,15 +188,12 @@ private val LibraryTab.address: String
 
 /** Explore, Mine and Saved, under the title. */
 @Composable
-private fun LibraryTabs(tab: LibraryTab, onTab: (LibraryTab) -> Unit) {
-    SegmentedSwitch(
-        LibraryTab.entries,
-        tab,
-        { stringResource(it.label()) },
-        onTab,
-        Modifier.fillMaxWidth(),
-    )
+private fun LibraryTabs(tab: LibraryTab, modifier: Modifier, onTab: (LibraryTab) -> Unit) {
+    SegmentedSwitch(LibraryTab.entries, tab, { stringResource(it.label()) }, onTab, modifier)
 }
+
+/** The tabs beside the title on a phone held sideways: room for three short words. */
+private val SIDEWAYS_TABS_WIDTH = 360.dp
 
 /** Mine or Saved ([shown]), scrolling under the tabs. */
 @Composable
@@ -192,7 +201,9 @@ private fun OwnShelves(shown: LibraryTab, model: LibraryViewModel, actions: Libr
     val state by model.state.collectAsStateWithLifecycle()
     val mine = shown == LibraryTab.MINE
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
+        Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = Space.xl + LocalBottomBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(Space.section),
     ) {
         if (mine) PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
