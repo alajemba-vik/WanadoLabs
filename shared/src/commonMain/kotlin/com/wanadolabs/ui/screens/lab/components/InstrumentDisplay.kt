@@ -176,7 +176,12 @@ private fun ReadoutWindow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        Column(Modifier.weight(1f, fill = !tucked)) {
+        // The name is measured before the value, so a short window (a phone held sideways) wraps it
+        // onto a second line instead of cutting it off; the value gives up the room.
+        Column(
+            if (rgb) Modifier.weight(1f, fill = !tucked)
+            else Modifier.widthIn(max = TITLE_MAX_WIDTH)
+        ) {
             Txt(title, Type.caption, Ink.ink, maxLines = 2)
             Txt(source, Type.caption, Ink.muted)
         }
@@ -201,7 +206,10 @@ private fun ReadoutWindow(
                 Txt(MA, Type.caption, Ink.muted, maxLines = 1)
             }
         } else {
-            Column(Modifier.widthIn(max = VALUE_MAX_WIDTH), horizontalAlignment = Alignment.End) {
+            Column(
+                Modifier.weight(1f, fill = !tucked).widthIn(max = VALUE_MAX_WIDTH),
+                horizontalAlignment = Alignment.End,
+            ) {
                 Txt(
                     if (reading.unit.isEmpty()) reading.value
                     else stringResource(Res.string.readout_approx, withUnit),
@@ -293,5 +301,6 @@ private val ReadoutNumber: TextStyle
 
 private val READOUT_MAX_WIDTH = 320.dp
 private val VALUE_MAX_WIDTH = 156.dp
+private val TITLE_MAX_WIDTH = 120.dp
 private val DETAIL_MAX_HEIGHT = 92.dp
 private val READOUT_GRIP = 28.dp
