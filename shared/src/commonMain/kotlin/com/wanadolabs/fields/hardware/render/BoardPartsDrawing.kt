@@ -93,7 +93,8 @@ private const val RAM_CHIPS = 8
 
 /**
  * A graphics card seen from above: the slot bracket with its display port, the fan shroud and its
- * power socket. Drawn as if in the first slot; both slots place their plugs the same way.
+ * power socket. Drawn as if in the first slot; both slots place their plugs the same way. In its
+ * slot the bracket sits in the case's rear wall.
  */
 internal fun DrawScope.drawGpu(
     part: Part,
@@ -101,6 +102,7 @@ internal fun DrawScope.drawGpu(
     s: Float,
     spin: Boolean,
     ctx: RenderCtx,
+    inTray: Boolean,
 ) {
     val w = 84 * s
     val h = 18 * s
@@ -108,14 +110,40 @@ internal fun DrawScope.drawGpu(
         Case.at(Case.PCIE1).let {
             PointMm(it.x + bodyOffset(PcPart.GPU).x, it.y + bodyOffset(PcPart.GPU).y)
         }
-    // Bracket and its display port on the left, where it meets the back of the case.
-    drawRoundRect(
-        metalBrush(c + Offset(-43.3f * s, -11f * s), c + Offset(-40.7f * s, 11f * s)),
-        c + Offset(-43.3f * s, -11f * s),
-        Size(2.6f * s, 22 * s),
-        CornerRadius(0.6f * s),
-    )
-    rect(c + socketOffset(Case.GPU1_HDMI, body, s), 2.2f * s, 3f * s, PLUG, 0.4f * s)
+    if (inTray) {
+        // Loose, its bracket is a plate at the card's left end with the display port in it.
+        drawRoundRect(
+            metalBrush(c + Offset(-43.3f * s, -11f * s), c + Offset(-40.7f * s, 11f * s)),
+            c + Offset(-43.3f * s, -11f * s),
+            Size(2.6f * s, 22 * s),
+            CornerRadius(0.6f * s),
+        )
+        rect(c + Offset(-42f * s, 3f * s), 2.2f * s, 3f * s, PLUG, 0.4f * s)
+    } else {
+        // In its slot, the card's board reaches the case's rear wall, where its bracket takes the
+        // place of the slot cover and its display port faces out of the case.
+        val wallIn = ((Case.REAR_IN - body.x) * s).toFloat()
+        val wallOut = ((Case.REAR_OUT + .6 - body.x) * s).toFloat()
+        drawRect(
+            Color(0xFF1E3A2C),
+            c + Offset(wallIn, -6f * s),
+            Size(-42f * s - wallIn, 12f * s),
+        )
+        drawRoundRect(
+            metalBrush(c + Offset(wallOut, -11f * s), c + Offset(wallIn, 11f * s), BRACKET),
+            c + Offset(wallOut, -11f * s),
+            Size(wallIn - wallOut, 22 * s),
+            CornerRadius(0.5f * s),
+        )
+        val port = c + socketOffset(Case.GPU1_HDMI, body, s)
+        drawRoundRect(
+            metalBrush(port - Offset(1.8f * s, 2.6f * s), port + Offset(1.8f * s, 2.6f * s)),
+            port - Offset(1.8f * s, 2.6f * s),
+            Size(3.6f * s, 5.2f * s),
+            CornerRadius(.5f * s),
+        )
+        rect(port, 2f * s, 4f * s, PLUG, 0.3f * s)
+    }
     block(c, w, h, SHROUD, 2.5f * s, s, depth = 2f, height = 9f)
     // Brushed accent panels on the shroud and a soft white light bar along the top edge.
     drawRoundRect(
@@ -176,6 +204,9 @@ internal fun DrawScope.drawSsd(
     benchText(ctx, "SSD", c + Offset(3.5f * s, 0f), 2.4f * s, SHROUD)
     drawCircle(Color.Black.copy(alpha = .6f), .8f * s, c + Offset(11f * s, 0f))
 }
+
+/** A card's bracket: plain steel, a little darker than the bright parts on the board. */
+private val BRACKET = Color(0xFF8F969E)
 
 /** A graphics card drawing this many watts or more gets three fans. */
 private const val TRIPLE_FAN_WATTS = 300.0

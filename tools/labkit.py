@@ -13,10 +13,26 @@ PACKS_DIR = REPO_DIR / "firebase" / "public" / "packs"
 """Packs served by Firebase Hosting. build_packs.py also bundles them into the app."""
 
 PACK_VERSION = 2
-"""The version folder every generated pack is written to."""
+"""The version folder a generated pack is written to, unless its workshop has its own below."""
 
-CORE_DIR = PACKS_DIR / "core" / str(PACK_VERSION)
+FIELD_PACK_VERSIONS = {"hardware": 3}
+"""Workshops whose content changed since PACK_VERSION. A published version is immutable: a
+challenge pins the version its labs were played at, so changed labs go in a new folder and the old
+one stays served. Hardware 3: the monitor on the desk, the open case's rear ports and the side
+panel."""
+
+CORE_VERSION = 3
+"""The core pack's version: it changes whenever any workshop's part texts or reactions change."""
+
+CORE_DIR = PACKS_DIR / "core" / str(CORE_VERSION)
 """The core pack: the catalog and each workshop's part texts."""
+
+
+def pack_version(pack_id: str) -> int:
+    """The version folder pack `pack_id` (`core` or `<field>-<project>`) is written to."""
+    if pack_id == "core":
+        return CORE_VERSION
+    return FIELD_PACK_VERSIONS.get(pack_id.split("-")[0], PACK_VERSION)
 
 
 def stage_pack_versions() -> None:
@@ -24,12 +40,13 @@ def stage_pack_versions() -> None:
     for pack in PACKS_DIR.iterdir():
         if not pack.is_dir():
             continue
-        target = pack / str(PACK_VERSION)
+        version = pack_version(pack.name)
+        target = pack / str(version)
         if target.exists():
             continue
         previous = [
             child for child in pack.iterdir()
-            if child.is_dir() and child.name.isdigit() and int(child.name) < PACK_VERSION
+            if child.is_dir() and child.name.isdigit() and int(child.name) < version
         ]
         if previous:
             shutil.copytree(max(previous, key=lambda child: int(child.name)), target)
@@ -348,7 +365,8 @@ class LabBook:
 
     def write_labs(self) -> None:
         for lab in self.labs:
-            pack_dir = PACKS_DIR / self.pack_id(lab["project"]) / str(PACK_VERSION)
+            pack_id = self.pack_id(lab["project"])
+            pack_dir = PACKS_DIR / pack_id / str(pack_version(pack_id))
             write_json(pack_dir / lab_file(lab["order"]), lab)
 
     def catalog_entry(self, title: str, blurb: str, projects: list[tuple[str, str, str]]) -> dict:

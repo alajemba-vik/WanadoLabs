@@ -142,8 +142,9 @@ private val FOOTPRINTS =
         PcPart.GPU to Footprint(84.0, 18.0, PointMm(4.0, 5.0)),
         PcPart.SSD to Footprint(22.0, 6.0),
         PcPart.PSU to Footprint(64.0, 24.0),
-        PcPart.MONITOR to Footprint(40.0, 34.0),
+        PcPart.MONITOR to Footprint(Case.MONITOR_W, Case.MONITOR_H),
         PcPart.POWER to Footprint(10.0, 10.0),
+        PcPart.PANEL to Footprint(Case.PANEL_RIGHT - Case.REAR_OUT, Case.BOTTOM_OUT - Case.TOP_OUT),
     )
 
 private val DEFAULT_FOOTPRINT = Footprint(10.0, 10.0)

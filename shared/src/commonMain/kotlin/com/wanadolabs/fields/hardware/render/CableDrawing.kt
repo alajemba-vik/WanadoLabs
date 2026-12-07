@@ -66,6 +66,9 @@ internal fun DrawScope.drawCable(
             // The CPU power cable comes round the left-hand edge of the board (behind the tray in
             // a real case) rather than across the socket and heatsinks.
             kind == CableKind.EPS8 && seated -> leftEdgeRoute(top, bottom, s)
+            // The display cable drops from under the monitor onto the desk and runs across it into
+            // a port in the case's rear wall, meeting it straight on from outside.
+            kind == CableKind.HDMI && seated -> deskRoute(endA, endB, s)
             else -> sagRoute(endA, endB, s)
         }
     tube(path, look.color, look.width * s, s, lift = 2.2f)
@@ -111,6 +114,16 @@ private fun leftEdgeRoute(
         cubicTo(edge, bottom.y - 4f * s, bottom.x - 12f * s, bottom.y - 6f * s, bottom.x, bottom.y)
     }
 }
+
+private fun deskRoute(
+    from: Offset,
+    to: Offset,
+    s: Float,
+): Path =
+    Path().apply {
+        moveTo(from.x, from.y)
+        cubicTo(from.x + 16f * s, from.y + 12f * s, to.x - 24f * s, to.y, to.x, to.y)
+    }
 
 /** A loose cable hangs in a shallow curve between its ends. */
 private fun sagRoute(

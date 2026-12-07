@@ -50,12 +50,17 @@ internal fun guideActions(
     val backToCurrent = stringResource(Res.string.camera_current_step)
     val hint = stringResource(Res.string.guide_hint)
     val anotherHint = stringResource(Res.string.guide_another_hint)
+    // Turning to another step is an action: the reaction showing has been read.
+    val turnTo: (Int?) -> Unit = { step ->
+        session.browse()
+        setReview(step)
+    }
     val quiet = buildList {
         if (viewed > 0 && !(current && ui.completed))
-            add(QuietAction(previous) { setReview(viewed - 1) })
+            add(QuietAction(previous) { turnTo(viewed - 1) })
         if (!current) {
-            if (viewed + 1 < ui.step) add(QuietAction(next) { setReview(viewed + 1) })
-            add(QuietAction(backToCurrent) { setReview(null) })
+            if (viewed + 1 < ui.step) add(QuietAction(next) { turnTo(viewed + 1) })
+            add(QuietAction(backToCurrent) { turnTo(null) })
         }
         // Once the hint is open it stays open for this step: there is nothing to gain from
         // hiding what was already read.

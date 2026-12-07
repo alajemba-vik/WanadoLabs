@@ -33,6 +33,15 @@ class RenderCtx(
  */
 interface FieldRenderer {
     val workspaceBounds: RectMm
+
+    /**
+     * What the camera keeps to when its view is not clearly wider than tall (a phone held upright),
+     * or null for no limit. Framing a lab or a step there never reaches past it, so the PC case
+     * fills an upright phone and the monitor on the desk beside it is a pan away.
+     */
+    val narrowViewBounds: RectMm?
+        get() = null
+
     /** Where a lab's reference card and target chip lie on the bench. */
     val cardRect: RectMm
     val chipPos: PointMm

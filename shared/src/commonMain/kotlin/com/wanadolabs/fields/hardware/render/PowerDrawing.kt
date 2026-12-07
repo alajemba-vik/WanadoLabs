@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -19,8 +20,10 @@ import com.wanadolabs.ui.bench.METAL_DARK
 import com.wanadolabs.ui.bench.RenderCtx
 import com.wanadolabs.ui.bench.benchText
 import com.wanadolabs.ui.bench.metalBrush
+import com.wanadolabs.ui.bench.shade
 import com.wanadolabs.ui.bench.softShadow
 import com.wanadolabs.ui.bench.softShadowOval
+import com.wanadolabs.ui.bench.tint
 import com.wanadolabs.ui.theme.Fonts
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -105,79 +108,140 @@ internal fun DrawScope.drawPsu(
     benchText(ctx, if (on) "I" else "O", rocker, 2.4f * s, CREAM)
 }
 
-/** The monitor on its stand, showing what the PC sends it: nothing, a message or the desktop. */
+/**
+ * The monitor standing on the desk beside the case, drawn at the board's scale (a 24-inch panel),
+ * showing what the PC sends it: nothing, a message or the desktop. It faces the learner on its
+ * stand, with a contact shadow where the foot meets the desk and its display port under the
+ * right-hand end of the panel.
+ */
 internal fun DrawScope.drawMonitor(
     c: Offset,
     s: Float,
     ctx: RenderCtx,
 ) {
     val screen = ctx.facts[PcFacts.SCREEN] as? String ?: ""
-    softShadow(c + Offset(-20f * s, -14f * s), Size(40 * s, 38 * s), 2 * s, 6f, s)
-    drawRoundRect(
-        metalBrush(c + Offset(-2f * s, 13f * s), c + Offset(2f * s, 23f * s)),
-        c + Offset(-2f * s, 13f * s),
-        Size(4f * s, 10f * s),
+    val w = Case.MONITOR_W.toFloat()
+    val h = Case.MONITOR_H.toFloat()
+    val foot = (Case.MONITOR_FOOT_Y - Case.MONITOR.y).toFloat()
+    val bottom = h / 2
+    // The foot on the desk, seen from above and in front: a flat plate wider at the front.
+    softShadowOval(c + Offset(0f, (foot - 4f) * s), 40f * s, 7f * s, .45f, s, 1.2f)
+    val steel = Color(0xFF8E949B)
+    val plate =
+        Path().apply {
+            moveTo(c.x - 26f * s, c.y + (foot - 11f) * s)
+            lineTo(c.x + 26f * s, c.y + (foot - 11f) * s)
+            quadraticTo(
+                c.x + 36f * s,
+                c.y + (foot - 10.5f) * s,
+                c.x + 35f * s,
+                c.y + (foot - 5f) * s,
+            )
+            quadraticTo(c.x + 34f * s, c.y + foot * s, c.x + 29f * s, c.y + foot * s)
+            lineTo(c.x - 29f * s, c.y + foot * s)
+            quadraticTo(c.x - 34f * s, c.y + foot * s, c.x - 35f * s, c.y + (foot - 5f) * s)
+            quadraticTo(
+                c.x - 36f * s,
+                c.y + (foot - 10.5f) * s,
+                c.x - 26f * s,
+                c.y + (foot - 11f) * s,
+            )
+            close()
+        }
+    drawPath(
+        plate,
+        Brush.verticalGradient(
+            listOf(steel.tint(.35f), steel, steel.shade(.30f)),
+            c.y + (foot - 11f) * s,
+            c.y + foot * s,
+        ),
     )
-    drawRoundRect(
-        metalBrush(c + Offset(-8f * s, 20.8f * s), c + Offset(8f * s, 23.2f * s)),
-        c + Offset(-8f * s, 20.8f * s),
-        Size(16f * s, 2.4f * s),
-        CornerRadius(1f * s),
+    drawLine(
+        steel.shade(.50f),
+        Offset(c.x - 29f * s, c.y + (foot - .2f) * s),
+        Offset(c.x + 29f * s, c.y + (foot - .2f) * s),
+        .6f * s,
+        StrokeCap.Round,
     )
-    rect(c, 40 * s, 28 * s, Color(0xFF16181B), 2 * s)
-    drawRoundRect(
-        Color.White.copy(alpha = .10f),
-        c - Offset(19.8f * s, 13.8f * s),
-        Size(39.6f * s, 27.6f * s),
-        CornerRadius(2 * s),
-        style = Stroke(.25f * s),
+    // The neck rises from the back of the foot to behind the panel.
+    val neck =
+        Path().apply {
+            moveTo(c.x - 7f * s, c.y + (bottom - 6f) * s)
+            lineTo(c.x + 7f * s, c.y + (bottom - 6f) * s)
+            lineTo(c.x + 5.5f * s, c.y + (foot - 7f) * s)
+            lineTo(c.x - 5.5f * s, c.y + (foot - 7f) * s)
+            close()
+        }
+    drawPath(neck, metalBrush(c + Offset(-7f * s, 0f), c + Offset(7f * s, 0f), steel))
+    drawLine(
+        Color.Black.copy(alpha = .35f),
+        Offset(c.x - 6f * s, c.y + (bottom + 1.5f) * s),
+        Offset(c.x + 6f * s, c.y + (bottom + 1.5f) * s),
+        1.2f * s,
     )
+    // The display port faces down under the panel; the cable's plug sits in it.
+    val port = c + socketOffset(Case.MON_HDMI, Case.MONITOR, s)
+    rect(port + Offset(0f, -1.6f * s), 5f * s, 3.2f * s, Color(0xFF2A2D31), .6f * s)
+    // The panel: a slim bezel with a deeper chin, standing well above the desk.
+    softShadow(c - Offset(w / 2 * s, h / 2 * s), Size(w * s, h * s), 3f * s, 4f, s, .5f)
+    rect(c, w * s, h * s, Color(0xFF16181B), 3f * s)
+    drawLine(
+        Color.White.copy(alpha = .14f),
+        c + Offset((-w / 2 + 3f) * s, (-h / 2 + .4f) * s),
+        c + Offset((w / 2 - 3f) * s, (-h / 2 + .4f) * s),
+        .6f * s,
+        StrokeCap.Round,
+    )
+    val sw = w - 3.2f
+    val sh = h - 7.6f
+    val sc = c + Offset(0f, -2.2f * s)
     val bg =
         when (screen) {
             "" -> Color(0xFF0D0F10)
             PcSim.DESKTOP_READY -> Color(0xFF117773)
             else -> Color(0xFF1F2B4A)
         }
-    rect(c, 38 * s, 25 * s, bg, .6f * s)
+    rect(sc, sw * s, sh * s, bg, 1f * s)
+    val topLeft = sc - Offset(sw / 2 * s, sh / 2 * s)
     when (screen) {
         "" -> {}
         PcSim.DESKTOP_READY -> {
             drawRect(
                 Brush.linearGradient(
                     listOf(Color(0xFF1A9A93), Color(0xFF0E5F5B)),
-                    c - Offset(19f * s, 12.5f * s),
-                    c + Offset(19f * s, 12.5f * s),
+                    topLeft,
+                    topLeft + Offset(sw * s, sh * s),
                 ),
-                c - Offset(19f * s, 12.5f * s),
-                Size(38 * s, 25 * s),
+                topLeft,
+                Size(sw * s, sh * s),
             )
-            rect(c + Offset(-8f * s, -3f * s), 14f * s, 9f * s, CREAM, 1f * s)
-            rect(c + Offset(7f * s, 2f * s), 12f * s, 8f * s, Color(0xFF78C79B), 1f * s)
-            rect(c + Offset(0f, 10.5f * s), 38f * s, 3f * s, Color(0xFF0B4E4B))
+            rect(sc + Offset(-36f * s, -12f * s), 64f * s, 40f * s, CREAM, 3f * s)
+            rect(sc + Offset(-36f * s, -29f * s), 64f * s, 6f * s, Color(0xFFE2D9BC), 3f * s)
+            rect(sc + Offset(32f * s, 9f * s), 54f * s, 36f * s, Color(0xFF78C79B), 3f * s)
+            rect(sc + Offset(0f, sh / 2 * s - 4.5f * s), sw * s, 9f * s, Color(0xFF0B4E4B))
             val fps = ctx.facts.numberFact(PcFacts.FPS) ?: 0.0
             if (fps > 0)
                 benchText(
                     ctx,
                     "${fps.roundToInt()} FPS",
-                    c + Offset(11f * s, -8.5f * s),
-                    2.6f * s,
+                    sc + Offset(58f * s, -38f * s),
+                    7f * s,
                     GOLD,
                     family = Fonts.mono,
                 )
         }
-        else -> benchText(ctx, screen, c, 2.6f * s, CREAM, family = Fonts.mono)
+        else -> benchText(ctx, screen, sc, 8f * s, CREAM, family = Fonts.mono)
     }
     // Glass: a faint diagonal reflection.
     drawRect(
         Brush.linearGradient(
-            listOf(Color.White.copy(alpha = .07f), Color.Transparent),
-            c - Offset(19f * s, 12.5f * s),
-            c + Offset(0f, 2f * s),
+            listOf(Color.White.copy(alpha = .06f), Color.Transparent),
+            topLeft,
+            sc + Offset(0f, 10f * s),
         ),
-        c - Offset(19f * s, 12.5f * s),
-        Size(38 * s, 25 * s),
+        topLeft,
+        Size(sw * s, sh * s),
     )
-    rect(c + socketOffset(Case.MON_HDMI, Case.MONITOR, s), 3f * s, 2f * s, PLUG, 0.4f * s)
 }
 
 /** The case's power button, ringed in light while the PC runs. */

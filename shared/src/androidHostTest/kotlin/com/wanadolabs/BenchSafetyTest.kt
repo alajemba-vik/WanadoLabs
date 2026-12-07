@@ -29,11 +29,34 @@ class BenchSafetyTest {
         assertFalse(run.toTray("ram2"))
         assertEquals(SafetyProblem.DISCONNECT_MAINS, run.safetyProblem)
         assertTrue(run.power(PowerCommand.DISCONNECT))
+        // The case is closed until its side panel comes off.
+        assertTrue(run.toTray("panel"))
         assertTrue(run.toTray("ram2"))
         assertTrue(run.place("ram2", "DIMM_B2"))
         assertTrue(run.power(PowerCommand.CONNECT))
         assertTrue(run.act("pwr", ActionKind.PRESS))
         assertEquals(SupplyState.RUNNING, run.benchPower?.state)
+    }
+
+    /**
+     * In "Prepare your PC bench" the case starts closed: until the side panel is off, nothing goes
+     * into a socket inside it, from the tray or on a cable. Sockets outside the case (the rear
+     * ports) still take a plug.
+     */
+    @Test
+    fun nothingGoesInsideTheCaseWhileItsSidePanelIsOn() {
+        val lab = parseLab(TestPacks.current("hardware-p0", "labs/00.json"))
+        val run = LabRunner(lab, HardwareField).also { it.start() }
+        assertTrue(run.power(PowerCommand.SHUT_DOWN))
+        assertTrue(run.power(PowerCommand.DISCONNECT))
+        assertTrue(run.toTray("ram2"))
+        assertFalse(run.place("ram2", "DIMM_B2"), "a stick through the closed panel")
+        assertFalse(run.canSetPin("fp", "b", "F_PANEL"), "a header under the closed panel")
+        assertFalse(run.canSetPin("c24", "b", "MB_24"), "a header under the closed panel")
+        assertTrue(run.canSetPin("hdmi", "b", "MB_HDMI"), "the rear port is outside the case")
+        assertTrue(run.toTray("panel"))
+        assertTrue(run.place("ram2", "DIMM_B2"))
+        assertTrue(run.canSetPin("fp", "b", "F_PANEL"))
     }
 
     @Test

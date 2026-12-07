@@ -54,12 +54,13 @@ internal fun DrawScope.drawMotherboard(mm: Mm, ctx: RenderCtx) {
             drawCircle(Color.Black.copy(alpha = .5f), .35f * s, at(hole.first, hole.second))
         }
 
-        // Rear I/O cover with stacked USB ports above the board's own HDMI output.
+        // Rear I/O cover: the stacked USB ports and the board's own HDMI output, whose openings
+        // show in the I/O shield in the case's rear wall.
         boxBrush(
             0.0,
-            12.0,
+            Case.IO_TOP + 2,
             8.0,
-            34.0,
+            Case.IO_BOTTOM - 2,
             Brush.horizontalGradient(
                 listOf(SHROUD.tint(.12f), SHROUD, SHROUD.shade(.2f)),
                 at(0.0, 0.0).x,
@@ -67,10 +68,9 @@ internal fun DrawScope.drawMotherboard(mm: Mm, ctx: RenderCtx) {
             ),
             1f,
         )
-        for (y in listOf(15.0, 20.0, 25.0, 30.0)) {
-            box(0.6, y - 1.4, 4.6, y + 1.4, METAL_DARK, .3f)
-            box(1.2, y - .7, 4.0, y + .7, Color(0xFF2F5FD0), .2f)
-        }
+        for (y in listOf(15.0, 20.0, 25.0, 30.0)) box(0.0, y - 1.4, 4.6, y + 1.4, METAL_DARK, .3f)
+        val hdmi = Case.at(Case.MB_HDMI)
+        box(0.0, hdmi.y - 1.8, 5.2, hdmi.y + 1.8, METAL_DARK, .4f)
         // VRM heatsinks round the CPU socket: finned aluminium blocks.
         for ((x0, y0, x1, y1) in
             listOf(listOf(20.0, 6.0, 52.0, 12.0), listOf(14.0, 14.0, 20.0, 44.0))) {
@@ -263,7 +263,7 @@ internal fun DrawScope.drawDebugLights(mm: Mm, ctx: RenderCtx) {
     }
 }
 
-/** The M.2 slot, the PCIe slots, the board’s HDMI port and the front-panel header. */
+/** The M.2 slot, the PCIe slots and the front-panel header. */
 internal fun DrawScope.drawExpansion(mm: Mm, ctx: RenderCtx) {
     with(mm) {
         val m2 = Case.at(Case.M2)
@@ -300,18 +300,6 @@ internal fun DrawScope.drawExpansion(mm: Mm, ctx: RenderCtx) {
             benchText(ctx, "PCIe x${slot.lanes}", at(x, y + 5.4), 2.2f * s, SILK)
         }
 
-        val hdmi = Case.at(Case.MB_HDMI)
-        box(hdmi.x - 2.5, hdmi.y - 1.5, hdmi.x + 2, hdmi.y + 1.5, PLUG, 0.5f)
-        boxBrush(
-            hdmi.x - 2.8,
-            hdmi.y - 1.8,
-            hdmi.x + 2.2,
-            hdmi.y + 1.8,
-            metalBrush(at(hdmi.x - 2.8, hdmi.y - 1.8), at(hdmi.x + 2.2, hdmi.y + 1.8)),
-            .5f,
-        )
-        box(hdmi.x - 2.1, hdmi.y - .9, hdmi.x + 1.5, hdmi.y + .9, PLUG, .3f)
-        benchText(ctx, "HDMI", at(hdmi.x + 6, hdmi.y + 4.6), 1.8f * s, SILK)
         val panel = Case.at(Case.F_PANEL)
         box(panel.x - 3.5, panel.y - 1.5, panel.x + 3.5, panel.y + 1.5, SLOT, 0.4f)
         for (i in 0 until 5) drawCircle(GOLD, 0.35f * s, at(panel.x - 2.4 + i * 1.2, panel.y))

@@ -1,0 +1,257 @@
+{
+ "id": "hardware/p4/16",
+ "field": "hardware",
+ "project": "p4",
+ "order": 16,
+ "title": "Upgrade the graphics card",
+ "activity": "choose",
+ "learned": "The best upgrade is the one that meets your goal and still fits your power supply.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -218,
+  "y": -10,
+  "w": 342,
+  "h": 172
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": true
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": true,
+   "at": "PSU_BAY"
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24",
+   "a": "PSU_24",
+   "b": "MB_24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8",
+   "a": "PSU_EPS",
+   "b": "MB_EPS"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "GPU1_HDMI"
+  },
+  {
+   "id": "cpcie",
+   "type": "cable",
+   "kind": "gpu16",
+   "a": "PSU_PCIE",
+   "b": "GPU1_PWR"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "paste",
+   "type": "paste",
+   "at": "PASTE"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan",
+   "a": "COOLER_FAN",
+   "b": "CPU_FAN"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_B2"
+  },
+  {
+   "id": "ssd",
+   "type": "ssd",
+   "at": "M2_1"
+  }
+ ],
+ "tray": [
+  {
+   "id": "gpu160",
+   "type": "gpu",
+   "name": "RX-160",
+   "watts": 160,
+   "fps": 90
+  },
+  {
+   "id": "gpu320",
+   "type": "gpu",
+   "name": "RX-320",
+   "watts": 320,
+   "fps": 160
+  },
+  {
+   "id": "gpu450",
+   "type": "gpu",
+   "name": "RX-450",
+   "watts": 450,
+   "fps": 210
+  }
+ ],
+ "instrument": {
+  "type": "pcmon",
+  "fact": "pc.fps",
+  "label": "Simulated game benchmark"
+ },
+ "reactions": {
+  "psu.status=TIGHT": "It runs, but {psu.draw} W is close to the 650 W limit. Under a long game it could shut off."
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "Your PSU is 650 W and you want at least 140 FPS. The CPU and the rest use 175 W."
+  },
+  {
+   "id": "guess",
+   "kind": "predict",
+   "label": "Guess",
+   "ask": "Which card should you buy?",
+   "options": [
+    "RX-160: 160 W, 90 FPS",
+    "RX-320: 320 W, 160 FPS",
+    "RX-450: 450 W, 210 FPS"
+   ],
+   "answer": 1,
+   "why": "The RX-160 is too slow. The RX-450 would push the PSU to about 96%. The RX-320 hits the goal at about 76%.",
+   "hints": [
+    "Add each card's watts to the 175 W the rest uses and compare with the 650 W power supply. The card also needs at least 140 FPS."
+   ]
+  },
+  {
+   "id": "safety-isolate-0",
+   "kind": "do",
+   "label": "Isolate power",
+   "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation.",
+   "doneWhen": {
+    "fact": "safety.isolated",
+    "is": true
+   },
+   "hints": [
+    "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation."
+   ]
+  },
+  {
+   "id": "fit",
+   "kind": "do",
+   "label": "GPU",
+   "say": "Fit the card you chose in the top slot. Its cables are waiting for it.",
+   "doneWhen": {
+    "placed": "gpu"
+   },
+   "focus": {
+    "x": -8,
+    "y": 56,
+    "w": 110,
+    "h": 60
+   },
+   "pointAt": "PCIE1",
+   "hints": [
+    "Drag the graphics card you chose from the parts tray into the glowing ring on the top slot, labelled PCIe x16."
+   ]
+  },
+  {
+   "id": "safety-reconnect-0",
+   "kind": "do",
+   "label": "Reconnect power",
+   "say": "Inspect the connections, then use Reconnect power.",
+   "doneWhen": {
+    "fact": "safety.power",
+    "is": "CONNECTED"
+   },
+   "hints": [
+    "Inspect the connections, then use Reconnect power."
+   ]
+  }
+ ],
+ "goal": {
+  "label": "140 FPS with headroom",
+  "all": [
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   },
+   {
+    "fact": "pc.fps",
+    "min": 140
+   },
+   {
+    "fact": "psu.status",
+    "is": "GOOD"
+   }
+  ],
+  "say": "Inspect the connections, then use Reconnect power. Press the case power button to test your work."
+ },
+ "goalSay": "Try the cards until you hit 140 FPS with the PSU load in the green.",
+ "hints": [
+  "Watch two things: the FPS in the readings panel, and whether Puff-Puff warns that the power supply is close to its limit.",
+  "Leave the power supply some breathing room. When you shop for real, check the card's recommended power supply too."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "answer": 1
+  },
+  {
+   "power": "shutdown"
+  },
+  {
+   "power": "disconnect"
+  },
+  {
+   "place": "gpu320",
+   "at": "PCIE1"
+  },
+  {
+   "power": "connect"
+  },
+  {
+   "press": "pwr"
+  }
+ ]
+}

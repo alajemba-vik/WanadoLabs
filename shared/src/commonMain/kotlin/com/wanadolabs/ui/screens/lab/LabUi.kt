@@ -29,12 +29,17 @@ data class LabUi(
     val text: CoachMessage = CoachMessage.Text(""),
     val options: List<String> = emptyList(),
     val canContinue: Boolean = false,
-    /** Puff-Puff's latest reaction while it is fresh. */
+    /** Puff-Puff's latest reaction, until the learner's next action. */
     val feedback: CoachMessage? = null,
     /** The session's own news (the bench is tidy), shown in place of [feedback] when set. */
     val feedbackNote: UiText? = null,
     /** What kind of news the feedback is. Comes from the reaction, not its wording. */
     val feedbackKind: FeedbackKind? = null,
+    /**
+     * The step (counted from 1) the move that finished it made [feedback] on, when that news is
+     * carried onto the next step; null otherwise.
+     */
+    val feedbackDoneStep: Int? = null,
     val pose: MascotPose = MascotPose.Point,
     /** The labels of the buttons that repair a broken build, such as fitting a new LED. */
     val recoverButtons: List<String> = emptyList(),
@@ -56,20 +61,19 @@ data class LabUi(
 )
 
 /**
- * What the screen shows of the run this frame. [reacting] while the latest reaction is fresh;
- * [note] is the session's own news, which outranks the runner's message. [tidyLeft] and
- * [safetyProblem] as in [LabUi].
+ * What the screen shows of the run this frame. [reaction] is Puff-Puff's reaction showing, if any
+ * (see [GuideReactions]). [tidyLeft] and [safetyProblem] as in [LabUi].
  */
 internal fun LabRunner.toUi(
     lab: LabSpec,
-    reacting: Boolean,
-    note: SessionNote?,
+    reaction: Reaction?,
     hintOpen: Boolean,
     tidyLeft: Int?,
     safetyProblem: SafetyProblem?,
 ): LabUi {
     val step = currentStep
-    val kind = if (safetyProblem != null) FeedbackKind.BAD else note?.kind ?: messageKind
+    val reacting = reaction != null
+    val kind = if (safetyProblem != null) FeedbackKind.BAD else reaction?.kind ?: messageKind
     val asking = step?.kind == StepKind.PREDICT
     val pose =
         when {
@@ -97,9 +101,10 @@ internal fun LabRunner.toUi(
         chosen = if (asking) predictionChoice(stepIndex) else null,
         answer = step?.answer,
         canContinue = !completed && (step?.kind == StepKind.SAY || (asking && predictionAnswered)),
-        feedback = coachMessage.takeIf { reacting && note == null },
-        feedbackNote = note?.text.takeIf { reacting },
+        feedback = reaction?.message,
+        feedbackNote = reaction?.note,
         feedbackKind = kind,
+        feedbackDoneStep = reaction?.doneStep,
         pose = pose,
         recoverButtons = recoverOptions().map { it.button },
         facts = facts,

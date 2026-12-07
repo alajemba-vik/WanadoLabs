@@ -1,0 +1,16 @@
+{
+ "*.status=GOOD": "Lit and safe. The LED's limit is 20 mA.",
+ "*.status=DIM": "Safe but dim. Fewer ohms would let more current through.",
+ "*.status=FAINT": "Barely glowing. This resistance is far too large.",
+ "*.status=OVER": "It works, but that is above the LED's 20 mA limit. Use more ohms.",
+ "*.status=BURNING": "Far too much current!",
+ "event:*.burned": "{peakmA} mA is {peakTimes} times the LED's 20 mA limit, so it overheated. Fit a new one and use more ohms.",
+ "*.status=REVERSED": "The LED is in backwards, so no current flows. Its longer leg must face the + side: unclip the battery, then drag it back to the parts tray, tap it there to turn it round, and put it in again.",
+ "*.status=BRIDGED": "Something joins both legs of the LED, so the current goes round it and it stays dark. With the battery unclipped, move the wire that bridges it.",
+ "*.status=BYPASSED": "Something joins both legs of the resistor, so the current goes round it instead of through it. With the battery unclipped, move the wire that bridges it.",
+ "circuit.status=SHORT": "Short circuit! That joins + straight to −, so the battery heats up. Unclip the battery, then move that wire.",
+ "event:fuse.blown": "The meter's fuse just blew. With the red lead in mA, the meter is almost a bare wire, so across a battery it's a short circuit through the meter, whatever the dial says. Measure volts with the red lead in VΩ.",
+ "meter.status=LEAD": "The meter reads 0 because the red lead isn't in the mA socket. With the battery unclipped, tap the socket marked mA to move it there.",
+ "meter.status=NEG": "The minus sign means your probes are the other way round. Nothing is harmed.",
+ "meter.status=BEEP": "Beep. Those two points are joined."
+}

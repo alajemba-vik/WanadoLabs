@@ -1,0 +1,299 @@
+{
+ "id": "hardware/p2/08",
+ "field": "hardware",
+ "project": "p2",
+ "order": 8,
+ "title": "Read the debug lights",
+ "activity": "fix",
+ "learned": "When a PC will not start, the debug lights show which check failed: CPU, DRAM, VGA or BOOT.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -218,
+  "y": -10,
+  "w": 342,
+  "h": 172
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": true
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": true,
+   "at": "PSU_BAY"
+  },
+  {
+   "id": "c24",
+   "type": "cable",
+   "kind": "atx24",
+   "a": "PSU_24",
+   "b": "MB_24"
+  },
+  {
+   "id": "c8",
+   "type": "cable",
+   "kind": "eps8",
+   "a": "PSU_EPS",
+   "b": "MB_EPS"
+  },
+  {
+   "id": "fp",
+   "type": "cable",
+   "kind": "fp",
+   "a": "CASE_FP",
+   "b": "F_PANEL"
+  },
+  {
+   "id": "hdmi",
+   "type": "cable",
+   "kind": "hdmi",
+   "a": "MON_HDMI",
+   "b": "MB_HDMI"
+  },
+  {
+   "id": "cpu",
+   "type": "cpu",
+   "at": "CPU"
+  },
+  {
+   "id": "paste",
+   "type": "paste",
+   "at": "PASTE"
+  },
+  {
+   "id": "cooler",
+   "type": "cooler",
+   "at": "COOLER"
+  },
+  {
+   "id": "cfan",
+   "type": "cable",
+   "kind": "fan",
+   "a": "COOLER_FAN",
+   "b": "CPU_FAN"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_A2"
+  },
+  {
+   "id": "ram2",
+   "type": "ram",
+   "gb": 8,
+   "at": "DIMM_B2"
+  },
+  {
+   "id": "ssd",
+   "type": "ssd",
+   "at": "M2_1"
+  }
+ ],
+ "tray": [],
+ "variants": [
+  {
+   "name": "no-memory",
+   "remove": [
+    "ram1",
+    "ram2"
+   ],
+   "parts": [
+    {
+     "id": "ram1",
+     "type": "ram",
+     "gb": 8,
+     "tray": true
+    },
+    {
+     "id": "ram2",
+     "type": "ram",
+     "gb": 8,
+     "tray": true
+    }
+   ]
+  },
+  {
+   "name": "no-cpu-power",
+   "remove": [
+    "c8"
+   ],
+   "parts": [
+    {
+     "id": "c8",
+     "type": "cable",
+     "kind": "eps8",
+     "tray": true
+    }
+   ]
+  },
+  {
+   "name": "no-drive",
+   "remove": [
+    "ssd"
+   ],
+   "parts": [
+    {
+     "id": "ssd",
+     "type": "ssd",
+     "tray": true
+    }
+   ]
+  },
+  {
+   "name": "fan-unplugged",
+   "remove": [
+    "cfan"
+   ],
+   "parts": [
+    {
+     "id": "cfan",
+     "type": "cable",
+     "kind": "fan",
+     "a": "COOLER_FAN"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "say",
+   "label": "",
+   "say": "This PC will not start properly. Check the debug lights beside the 24-pin plug and read the screen: whichever shows the problem points to the fix."
+  }
+ ],
+ "goal": {
+  "label": "Desktop ready",
+  "all": [
+   {
+    "fact": "pc.status",
+    "is": "BOOTS"
+   }
+  ],
+  "say": "Shut down the PC, then use Unplug power. The PSU rocker alone is not isolation. Make the repair, then inspect the connections, then use reconnect power. Press the case power button to check it."
+ },
+ "goalSay": "Find the fault and get it to the desktop.",
+ "hints": [
+  "Look for the lit debug light beside the 24-PIN header. CPU means the CPU or its 8-pin cable, DRAM the memory, VGA the graphics card, BOOT the drive.",
+  "If the monitor shows a message, it is telling you exactly what is missing.",
+  "A missing part waits in the parts tray, and a cable may be plugged in at one end only. Put it where the light or the message points to."
+ ],
+ "solution": [
+  {
+   "variants": [
+    [
+     {
+      "next": 1
+     },
+     {
+      "power": "shutdown"
+     },
+     {
+      "power": "disconnect"
+     },
+     {
+      "place": "ram1",
+      "at": "DIMM_A2"
+     },
+     {
+      "place": "ram2",
+      "at": "DIMM_B2"
+     },
+     {
+      "power": "connect"
+     },
+     {
+      "press": "pwr"
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "power": "shutdown"
+     },
+     {
+      "power": "disconnect"
+     },
+     {
+      "pin": [
+       "c8",
+       "a",
+       "PSU_EPS"
+      ]
+     },
+     {
+      "pin": [
+       "c8",
+       "b",
+       "MB_EPS"
+      ]
+     },
+     {
+      "power": "connect"
+     },
+     {
+      "press": "pwr"
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "power": "shutdown"
+     },
+     {
+      "power": "disconnect"
+     },
+     {
+      "place": "ssd",
+      "at": "M2_1"
+     },
+     {
+      "power": "connect"
+     },
+     {
+      "press": "pwr"
+     }
+    ],
+    [
+     {
+      "next": 1
+     },
+     {
+      "power": "shutdown"
+     },
+     {
+      "power": "disconnect"
+     },
+     {
+      "pin": [
+       "cfan",
+       "b",
+       "CPU_FAN"
+      ]
+     },
+     {
+      "power": "connect"
+     },
+     {
+      "press": "pwr"
+     }
+    ]
+   ]
+  }
+ ]
+}

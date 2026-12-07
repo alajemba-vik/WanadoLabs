@@ -49,7 +49,9 @@ from labkit import (
 )
 from safety_curriculum import hardware as add_safety_curriculum
 
-OVERVIEW = {"x": -48, "y": -8, "w": 154, "h": 166}
+# The whole desk: the monitor on the left, the case on its side on the right. An upright phone
+# frames only the case (the renderer's narrowViewBounds); the monitor is a pan away.
+OVERVIEW = {"x": -218, "y": -10, "w": 342, "h": 172}
 HARDWARE = LabBook("hardware", workspace={"type": "pc-case"}, overview=OVERVIEW)
 lab = HARDWARE.add
 
@@ -146,21 +148,23 @@ def presses_at_least(count: int = 1) -> dict:
 # Names as the bench prints them: on the board ("CPU_FAN", "24-PIN"), on the case ("POWER",
 # "PSU BAY") and under each part in the parts tray ("24-pin power cable").
 
-POWER_BUTTON = "the POWER button on the left of the case"
+POWER_BUTTON = "the POWER button on the case's front panel, at the right"
 PRESS_POWER = f"Tap {POWER_BUTTON}."
 PSU_BAY_RING = "the glowing ring in the dashed PSU BAY outline at the bottom of the case"
 TOP_SLOT = "the top slot, labelled PCIe x16"
 GPU_POWER_CABLE = "16-pin GPU power cable"
 GPU_POWER_SOCKET = "power socket on the graphics card's top edge, at the right"
-GPU_DISPLAY_PORT = "the graphics card's port, on its metal bracket at the left end"
+GPU_DISPLAY_PORT = "the graphics card's port, on its bracket at the back of the case"
 
 # Focus rectangles (x, y, w, h) in the case's millimetres.
 FOCUS_CPU = (14, 6, 44, 44)
 FOCUS_RAM = (56, 2, 34, 58)
 FOCUS_BOARD_TOP = (-2, -4, 104, 64)
-FOCUS_GPU = (-2, 56, 104, 60)
+FOCUS_GPU = (-8, 56, 110, 60)
 FOCUS_PSU = (10, 112, 96, 46)
-FOCUS_FRONT = (-40, 40, 70, 90)
+FOCUS_FRONT = (58, 40, 66, 90)
+# The display cable's run: from under the monitor, across the desk, into the case's back panel.
+FOCUS_DISPLAY = (-60, 30, 160, 96)
 
 # ================================================================ Project 1: The brain and memory
 lab(
@@ -530,15 +534,15 @@ lab(
         do(
             "fp",
             "Front panel",
-            "Plug the front-panel cable into the F_PANEL header at the bottom-left of the board.",
+            "Plug the front-panel cable into the F_PANEL header at the bottom-right of the board.",
             joined("CASE_FP", "F_PANEL"),
             FOCUS_FRONT,
             "F_PANEL",
             hints=[
                 run_from_tray(
                     "front-panel cable",
-                    "the round socket below the FRONT label on the case",
-                    "the glowing F_PANEL pins at the bottom-left of the board",
+                    "the round socket low on the case's front panel",
+                    "the glowing F_PANEL pins at the bottom-right of the board",
                 )
             ],
         ),
@@ -746,11 +750,11 @@ lab(
             "Display",
             "Move the display cable's end from the board's HDMI port to the graphics card's port.",
             joined("MON_HDMI", "GPU1_HDMI"),
-            FOCUS_GPU,
+            FOCUS_DISPLAY,
             "GPU1_HDMI",
             hints=[
-                "Follow the display cable from the monitor: it ends in the HDMI port on the board's left edge.",
-                f"Drag that end out of the board's HDMI port and drop it in {GPU_DISPLAY_PORT}.",
+                "Follow the display cable from the monitor across the desk: it ends in the HDMI port on the back panel, the board's own port.",
+                f"Drag that end out of the board's HDMI port and drop it in {GPU_DISPLAY_PORT}, just below.",
             ],
         ),
     ],
@@ -1134,6 +1138,11 @@ PARTS = {
         "Cable",
         "Carries power or signal between two connectors. Each kind only fits its own plug.",
         "The wide 24-pin cable powers the motherboard, and the 8-pin cable powers the CPU. Some cables look alike but are wired differently, so read the labels. A plug that's the right one slides in easily, so never force it. Always switch off and unplug the PC before touching the cables inside.",
+    ),
+    "panel": (
+        "Side panel",
+        "The case's removable side. It comes off so you can reach the parts inside.",
+        "The side panel is a sheet of steel (sometimes glass) held at the back of the case by two thumbscrews. Before you take it off, shut the PC down and unplug it from the wall, because the board still gets standby power while it is plugged in. Then touch the bare metal of the case to let static in your body go to the case instead of a part. Undo the screws, slide the panel back and lift it away.",
     ),
     "monitor": (
         "Monitor",

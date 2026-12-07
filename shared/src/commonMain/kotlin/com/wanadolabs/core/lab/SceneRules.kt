@@ -21,7 +21,7 @@ internal const val DEAD_TAP = "dead"
 
 /**
  * Where a one-piece part's connectors would land at [anchor], or null if it does not fit there:
- * every socket must exist and be free of other parts.
+ * every socket must exist, be open ([Field.socketOpen]) and be free of other parts.
  */
 internal fun Field.fit(scene: Scene, partId: String, anchor: String): Map<String, String>? {
     val part = scene.part(partId) ?: return null
@@ -29,7 +29,7 @@ internal fun Field.fit(scene: Scene, partId: String, anchor: String): Map<String
     val pins = pinsFor(part, anchor, scene.workspace) ?: return null
     val taken = occupiedSockets(scene)
     for (socket in pins.values) {
-        if (!socketExists(scene.workspace, socket)) return null
+        if (!socketExists(scene.workspace, socket) || !socketOpen(scene, socket)) return null
         val owner = taken[socket]
         if (owner != null && !owner.startsWith("$partId.")) return null
     }

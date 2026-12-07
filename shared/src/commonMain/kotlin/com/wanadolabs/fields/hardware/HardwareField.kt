@@ -72,6 +72,7 @@ object HardwareField : Field {
                 ),
                 PartType(Type.MONITOR, emptyList(), false, setOf(SELECT)),
                 PartType(Type.POWER, emptyList(), false, setOf(PRESS, SELECT)),
+                PartType(Type.PANEL, listOf(PcPin.MOUNT), false, setOf(PLACE, SELECT)),
             )
             .associateBy { it.id }
 
@@ -125,8 +126,11 @@ object HardwareField : Field {
     /**
      * A graphics card's power and display sockets are on the card, so they are there only while a
      * card sits in that slot: a cable dropped near the empty slot below can't go into nothing.
+     * While the side panel is on, nothing inside the case can be reached: only the sockets outside
+     * it (the monitor's, the rear ports and the panel's own place) are open.
      */
     override fun socketOpen(scene: Scene, socket: String): Boolean {
+        if (socket !in Case.OUTSIDE && panelOn(scene)) return false
         val slot = Case.slotOwning(socket) ?: return true
         return scene.parts.any {
             it.type == Type.GPU && !it.inTray && it.pins[PcPin.SLOT] == slot.socket
@@ -234,6 +238,12 @@ object HardwareField : Field {
         return emptyList()
     }
 
+    /** Whether the case's side panel is on it, hiding the inside. */
+    fun panelOn(scene: Scene): Boolean =
+        scene.parts.any {
+            it.type == Type.PANEL && !it.inTray && it.pins[PcPin.MOUNT] == Case.SIDE_PANEL
+        }
+
     /**
      * Paste dropped while a cooler is fitted lands on the cooler, not the CPU; it stays marked so
      * until it is put on again.
@@ -291,6 +301,7 @@ object HardwareField : Field {
                 Case.MB_24 -> "24-PIN"
                 Case.MB_EPS -> "CPU 8-PIN"
                 Case.PSU_BAY -> "PSU BAY"
+                Case.SIDE_PANEL -> "side panel"
                 else -> socket
             }
 
@@ -306,6 +317,7 @@ object HardwareField : Field {
                 "${(part.numbers[PcKey.WATTS] ?: DEFAULT_PSU_WATTS).roundToInt()} W power supply"
             Type.MONITOR -> "monitor"
             Type.POWER -> "power button"
+            Type.PANEL -> "side panel"
             Type.CABLE ->
                 when (part.texts[PcKey.KIND]) {
                     CableKind.ATX24 -> "24-pin power cable"

@@ -17,6 +17,10 @@ object PcPart {
     const val CABLE = "cable"
     const val MONITOR = "monitor"
     const val POWER = "power"
+    /**
+     * The case's side panel: on, it hides the inside; the first lab has the learner take it off.
+     */
+    const val PANEL = "panel"
 }
 
 /** What a cable is, stored as its "kind". Sockets name the kind they take. */

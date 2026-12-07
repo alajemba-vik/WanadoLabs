@@ -1,0 +1,140 @@
+{
+ "id": "hardware/p1/01",
+ "field": "hardware",
+ "project": "p1",
+ "order": 1,
+ "title": "Meet the parts",
+ "activity": "identify",
+ "learned": "A PC is a few big parts with clear jobs: the CPU thinks, RAM remembers for now, the SSD keeps files, the GPU draws, the PSU powers it all.",
+ "workspace": {
+  "type": "pc-case"
+ },
+ "overview": {
+  "x": -218,
+  "y": -10,
+  "w": 342,
+  "h": 172
+ },
+ "preplaced": [
+  {
+   "id": "monitor",
+   "type": "monitor"
+  },
+  {
+   "id": "pwr",
+   "type": "power",
+   "on": false
+  }
+ ],
+ "tray": [
+  {
+   "id": "cpu",
+   "type": "cpu"
+  },
+  {
+   "id": "ram1",
+   "type": "ram",
+   "gb": 8
+  },
+  {
+   "id": "gpu",
+   "type": "gpu",
+   "name": "RX-320",
+   "watts": 320,
+   "fps": 160
+  },
+  {
+   "id": "ssd",
+   "type": "ssd"
+  },
+  {
+   "id": "psu",
+   "type": "psu",
+   "watts": 650,
+   "on": false
+  }
+ ],
+ "hideValues": true,
+ "steps": [
+  {
+   "id": "intro1",
+   "kind": "say",
+   "label": "",
+   "say": "This is an open PC case. The big board is the motherboard: every part plugs into it."
+  },
+  {
+   "id": "intro2",
+   "kind": "say",
+   "label": "",
+   "say": "Each part has one job. Let's meet them before we build."
+  },
+  {
+   "id": "find",
+   "kind": "pick",
+   "label": "Find",
+   "say": "Find the parts.",
+   "rounds": [
+    {
+     "say": "Find the CPU, the computer's brain. It runs every instruction.",
+     "correct": [
+      "cpu"
+     ]
+    },
+    {
+     "say": "Now a stick of RAM: fast short-term memory that forgets when the power goes off.",
+     "correct": [
+      "ram1"
+     ]
+    },
+    {
+     "say": "Find the SSD. It keeps your files and the operating system, even when the PC is off.",
+     "correct": [
+      "ssd"
+     ]
+    },
+    {
+     "say": "Find the graphics card, the GPU. Thousands of tiny cores draw every frame on screen.",
+     "correct": [
+      "gpu"
+     ]
+    },
+    {
+     "say": "Last one: the power supply. It turns wall power into the steady voltages the parts need.",
+     "correct": [
+      "psu"
+     ]
+    }
+   ]
+  }
+ ],
+ "goal": {
+  "label": "Five parts found"
+ },
+ "hints": [
+  "Every part waits in the parts tray, unnamed for now. The CPU is the small square with a gold triangle in one corner. The graphics card is the long one with fans.",
+  "The RAM stick is long and thin with a row of chips. The SSD is a small flat card. The power supply is the big box with a fan."
+ ],
+ "solution": [
+  {
+   "next": 1
+  },
+  {
+   "next": 1
+  },
+  {
+   "pick": "cpu"
+  },
+  {
+   "pick": "ram1"
+  },
+  {
+   "pick": "ssd"
+  },
+  {
+   "pick": "gpu"
+  },
+  {
+   "pick": "psu"
+  }
+ ]
+}

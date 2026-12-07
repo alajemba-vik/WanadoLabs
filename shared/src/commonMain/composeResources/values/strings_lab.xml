@@ -49,6 +49,8 @@
     <!-- The guide card -->
     <string name="guide_step">Step %1$d</string>
     <string name="guide_review_step">Review step %1$d</string>
+    <string name="guide_step_done">Step %1$d done</string>
+    <string name="guide_step_outcome">Done</string>
     <string name="guide_lab_complete">Lab complete</string>
     <string name="guide_goal">Goal: %1$s</string>
     <string name="guide_done_text">Nicely done. The bench is still live, so keep experimenting.</string>

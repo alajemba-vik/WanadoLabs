@@ -35,9 +35,13 @@ import wanadolabs.shared.generated.resources.bench_wrong_slot_ssd_pcie
  * the bench (see [com.wanadolabs.ui.bench.Light]). Sizes come in as pixels per millimetre.
  */
 object HardwareRenderer : FieldRenderer {
-    override val workspaceBounds = RectMm(-48.0, -8.0, 154.0, 166.0)
-    override val cardRect = RectMm(-46.0, 70.0, 10.0, 10.0)
-    override val chipPos = PointMm(-27.0, 90.0)
+    /** The case, walls and front panel included. The monitor stands on the desk beside it. */
+    override val workspaceBounds = RectMm(-10.0, -10.0, 134.0, 172.0)
+    override val cardRect = RectMm(-27.0, 60.0, 10.0, 10.0)
+    override val chipPos = PointMm(-22.0, 140.0)
+
+    /** On an upright phone the camera frames the case; the monitor beside it is a pan away. */
+    override val narrowViewBounds = workspaceBounds
 
     // The CPU and its paste sit under the cooler; cables lie over everything, as they do in a real
     // case.
@@ -48,6 +52,8 @@ object HardwareRenderer : FieldRenderer {
             PcPart.MONITOR,
             PcPart.POWER -> 0
             PcPart.CABLE -> 2
+            // On the case, the side panel covers everything inside it.
+            PcPart.PANEL -> 3
             else -> 1
         }
 
@@ -97,11 +103,13 @@ object HardwareRenderer : FieldRenderer {
                     s,
                     runningInPlace(part, ctx) && ctx.facts[PcFacts.GPU_POWERED] == true,
                     ctx,
+                    inTray,
                 )
             PcPart.SSD -> drawSsd(c, s, ctx)
             PcPart.PSU -> drawPsu(part, c, s, ctx)
             PcPart.MONITOR -> drawMonitor(c, s, ctx)
             PcPart.POWER -> drawPower(c, s, running(ctx), ctx)
+            PcPart.PANEL -> drawSidePanel(c, s, inTray)
         }
     }
 
@@ -160,6 +168,19 @@ object HardwareRenderer : FieldRenderer {
             )
         }
         val center = centerOf(part, pins, s, cam, inTray) ?: return Rect.Zero
+        if (part.type == PcPart.GPU && !inTray) {
+            // Out of the tray, its bracket reaches the case's rear wall: a touch there is on the
+            // card.
+            val (w, h) = sizeOf(part.type)
+            val reach = Case.at(Case.PCIE1).x + bodyOffset(PcPart.GPU).x - Case.REAR_OUT
+            val half = h / 2 + BRACKET_MM
+            return Rect(
+                center.x - (reach * s).toFloat(),
+                center.y - (half * s).toFloat(),
+                center.x + (w * s / 2).toFloat(),
+                center.y + (half * s).toFloat(),
+            )
+        }
         val (w, h) =
             if (inTray && part.type == PcPart.RAM) sizeOf(part.type).second to RAM_FLAT_H
             else sizeOf(part.type)
@@ -177,9 +198,10 @@ object HardwareRenderer : FieldRenderer {
         else null
 
     /**
-     * A power or display cable let go anywhere on a graphics card (its top edge, its bracket) goes
-     * into the card's socket for it, not down on the card looking plugged in. Over an empty slot it
-     * names that slot's socket, which takes nothing while no card is there.
+     * A power or display cable let go anywhere on a graphics card (its top edge, its bracket in the
+     * case's rear wall) goes into the card's socket for it, not down on the card looking plugged
+     * in. Over an empty slot it names that slot's socket, which takes nothing while no card is
+     * there.
      */
     override fun socketCovering(part: Part, pin: String, at: PointMm): String? {
         if (part.type != PcPart.CABLE) return null
@@ -190,7 +212,7 @@ object HardwareRenderer : FieldRenderer {
                 val c = Case.at(it.socket)
                 val x = c.x + body.x
                 val y = c.y + body.y
-                at.x in x - w / 2 - BRACKET_MM..x + w / 2 &&
+                at.x in Case.REAR_OUT..x + w / 2 &&
                     at.y in y - h / 2 - BRACKET_MM..y + h / 2 + BRACKET_MM
             } ?: return null
         return when (part.texts[PcKey.KIND]) {
@@ -240,6 +262,7 @@ object HardwareRenderer : FieldRenderer {
             PcPart.COOLER -> "coolers"
             PcPart.SSD -> "drives"
             PcPart.PSU -> "power supplies"
+            PcPart.PANEL -> "side panels"
             else -> type + "s"
         }
 
@@ -257,7 +280,7 @@ object HardwareRenderer : FieldRenderer {
             else -> null
         }?.let { UiText.Resource(it) }
 
-    /** How far (mm) a graphics card's bracket reaches past its shroud. */
+    /** How far (mm) a graphics card's bracket reaches past its shroud, above and below. */
     private const val BRACKET_MM = 2.0
 
     /** The invisible guide pins that size a one-piece part in the tray. */

@@ -26,6 +26,7 @@ import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.FeedbackKind
 import com.wanadolabs.core.lab.StepKind
 import com.wanadolabs.ui.components.Callout
+import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
@@ -46,6 +47,8 @@ import wanadolabs.shared.generated.resources.guide_about_part
 import wanadolabs.shared.generated.resources.guide_done_text
 import wanadolabs.shared.generated.resources.guide_hint_costs
 import wanadolabs.shared.generated.resources.guide_hint_count
+import wanadolabs.shared.generated.resources.guide_step_done
+import wanadolabs.shared.generated.resources.guide_step_outcome
 import wanadolabs.shared.generated.resources.guide_try_this
 import wanadolabs.shared.generated.resources.guide_turn_round
 
@@ -120,11 +123,26 @@ internal fun ColumnScope.GuideBody(
     }
 }
 
-/** An earlier question, read again: the answer the learner gave, the right one, and why. */
+/**
+ * An earlier step, read again. A question shows the answer the learner gave, the right one, and
+ * why; any other step shows what Puff-Puff said when it was done, if he said anything.
+ */
 @Composable
 private fun ReviewedStep(session: LabSession, viewed: Int) {
-    val reviewed =
-        session.lab.steps.getOrNull(viewed)?.takeIf { it.kind == StepKind.PREDICT } ?: return
+    val step = session.lab.steps.getOrNull(viewed) ?: return
+    if (step.kind != StepKind.PREDICT) {
+        session.outcome(viewed)?.let { outcome ->
+            Callout(
+                outcome.message.words(),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                label = stringResource(Res.string.guide_step_outcome),
+                tone = outcomeTone(outcome.kind),
+                glyph = outcomeGlyph(outcome.kind),
+            )
+        }
+        return
+    }
+    val reviewed = step
     Spacer(Modifier.height(Space.xs))
     val chosen = session.runner.predictionChoice(viewed)
     AnswerChoices(reviewed.options, chosen ?: reviewed.answer, reviewed.answer) {}
@@ -190,8 +208,10 @@ private fun CurrentStep(
 }
 
 /**
- * Puff-Puff's reaction to what the learner just did. An answered prediction keeps its explanation
- * for as long as the step is open, instead of the five seconds other feedback gets.
+ * Puff-Puff's reaction to what the learner just did, until their next action. An answered
+ * prediction keeps its explanation for as long as the step is open. News from the move that
+ * finished the last step is headed with that step's number, so it isn't read as being about this
+ * one.
  */
 @Composable
 private fun Feedback(
@@ -215,17 +235,30 @@ private fun Feedback(
             is CoachMessage.NotQuite -> FeedbackKind.BAD
             else -> ui.feedbackKind
         }
+    val doneStep = ui.feedbackDoneStep.takeIf { explanation == null }
     Callout(
         feedback,
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        tone =
-            when (kind) {
-                FeedbackKind.GOOD -> Tone.Good
-                FeedbackKind.BAD -> Tone.Bad
-                else -> Tone.Warm
-            },
+        label = doneStep?.let { stringResource(Res.string.guide_step_done, it) },
+        tone = outcomeTone(kind),
+        glyph = doneStep?.let { outcomeGlyph(kind) },
     )
 }
+
+/**
+ * The callout's tone for news of [kind]. A finished step's news keeps its own kind, so a warning
+ * from the move that finished it never reads as a success.
+ */
+internal fun outcomeTone(kind: FeedbackKind?): Tone =
+    when (kind) {
+        FeedbackKind.GOOD -> Tone.Good
+        FeedbackKind.BAD -> Tone.Bad
+        else -> Tone.Warm
+    }
+
+/** The check beside a finished step's news, only when that news is good. */
+internal fun outcomeGlyph(kind: FeedbackKind?): Glyph? =
+    Glyph.Check.takeIf { kind == FeedbackKind.GOOD }
 
 /**
  * The step has more to show than words, so its card may grow up to the room above the parts tray to

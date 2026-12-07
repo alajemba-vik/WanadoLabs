@@ -158,7 +158,13 @@ internal class CameraDirector(
         spotlightPart = null
         entryOverview = true
         if (viewWidth > 0f)
-            camera.fit(overviewRect(), viewWidth, viewHeight, padding, snap = Motion.reduced)
+            camera.fit(
+                overviewRect(withLoose = true),
+                viewWidth,
+                viewHeight,
+                padding,
+                snap = Motion.reduced,
+            )
         framed = null
     }
 
@@ -212,7 +218,7 @@ internal class CameraDirector(
         get() = lab.overview ?: renderer.workspaceBounds
 
     private fun noteOverviewScale() {
-        val bounds = overviewBounds
+        val bounds = keptTo(overviewBounds)
         if (viewWidth > 0f && viewHeight > 0f)
             overviewScale =
                 minOf(
@@ -223,15 +229,37 @@ internal class CameraDirector(
 
     /**
      * The whole lab at a glance, with its circuit diagram when it has one and every part on the
-     * bench, wherever it was put down (a snap laid below the board), so Fit bench brings it back.
+     * bench, wherever it was put down (a snap laid below the board), so Fit bench brings it back. A
+     * narrow view keeps to [FieldRenderer.narrowViewBounds]; [withLoose] (Fit bench) still takes in
+     * any part or cable end lying loose outside it.
      */
-    private fun overviewRect(): RectMm {
+    private fun overviewRect(withLoose: Boolean = false): RectMm {
         val lab = if (lab.card != null) overviewBounds.union(renderer.cardRect) else overviewBounds
-        return partsOnBench()?.let { lab.union(it) } ?: lab
+        val kept = keptTo(partsOnBench()?.let { lab.union(it) } ?: lab)
+        if (!withLoose) return kept
+        return partsOnBench(looseOnly = true)?.let { kept.union(it) } ?: kept
     }
 
-    /** Where every part out of the tray lies, in bench millimetres; null when there are none. */
-    private fun partsOnBench(): RectMm? {
+    /**
+     * [rect] cut to the renderer's [FieldRenderer.narrowViewBounds] while the view is not clearly
+     * wider than tall; unchanged otherwise, or when the two do not overlap.
+     */
+    private fun keptTo(rect: RectMm): RectMm {
+        val limit = renderer.narrowViewBounds ?: return rect
+        if (viewWidth >= viewHeight * WIDE_ASPECT) return rect
+        val x0 = maxOf(rect.x, limit.x)
+        val y0 = maxOf(rect.y, limit.y)
+        val x1 = minOf(rect.x + rect.w, limit.x + limit.w)
+        val y1 = minOf(rect.y + rect.h, limit.y + limit.h)
+        return if (x1 > x0 && y1 > y0) RectMm(x0, y0, x1 - x0, y1 - y0) else rect
+    }
+
+    /**
+     * Where every part out of the tray lies, in bench millimetres; null when there are none. With
+     * [looseOnly], only movable parts with a connector out of its socket (put down on the bench, a
+     * cable end left lying).
+     */
+    private fun partsOnBench(looseOnly: Boolean = false): RectMm? {
         val scene = runner.scene
         val field = runner.field
         val mm =
@@ -243,6 +271,11 @@ internal class CameraDirector(
         var all: RectMm? = null
         for (part in scene.parts) {
             if (part.inTray) continue
+            if (
+                looseOnly &&
+                    (part.fixed || part.pins.isEmpty() || part.pins.values.none { it == null })
+            )
+                continue
             val pins = LinkedHashMap<String, Offset>()
             for (name in field.partTypes[part.type]?.pins.orEmpty()) {
                 val at =
@@ -273,8 +306,8 @@ internal class CameraDirector(
         // step's framing keeps it in view.
         val withCard = if (lab.card != null) work.union(renderer.cardRect) else work
         // Keep what must stay readable (the meter's display) inside the frame.
-        val keep = renderer.keepInView(runner.scene) ?: return withCard
-        return withCard.union(keep)
+        val keep = renderer.keepInView(runner.scene) ?: return keptTo(withCard)
+        return keptTo(withCard.union(keep))
     }
 
     /** True when all of [rect] is inside the viewport as the camera shows it now. */
@@ -320,6 +353,11 @@ internal class CameraDirector(
         /** The smallest part the spotlight frames, and the margin around it as a share. */
         const val SPOTLIGHT_MIN_MM = 4.0
         const val SPOTLIGHT_MARGIN = .12
+        /**
+         * A viewport this much wider than tall frames past the renderer's narrow-view bounds (the
+         * PC's monitor beside its case).
+         */
+        const val WIDE_ASPECT = 1.2f
         /** A viewport this much wider than tall puts the description beside the part. */
         const val BESIDE_ASPECT = 1.05f
     }

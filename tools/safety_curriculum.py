@@ -287,7 +287,9 @@ def hardware(book, working_parts):
     book.add(
         "p0", 0, "Prepare your PC bench", "build",
         "A switched-off PC can still have mains connected. Shut down and unplug before servicing.",
-        preplaced=deepcopy(working_parts),
+        # The case starts closed: this is the one lab where the learner takes the side panel off.
+        # Every other PC lab starts with it already off.
+        preplaced=deepcopy(working_parts) + [part("panel", "panel", at="SIDE_PANEL")],
         tray=[],
         steps=[
             workspace,
@@ -295,6 +297,13 @@ def hardware(book, working_parts):
             do("shutdown", "Shut down", "Use Shut down in the power strip above the bench.",
                CONNECTED, hints=["Tap Shut down."]),
             _isolation_step(0, PC_ISOLATE),
+            do("panel", "Open the case", "Now it is safe to open the case. Touch the bare metal "
+               "of the case first: that lets any static in your hands go to the case, not into "
+               "the parts. Then take the side panel off and put it in the parts tray.",
+               removed("panel"),
+               hints=["Drag the side panel off the case and drop it in the parts tray. In real "
+                      "life, undo the two thumbscrews at the back, then slide the panel back and "
+                      "lift it away."]),
             do("remove", "Remove memory", "With power disconnected, lift the second RAM stick "
                "out of its slot and put it in the parts tray.", removed("ram2"),
                point_at="DIMM_B2",
@@ -311,6 +320,6 @@ def hardware(book, working_parts):
         goal=goal("Bench-ready", all_of(ISOLATED, placed("ram2", ["DIMM_B2"]))),
         whatIf="You know the routine now: shut down and unplug before you touch the insides, "
                "reconnect only to test. Come back here any time for a refresher.",
-        solution=[NEXT, answer(1), SHUTDOWN, UNPLUG, remove("ram2"), place("ram2", "DIMM_B2"),
+        solution=[NEXT, answer(1), SHUTDOWN, UNPLUG, remove("panel"), remove("ram2"), place("ram2", "DIMM_B2"),
                   RECONNECT, BOOT, SHUTDOWN, UNPLUG],
     )

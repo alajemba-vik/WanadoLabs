@@ -151,7 +151,7 @@ class LabSession(
     /** What the bench reports as it draws and as the pointer moves. */
     val bench = BenchSignals()
 
-    private val reactions = GuideReactions(runner)
+    private val reactions = GuideReactions()
     private val tidy = TidyCheck(runner)
     private val safety = SafetyNotice(runner)
     internal val history = BenchHistory(runner)
@@ -181,7 +181,7 @@ class LabSession(
         tidy.reset()
         safety.reset()
         history.clear()
-        reactions.reset()
+        reactions.reset(runner.messageSeq)
         hints.reset()
         touched = false
         effects.clear()
@@ -206,25 +206,33 @@ class LabSession(
 
     private fun refresh() {
         if (events.handle(ui.facts)) showNets = lab.showNetsOnDone
-        val news = reactions.catchUp(time)
+        val news = reactions.catchUp(runner.messageSeq, runner.coachMessage, runner.messageKind)
         val step = runner.stepIndex to runner.roundIndex
         if (step != lastStep) {
             // An answer's note belongs to its own step: on a new step or round, old news goes,
             // and so does the old hint. News made by the move that finished the step stays,
-            // except under a question, where it would read as a clue to the answer.
-            val asking = runner.currentStep?.kind == StepKind.PREDICT
-            if (lastStep != null && (!news || asking)) reactions.clear()
+            // headed with that step's number, except under a question, where it would read as a
+            // clue to the answer.
+            lastStep?.let { (from, _) ->
+                val asking = runner.currentStep?.kind == StepKind.PREDICT
+                reactions.stepChanged(
+                    from,
+                    from == step.first,
+                    news,
+                    asking,
+                    runner.faultStanding,
+                )
+            }
             lastStep = step
             if (runner.currentStep?.namesOn == true) namesOn = true
             hints.reset()
         }
         if (!bench.gestureHeld) director.refocus()
-        if (tidy.update()) reactions.say(TIDY_DONE, time)
+        if (tidy.update()) reactions.say(TIDY_DONE)
         ui =
             runner.toUi(
                 lab,
-                reactions.fresh(time),
-                reactions.note,
+                reactions.shown(runner.faultStanding),
                 hints.open,
                 tidy.left,
                 safety.current(time),
@@ -247,9 +255,24 @@ class LabSession(
     fun rest(partId: String, at: Map<String, PointMm>): Boolean =
         moved(partId) { cables.follow(partId) { runner.rest(partId, at) } }
 
-    /** Says [text] like one of Puff-Puff's reactions, until the lab says something new. */
+    /**
+     * Says [text] like one of Puff-Puff's reactions, until the learner's next action or the lab
+     * says something new.
+     */
     fun notice(text: UiText, kind: FeedbackKind) {
-        reactions.say(SessionNote(text, kind), time)
+        reactions.say(SessionNote(text, kind))
+        refresh()
+    }
+
+    /** What the move that finished step [step] (0-based) said, for reading it again. */
+    fun outcome(step: Int): StepOutcome? = reactions.outcome(step)
+
+    /**
+     * The learner turned to another step with Previous or Next (or back to the current one): an
+     * action, so the reaction showing has been read.
+     */
+    fun browse() {
+        reactions.acted()
         refresh()
     }
 
@@ -271,7 +294,10 @@ class LabSession(
         action: ActionKind,
         value: Double = 1.0,
     ) {
-        moved(partId) { runner.act(partId, action, value) }
+        // Letting go of a push button ends the press that was the action; what the press made
+        // Puff-Puff say stays.
+        val release = action == ActionKind.PRESS && value == 0.0
+        moved(partId, acting = !release) { runner.act(partId, action, value) }
     }
 
     fun pick(target: String) {
@@ -279,6 +305,7 @@ class LabSession(
     }
 
     fun tapSocket(socket: String) {
+        reactions.acted()
         runner.tapSocket(socket)?.let { live -> effects.flash(socket, live, time) }
         refresh()
     }
@@ -297,12 +324,17 @@ class LabSession(
      * A change the learner made to [partId]: Undo can take it back, and when the lab takes it the
      * part goes on top.
      */
-    private inline fun moved(partId: String, change: () -> Boolean): Boolean = changed {
-        history.beforeMove(if (bench.gestureHeld) bench.gesture else -1)
-        change().also { taken ->
-            if (taken) stack.raise(partId) else history.refused()
+    private inline fun moved(
+        partId: String,
+        acting: Boolean = true,
+        change: () -> Boolean,
+    ): Boolean =
+        changed(acting) {
+            history.beforeMove(if (bench.gestureHeld) bench.gesture else -1)
+            change().also { taken ->
+                if (taken) stack.raise(partId) else history.refused()
+            }
         }
-    }
 
     /**
      * Takes the last move on the bench back. With the power on it is refused with a word, as moving
@@ -310,15 +342,22 @@ class LabSession(
      */
     fun undo() {
         if (!canUndo) return
+        reactions.acted()
         if (history.undo()) {
             touched = true
             refresh()
         } else notice(UiText.Resource(Res.string.lab_undo_power_off), FeedbackKind.BAD)
     }
 
-    /** Runs a change the learner made, marks the run as touched, and publishes the result. */
-    private inline fun <T> changed(change: () -> T): T {
+    /**
+     * Runs a change the learner made, marks the run as touched, and publishes the result. Unless it
+     * only ends an earlier [acting] one, it is an action: the reaction showing goes, and what the
+     * change makes Puff-Puff say takes its place.
+     */
+    private inline fun <T> changed(acting: Boolean = true, change: () -> T): T {
         touched = true
+        // One bench gesture is one action, however many changes it makes.
+        if (acting) reactions.acted(bench.gesture.takeIf { bench.gestureHeld })
         return change().also { refresh() }
     }
 
@@ -329,21 +368,25 @@ class LabSession(
     }
 
     fun continueStep(expected: Int) {
+        reactions.acted()
         if (runner.stepIndex == expected) runner.next()
         refresh()
     }
 
     fun recover(index: Int) {
+        reactions.acted()
         runner.recoverOptions().getOrNull(index)?.let { runner.recover(it) }
         refresh()
     }
 
     fun toggleHint() {
+        reactions.acted()
         hints.toggle()
         refresh()
     }
 
     fun anotherHint() {
+        reactions.acted()
         hints.another()
         refresh()
     }

@@ -9,6 +9,7 @@ import com.wanadolabs.core.lab.CoachMessage
 import com.wanadolabs.core.lab.Instrument
 import com.wanadolabs.core.lab.LabSpec
 import com.wanadolabs.core.lab.parseLab
+import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.fields.hardware.DebugLight
 import com.wanadolabs.fields.hardware.DisplayStatus
 import com.wanadolabs.fields.hardware.GpuStatus
@@ -18,6 +19,7 @@ import com.wanadolabs.fields.hardware.PcStatus
 import com.wanadolabs.fields.hardware.PsuStatus
 import com.wanadolabs.fields.hardware.RamStatus
 import com.wanadolabs.fields.hardware.render.HardwareRenderer
+import com.wanadolabs.ui.bench.Grab
 import com.wanadolabs.ui.components.UiText
 import com.wanadolabs.ui.screens.lab.components.Signal
 import com.wanadolabs.ui.screens.lab.components.reading
@@ -154,6 +156,66 @@ class HardwareBenchTest {
         assertEquals(DisplayStatus.CABLE_LOOSE.name, facts[PcFacts.DISPLAY_STATUS])
         val said = (runner.coachMessage as? CoachMessage.Text)?.text.orEmpty()
         assertTrue("other end is not plugged in" in said, "Puff-Puff said: $said")
+    }
+
+    /**
+     * A fitted card's bracket reaches the case's rear wall: a press on it takes hold of the card.
+     */
+    @Test
+    fun aPressOnTheBracketTakesHoldOfTheCard() {
+        val hand = hand()
+        builtToCables(hand)
+        for (dy in listOf(-9.0, -6.0, 5.0)) assertEquals(
+            "gpu",
+            (hand.grabAt(hand.onScreen("GPU1_HDMI", 0.0, dy)) as? Grab.Whole)?.part?.id,
+            "${dy} mm from the card's port",
+        )
+    }
+
+    /**
+     * An upright phone opens on the case alone. A cable end left lying on the desk beyond it is out
+     * of view, and Fit bench brings it back.
+     */
+    @Test
+    fun fitBenchShowsALooseEndBesideTheCase() {
+        val lab = parseLab(TestPacks.current("hardware-p3", "labs/11.json"))
+        val hand = hand(lab, screen = Size(430f, 932f))
+        val session = hand.session
+        assertTrue(session.power(PowerCommand.SHUT_DOWN))
+        assertTrue(session.power(PowerCommand.DISCONNECT))
+        val spot = PointMm(-60.0, 140.0)
+        assertTrue(session.rest("hdmi", mapOf("b" to spot)))
+        hand.settle()
+        assertFalse(hand.inSight(session.camera.toPx(spot)), "the opening view shows the case")
+        session.showOverview()
+        hand.settle()
+        assertTrue(hand.inSight(session.camera.toPx(spot)), "Fit bench shows the loose end")
+    }
+
+    /**
+     * "Prepare your PC bench" starts with the case closed. The side panel hides the board, so a
+     * press on the memory takes hold of the panel; once the PC is shut down and unplugged, the
+     * learner drags the panel to the tray and the lab plays through with gestures, as written.
+     */
+    @Test
+    fun theFirstLabTakesTheSidePanelOffBeforeTheMemory() {
+        val lab = parseLab(TestPacks.current("hardware-p0", "labs/00.json"))
+        val solution = lab.versions.first().solution
+        for ((dp, screen) in listOf(1f to Size(1440f, 900f), 2f to Size(1864f, 860f))) {
+            val hand = hand(lab, dp, screen)
+            val scene = hand.session.runner.scene
+            assertFalse(scene.part("panel")!!.inTray, "the case starts closed")
+            assertEquals(
+                "panel",
+                (hand.grabAt(hand.onScreen("DIMM_B2")) as? Grab.Whole)?.part?.id,
+                "the panel covers the board",
+            )
+            val panelStep = solution.indexOfFirst { it.toString().contains("\"panel\"") }
+            val ramStep = solution.indexOfFirst { it.toString().contains("ram2") }
+            assertTrue(panelStep in 1 until ramStep, "the panel comes off before the memory")
+            assertNull(hand.play(solution), "dp $dp $screen")
+            assertTrue(scene.part("panel")!!.inTray)
+        }
     }
 
     /**
