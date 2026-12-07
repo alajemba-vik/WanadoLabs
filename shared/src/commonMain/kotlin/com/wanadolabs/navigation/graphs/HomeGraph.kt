@@ -45,8 +45,6 @@ fun NavGraphBuilder.homeGraph(navController: NavController, workshops: List<Work
                 onOpenSettings = { navController.navigate(NavDestinations.Settings) },
                 onOpenProfile = { navController.navigate(NavDestinations.Profile(it)) },
                 onOpenStudio = { navController.navigate(NavDestinations.Studio) },
-                onOpenCommunity = { navController.navigate(NavDestinations.Library) },
-                onOpenChallenges = { navController.navigate(NavDestinations.Challenges) },
             )
         }
     }

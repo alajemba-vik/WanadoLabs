@@ -21,7 +21,6 @@ import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LocalCompact
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalShellActions
-import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.MyLabsSection
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.ProgressStats
@@ -43,15 +42,14 @@ import wanadolabs.shared.generated.resources.account_sign_in
 import wanadolabs.shared.generated.resources.home_chapter
 import wanadolabs.shared.generated.resources.home_complete_body
 import wanadolabs.shared.generated.resources.home_complete_title
+import wanadolabs.shared.generated.resources.home_empty_title
 import wanadolabs.shared.generated.resources.home_invite_body
 import wanadolabs.shared.generated.resources.home_invite_title
 import wanadolabs.shared.generated.resources.home_no_labs
 import wanadolabs.shared.generated.resources.home_open_studio
 import wanadolabs.shared.generated.resources.home_workshops
-import wanadolabs.shared.generated.resources.library_title
 import wanadolabs.shared.generated.resources.settings_title
 import wanadolabs.shared.generated.resources.sidebar_profile
-import wanadolabs.shared.generated.resources.social_challenges
 
 /**
  * Home: the next lab, the road ahead in its chapter (on a wide screen), the workshops, progress,
@@ -65,8 +63,6 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenProfile: (ProfileMode) -> Unit,
     onOpenStudio: () -> Unit,
-    onOpenCommunity: () -> Unit,
-    onOpenChallenges: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -126,8 +122,14 @@ fun HomeScreen(
                     Txt(stringResource(Res.string.home_complete_body), Type.body, Ink.ink2)
                 }
             else -> {
-                EmptyState(Illustration.Circuit, stringResource(Res.string.home_no_labs))
-                WorkshopAction(stringResource(Res.string.settings_title), onOpenSettings)
+                EmptyState(
+                    Illustration.Circuit,
+                    stringResource(Res.string.home_no_labs),
+                    title = stringResource(Res.string.home_empty_title),
+                    sidewaysLayout = true,
+                ) {
+                    WorkshopAction(stringResource(Res.string.settings_title), onOpenSettings)
+                }
             }
         }
         // On a wide screen the chapter you are in is laid out as cards, so Home shows the road
@@ -150,22 +152,6 @@ fun HomeScreen(
         if (state.workshops.isNotEmpty()) {
             Txt(stringResource(Res.string.home_workshops), Type.displayLg)
             HomeWorkshops(state.workshops, state.progress.stars, onOpenField)
-        }
-        if (AppConfig.accountsEnabled && LocalSideways.current) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                QuietButton(
-                    stringResource(Res.string.library_title),
-                    onOpenCommunity,
-                    Modifier.weight(1f),
-                    fillOnCompact = false,
-                )
-                QuietButton(
-                    stringResource(Res.string.social_challenges),
-                    onOpenChallenges,
-                    Modifier.weight(1f),
-                    fillOnCompact = false,
-                )
-            }
         }
         if (!wide) myLabs(Type.displayLg)
     }

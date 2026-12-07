@@ -59,20 +59,35 @@ class LibraryViewModel(
 
     init {
         viewModelScope.launch {
+            var owner = auth.account?.uid
             snapshotFlow { auth.account to userLabs.labs }
                 .collect { (account, labs) ->
-                    _state.update { it.copy(signedIn = account != null, created = labs) }
-                    regroup()
+                    if (owner != account?.uid) {
+                        owner = account?.uid
+                        job?.cancel()
+                        _state.update {
+                            LibraryUiState(tab = it.tab, signedIn = account != null)
+                        }
+                        if (account != null && _state.value.tab != LibraryTab.EXPLORE) refresh()
+                    } else {
+                        _state.update {
+                            it.copy(
+                                signedIn = account != null,
+                                created = if (account != null) labs else emptyList(),
+                            )
+                        }
+                        regroup()
+                    }
                 }
         }
     }
 
     /** Opens [tab] (Mine or Saved) and reads it. */
     fun select(tab: LibraryTab) {
-        if (tab == LibraryTab.EXPLORE) return
-        if (tab == _state.value.tab && _state.value.loading) return
-        _state.update { it.copy(tab = tab, next = null, problem = null) }
-        refresh()
+        if (tab == _state.value.tab && job?.isActive == true) return
+        job?.cancel()
+        _state.update { it.copy(tab = tab, next = null, problem = null, loading = false) }
+        if (tab != LibraryTab.EXPLORE) refresh()
     }
 
     /** The stars the learner has on their own lab [id]. */
@@ -88,7 +103,7 @@ class LibraryViewModel(
 
     private fun load(append: Boolean) {
         job?.cancel()
-        if (!auth.signedIn) return
+        if (!auth.signedIn || _state.value.tab == LibraryTab.EXPLORE) return
         val current = _state.value
         _state.update { it.copy(loading = true, problem = null) }
         job = viewModelScope.launch {
@@ -110,7 +125,7 @@ class LibraryViewModel(
                 problem(error)
                 return
             }
-        _state.update { it.copy(publications = all) }
+        _state.update { it.copy(created = userLabs.labs, publications = all) }
         regroup()
     }
 
@@ -118,7 +133,11 @@ class LibraryViewModel(
     private suspend fun regroup() {
         val now = _state.value
         val mine = withContext(Dispatchers.Default) { mineEntries(now.created, now.publications) }
-        _state.update { it.copy(mine = mine) }
+        _state.update {
+            if (it.created == now.created && it.publications == now.publications)
+                it.copy(mine = mine)
+            else it
+        }
     }
 
     private suspend fun loadSaved(cursor: PageCursor?, append: Boolean) {

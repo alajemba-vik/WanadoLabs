@@ -179,7 +179,7 @@
     <string name="studio_sign_in_keep">Sign in to keep your labs and play them on your phone.</string>
     <string name="studio_sign_in_or_create">Sign in or create an account</string>
     <string name="studio_loading">Loading…</string>
-    <string name="studio_nothing_saved">Nothing saved yet.</string>
+    <string name="studio_nothing_saved">Save an experiment in Lab Studio to find it here later.</string>
     <string name="studio_play">Play</string>
     <string name="studio_edit">Edit</string>
     <string name="studio_delete">Delete</string>

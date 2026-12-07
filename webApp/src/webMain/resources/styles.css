@@ -11,3 +11,17 @@ body {
     text-align: center;
     align-content: center;
 }
+
+/* The note for a browser that can't draw the app (index.html), in the app's own colours
+   (Ink.paper, Ink.ink, Ink.ink2 in ui/theme/Theme.kt). */
+#unsupported {
+    max-width: 28rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+    color: #30254B;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+}
+#unsupported h1 { font-size: 1.5rem; margin: 0 0 0.75rem; }
+#unsupported p { color: #514561; margin: 0 0 0.75rem; }
+body { background: #FAF8F4; }

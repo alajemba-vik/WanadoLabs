@@ -57,6 +57,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.challenge_empty_results_note
+import wanadolabs.shared.generated.resources.challenge_empty_results_title
 import wanadolabs.shared.generated.resources.social_cancel_challenge
 import wanadolabs.shared.generated.resources.social_cancel_challenge_note
 import wanadolabs.shared.generated.resources.social_challenge_cancelled
@@ -70,7 +72,6 @@ import wanadolabs.shared.generated.resources.social_continue
 import wanadolabs.shared.generated.resources.social_friendly_results
 import wanadolabs.shared.generated.resources.social_keep_challenge
 import wanadolabs.shared.generated.resources.social_more
-import wanadolabs.shared.generated.resources.social_no_results
 import wanadolabs.shared.generated.resources.social_play
 import wanadolabs.shared.generated.resources.social_rematch
 import wanadolabs.shared.generated.resources.social_standings
@@ -273,11 +274,13 @@ private fun ChallengeStandings(
         Type.title,
     )
     if (state.standings.isEmpty()) {
-        EmptyState(
-            Illustration.Challenge,
-            stringResource(Res.string.social_no_results),
-            compact = true,
-        )
+        if (!state.loading && state.problem == null)
+            EmptyState(
+                art = null,
+                text = stringResource(Res.string.challenge_empty_results_note),
+                title = stringResource(Res.string.challenge_empty_results_title),
+                compact = true,
+            )
         return
     }
     val places = placesOf(state.standings.map { it.place })

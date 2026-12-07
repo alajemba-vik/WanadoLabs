@@ -28,7 +28,6 @@ import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.Glyph
 import com.wanadolabs.ui.components.GlyphIcon
 import com.wanadolabs.ui.components.HairlineDivider
-import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.InvitationAnswer
 import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.PushButton
@@ -41,6 +40,7 @@ import com.wanadolabs.ui.components.WorkshopHeader
 import com.wanadolabs.ui.components.WorkshopPage
 import com.wanadolabs.ui.components.label
 import com.wanadolabs.ui.components.words
+import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
@@ -51,6 +51,9 @@ import wanadolabs.shared.generated.resources.activity_challenge_accepted
 import wanadolabs.shared.generated.resources.activity_challenge_completed
 import wanadolabs.shared.generated.resources.activity_challenge_declined
 import wanadolabs.shared.generated.resources.activity_challenge_invitation
+import wanadolabs.shared.generated.resources.activity_empty_note
+import wanadolabs.shared.generated.resources.activity_empty_title
+import wanadolabs.shared.generated.resources.activity_guest_title
 import wanadolabs.shared.generated.resources.activity_league_invitation
 import wanadolabs.shared.generated.resources.activity_league_member_joined
 import wanadolabs.shared.generated.resources.activity_league_ownership
@@ -65,7 +68,6 @@ import wanadolabs.shared.generated.resources.social_creator_achievement
 import wanadolabs.shared.generated.resources.social_former
 import wanadolabs.shared.generated.resources.social_mark_all
 import wanadolabs.shared.generated.resources.social_more
-import wanadolabs.shared.generated.resources.social_no_activity
 import wanadolabs.shared.generated.resources.social_rank_list
 import wanadolabs.shared.generated.resources.social_sign_in
 
@@ -96,17 +98,19 @@ fun ActivityScreen(
     ) {
         if (!state.signedIn) {
             // Signing in is the page's one action, so it is the primary button.
-            EmptyState(
-                Illustration.Community,
+            ActivityEmpty(
+                stringResource(Res.string.activity_guest_title),
                 stringResource(Res.string.social_activity_sign_in_note),
-            ) {
-                PushButton(stringResource(Res.string.social_sign_in), onAccount)
-            }
+                onAccount,
+            )
             return@WorkshopPage
         }
         SocialProblem(state.problem, state.loading) { model.refresh() }
         if (state.entries.isEmpty() && !state.loading && state.problem == null)
-            EmptyState(Illustration.Badge, stringResource(Res.string.social_no_activity))
+            ActivityEmpty(
+                stringResource(Res.string.activity_empty_title),
+                stringResource(Res.string.activity_empty_note),
+            )
         if (state.entries.isNotEmpty())
             WorkshopCard(Modifier.fillMaxWidth()) {
                 state.entries.forEachIndexed { index, entry ->
@@ -120,6 +124,25 @@ fun ActivityScreen(
                 { model.refresh(append = true) },
                 enabled = !state.loading,
             )
+    }
+}
+
+/** Activity uses its own bell, not a workshop reward badge or a discovery illustration. */
+@Composable
+private fun ActivityEmpty(
+    title: String,
+    note: String,
+    onAccount: (() -> Unit)? = null,
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = Space.xxxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.lg),
+    ) {
+        GlyphIcon(Glyph.Bell, Dim.iconButton, Ink.brand)
+        EmptyState(art = null, text = note, title = title) {
+            if (onAccount != null) PushButton(stringResource(Res.string.social_sign_in), onAccount)
+        }
     }
 }
 

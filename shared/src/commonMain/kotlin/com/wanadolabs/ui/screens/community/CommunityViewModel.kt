@@ -4,15 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanadolabs.data.challenge.ChallengePolicy
 import com.wanadolabs.data.challenge.ChallengeRepository
-import com.wanadolabs.data.community.CommunityLabCard
 import com.wanadolabs.data.community.CommunityLabDetail
 import com.wanadolabs.data.community.CommunityRepository
-import com.wanadolabs.data.community.CommunityWorkshop
 import com.wanadolabs.data.community.LabPermission
-import com.wanadolabs.data.community.LibraryShelf
-import com.wanadolabs.data.identity.LearnerSummary
 import com.wanadolabs.data.identity.ProfileRepository
-import com.wanadolabs.data.remote.firestore.PageCursor
 import com.wanadolabs.data.repository.AuthRepository
 import com.wanadolabs.data.safety.ReportReason
 import com.wanadolabs.data.safety.SafetyRepository
@@ -30,39 +25,6 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.social_error
 import wanadolabs.shared.generated.resources.social_reported
 import wanadolabs.shared.generated.resources.social_unavailable_lab
-
-/** The Community list's filters, each one of the repository's shelves. */
-enum class CommunityFilter {
-    ALL,
-    ELECTRONICS,
-    HARDWARE,
-    POPULAR,
-}
-
-/**
- * The Community page. The list and the open lab load apart, so a slow read never replaces a lab
- * opened since.
- */
-data class CommunityUiState(
-    val cards: List<CommunityLabCard> = emptyList(),
-    val authors: Map<String, LearnerSummary?> = emptyMap(),
-    val filter: CommunityFilter = CommunityFilter.ALL,
-    val query: String = "",
-    val selectedId: String? = null,
-    val detail: CommunityLabDetail? = null,
-    val next: PageCursor? = null,
-    val loading: Boolean = true,
-    val detailLoading: Boolean = false,
-    val changing: Boolean = false,
-    val listProblem: UiText? = null,
-    val detailProblem: UiText? = null,
-    /** Whether trying [detailProblem] again could help: false for a lab that is gone. */
-    val detailRetry: Boolean = false,
-    val notice: UiText? = null,
-    val likeMoment: Int = 0,
-    /** The learner just blocked from a lab's page (uid and name), until they undo it or move on. */
-    val blocked: Pair<String, String>? = null,
-)
 
 /** Community: discovering labs, opening one, liking, saving, reporting and challenging with it. */
 class CommunityViewModel(
@@ -89,13 +51,21 @@ class CommunityViewModel(
 
     /** Searches the library for [query] after a short pause in typing. */
     fun search(query: String) {
-        _state.update { it.copy(query = query, filter = CommunityFilter.ALL) }
+        _state.update { it.copy(query = query) }
         load(append = false, debounce = true)
     }
 
-    /** Shows one shelf: all labs, one workshop's, or the most liked. */
+    /** Narrows the browse shelf to one discipline, retaining its current order. */
     fun filter(filter: CommunityFilter) {
+        if (filter == _state.value.filter && _state.value.query.isBlank()) return
         _state.update { it.copy(filter = filter, query = "") }
+        refresh()
+    }
+
+    /** Changes the browse order, without dropping the selected discipline. */
+    fun sort(sort: CommunitySort) {
+        if (sort == _state.value.sort && _state.value.query.isBlank()) return
+        _state.update { it.copy(sort = sort, query = "") }
         refresh()
     }
 
@@ -395,16 +365,6 @@ class CommunityViewModel(
             }
         }
     }
-
-    private fun CommunityUiState.shelf(): LibraryShelf =
-        if (query.isNotBlank()) LibraryShelf.Search(query.trim())
-        else
-            when (filter) {
-                CommunityFilter.ALL -> LibraryShelf.Recent()
-                CommunityFilter.ELECTRONICS -> LibraryShelf.Recent(CommunityWorkshop.ELECTRONICS)
-                CommunityFilter.HARDWARE -> LibraryShelf.Recent(CommunityWorkshop.HARDWARE)
-                CommunityFilter.POPULAR -> LibraryShelf.Popular()
-            }
 
     private fun Throwable.words() = UiText.of(this, Res.string.social_error)
 }

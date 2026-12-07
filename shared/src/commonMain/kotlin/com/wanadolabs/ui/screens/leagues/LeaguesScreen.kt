@@ -51,6 +51,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.league_empty_title
 import wanadolabs.shared.generated.resources.social_emblem_atom
 import wanadolabs.shared.generated.resources.social_emblem_bolt
 import wanadolabs.shared.generated.resources.social_emblem_chip
@@ -106,8 +107,6 @@ fun LeaguesScreen(
             }
         }
         if (state.step == ParticipationStep.READY) LeagueList(state, model, onOpen)
-        else if (!state.loading)
-            EmptyState(Illustration.League, stringResource(Res.string.social_no_leagues))
     }
     if (creating)
         LeagueForm({ creating = false }) { details, limit ->
@@ -153,8 +152,12 @@ private fun LeagueList(
     onOpen: (String) -> Unit,
 ) {
     if (state.leagues.isEmpty()) {
-        if (!state.loading)
-            EmptyState(Illustration.League, stringResource(Res.string.social_no_leagues))
+        if (!state.loading && state.problem == null && state.invitations.isEmpty())
+            EmptyState(
+                art = null,
+                text = stringResource(Res.string.social_no_leagues),
+                title = stringResource(Res.string.league_empty_title),
+            )
         return
     }
     ListGroup(stringResource(Res.string.social_leagues)) {

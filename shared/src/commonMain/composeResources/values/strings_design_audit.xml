@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_clear">Clear search</string>
+    <string name="community_empty_title">No community labs yet</string>
+    <string name="community_filter_empty_title">No labs in this workshop yet</string>
+    <string name="community_no_matches_note">Try a different word or clear your search to return to browsing.</string>
+    <string name="community_page_empty_note">There may be more experiments to discover.</string>
+    <string name="community_page_empty_title">No labs on this page</string>
+    <string name="community_recent">Recent</string>
+    <string name="community_search_scope">Searching all community labs</string>
+    <string name="community_sort">Sort labs</string>
+    <string name="library_explore_action">Explore labs</string>
+    <string name="library_mine_empty_title">Your ideas start here</string>
+    <string name="library_mine_guest_note">Try Lab Studio to make an experiment. Sign in to keep your creations.</string>
+    <string name="library_saved_empty_title">Keep your discoveries</string>
+    <string name="library_saved_guest_note">Sign in to save experiments from Explore and find them here later.</string>
+    <string name="library_detail_title">Lab details</string>
+    <string name="activity_empty_title">You’re all caught up</string>
+    <string name="activity_empty_note">Invitations, challenge results and updates about your labs will appear here.</string>
+    <string name="activity_guest_title">Stay in the loop</string>
+    <string name="league_empty_title">No leagues yet</string>
+    <string name="challenge_empty_results_title">No results yet</string>
+    <string name="challenge_empty_results_note">Results appear when learners complete the challenge.</string>
+    <string name="studio_drawer_empty_title">Your creations go here</string>
+    <string name="studio_guest_title">Keep your creations</string>
+    <string name="moderation_empty_title">All caught up</string>
+    <string name="home_empty_title">No labs available yet</string>
+    <string name="pathway_empty_title">No labs available yet</string>
+    <string name="community_remove_saved">Remove from saved</string>
+    <string name="community_position_loaded">%1$d of %2$d loaded</string>
+    <string name="community_lab_meta">%1$s · %2$s</string>
+</resources>

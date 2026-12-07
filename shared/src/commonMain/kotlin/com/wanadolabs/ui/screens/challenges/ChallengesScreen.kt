@@ -88,9 +88,7 @@ fun ChallengesScreen(
         state.invitations.forEach { invitation ->
             ChallengeInvitationCard(invitation, state, model, onOpen)
         }
-        // Before they can take part the page still says what challenges are, not a blank column.
         if (state.step == ParticipationStep.READY) ChallengeHistory(state, model, onOpen)
-        else if (!state.loading) NoChallenges()
     }
     if (creating)
         ChallengeForm(
@@ -165,7 +163,7 @@ private fun ChallengeHistory(
     onOpen: (String) -> Unit,
 ) {
     if (state.history.isEmpty()) {
-        if (!state.loading) NoChallenges()
+        if (!state.loading && state.problem == null && state.invitations.isEmpty()) NoChallenges()
         return
     }
     ListGroup(stringResource(Res.string.social_my_challenges)) {
@@ -197,8 +195,8 @@ private fun ChallengeHistory(
 @Composable
 private fun NoChallenges() {
     EmptyState(
-        Illustration.Challenge,
-        stringResource(Res.string.social_no_challenges),
+        art = null,
+        text = stringResource(Res.string.social_no_challenges),
         title = stringResource(Res.string.social_no_challenges_title),
     )
 }

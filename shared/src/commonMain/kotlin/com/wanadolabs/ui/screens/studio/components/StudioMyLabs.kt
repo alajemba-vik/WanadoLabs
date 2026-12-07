@@ -48,7 +48,9 @@ import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.studio_delete
 import wanadolabs.shared.generated.resources.studio_delete_open_unsaved
 import wanadolabs.shared.generated.resources.studio_delete_question
+import wanadolabs.shared.generated.resources.studio_drawer_empty_title
 import wanadolabs.shared.generated.resources.studio_edit
+import wanadolabs.shared.generated.resources.studio_guest_title
 import wanadolabs.shared.generated.resources.studio_keep_working
 import wanadolabs.shared.generated.resources.studio_lab_actions
 import wanadolabs.shared.generated.resources.studio_loading
@@ -81,6 +83,7 @@ fun StudioMyLabs(
             Illustration.LibraryCreated,
             stringResource(Res.string.studio_sign_in_keep),
             compact = true,
+            title = stringResource(Res.string.studio_guest_title),
         ) {
             QuietButton(
                 stringResource(Res.string.studio_sign_in_or_create),
@@ -98,11 +101,12 @@ fun StudioMyLabs(
     problem?.let { Txt(it.resolve(), Type.caption, Ink.bad) }
     if (myLabs.labs.isEmpty()) {
         if (myLabs.syncing) Txt(stringResource(Res.string.studio_loading), Type.body, Ink.ink2)
-        else
+        else if (problem == null && myLabs.error == null)
             EmptyState(
                 Illustration.LibraryCreated,
                 stringResource(Res.string.studio_nothing_saved),
                 compact = true,
+                title = stringResource(Res.string.studio_drawer_empty_title),
             )
     }
     myLabs.labs.forEach { lab ->

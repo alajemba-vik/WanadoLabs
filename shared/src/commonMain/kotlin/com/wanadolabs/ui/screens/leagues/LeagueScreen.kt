@@ -14,9 +14,7 @@ import com.wanadolabs.data.challenge.AttemptState
 import com.wanadolabs.data.league.League
 import com.wanadolabs.data.league.LeagueRole
 import com.wanadolabs.ui.components.DialogActions
-import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.HairlineDivider
-import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LabCompletion
 import com.wanadolabs.ui.components.LearnerAction
 import com.wanadolabs.ui.components.LearnerMenu
@@ -208,8 +206,7 @@ private fun RoundCard(
     val open = round?.isOpenAt(Clock.System.now()) == true
     // A plain card: the standings switch under it is the page's one warm element.
     PaddedCard {
-        if (round == null)
-            EmptyState(Illustration.League, stringResource(Res.string.social_no_round))
+        if (round == null) Txt(stringResource(Res.string.social_no_round), Type.body, Ink.ink2)
         else {
             Txt(stringResource(Res.string.social_round, round.number), Type.title)
             LabCompletion(state.attempt?.completedLabs ?: 0, round.sequence.labs.size)
@@ -242,11 +239,8 @@ private fun LeagueStandings(
     onChallenge: (String) -> Unit,
 ) {
     if (state.standings.isEmpty()) {
-        EmptyState(
-            Illustration.League,
-            stringResource(Res.string.social_no_results),
-            compact = true,
-        )
+        if (!state.loading && state.problem == null)
+            Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
         return
     }
     val places = placesOf(state.standings.map { it.place })
@@ -307,11 +301,7 @@ private fun RoundStandings(
 ) {
     val round = state.round
     if (round == null || state.roundStandings.isEmpty()) {
-        EmptyState(
-            Illustration.League,
-            stringResource(Res.string.social_no_results),
-            compact = true,
-        )
+        Txt(stringResource(Res.string.social_no_results), Type.body, Ink.ink2)
         return
     }
     val places = placesOf(state.roundStandings.map { it.place })

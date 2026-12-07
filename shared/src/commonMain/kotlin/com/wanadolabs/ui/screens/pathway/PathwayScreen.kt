@@ -42,6 +42,7 @@ import org.koin.core.parameter.parametersOf
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.pathway_chapter
 import wanadolabs.shared.generated.resources.pathway_chapters
+import wanadolabs.shared.generated.resources.pathway_empty_title
 import wanadolabs.shared.generated.resources.pathway_next_lab
 import wanadolabs.shared.generated.resources.pathway_no_labs
 import wanadolabs.shared.generated.resources.pathway_start_lab
@@ -94,6 +95,8 @@ fun PathwayScreen(
                     if (look == WorkshopLook.Hardware) Illustration.Computer
                     else Illustration.Circuit,
                     stringResource(Res.string.pathway_no_labs),
+                    title = stringResource(Res.string.pathway_empty_title),
+                    sidewaysLayout = true,
                 )
             // On a wide screen every chapter is open and its labs are cards: there is room for the
             // whole path, and hiding most of it behind accordions is a phone habit.

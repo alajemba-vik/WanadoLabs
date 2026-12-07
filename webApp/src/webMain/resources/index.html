@@ -25,6 +25,28 @@
     <!-- The app reads its page from the path (/library, /workshop/electronics, /lab/…) or from
          an older /#… address, and opens share links (/c/…, /l/…, /lab/…) itself
          (PlatformNavigation.wasmJs.kt). -->
-    <script type="application/javascript" src="webApp.js"></script>
+    <!-- The app draws with WebGL 2 and runs as WebAssembly. A browser without them (one with its
+         graphics turned off, as in some phone emulators, or a very old one) would only spin, so it
+         gets a plain note instead of the app. -->
+    <div id="unsupported" hidden>
+        <h1>WanadoLabs can't draw here</h1>
+        <p>This browser has its graphics (WebGL&nbsp;2) or WebAssembly turned off, which the labs need to draw the bench.</p>
+        <p>Open <strong>wanadolabs.web.app</strong> in a current Chrome, Safari, Edge or Firefox on a phone or computer, or get the Android or iOS app.</p>
+    </div>
+    <script>
+        (function () {
+            var canDraw = false;
+            try { canDraw = !!document.createElement("canvas").getContext("webgl2"); } catch (e) {}
+            if (canDraw && typeof WebAssembly === "object") {
+                var app = document.createElement("script");
+                app.src = "webApp.js";
+                document.body.appendChild(app);
+            } else {
+                var spinner = document.querySelector("body > svg");
+                if (spinner) spinner.remove();
+                document.getElementById("unsupported").hidden = false;
+            }
+        })();
+    </script>
 </body>
 </html>

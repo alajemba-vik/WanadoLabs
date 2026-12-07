@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -33,9 +34,9 @@ import com.wanadolabs.data.model.labId
 import com.wanadolabs.navigation.showAddress
 import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
-import com.wanadolabs.ui.components.EmptyState
-import com.wanadolabs.ui.components.Illustration
+import com.wanadolabs.ui.components.CenteredState
 import com.wanadolabs.ui.components.LocalBottomBarSpace
+import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.LocalTopLevel
 import com.wanadolabs.ui.components.PaddedCard
@@ -59,19 +60,15 @@ import com.wanadolabs.ui.theme.switchContent
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.library_detail_title
 import wanadolabs.shared.generated.resources.library_lab_page
-import wanadolabs.shared.generated.resources.library_mine_empty
 import wanadolabs.shared.generated.resources.library_mine_note
 import wanadolabs.shared.generated.resources.library_open_studio
-import wanadolabs.shared.generated.resources.library_saved_empty
 import wanadolabs.shared.generated.resources.library_saved_note
-import wanadolabs.shared.generated.resources.library_sign_in_note
 import wanadolabs.shared.generated.resources.library_title
-import wanadolabs.shared.generated.resources.social_about
 import wanadolabs.shared.generated.resources.social_edit_lab
 import wanadolabs.shared.generated.resources.social_more
 import wanadolabs.shared.generated.resources.social_remove
-import wanadolabs.shared.generated.resources.social_sign_in
 import wanadolabs.shared.generated.resources.social_unavailable_lab
 import wanadolabs.shared.generated.resources.studio_play
 
@@ -112,11 +109,15 @@ fun LibraryScreen(
     LaunchedEffect(tab) { model.select(tab) }
     var detailsOpen by rememberSaveable(initialLab) { mutableStateOf(initialLab != null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val split = maxWidth >= COMMUNITY_SPLIT
+        val split = maxWidth >= COMMUNITY_SPLIT * maxOf(1f, LocalDensity.current.fontScale / 1.3f)
         // On a phone one Explore lab takes the page, under its own title, without the tabs.
         val oneLab = tab == LibraryTab.EXPLORE && detailsOpen && !split
         val closesLab = oneLab && initialLab == null
         val sideways = LocalSideways.current
+        val inlineTabs =
+            sideways &&
+                maxWidth >= INLINE_TABS_MIN &&
+                LocalDensity.current.fontScale <= INLINE_TABS_SCALE
         NavigationBackHandler(
             rememberNavigationEventState(NavigationEventInfo.None),
             isBackEnabled = closesLab,
@@ -130,13 +131,17 @@ fun LibraryScreen(
                 ) {
                     WorkshopHeader(
                         stringResource(
-                            if (oneLab) Res.string.social_about else Res.string.library_title
+                            if (oneLab) Res.string.library_detail_title
+                            else Res.string.library_title
                         ),
                         { if (closesLab) detailsOpen = false else actions.onBack() },
                         trailing = {
                             // Held sideways, height is short: the tabs share the title's row.
-                            if (sideways && !oneLab)
-                                LibraryTabs(tab, Modifier.width(SIDEWAYS_TABS_WIDTH)) {
+                            if (inlineTabs && !oneLab)
+                                LibraryTabs(
+                                    tab,
+                                    Modifier.widthIn(max = SIDEWAYS_TABS_WIDTH).fillMaxWidth(),
+                                ) {
                                     tab = it
                                     showAddress(it.address)
                                 }
@@ -145,12 +150,16 @@ fun LibraryScreen(
                 }
             }
         ) {
-            if (!oneLab && !sideways) {
-                LibraryTabs(tab, Modifier.fillMaxWidth()) {
+            if (!oneLab && !inlineTabs) {
+                val tabsModifier =
+                    if (LocalExpanded.current)
+                        Modifier.widthIn(max = SIDEWAYS_TABS_WIDTH).fillMaxWidth()
+                    else Modifier.fillMaxWidth()
+                LibraryTabs(tab, tabsModifier) {
                     tab = it
                     showAddress(it.address)
                 }
-                Spacer(Modifier.height(Space.section))
+                Spacer(Modifier.height(Space.md))
             }
             AnimatedContent(
                 targetState = tab,
@@ -168,7 +177,11 @@ fun LibraryScreen(
                         actions.onChallenge,
                         initialLab,
                     )
-                else OwnShelves(shown, model, actions)
+                else
+                    OwnShelves(shown, model, actions) {
+                        tab = LibraryTab.EXPLORE
+                        showAddress(tab.address)
+                    }
             }
         }
     }
@@ -191,29 +204,44 @@ private fun LibraryTabs(tab: LibraryTab, modifier: Modifier, onTab: (LibraryTab)
 
 /** The tabs beside the title on a phone held sideways: room for three short words. */
 private val SIDEWAYS_TABS_WIDTH = 360.dp
+private val INLINE_TABS_MIN = 720.dp
+private const val INLINE_TABS_SCALE = 1.3f
 
-/** Mine or Saved ([shown]), scrolling under the tabs. */
+/** Mine or Saved, with a centred empty state or a scrollable shelf of actual labs. */
 @Composable
-private fun OwnShelves(shown: LibraryTab, model: LibraryViewModel, actions: LibraryActions) {
+private fun OwnShelves(
+    shown: LibraryTab,
+    model: LibraryViewModel,
+    actions: LibraryActions,
+    onExplore: () -> Unit,
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val mine = shown == LibraryTab.MINE
+    val hasLabs = if (mine) state.mine.isNotEmpty() else state.saved.isNotEmpty()
+    if (state.signedIn && state.tab != shown) {
+        CenteredState { SocialProblem(null, true, null) }
+        return
+    }
+    if (!state.signedIn || (!hasLabs && !state.loading && state.problem == null)) {
+        LibraryEmpty(shown, state.signedIn, actions, onExplore)
+        return
+    }
+    if (!hasLabs) {
+        CenteredState { SocialProblem(state.problem, state.loading, model::refresh) }
+        return
+    }
     Column(
-        Modifier.fillMaxSize()
+        Modifier.widthIn(max = SHELF_WIDTH)
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(bottom = Space.xl + LocalBottomBarSpace.current),
-        verticalArrangement = Arrangement.spacedBy(Space.section),
+        verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        if (mine) PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
-        if (!state.signedIn) {
-            // Signed out, the shelf is empty like any other: its picture, why, and signing in as
-            // the second action under the tab's own (making a lab on Mine).
-            EmptyState(
-                if (mine) Illustration.LibraryCreated else Illustration.LibrarySaved,
-                stringResource(Res.string.library_sign_in_note),
+        if (mine)
+            PushButton(
+                stringResource(Res.string.library_open_studio),
+                actions.onStudio,
             )
-            QuietButton(stringResource(Res.string.social_sign_in), actions.onAccount)
-            return@Column
-        }
         Txt(
             stringResource(
                 if (mine) Res.string.library_mine_note else Res.string.library_saved_note
@@ -222,25 +250,16 @@ private fun OwnShelves(shown: LibraryTab, model: LibraryViewModel, actions: Libr
             Ink.ink2,
         )
         SocialProblem(state.problem, state.loading, model::refresh)
-        if (mine) {
-            if (state.mine.isEmpty() && !state.loading)
-                EmptyState(
-                    Illustration.LibraryCreated,
-                    stringResource(Res.string.library_mine_empty),
-                )
-            state.mine.forEach { MineRow(it, actions) }
-        } else {
-            if (state.saved.isEmpty() && !state.loading)
-                EmptyState(
-                    Illustration.LibrarySaved,
-                    stringResource(Res.string.library_saved_empty),
-                )
+        if (mine) state.mine.forEach { MineRow(it, actions) }
+        else {
             state.saved.forEach { SavedLab(it, state, model, actions.onCommunityLab) }
             if (state.next != null && !state.loading)
                 QuietButton(stringResource(Res.string.social_more), model::more)
         }
     }
 }
+
+private val SHELF_WIDTH = 680.dp
 
 /**
  * One of the learner's labs: its picture, title and status chips, then playing it, editing it in

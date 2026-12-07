@@ -51,7 +51,7 @@
     <string name="mascot_named">Puff-Puff, %1$s</string>
 
     <!-- A workshop's page -->
-    <string name="pathway_no_labs">No labs are available at this bench yet.</string>
+    <string name="pathway_no_labs">This workshop has no experiments available right now.</string>
     <string name="pathway_chapters">Chapters</string>
     <string name="pathway_chapter">Chapter %1$d</string>
     <string name="pathway_next_lab">Next lab</string>
@@ -109,7 +109,7 @@
     <!-- Home -->
     <string name="home_complete_title">Workshop complete</string>
     <string name="home_complete_body">You can replay any lab from its bench.</string>
-    <string name="home_no_labs">No labs are available yet.</string>
+    <string name="home_no_labs">No experiments are available right now. Check your content settings.</string>
     <string name="home_workshops">Workshops</string>
     <string name="home_next_lab">Next lab · %1$s  /  %2$s</string>
     <string name="home_start_lab">Start lab</string>

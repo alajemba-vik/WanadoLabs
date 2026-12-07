@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.wanadolabs.data.community.CommunityLabDetail
 import com.wanadolabs.data.community.LabPermission
@@ -30,6 +32,7 @@ import com.wanadolabs.ui.components.LabLikeButton
 import com.wanadolabs.ui.components.LearnerName
 import com.wanadolabs.ui.components.LearnerSafetyLink
 import com.wanadolabs.ui.components.LinkButton
+import com.wanadolabs.ui.components.LocalSideways
 import com.wanadolabs.ui.components.PaddedCard
 import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
@@ -44,9 +47,9 @@ import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
+import wanadolabs.shared.generated.resources.community_remove_saved
 import wanadolabs.shared.generated.resources.social_about
 import wanadolabs.shared.generated.resources.social_custom_challenge
 import wanadolabs.shared.generated.resources.social_more_actions
@@ -54,11 +57,9 @@ import wanadolabs.shared.generated.resources.social_no_description
 import wanadolabs.shared.generated.resources.social_objectives
 import wanadolabs.shared.generated.resources.social_report
 import wanadolabs.shared.generated.resources.social_save
-import wanadolabs.shared.generated.resources.social_saved
 import wanadolabs.shared.generated.resources.social_share
 import wanadolabs.shared.generated.resources.social_sign_in_continue
 import wanadolabs.shared.generated.resources.social_start
-import wanadolabs.shared.generated.resources.social_steps
 
 /**
  * A community lab's page: its card, likes and saves, the full description and objectives, and
@@ -75,6 +76,7 @@ internal fun ColumnScope.CommunityDetail(
     var reporting by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
     val canReport = LabPermission.REPORT in detail.viewer.permissions
+    val scrollActions = LocalSideways.current && LocalDensity.current.fontScale > 1.3f
     Column(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Space.md),
@@ -100,9 +102,15 @@ internal fun ColumnScope.CommunityDetail(
                 { model.challenge(actions.onChallenge) },
                 Modifier.fillMaxWidth(),
             )
+        if (scrollActions) {
+            state.notice?.let { Txt(it.resolve(), Type.caption, Ink.ink2) }
+            StartAndSave(detail, state, model, actions)
+        }
     }
-    state.notice?.let { Txt(it.resolve(), Type.caption, Ink.ink2) }
-    StartAndSave(detail, state, model, actions)
+    if (!scrollActions) {
+        state.notice?.let { Txt(it.resolve(), Type.caption, Ink.ink2) }
+        StartAndSave(detail, state, model, actions)
+    }
     if (reporting)
         ReportDialog(
             stringResource(Res.string.social_report),
@@ -143,14 +151,27 @@ private val CommunityLabDetail.canChallenge: Boolean
 private fun DetailCard(detail: CommunityLabDetail, author: LearnerSummary?) {
     val card = detail.card
     PaddedCard(tint = WorkshopLook.forField(card.workshop.fieldId).tint) {
-        WorkshopArt(card.artwork.illustration(), Modifier.fillMaxWidth().height(HERO_ART))
-        Txt(card.title, Type.displayLg)
-        LearnerName(author)
-        Txt(
-            pluralStringResource(Res.plurals.social_steps, card.stepCount, card.stepCount),
-            Type.caption,
-            Ink.ink2,
-        )
+        if (LocalSideways.current && LocalDensity.current.fontScale <= 1.3f) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+            ) {
+                WorkshopArt(card.artwork.illustration(), Modifier.size(HERO_ART_SIDEWAYS))
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Space.xs),
+                ) {
+                    Txt(card.title, Type.title)
+                    LearnerName(author)
+                    Txt(labMetadata(card), Type.caption, Ink.ink2)
+                }
+            }
+        } else {
+            WorkshopArt(card.artwork.illustration(), Modifier.fillMaxWidth().height(HERO_ART))
+            Txt(card.title, Type.displayLg)
+            LearnerName(author)
+            Txt(labMetadata(card), Type.caption, Ink.ink2)
+        }
     }
 }
 
@@ -232,21 +253,39 @@ private fun StartAndSave(
         return
     }
     val permissions = detail.viewer.permissions
-    PushButton(
-        stringResource(Res.string.social_start),
-        { actions.onPlay(detail.card.id) },
-        Modifier.fillMaxWidth(),
-        enabled = LabPermission.START in permissions && !state.changing,
-    )
-    if (LabPermission.SAVE in permissions)
+    val canSave = LabPermission.SAVE in permissions
+    val start: @Composable (Modifier) -> Unit = { modifier ->
+        PushButton(
+            stringResource(Res.string.social_start),
+            { actions.onPlay(detail.card.id) },
+            modifier,
+            enabled = LabPermission.START in permissions && !state.changing,
+        )
+    }
+    val save: @Composable (Modifier) -> Unit = { modifier ->
         QuietButton(
             stringResource(
-                if (detail.viewer.saved) Res.string.social_saved else Res.string.social_save
+                if (detail.viewer.saved) Res.string.community_remove_saved
+                else Res.string.social_save
             ),
             model::toggleSave,
-            Modifier.fillMaxWidth(),
+            modifier,
             enabled = !state.changing,
         )
+    }
+    if (LocalSideways.current && canSave && LocalDensity.current.fontScale <= 1.3f) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            start(Modifier.weight(1f))
+            save(Modifier.weight(1f))
+        }
+    } else {
+        start(Modifier.fillMaxWidth())
+        if (canSave) save(Modifier.fillMaxWidth())
+    }
 }
 
 private val HERO_ART = 124.dp
+private val HERO_ART_SIDEWAYS = 86.dp

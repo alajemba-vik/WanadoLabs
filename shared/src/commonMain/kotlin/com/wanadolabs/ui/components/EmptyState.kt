@@ -1,11 +1,18 @@
 package com.wanadolabs.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,60 +23,144 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 
 /**
- * Every empty list, shelf or feed in the app: a picture, centred, then centred words saying why it
- * is empty or where its things come from (under an optional [title]), and an optional [action]
- * under them. The picture is fitted, never cropped, and shorter on a phone held sideways. [compact]
- * is for an empty state inside a card (standings, a drawer): a smaller picture and tighter spacing.
- * The picture is still, so there is nothing to reduce for [com.wanadolabs.ui.theme.Motion.reduced].
+ * A deliberate empty-state composition: the original sculptural art, a concise heading, an
+ * explanation and an optional next action. A narrow or tall space stacks them; a short wide space
+ * can place the artwork beside the words. Compact in-card states remain small.
  */
 @Composable
 fun EmptyState(
-    art: Illustration,
+    art: Illustration?,
     text: String,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     title: String? = null,
+    sidewaysLayout: Boolean = false,
     action: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    val sideways = LocalSideways.current
-    val artHeight =
-        when {
-            compact -> EMPTY_ART_COMPACT
-            sideways -> EMPTY_ART_SIDEWAYS
-            else -> EMPTY_ART
-        }
-    Column(
-        modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(if (compact) Space.sm else Space.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        WorkshopArt(
-            art,
-            Modifier.fillMaxWidth()
-                .padding(
-                    top = if (compact || sideways) Space.xs else Space.lg,
-                    start = Space.lg,
-                    end = Space.lg,
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val beside =
+            sidewaysLayout &&
+                LocalSideways.current &&
+                !compact &&
+                art != null &&
+                maxWidth >= SIDE_BY_SIDE_WIDTH
+        if (beside && art != null) {
+            Row(
+                Modifier.widthIn(max = EMPTY_WIDE_WIDTH).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Space.xxl),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WorkshopArt(art, Modifier.size(EMPTY_ART_SIDEWAYS))
+                EmptyWords(
+                    text,
+                    title,
+                    action,
+                    Modifier.weight(1f),
+                    TextAlign.Start,
+                    compact = false,
                 )
-                .heightIn(max = artHeight),
-        )
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Space.xs),
-        ) {
-            if (title != null)
-                Txt(title, Type.title, Ink.ink, Modifier.fillMaxWidth(), TextAlign.Center)
-            Txt(text, Type.body, Ink.ink2, Modifier.fillMaxWidth(), TextAlign.Center)
+            }
+        } else {
+            Column(
+                Modifier.widthIn(max = EMPTY_TEXT_WIDTH).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (compact) Space.sm else Space.lg),
+            ) {
+                if (art != null)
+                    WorkshopArt(
+                        art,
+                        Modifier.size(
+                            when {
+                                compact -> EMPTY_ART_COMPACT
+                                LocalSideways.current -> EMPTY_ART_SIDEWAYS
+                                else -> EMPTY_ART
+                            }
+                        ),
+                    )
+                EmptyWords(
+                    text,
+                    title,
+                    action,
+                    Modifier.fillMaxWidth(),
+                    TextAlign.Center,
+                    compact,
+                )
+            }
         }
-        action?.invoke(this)
     }
 }
 
-/** The picture's height cap on a page. */
-private val EMPTY_ART = 144.dp
+@Composable
+private fun EmptyWords(
+    text: String,
+    title: String?,
+    action: (@Composable ColumnScope.() -> Unit)?,
+    modifier: Modifier,
+    align: TextAlign,
+    compact: Boolean,
+) {
+    Column(
+        modifier,
+        horizontalAlignment =
+            if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(if (compact) Space.xs else Space.sm),
+    ) {
+        if (title != null)
+            Txt(
+                title,
+                if (compact) Type.bodyStrong else Type.title,
+                Ink.ink,
+                Modifier.fillMaxWidth(),
+                align,
+            )
+        Txt(
+            text,
+            if (compact) Type.caption else Type.body,
+            Ink.ink2,
+            Modifier.fillMaxWidth(),
+            align,
+        )
+        if (action != null) {
+            Column(
+                Modifier.fillMaxWidth().padding(top = Space.xs),
+                horizontalAlignment =
+                    if (align == TextAlign.Center) Alignment.CenterHorizontally
+                    else Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(Space.sm),
+                content = action,
+            )
+        }
+    }
+}
 
-/** The picture on a phone held sideways, where height is short. */
-private val EMPTY_ART_SIDEWAYS = 88.dp
+/**
+ * Centres a page state inside the real available content area, not the entire device. The floating
+ * navigation stays clear and large text can scroll rather than clipping.
+ */
+@Composable
+fun CenteredState(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(
+        modifier.fillMaxSize().padding(bottom = LocalBottomBarSpace.current),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.widthIn(max = EMPTY_WIDE_WIDTH)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = Space.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.md),
+            content = content,
+        )
+    }
+}
 
-/** The picture inside a card. */
+private val EMPTY_ART = 184.dp
+private val EMPTY_ART_SIDEWAYS = 120.dp
 private val EMPTY_ART_COMPACT = 64.dp
+private val EMPTY_TEXT_WIDTH = 420.dp
+private val EMPTY_WIDE_WIDTH = 560.dp
+private val SIDE_BY_SIDE_WIDTH = 460.dp

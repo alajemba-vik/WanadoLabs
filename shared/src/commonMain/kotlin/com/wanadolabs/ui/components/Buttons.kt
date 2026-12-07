@@ -290,7 +290,8 @@ fun Chip(
                 if (selected) Modifier else Modifier.border(Border.outline, Ink.line, CircleShape)
             )
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = Space.md, vertical = Space.sm)
+            .padding(horizontal = Space.md, vertical = Space.sm),
+        contentAlignment = Alignment.Center,
     ) {
         Txt(text, Type.caption, if (selected) Ink.paper else Ink.ink)
     }

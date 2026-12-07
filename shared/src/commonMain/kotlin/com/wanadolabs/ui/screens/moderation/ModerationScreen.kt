@@ -20,7 +20,6 @@ import com.wanadolabs.data.community.Publication
 import com.wanadolabs.ui.components.DialogActions
 import com.wanadolabs.ui.components.EmptyState
 import com.wanadolabs.ui.components.HairlineDivider
-import com.wanadolabs.ui.components.Illustration
 import com.wanadolabs.ui.components.LearnerName
 import com.wanadolabs.ui.components.ListGroup
 import com.wanadolabs.ui.components.ListRow
@@ -44,6 +43,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.moderation_approve
 import wanadolabs.shared.generated.resources.moderation_empty
+import wanadolabs.shared.generated.resources.moderation_empty_title
 import wanadolabs.shared.generated.resources.moderation_only
 import wanadolabs.shared.generated.resources.moderation_play
 import wanadolabs.shared.generated.resources.moderation_queue
@@ -90,8 +90,12 @@ fun ModerationScreen(
 @Composable
 private fun Queue(state: ModerationState, model: ModerationViewModel) {
     if (state.queue.isEmpty()) {
-        if (!state.busy)
-            EmptyState(Illustration.SafetyBadge, stringResource(Res.string.moderation_empty))
+        if (!state.busy && state.problem == null)
+            EmptyState(
+                art = null,
+                text = stringResource(Res.string.moderation_empty),
+                title = stringResource(Res.string.moderation_empty_title),
+            )
         return
     }
     ListGroup(stringResource(Res.string.moderation_queue)) {
