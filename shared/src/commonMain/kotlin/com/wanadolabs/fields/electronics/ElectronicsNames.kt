@@ -113,17 +113,29 @@ object PartKey {
     fun ofChannel(key: String, channel: String?) = if (channel == null) key else "$channel.$key"
 
     const val MODE = "mode"
+    /** The meter socket the red lead is plugged into: a [MeterJack] label; VΩ when unset. */
+    const val JACK = "jack"
     const val DEAD_FUSE = "deadFuse"
     /** A connector spec that starts "on" is already snapped onto the battery. */
     const val ON = "on"
 }
 
-/** The multimeter's working dial positions, in dial order. [label] is what lab files store. */
+/**
+ * The multimeter's working dial positions, in the order a click on the knob steps through them.
+ * [label] is what lab files store, and a turn's value is the position's index here, so a new range
+ * goes at the end. [VOLTS] is the 20 V range; [VOLTS_2] is the 2 V range, which reads small
+ * voltages to the millivolt and shows OVER above 2 V.
+ */
 enum class MeterMode(val label: String) {
     OFF("OFF"),
     VOLTS("V"),
     MILLIAMPS("mA"),
-    CONTINUITY("CONT");
+    CONTINUITY("CONT"),
+    VOLTS_2("2V");
+
+    /** True on either volts range. */
+    val volts: Boolean
+        get() = this == VOLTS || this == VOLTS_2
 
     companion object {
         fun of(label: String?): MeterMode = entries.firstOrNull { it.label == label } ?: OFF
@@ -139,6 +151,29 @@ enum class MeterMode(val label: String) {
 
         /** The position a turn to [value] (a dial index, as lab files give it) lands on. */
         fun at(value: Double): MeterMode =
+            entries[value.roundToInt().coerceIn(0, entries.lastIndex)]
+    }
+}
+
+/**
+ * The meter's sockets the red lead can be plugged into, in the order a lab's "plug" value counts
+ * them; the black lead stays in COM. Volts and continuity read through VΩ. A current socket joins
+ * the probes through the meter's shunt, almost a bare wire, whatever the dial says.
+ */
+enum class MeterJack(val label: String) {
+    VOLTS_OHMS("VΩ"),
+    MILLIAMPS("mA"),
+    AMPS("10A");
+
+    /** True for a current socket (mA or 10A). */
+    val current: Boolean
+        get() = this != VOLTS_OHMS
+
+    companion object {
+        fun of(label: String?): MeterJack = entries.firstOrNull { it.label == label } ?: VOLTS_OHMS
+
+        /** The socket a plug to [value] (an index, as lab files give it) lands in. */
+        fun at(value: Double): MeterJack =
             entries[value.roundToInt().coerceIn(0, entries.lastIndex)]
     }
 }
@@ -180,6 +215,8 @@ enum class MeterStatus {
     PWR,
     NEG,
     BEEP,
+    /** On mA with both probes placed, but the red lead is not in the mA socket: it reads 0. */
+    LEAD,
     OK,
 }
 
@@ -216,6 +253,9 @@ object ElectronicsFacts {
     fun ohms(key: String) = "$key.ohms"
 
     fun meterMode(key: String) = "$key.mode"
+
+    /** The [MeterJack] label of the socket the meter's red lead is in. */
+    fun meterJack(key: String) = "$key.jack"
 
     fun meterValue(key: String) = "$key.value"
 

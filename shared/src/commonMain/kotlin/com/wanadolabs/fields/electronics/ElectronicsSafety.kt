@@ -66,10 +66,21 @@ internal object ElectronicsSafety : BenchSafety {
      * what a voltmeter is for. Current and continuity are set up with the battery off: their probes
      * don't move, and the dial doesn't turn to or from them while a probe touches the circuit.
      * Turning to OFF is always allowed, and the dial turns freely with both probes off the circuit.
+     * The red lead's plug follows the same rule into or out of a current socket.
      */
     private fun meterChange(part: Part, change: BenchChange): SafetyProblem? {
         val label = part.texts[PartKey.MODE]
         val mode = MeterMode.of(label)
+        if (change is BenchChange.Control && change.action == ActionKind.CONNECT) {
+            // The red lead moves into or out of a current socket only with the probes off a live
+            // circuit, as the dial does to or from a current range.
+            val from = MeterJack.of(part.texts[PartKey.JACK])
+            val to = MeterJack.at(change.value)
+            val touching = part.pins.values.any { it != null }
+            return if (touching && from != to && (from.current || to.current))
+                SafetyProblem.METER_POWER_OFF
+            else null
+        }
         if (change is BenchChange.Control) {
             val next =
                 when (change.action) {

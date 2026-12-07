@@ -70,13 +70,14 @@
    "id": "dial",
    "kind": "do",
    "label": "Dial",
-   "say": "Turn the meter's dial to V, for volts. Volts tell you how hard the battery is pushing.",
+   "say": "Turn the meter's dial to 20 under V⎓, the 20-volt range. Volts tell you how hard the battery is pushing.",
    "doneWhen": {
     "fact": "meter.mode",
     "is": "V"
    },
    "hints": [
-    "Tap the multimeter's round dial until its screen shows V."
+    "Tap the multimeter's round dial until its screen shows V.",
+    "Or tap the 20 printed under V⎓, on the dial's left. The 2 next to it only goes up to 2 V, too little for a 9 V battery."
    ]
   },
   {

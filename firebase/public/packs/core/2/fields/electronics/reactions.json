@@ -9,7 +9,8 @@
  "*.status=BRIDGED": "Something joins both legs of the LED, so the current goes round it and it stays dark. With the battery unclipped, move the wire that bridges it.",
  "*.status=BYPASSED": "Something joins both legs of the resistor, so the current goes round it instead of through it. With the battery unclipped, move the wire that bridges it.",
  "circuit.status=SHORT": "Short circuit! That joins + straight to −, so the battery heats up. Unclip the battery, then move that wire.",
- "event:fuse.blown": "The meter's fuse just blew. In mA mode the meter is almost a bare wire, so never put it straight across a battery.",
+ "event:fuse.blown": "The meter's fuse just blew. With the red lead in mA, the meter is almost a bare wire, so across a battery it's a short circuit through the meter, whatever the dial says. Measure volts with the red lead in VΩ.",
+ "meter.status=LEAD": "The meter reads 0 because the red lead isn't in the mA socket. With the battery unclipped, tap the socket marked mA to move it there.",
  "meter.status=NEG": "The minus sign means your probes are the other way round. Nothing is harmed.",
  "meter.status=BEEP": "Beep. Those two points are joined."
 }

@@ -13,6 +13,7 @@ import com.wanadolabs.core.scene.Part
 import com.wanadolabs.core.scene.PointMm
 import com.wanadolabs.fields.electronics.BenchCalibration as Cal
 import com.wanadolabs.fields.electronics.ElectronicsFacts
+import com.wanadolabs.fields.electronics.MeterJack
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.PartKey
 import com.wanadolabs.fields.electronics.Pin
@@ -35,8 +36,8 @@ import kotlin.math.min
 /**
  * A handheld digital multimeter as it sits on a real bench: a yellow rubber holster around a black
  * face, a grey LCD, a rotary selector with its ranges printed around it, and four jacks along the
- * bottom (10A, mA, COM, VΩ). The red lead moves to the mA jack when the dial is on mA, as it must
- * on a real meter.
+ * bottom (10A, mA, COM, VΩ). The red lead stays in its jack until the learner taps another one, as
+ * on a real meter, where measuring current means moving it to mA.
  */
 internal fun DrawScope.drawMeter(
     part: Part,
@@ -235,13 +236,32 @@ private fun DrawScope.drawProbeLeads(
     }
 }
 
-/** The jack [pin]'s lead is plugged into: the red lead moves to the mA jack on the mA range. */
+/**
+ * The jack [pin]'s lead is plugged into: black in COM, red wherever the learner put it (it never
+ * moves by itself when the dial turns, as on a real meter).
+ */
 private fun probeJack(part: Part, pin: String): PointMm =
-    when {
-        pin == Pin.BLACK -> Cal.METER_SOCKET_BLACK
-        MeterMode.of(part.texts[PartKey.MODE]) == MeterMode.MILLIAMPS -> Cal.METER_SOCKET_MA
-        else -> Cal.METER_SOCKET_RED
-    }
+    if (pin == Pin.BLACK) Cal.METER_SOCKET_BLACK
+    else RED_JACK_AT.getValue(MeterJack.of(part.texts[PartKey.JACK]))
+
+/** Where each socket the red lead can go into sits. */
+private val RED_JACK_AT =
+    mapOf(
+        MeterJack.VOLTS_OHMS to Cal.METER_SOCKET_RED,
+        MeterJack.MILLIAMPS to Cal.METER_SOCKET_MA,
+        MeterJack.AMPS to Cal.METER_SOCKET_10A,
+    )
+
+/** How far (mm) from a socket's centre a tap still picks it: its collar and a finger's slack. */
+private const val JACK_TAP_REACH = 5.5
+
+/** The socket for the red lead that a tap at [at] (screen pixels) lands on, or null. */
+internal fun meterJackAt(at: Offset, cam: Camera): MeterJack? =
+    RED_JACK_AT.entries
+        .map { (jack, where) -> jack to (cam.toPx(where) - at).getDistance() }
+        .filter { it.second <= JACK_TAP_REACH.toFloat() * cam.scale }
+        .minByOrNull { it.second }
+        ?.first
 
 /**
  * Where the probe on [pin]'s lead ends, its tip being at [tipAt]: [Cal.PROBE_HANDLE_LENGTH] back

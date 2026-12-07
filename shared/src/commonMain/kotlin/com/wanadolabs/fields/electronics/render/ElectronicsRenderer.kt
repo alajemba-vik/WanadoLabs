@@ -400,6 +400,13 @@ object ElectronicsRenderer : FieldRenderer {
         camera: Camera,
     ): Double? = if (part.type == Type.METER) meterMarkAt(at, camera)?.ordinal?.toDouble() else null
 
+    /** A tap on the meter's 10A, mA or VΩ socket moves the red lead's plug there. */
+    override fun fixedSocketAt(
+        part: Part,
+        at: Offset,
+        camera: Camera,
+    ): Double? = if (part.type == Type.METER) meterJackAt(at, camera)?.ordinal?.toDouble() else null
+
     /** The field's label, capitalised; a resistor shows its value unless the lab hides it. */
     override fun tagName(part: Part, hideValues: Boolean): String =
         when (part.type) {

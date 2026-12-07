@@ -180,6 +180,9 @@ object LabCheck {
         op["flip"]?.let {
             return runner.act(it.str(), ActionKind.FLIP)
         }
+        op["plug"]?.let {
+            return runner.act(it.str(), ActionKind.CONNECT, op["to"].num())
+        }
         op["answer"]?.let {
             runner.answer(it.int())
             return true

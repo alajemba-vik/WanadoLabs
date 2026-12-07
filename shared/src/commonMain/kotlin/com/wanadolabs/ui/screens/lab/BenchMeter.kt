@@ -12,8 +12,10 @@ import com.wanadolabs.core.field.ActionKind
 import com.wanadolabs.core.scene.Part
 import com.wanadolabs.fields.electronics.ElectronicsFacts
 import com.wanadolabs.fields.electronics.ElectronicsPart
+import com.wanadolabs.fields.electronics.MeterJack
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.MeterText
+import com.wanadolabs.fields.electronics.PartKey
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
@@ -22,11 +24,13 @@ import wanadolabs.shared.generated.resources.meter_change_mode
 import wanadolabs.shared.generated.resources.meter_continuity
 import wanadolabs.shared.generated.resources.meter_fuse
 import wanadolabs.shared.generated.resources.meter_milliamps
+import wanadolabs.shared.generated.resources.meter_move_lead
 import wanadolabs.shared.generated.resources.meter_no_continuity
 import wanadolabs.shared.generated.resources.meter_off
 import wanadolabs.shared.generated.resources.meter_overload
 import wanadolabs.shared.generated.resources.meter_power
 import wanadolabs.shared.generated.resources.meter_volts
+import wanadolabs.shared.generated.resources.meter_volts_overload
 
 /*
  * The multimeter on the bench, for the lab screen: whether one is out, whether it beeps, and what a
@@ -59,10 +63,14 @@ internal fun meterLine(
     when (shown) {
         MeterText.FUSE -> MeterLine(Res.string.meter_fuse)
         MeterText.POWERED -> MeterLine(Res.string.meter_power)
-        MeterText.OVER -> MeterLine(Res.string.meter_overload)
+        MeterText.OVER ->
+            MeterLine(
+                if (mode.volts) Res.string.meter_volts_overload else Res.string.meter_overload
+            )
         else ->
             when (mode) {
-                MeterMode.VOLTS -> MeterLine(Res.string.meter_volts, shown)
+                MeterMode.VOLTS,
+                MeterMode.VOLTS_2 -> MeterLine(Res.string.meter_volts, shown)
                 MeterMode.MILLIAMPS -> MeterLine(Res.string.meter_milliamps, shown)
                 MeterMode.CONTINUITY ->
                     if (continuity) MeterLine(Res.string.meter_continuity, shown)
@@ -94,17 +102,28 @@ internal fun Modifier.meterAccess(
     val reading = stringResource(line.words, line.value)
     val description = stringResource(Res.string.meter_bench, bench, reading)
     val changeMode = stringResource(Res.string.meter_change_mode)
+    val jack = MeterJack.of(meter.texts[PartKey.JACK])
+    val moveLead = stringResource(Res.string.meter_move_lead, jack.label)
     val haptics = LocalHapticFeedback.current
+    fun tick() {
+        if (session.hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
     return semantics {
         contentDescription = description
         customActions =
             listOf(
                 CustomAccessibilityAction(changeMode) {
                     session.act(meter.id, ActionKind.TOGGLE)
-                    if (session.hapticsOn)
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    tick()
                     true
-                }
+                },
+                // The sockets cannot be tapped without seeing them either: VΩ, mA, 10A, round.
+                CustomAccessibilityAction(moveLead) {
+                    val next = MeterJack.entries[(jack.ordinal + 1) % MeterJack.entries.size]
+                    session.act(meter.id, ActionKind.CONNECT, next.ordinal.toDouble())
+                    tick()
+                    true
+                },
             )
     }
 }

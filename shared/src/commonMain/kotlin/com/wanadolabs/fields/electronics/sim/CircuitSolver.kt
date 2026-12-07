@@ -13,6 +13,7 @@ import com.wanadolabs.fields.electronics.ElectronicsField
 import com.wanadolabs.fields.electronics.ElectronicsPart as Type
 import com.wanadolabs.fields.electronics.LedColor
 import com.wanadolabs.fields.electronics.LedStatus
+import com.wanadolabs.fields.electronics.MeterJack
 import com.wanadolabs.fields.electronics.MeterMode
 import com.wanadolabs.fields.electronics.MeterStatus
 import com.wanadolabs.fields.electronics.MeterText
@@ -47,6 +48,8 @@ object CircuitSolver : Simulator {
     /** The meter's input resistance on volts, and its current shunt on mA. */
     private const val METER_VOLTS_OHMS = 1.0e7
     private const val METER_SHUNT_OHMS = 0.1
+    /** The 2 V range shows OVER from here up (a real one shows 1.999 at most). */
+    private const val VOLTS_2_TOP = 2.0
     /** An RGB LED's channels differ from single LEDs of the same colour. */
     val RGB_FORWARD_VOLTS = mapOf(Pin.RED to 2.0, Pin.GREEN to 3.0, Pin.BLUE to 3.0)
 
@@ -130,12 +133,14 @@ object CircuitSolver : Simulator {
                             null,
                         )
                     }
-                    when (MeterMode.of(part.texts[PartKey.MODE])) {
-                        MeterMode.VOLTS -> circuit.resistances.add(probes(METER_VOLTS_OHMS))
-                        MeterMode.MILLIAMPS ->
+                    // The red lead's socket decides what joins the probes: a current socket's shunt
+                    // (until its fuse blows) whatever the dial says, or VΩ's input on volts.
+                    when {
+                        MeterJack.of(part.texts[PartKey.JACK]).current ->
                             if (!part.flag(PartKey.DEAD_FUSE))
                                 circuit.resistances.add(probes(METER_SHUNT_OHMS))
-                        else -> {}
+                        MeterMode.of(part.texts[PartKey.MODE]).volts ->
+                            circuit.resistances.add(probes(METER_VOLTS_OHMS))
                     }
                 }
             }
@@ -231,18 +236,22 @@ object CircuitSolver : Simulator {
         facts: MutableMap<String, Any>,
     ) {
         val mode = MeterMode.of(meter.texts[PartKey.MODE])
+        val jack = MeterJack.of(meter.texts[PartKey.JACK])
         val reading = read(scene, circuit, meter, mode)
         val status =
             when {
                 mode == MeterMode.OFF -> MeterStatus.OFF
                 reading.text == MeterText.FUSE -> MeterStatus.FUSE
                 reading.text == MeterText.POWERED -> MeterStatus.PWR
-                mode == MeterMode.VOLTS && reading.value < -0.05 -> MeterStatus.NEG
+                mode.volts && reading.value < -0.05 -> MeterStatus.NEG
                 reading.beep -> MeterStatus.BEEP
+                mode == MeterMode.MILLIAMPS && jack != MeterJack.MILLIAMPS && meter.placed() ->
+                    MeterStatus.LEAD
                 else -> MeterStatus.OK
             }
         facts[Facts.status(meter.id)] = status.name
         facts[Facts.meterMode(meter.id)] = mode.label
+        facts[Facts.meterJack(meter.id)] = jack.label
         facts[Facts.meterValue(meter.id)] = reading.value
         facts[Facts.meterRawMilliamps(meter.id)] = reading.rawMilliamps
         facts[Facts.meterText(meter.id)] = reading.text
@@ -256,19 +265,37 @@ object CircuitSolver : Simulator {
         mode: MeterMode,
     ): Reading {
         val ready = meter.placed()
+        val jack = MeterJack.of(meter.texts[PartKey.JACK])
         fun across() =
             circuit.voltage(circuit.net(meter, Pin.RED)) -
                 circuit.voltage(circuit.net(meter, Pin.BLACK))
+        // The current through a current socket's shunt flows (and can blow its fuse) whatever the
+        // dial says, even with the meter off.
+        val raw =
+            if (!ready || !jack.current || meter.flag(PartKey.DEAD_FUSE) || circuit.shorted) 0.0
+            else across() / METER_SHUNT_OHMS * 1000
         return when {
-            mode == MeterMode.OFF -> Reading("")
-            mode == MeterMode.MILLIAMPS && meter.flag(PartKey.DEAD_FUSE) -> Reading(MeterText.FUSE)
+            mode == MeterMode.OFF -> Reading("", rawMilliamps = raw)
+            mode == MeterMode.MILLIAMPS &&
+                jack == MeterJack.MILLIAMPS &&
+                meter.flag(PartKey.DEAD_FUSE) -> Reading(MeterText.FUSE)
             !ready -> Reading(if (mode == MeterMode.CONTINUITY) MeterText.OPEN else MeterText.IDLE)
+            // The mA range reads only the mA socket: with the red lead anywhere else it shows 0.
+            mode == MeterMode.MILLIAMPS && jack != MeterJack.MILLIAMPS ->
+                Reading(fixed(0.0, 1), rawMilliamps = raw)
+            // Volts read through VΩ; with the red lead in a current socket the shunt joins the
+            // probes, so there is nothing across them to read.
+            mode.volts && jack.current -> Reading(volts(mode, 0.0), rawMilliamps = raw)
+            mode == MeterMode.VOLTS_2 -> {
+                val volts = if (circuit.shorted) 0.0 else clean(across())
+                if (abs(volts) >= VOLTS_2_TOP) Reading(MeterText.OVER)
+                else Reading(volts(mode, volts), value = volts)
+            }
             mode == MeterMode.VOLTS -> {
                 val volts = if (circuit.shorted) 0.0 else clean(across())
-                Reading(fixed(volts, 2), value = volts)
+                Reading(volts(mode, volts), value = volts)
             }
             mode == MeterMode.MILLIAMPS -> {
-                val raw = if (circuit.shorted) 0.0 else across() / METER_SHUNT_OHMS * 1000
                 val milliamps = clean(raw)
                 val text =
                     if (abs(milliamps) > ElectronicsField.FUSE_MA) MeterText.OVER
@@ -277,6 +304,8 @@ object CircuitSolver : Simulator {
             }
             // Continuity: a real meter refuses to measure resistance in a powered circuit.
             Nets.connectorOn(scene) -> Reading(MeterText.POWERED)
+            // Continuity reads through VΩ: from a current socket it finds nothing.
+            jack.current -> Reading(MeterText.OPEN)
             else -> {
                 val ohms =
                     resistanceBetween(
@@ -299,6 +328,10 @@ object CircuitSolver : Simulator {
         facts[Facts.status(key)] = (if (dead) LedStatus.BURNED else LedStatus.OFF).name
         facts[Facts.brightness(key)] = 0.0
     }
+
+    /** [volts] as the display shows it: to the millivolt on the 2 V range, else to 10 mV. */
+    private fun volts(mode: MeterMode, volts: Double): String =
+        fixed(volts, if (mode == MeterMode.VOLTS_2) 3 else 2)
 
     /** Rounds numerical noise to zero, so an open circuit reads exactly 0. */
     private fun clean(x: Double): Double = if (abs(x) < 1e-6) 0.0 else x

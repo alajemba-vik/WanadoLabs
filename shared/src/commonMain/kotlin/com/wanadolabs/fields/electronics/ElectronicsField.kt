@@ -71,6 +71,8 @@ object ElectronicsField : Field {
     val BURN_TIME = 550.milliseconds
     /** The multimeter's mA input fuse. */
     const val FUSE_MA = 400.0
+    /** The multimeter's 10A input fuse, in milliamps. */
+    const val FUSE_10A_MA = 10_000.0
 
     override val partTypes: Map<String, PartType> =
         listOf(
@@ -102,7 +104,8 @@ object ElectronicsField : Field {
                     Type.METER,
                     listOf(Pin.RED, Pin.BLACK),
                     true,
-                    setOf(PROBE, TURN, SELECT),
+                    // CONNECT moves the red lead's plug to another socket on the meter.
+                    setOf(PROBE, TURN, CONNECT, SELECT),
                     sharesSockets = true,
                     instrument = true,
                 ),
@@ -236,6 +239,8 @@ object ElectronicsField : Field {
             Type.METER to TURN -> part.texts[PartKey.MODE] = MeterMode.at(value).label
             Type.METER to TOGGLE ->
                 part.texts[PartKey.MODE] = MeterMode.after(part.texts[PartKey.MODE]).label
+            // The red lead's plug goes into another socket; the dial stays where it is.
+            Type.METER to CONNECT -> part.texts[PartKey.JACK] = MeterJack.at(value).label
             else -> return false
         }
         return true
@@ -243,7 +248,8 @@ object ElectronicsField : Field {
 
     /**
      * Runs time-based damage: an LED (or RGB channel) that stays above its maximum current for
-     * [BURN_TIME] burns out, and a meter on mA blows its fuse above [FUSE_MA].
+     * [BURN_TIME] burns out, and a meter whose red lead is in mA blows its fuse above [FUSE_MA] (in
+     * 10A, above [FUSE_10A_MA]).
      */
     override fun tick(
         scene: Scene,
@@ -260,12 +266,15 @@ object ElectronicsField : Field {
                         burn(part, key, channel, result, elapsed)?.let(events::add)
                     }
                 Type.METER -> {
+                    // The fuse is in the socket the red lead is in, whatever the dial says.
                     val rawMilliamps = number(result, ElectronicsFacts.meterRawMilliamps(part.id))
-                    if (
-                        MeterMode.of(part.texts[PartKey.MODE]) == MeterMode.MILLIAMPS &&
-                            !part.flag(PartKey.DEAD_FUSE) &&
-                            abs(rawMilliamps) > FUSE_MA
-                    ) {
+                    val limit =
+                        when (MeterJack.of(part.texts[PartKey.JACK])) {
+                            MeterJack.MILLIAMPS -> FUSE_MA
+                            MeterJack.AMPS -> FUSE_10A_MA
+                            MeterJack.VOLTS_OHMS -> Double.POSITIVE_INFINITY
+                        }
+                    if (!part.flag(PartKey.DEAD_FUSE) && abs(rawMilliamps) > limit) {
                         part.numbers[PartKey.DEAD_FUSE] = 1.0
                         events.add(ElectronicsFacts.FUSE_BLOWN)
                     }
