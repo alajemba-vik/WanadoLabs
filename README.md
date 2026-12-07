@@ -57,7 +57,7 @@ Built with Kotlin Multiplatform and Compose Multiplatform for the [Kotlin Multip
 |---|---|
 | **Web (Wasm)** | Open **[wanadolabs.web.app](https://wanadolabs.web.app)** in a current Chrome, Edge, Firefox, or Safari. Nothing to install. |
 | **Android** | Download `WanadoLabs.apk` from the **[latest GitHub release](https://github.com/alajemba-vik/WanadoLabs/releases/latest)** and open it on Android 7.0+ (API 24+), allowing installs from your browser when prompted. |
-| **iOS** | Open **[wanadolabs.web.app](https://wanadolabs.web.app)** in Safari on iOS 18.2+ (the same shared Kotlin code), or build with Xcode as below; the Simulator needs no paid Apple Developer account. |
+| **iOS** | Install it with **[TestFlight](https://testflight.apple.com/join/e1KMNVKs)**, open **[wanadolabs.web.app](https://wanadolabs.web.app)** in Safari on iOS 18.2+ (the same shared Kotlin code), or build with Xcode as below; the Simulator needs no paid Apple Developer account. |
 
 ### Build from source
 
@@ -91,8 +91,8 @@ Follow these 9 steps (on the live web app, Android, or iOS) to see the core expe
 4. **Measure with the multimeter.** In Electronics Labs 12–15 (*Measure voltage* to *Find the fault*), turn the multimeter dial (`V`, `mA`, `CONT`), move the red lead between sockets when asked, and touch the probes to the circuit. Every reading and continuity beep comes live from `CircuitSolver`.
 5. **Build a PC.** Open the *PC Hardware* workshop, seat the CPU and RAM, connect PSU cables, and press the case power button. Watch the motherboard debug lights (`CPU`, `DRAM`, `VGA`, `BOOT`) and the monitor respond to your wiring.
 6. **Rotate the phone.** On mobile (or a narrow browser window), turn the phone sideways: the parts rack moves to the right side of the bench, and portrait stays fully usable.
-7. **Make a lab in Lab Studio (no key needed).** Open **Lab Studio** (from the sidebar on desktop and web, or **Library → Mine → Open Lab Studio** on a phone) and tap **See an example**. It replays a recorded AI authoring session, checks and replays the lab's solution, and shows the preview; tap **Try it** to play the lab on the bench. To write your own, describe it (e.g., *"Make a lab where two LEDs in series look dim"*) and WanadoLabs AI (Claude) writes it, with no setup. **Draw one with AI** adds a cover picture drawn by Gemini.
-8. **Learn together.** Create an optional account from **Profile** and choose **Set up your profile** (a name and a Puff-Puff). Then open **Challenges → Challenge friends**, create a challenge, and send its link with **Invite friends**. Open the link in a second browser or device with a second account to join and race on the same labs; standings rank by labs finished, then stars, then total time. Check **Library → Explore** for moderated community labs (search them, filter by workshop, or sort by *Recent* or *Popular*), and **Challenges → My leagues** for private rounds.
+7. **Make a lab in Lab Studio (no key needed).** Open **Lab Studio** (from the sidebar on desktop and web, or **Library → Mine → Lab Studio** on a phone) and tap **See an example**. It replays a recorded AI authoring session, checks and replays the lab's solution, and shows the preview; tap **Try it** to play the lab on the bench. To write your own, describe it (e.g., *"Make a lab where two LEDs in series look dim"*) and WanadoLabs AI (Claude) writes it, with no setup. **Draw one with AI** adds a cover picture drawn by Gemini.
+8. **Learn together.** Create an optional account from **Profile** and choose **Set up your profile** (a name and a Puff-Puff). Then open **Challenges → Challenge friends**, create a challenge, and send its link with **Invite friends**. Open the link in a second browser or device with a second account to join and race on the same labs; standings rank by labs finished, then stars, then total time. Check **Library → Explore** for labs other learners shared (search them, filter by workshop, or sort by *Recent* or *Popular*), and **Challenges → My leagues** for private rounds.
 9. **Start over cleanly.** Go to **Profile → Settings → Reset learning progress** to clear the progress kept on this device and return to Home (labs you made in Lab Studio are kept).
 
 ---
@@ -115,7 +115,7 @@ The idea came from **Teen2Tech** in Ghana, a STEM initiative for children, co-fo
 Describe a lab and WanadoLabs AI writes it; WanadoLabs checks it and replays its solution on the simulator before you see it, so every lab can be finished.
 
 ### 4. Learning together
-Optional accounts with stars, XP and streaks; **Challenges** for 2 to 8 learners; private **Leagues**; and a **Library** of shared labs a moderator approves.
+Optional accounts with stars, XP and streaks; **Challenges** for 2 to 8 learners; private **Leagues**; and a **Library** where learners share the labs they make.
 
 ### 5. Works offline, on every screen
 Labs ship inside the app. Phones get a floating navigation capsule; desktop browsers get a sidebar and a right-hand rail.
