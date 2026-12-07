@@ -8,22 +8,11 @@ import com.wanadolabs.studio.AiPreset
 import com.wanadolabs.studio.AiSettings
 
 /**
- * The person's own AI as Lab Studio uses it: the connection kept on this device, the setup panel
- * that changes it, and the model that draws card pictures.
+ * The AI Lab Studio uses: WanadoLabs AI in this release, kept on this device, and the model that
+ * draws card pictures. There is nothing for the learner to set up.
  */
 class AiConnection(private val prefs: PreferencesManager) {
     var settings by mutableStateOf(AiSettings.load(prefs))
-        private set
-
-    /**
-     * The setup panel is open. It stays out of the way until someone asks to create a lab without
-     * an AI, or to change the one they have.
-     */
-    var panelOpen by mutableStateOf(false)
-        private set
-
-    /** "Create" was pressed before an AI was connected; creating continues as soon as one is. */
-    var createAfterSetup by mutableStateOf(false)
         private set
 
     /**
@@ -37,39 +26,11 @@ class AiConnection(private val prefs: PreferencesManager) {
             } ?: settings.preset.pictureModel
         )
 
-    fun openPanel() {
-        panelOpen = true
-    }
-
-    /** "Create" without an AI: opens the panel, and creating goes on once one is connected. */
-    fun setUpThenCreate() {
-        createAfterSetup = true
-        panelOpen = true
-    }
-
-    /** Closes the panel unchanged; a waiting "Create" is dropped. */
-    fun closePanel() {
-        panelOpen = false
-        createAfterSetup = false
-    }
-
-    /**
-     * Keeps [next] on this device and closes the panel. A new provider brings its own picture
-     * model. The caller sends a waiting "Create" ([createAfterSetup]).
-     */
+    /** Keeps [next] on this device. A new provider brings its own picture model. */
     fun save(next: AiSettings) {
         if (next.preset != settings.preset) pictureModel = next.preset.pictureModel
         next.save(prefs)
         settings = next
-        panelOpen = false
-        createAfterSetup = false
-    }
-
-    /** Forgets the saved key and reopens the panel. */
-    fun forgetKey() {
-        AiSettings.forget(prefs)
-        settings = AiSettings.load(prefs)
-        panelOpen = true
     }
 
     /** Remembers [pictureModel] on this device, once it is used to draw. */

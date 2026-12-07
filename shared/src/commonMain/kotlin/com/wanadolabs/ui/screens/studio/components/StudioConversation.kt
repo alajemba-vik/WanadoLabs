@@ -36,9 +36,6 @@ import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import org.jetbrains.compose.resources.stringResource
 import wanadolabs.shared.generated.resources.Res
-import wanadolabs.shared.generated.resources.studio_ai_off
-import wanadolabs.shared.generated.resources.studio_ai_on
-import wanadolabs.shared.generated.resources.studio_ai_setup
 import wanadolabs.shared.generated.resources.studio_ask_feature
 import wanadolabs.shared.generated.resources.studio_build_lead
 import wanadolabs.shared.generated.resources.studio_conversation
@@ -87,15 +84,11 @@ fun StudioConversation(
         ) {
             Messages(session, workshops, fit, locked, onExample, onPreview)
         }
-        if (!locked && (!fit.short || newLabHere)) AiStatus(session)
         StudioComposer(session, fit, locked, onSend)
     }
 }
 
-/**
- * The conversation's title, and one action beside it: the AI setup on a short screen, which has no
- * room for [AiStatus], or "New lab" when it sits [newLabHere].
- */
+/** The conversation's title, with "New lab" beside it when it sits [newLabHere]. */
 @Composable
 private fun ConversationHeader(
     session: StudioSession,
@@ -123,12 +116,6 @@ private fun ConversationHeader(
                 LinkButton(
                     stringResource(Res.string.studio_new_lab),
                     onNew,
-                    style = Type.captionStrong,
-                )
-            fit.short ->
-                LinkButton(
-                    stringResource(Res.string.studio_ai_setup),
-                    session.connection::openPanel,
                     style = Type.captionStrong,
                 )
         }
@@ -197,27 +184,6 @@ private fun ReadyNote(onPreview: () -> Unit) {
             Modifier.weight(1f),
         )
         LinkButton(stringResource(Res.string.studio_preview), onPreview, style = Type.captionStrong)
-    }
-}
-
-/** Whether an AI is connected, and the way to set one up or change it. */
-@Composable
-private fun AiStatus(session: StudioSession) {
-    val connection = session.connection
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Txt(
-            stringResource(
-                if (connection.settings.ready) Res.string.studio_ai_on else Res.string.studio_ai_off
-            ),
-            Type.caption,
-            Ink.muted,
-            Modifier.weight(1f),
-        )
-        LinkButton(
-            stringResource(Res.string.studio_ai_setup),
-            connection::openPanel,
-            style = Type.captionStrong,
-        )
     }
 }
 

@@ -31,7 +31,6 @@ import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopDialog
 import com.wanadolabs.ui.components.WorkshopFixedPage
 import com.wanadolabs.ui.components.WorkshopHeader
-import com.wanadolabs.ui.screens.studio.components.StudioAiSetup
 import com.wanadolabs.ui.screens.studio.components.StudioConversation
 import com.wanadolabs.ui.screens.studio.components.StudioDrawer
 import com.wanadolabs.ui.screens.studio.components.StudioMyLabs
@@ -149,8 +148,7 @@ fun StudioScreen(
                             },
                             onSend = {
                                 focus.clearFocus()
-                                if (session.connection.settings.ready) viewModel.send()
-                                else session.connection.setUpThenCreate()
+                                viewModel.send()
                             },
                             onPreview = { screen.show(StudioView.Preview) },
                             modifier = modifier,
@@ -182,7 +180,6 @@ fun StudioScreen(
     }
     if (screen.drawerOpen)
         MyLabsDrawer(viewModel, state, screen, locked, startNew, onOpenLab, onOpenAccount)
-    StudioAiSetup(session.connection, onCreate = { viewModel.send() })
     if (screen.afterDiscard != null)
         DiscardDialog(onKeep = screen::keepWorking, onDiscard = { screen.discard(locked) })
     if (screen.afterLeave != null)
