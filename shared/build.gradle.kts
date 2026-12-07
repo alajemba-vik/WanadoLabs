@@ -134,7 +134,7 @@ buildkonfig {
         buildConfigField(
             STRING,
             "AI_PROXY_URL",
-            config("AI_PROXY_URL", "https://wanadolabs-ai.alajemba.workers.dev"),
+            config("AI_PROXY_URL", "https://wanadolabs-ai.menulango.workers.dev"),
         )
         // For local testing only: the host running the Firebase emulators (firebase.json's ports),
         // e.g. -PFIREBASE_EMULATOR_HOST=localhost. Blank, the default, uses the real Firebase.
