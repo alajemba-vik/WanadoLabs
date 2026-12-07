@@ -39,6 +39,7 @@ import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SearchField
 import com.wanadolabs.ui.components.SocialProblem
 import com.wanadolabs.ui.components.Txt
+import com.wanadolabs.ui.screens.library.LabsProblem
 import com.wanadolabs.ui.theme.Dim
 import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
@@ -82,7 +83,7 @@ internal fun CommunityList(
         if (state.cards.isEmpty()) {
             CenteredState(Modifier.weight(1f)) {
                 if (state.loading || state.listProblem != null)
-                    SocialProblem(state.listProblem, state.loading, model::refresh)
+                    LabsProblem(state.listProblem, state.loading, model::refresh)
                 else DiscoveryEmpty(state, model)
             }
         } else {

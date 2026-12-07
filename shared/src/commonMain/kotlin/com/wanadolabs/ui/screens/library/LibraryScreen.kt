@@ -234,7 +234,7 @@ private fun OwnShelves(
         return
     }
     if (!hasLabs) {
-        CenteredState { SocialProblem(state.problem, state.loading, model::refresh) }
+        CenteredState { LabsProblem(state.problem, state.loading, model::refresh) }
         return
     }
     val scale = maxOf(1f, LocalDensity.current.fontScale / 1.3f)
@@ -331,6 +331,12 @@ private fun MineRow(entry: MineEntry, actions: LibraryActions) {
                 if (publication?.linkWorks == true)
                     add(page to { actions.onCommunityLab(publication.id) })
             }
+        // Playing is the lab's one primary action; editing and its page are quiet.
+        val command: @Composable (Int, Pair<String, () -> Unit>, Modifier) -> Unit =
+            { index, (label, run), modifier ->
+                if (index == 0 && lab != null) PushButton(label, run, modifier)
+                else QuietButton(label, run, modifier)
+            }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val scale = maxOf(1f, LocalDensity.current.fontScale)
             if (
@@ -339,15 +345,13 @@ private fun MineRow(entry: MineEntry, actions: LibraryActions) {
                         Space.sm * (commands.size - 1).coerceAtLeast(0)) * scale
             )
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    commands.forEach { (label, run) ->
-                        QuietButton(label, run, Modifier.fillMaxWidth())
+                    commands.forEachIndexed { index, it ->
+                        command(index, it, Modifier.fillMaxWidth())
                     }
                 }
             else
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    commands.forEach { (label, run) ->
-                        QuietButton(label, run, Modifier.weight(1f))
-                    }
+                    commands.forEachIndexed { index, it -> command(index, it, Modifier.weight(1f)) }
                 }
         }
     }

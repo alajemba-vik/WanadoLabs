@@ -258,6 +258,7 @@
     <string name="library_explore">Explore</string>
     <string name="library_mine">Mine</string>
     <string name="library_saved">Saved</string>
+    <string name="library_load_problem_title">Could not load labs</string>
     <string name="library_mine_note">Your labs from Lab Studio, private and shared.</string>
     <string name="library_saved_note">Labs you have saved from Explore.</string>
     <string name="library_mine_empty">Make a lab in Lab Studio. The labs you make will appear here.</string>
