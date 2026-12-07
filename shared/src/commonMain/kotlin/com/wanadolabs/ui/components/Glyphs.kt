@@ -47,6 +47,8 @@ enum class Glyph {
     Expand,
     // A link that leaves the app
     External,
+    // Play a lab: a triangle in a ring
+    Play,
     // A password field's show and hide
     Eye,
     EyeOff,

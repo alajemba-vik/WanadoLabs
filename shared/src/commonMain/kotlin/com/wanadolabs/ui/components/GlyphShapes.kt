@@ -126,6 +126,10 @@ internal fun GlyphPen.draw(glyph: Glyph) {
         }
         Glyph.Check -> polyline(.16f, .52f, .4f, .76f, .86f, .26f, round = true)
         Glyph.Eye -> eye()
+        Glyph.Play -> {
+            ring(.38f, .5f, .5f)
+            polyline(.42f, .34f, .66f, .5f, .42f, .66f, .42f, .34f)
+        }
         Glyph.EyeOff -> {
             eye()
             line(.15f, .15f, .85f, .85f)

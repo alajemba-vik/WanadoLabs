@@ -259,6 +259,7 @@ fun LinkButton(
     color: Color = Ink.brand,
     style: TextStyle = Type.bodyStrong,
     trailing: Glyph? = null,
+    leading: Glyph? = null,
 ) {
     Row(
         modifier
@@ -269,6 +270,7 @@ fun LinkButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
+        leading?.let { GlyphIcon(it, INLINE_GLYPH, color) }
         Txt(text, style, color)
         trailing?.let { GlyphIcon(it, INLINE_GLYPH, color) }
     }

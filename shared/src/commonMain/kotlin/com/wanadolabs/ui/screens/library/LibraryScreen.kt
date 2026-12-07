@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,9 @@ import com.wanadolabs.navigation.showAddress
 import com.wanadolabs.ui.components.ART_THUMB
 import com.wanadolabs.ui.components.ArtThumb
 import com.wanadolabs.ui.components.CenteredState
+import com.wanadolabs.ui.components.Glyph
+import com.wanadolabs.ui.components.HairlineDivider
+import com.wanadolabs.ui.components.LinkButton
 import com.wanadolabs.ui.components.LocalBottomBarSpace
 import com.wanadolabs.ui.components.LocalExpanded
 import com.wanadolabs.ui.components.LocalSideways
@@ -46,6 +50,7 @@ import com.wanadolabs.ui.components.PushButton
 import com.wanadolabs.ui.components.QuietButton
 import com.wanadolabs.ui.components.SegmentedSwitch
 import com.wanadolabs.ui.components.SocialProblem
+import com.wanadolabs.ui.components.Tone
 import com.wanadolabs.ui.components.Txt
 import com.wanadolabs.ui.components.WorkshopFixedPage
 import com.wanadolabs.ui.components.WorkshopHeader
@@ -59,20 +64,23 @@ import com.wanadolabs.ui.theme.Ink
 import com.wanadolabs.ui.theme.Space
 import com.wanadolabs.ui.theme.Type
 import com.wanadolabs.ui.theme.switchContent
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import wanadolabs.shared.generated.resources.Res
 import wanadolabs.shared.generated.resources.library_detail_title
 import wanadolabs.shared.generated.resources.library_lab_page
-import wanadolabs.shared.generated.resources.library_mine_note
-import wanadolabs.shared.generated.resources.library_open_studio
+import wanadolabs.shared.generated.resources.library_older_version
 import wanadolabs.shared.generated.resources.library_saved_note
 import wanadolabs.shared.generated.resources.library_title
+import wanadolabs.shared.generated.resources.library_your_labs
+import wanadolabs.shared.generated.resources.sidebar_studio
 import wanadolabs.shared.generated.resources.social_edit_lab
 import wanadolabs.shared.generated.resources.social_more
 import wanadolabs.shared.generated.resources.social_remove
 import wanadolabs.shared.generated.resources.social_unavailable_lab
 import wanadolabs.shared.generated.resources.studio_play
+import wanadolabs.shared.generated.resources.tile_lab_count
 
 /** Where the Library leads: back, signing in, playing, editing and opening labs, challenges. */
 class LibraryActions(
@@ -246,7 +254,7 @@ private fun OwnShelves(
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            ShelfHeading(mine, actions)
+            ShelfHeading(mine, if (mine) state.mine.size else state.saved.size, actions)
         }
         if (mine) items(state.mine, key = { "mine-${it.id}" }) { MineRow(it, actions) }
         else
@@ -264,96 +272,107 @@ private fun OwnShelves(
 }
 
 @Composable
-private fun ShelfHeading(mine: Boolean, actions: LibraryActions) {
-    val note =
-        stringResource(if (mine) Res.string.library_mine_note else Res.string.library_saved_note)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val scale = maxOf(1f, LocalDensity.current.fontScale)
-        if (mine && maxWidth >= SHELF_HEADER_MIN * scale)
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Space.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Txt(note, Type.body, Ink.ink2, Modifier.weight(1f))
-                PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
-            }
-        else
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Txt(note, Type.body, Ink.ink2)
-                if (mine)
-                    PushButton(stringResource(Res.string.library_open_studio), actions.onStudio)
-            }
+private fun ShelfHeading(mine: Boolean, count: Int, actions: LibraryActions) {
+    if (!mine) {
+        Txt(stringResource(Res.string.library_saved_note), Type.body, Ink.ink2)
+        return
+    }
+    // Mine: what it holds and how many, with the way into Lab Studio beside it.
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Txt(stringResource(Res.string.library_your_labs), Type.bodyStrong)
+            Txt(
+                pluralStringResource(Res.plurals.tile_lab_count, count, count),
+                Type.caption,
+                Ink.ink2,
+            )
+        }
+        PushButton(
+            stringResource(Res.string.sidebar_studio),
+            actions.onStudio,
+            fillOnCompact = false,
+        )
     }
 }
 
 private val SHELF_CARD_MIN = 320.dp
-private val SHELF_HEADER_MIN = 520.dp
-private val MINE_ACTION_MIN = 88.dp
 
 /**
- * One of the learner's labs: its picture, title and status chips, then playing it, editing it in
- * Lab Studio and, while its link works, its page in Explore.
+ * One of the learner's labs: its picture, title, workshop and status, then, under a hairline, Play
+ * and Edit (in Lab Studio) and, while its link works, its page in Explore.
  */
 @Composable
 private fun MineRow(entry: MineEntry, actions: LibraryActions) {
     val lab = entry.lab
     val publication = entry.publication
     val field = lab?.field ?: publication?.listing?.workshop?.fieldId.orEmpty()
-    PaddedCard(padding = Space.md) {
+    val look = WorkshopLook.forField(field)
+    PaddedCard(padding = Space.md, spacing = Space.sm) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Space.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ArtThumb(
-                WorkshopLook.forField(field),
-                Modifier.size(ART_THUMB),
-                rememberLabPicture(lab?.picture.orEmpty()),
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            ArtThumb(look, Modifier.size(ART_THUMB), rememberLabPicture(lab?.picture.orEmpty()))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 Txt(
                     lab?.let { savedLabTitle(it) } ?: publication?.listing?.title.orEmpty(),
                     Type.bodyStrong,
                     maxLines = 2,
                 )
-                MineChips(entry.status, entry.olderVersionShared)
+                MineLine(look.title(""), entry.status, entry.olderVersionShared)
             }
         }
-        val play = stringResource(Res.string.studio_play)
-        val edit = stringResource(Res.string.social_edit_lab)
-        val page = stringResource(Res.string.library_lab_page)
-        val commands =
-            buildList<Pair<String, () -> Unit>> {
-                if (lab != null) {
-                    add(play to { actions.onOwnLab(lab.labId) })
-                    add(edit to { actions.onEdit(lab.id) })
-                }
-                if (publication?.linkWorks == true)
-                    add(page to { actions.onCommunityLab(publication.id) })
+        HairlineDivider(start = 0.dp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (lab != null) {
+                LinkButton(
+                    stringResource(Res.string.studio_play),
+                    { actions.onOwnLab(lab.labId) },
+                    style = Type.captionStrong,
+                    leading = Glyph.Play,
+                )
+                LinkButton(
+                    stringResource(Res.string.social_edit_lab),
+                    { actions.onEdit(lab.id) },
+                    style = Type.captionStrong,
+                    leading = Glyph.Pencil,
+                )
             }
-        // Playing is the lab's one primary action; editing and its page are quiet.
-        val command: @Composable (Int, Pair<String, () -> Unit>, Modifier) -> Unit =
-            { index, (label, run), modifier ->
-                if (index == 0 && lab != null) PushButton(label, run, modifier)
-                else QuietButton(label, run, modifier)
-            }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val scale = maxOf(1f, LocalDensity.current.fontScale)
-            if (
-                maxWidth <
-                    (MINE_ACTION_MIN * commands.size +
-                        Space.sm * (commands.size - 1).coerceAtLeast(0)) * scale
+            Spacer(Modifier.weight(1f))
+            if (publication?.linkWorks == true)
+                LinkButton(
+                    stringResource(Res.string.library_lab_page),
+                    { actions.onCommunityLab(publication.id) },
+                    style = Type.captionStrong,
+                    trailing = Glyph.External,
+                )
+        }
+    }
+}
+
+/** "Electronics · Published": the lab's workshop, then where it stands in its own colour. */
+@Composable
+private fun MineLine(workshop: String, status: MineStatus, olderVersionShared: Boolean) {
+    val color =
+        when (status.tone()) {
+            Tone.Good -> Ink.mintDark
+            Tone.Bad -> Ink.bad
+            Tone.Warm -> Ink.brandDark
+            else -> Ink.ink2
+        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (workshop.isNotEmpty()) Txt("$workshop · ", Type.caption, Ink.ink2)
+        Txt(stringResource(status.label()), Type.caption, color)
+        if (olderVersionShared)
+            Txt(
+                " · " + stringResource(Res.string.library_older_version),
+                Type.caption,
+                Ink.brandDark,
             )
-                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    commands.forEachIndexed { index, it ->
-                        command(index, it, Modifier.fillMaxWidth())
-                    }
-                }
-            else
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    commands.forEachIndexed { index, it -> command(index, it, Modifier.weight(1f)) }
-                }
-        }
     }
 }
 
