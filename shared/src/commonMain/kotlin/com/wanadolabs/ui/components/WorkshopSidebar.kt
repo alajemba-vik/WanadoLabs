@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -89,6 +93,8 @@ internal fun WorkshopSidebar(
             .clipToBounds()
             .background(Ink.paper)
             .windowInsetsPadding(WindowInsets.safeDrawing)
+            // A short window still reaches every entry.
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = if (compact) Space.md else Space.lg, vertical = Space.xxl),
         verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
@@ -96,17 +102,16 @@ internal fun WorkshopSidebar(
         // picture sits in the same column as every entry's, in both widths.
         val toggle =
             stringResource(if (rail) Res.string.sidebar_expand else Res.string.sidebar_collapse)
-        if (compact) {
+        // One button in one place in both widths, so it keeps keyboard focus when it is pressed.
+        Row(
+            if (compact) Modifier else Modifier.padding(bottom = Space.xxl),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             SidebarMenuButton(toggle, onToggle)
+            if (!compact) BrandLockup(Modifier.graphicsLayer { alpha = nameAlpha })
+        }
+        if (compact) {
             BrandMark(Modifier.padding(start = Space.lg, top = Space.sm, bottom = Space.xxl))
-        } else {
-            Row(
-                Modifier.padding(bottom = Space.xxl),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SidebarMenuButton(toggle, onToggle)
-                BrandLockup(Modifier.graphicsLayer { alpha = nameAlpha })
-            }
         }
         @Composable
         fun Item(
@@ -215,10 +220,13 @@ private fun SidebarTile(tint: Color, content: @Composable () -> Unit) {
 private fun SidebarMenuButton(description: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(Dim.radiusMd)
     Box(
         Modifier.sizeIn(minWidth = Dim.iconButton, minHeight = Dim.iconButton)
-            .clip(RoundedCornerShape(Dim.radiusMd))
-            .background(if (hovered) Ink.canvasWarm else Ink.paper)
+            .clip(shape)
+            .background(if (hovered || focused) Ink.canvasWarm else Ink.paper)
+            .focusRing(focused, shape)
             .clickable(interaction, null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
             .padding(horizontal = Space.md, vertical = Space.sm),
@@ -229,6 +237,10 @@ private fun SidebarMenuButton(description: String, onClick: () -> Unit) {
         }
     }
 }
+
+/** The ring a keyboard-focused control shows, as [WorkshopIndication] draws it elsewhere. */
+private fun Modifier.focusRing(focused: Boolean, shape: Shape): Modifier =
+    if (focused) border(Border.focus, Ink.brand, shape) else this
 
 /** One entry: its picture, and its [label] beside it unless the sidebar is a [rail]. */
 @Composable
@@ -243,6 +255,7 @@ private fun SidebarItem(
     val shape = RoundedCornerShape(Dim.radiusMd)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    val focused by interaction.collectIsFocusedAsState()
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = Dim.row)
@@ -250,12 +263,16 @@ private fun SidebarItem(
             .background(
                 when {
                     selected -> Ink.selectedFill
-                    hovered -> Ink.canvasWarm
+                    hovered || focused -> Ink.canvasWarm
                     else -> Ink.paper
                 }
             )
             .then(
-                if (selected) Modifier.border(Border.outline, Ink.selectedLine, shape) else Modifier
+                when {
+                    focused -> Modifier.focusRing(true, shape)
+                    selected -> Modifier.border(Border.outline, Ink.selectedLine, shape)
+                    else -> Modifier
+                }
             )
             .clickable(interaction, null, role = Role.Tab, onClick = onClick)
             .semantics {
