@@ -37,6 +37,11 @@ class ProgressRepositoryImpl(
         sendCompletion(labId, stars)
     }
 
+    override fun adopt(starsByLab: Map<String, Int>) {
+        for ((labId, earned) in starsByLab) if (earned > stars(labId))
+            prefs.putString(LearnerKeys.stars(labId), earned.toString())
+    }
+
     override fun totalStars(labIds: List<String>): Int = labIds.sumOf { stars(it) }
 
     override fun xp(labIds: List<String>): Int = totalStars(labIds) * RewardPolicy.XP_PER_STAR

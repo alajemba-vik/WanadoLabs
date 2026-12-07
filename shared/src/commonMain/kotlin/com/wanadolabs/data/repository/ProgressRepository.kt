@@ -15,6 +15,13 @@ interface ProgressRepository {
      */
     fun record(labId: String, stars: Int)
 
+    /**
+     * Keeps the account's stars from the server ([starsByLab]) on this device where they are
+     * higher, so every page counts labs finished on another device. Sends nothing and leaves the
+     * streak alone.
+     */
+    fun adopt(starsByLab: Map<String, Int>)
+
     fun totalStars(labIds: List<String>): Int
 
     fun xp(labIds: List<String>): Int

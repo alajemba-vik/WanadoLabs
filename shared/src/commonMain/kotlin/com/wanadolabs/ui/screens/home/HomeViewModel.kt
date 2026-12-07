@@ -139,6 +139,8 @@ class HomeViewModel(
                 progression.progression().onSuccess { value ->
                     if (auth.account?.uid != uid) return@onSuccess
                     confirmed = value
+                    // Labs finished on another device count on every page, workshops included.
+                    value?.let { progress.adopt(it.officialStars) }
                     _uiState.update {
                         it.copy(progress = progress.summary(content, userLabs).withConfirmed(value))
                     }
